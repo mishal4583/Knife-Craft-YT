@@ -111,63 +111,25 @@
 
 /*
  * STEAM pouring off the lids (developer 2026-11-27, "make it exactly like this"). `.ka-plume` is one frame of the film, its lid line (`--tx` / `--ty` pull that point onto `left` /
- * `top`) on the pot's rim. Each `.ka-film` shows one frame of the 10 x 6 picture, stepping a column every 125 ms and a row every 1.25 s; the second one runs a frame ahead and the two
- * fade into each other (added together, `plus-lighter`, so the steam never dims in between).
+ * `top`) on the pot's rim. Its `.ka-film` is a canvas one frame in size that `game/kitchen/steamFilm.ts` repaints every refresh with the frame and the next one blended (bug report
+ * 2026-11-29: as two CSS layers they fell out of step on phones and shivered). The film picture itself is never seen.
  */
 .ka-plume {
   position: absolute;
   aspect-ratio: 160 / 260;
   transform: translate(var(--tx, -50%), var(--ty, -91%));
-  isolation: isolate;
 }
 .ka-film {
   position: absolute;
   inset: 0;
-  background-repeat: no-repeat;
-  background-size: 1000% 600%;
-  animation:
-    ka-film-x 1.25s steps(10) infinite,
-    ka-film-y 7.5s steps(6) infinite,
-    ka-film-out 0.125s linear infinite;
-  animation-delay: var(--start, 0s);
+  width: 100%;
+  height: 100%;
 }
-.ka-film-next {
-  mix-blend-mode: plus-lighter;
-  animation-name: ka-film-x, ka-film-y, ka-film-in;
-  animation-delay: calc(var(--start, 0s) - 0.125s);
-}
-/* (with the picture 10 frames wide, column c sits at c / 9 of the way: ten steps towards 10 / 9; the rows the same with 6 / 5) */
-@keyframes ka-film-x {
-  from {
-    background-position-x: 0%;
-  }
-  to {
-    background-position-x: 111.1111%;
-  }
-}
-@keyframes ka-film-y {
-  from {
-    background-position-y: 0%;
-  }
-  to {
-    background-position-y: 120%;
-  }
-}
-@keyframes ka-film-out {
-  from {
-    opacity: 1;
-  }
-  to {
-    opacity: 0;
-  }
-}
-@keyframes ka-film-in {
-  from {
-    opacity: 0;
-  }
-  to {
-    opacity: 1;
-  }
+.ka-film-source {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
 }
 
 /* the burner's warm light under the pot */

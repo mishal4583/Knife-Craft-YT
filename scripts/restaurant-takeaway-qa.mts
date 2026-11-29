@@ -49,6 +49,7 @@ import { levelRecipesAt } from "../src/game/restaurant/kitchenTools.ts";
 import { getBusinessDish } from "../src/game/business/businessDishCatalog.ts";
 import { menuDishIdsAt } from "../src/game/restaurant/restaurantProgression.ts";
 import { closeDay, closingPreview, recordService } from "../src/game/restaurant/restaurantDay.ts";
+import { DAILY_SUPPLIES, dailyUnitsFor } from "../src/game/restaurant/dailySupplies.ts";
 import { migrateToUnifiedRestaurant } from "../src/game/restaurant/restaurantMigration.ts";
 import {
   LAST_CAMPAIGN_LEVEL as LAST_LEVEL,
@@ -314,7 +315,11 @@ console.log("C. The Pre-Service Check");
     "C1: each takeaway dish's container and bag block; its cutlery kit, wipe and label warn; the dine-in fried dish's liner warns",
     check.rows.map((r) => [r.id, r.need, r.blocking]),
   );
+  // RULE CHANGE (developer 2026-11-29, dailySupplies.ts): a daily essential that has run out blocks, so this save has them on the shelf
   const stocked = saveAt(95, {
+    ...(Object.fromEntries(
+      DAILY_SUPPLIES.filter((d) => d.essential).map((d) => [d.id, 1]),
+    ) as Partial<Record<SupplyId, number>>),
     "burger-boxes": 1,
     "kraft-boxes": 1,
     "paper-bags": 2,
@@ -348,6 +353,8 @@ console.log("X. Closing tissues and deli wrap");
     "X1: from L10 a sheet of wrap per ingredient left in the fridge (empty lines skipped); from L12 a tissue cube for the dining room",
   );
   const s = saveAt(40, { tissues: 3, "food-wrap": 10 }, fridge);
+  // a day-end now uses the day's share of the daily supplies too (dailySupplies.ts), so the day test starts with plenty
+  const plenty = saveAt(40, { tissues: 100, "food-wrap": 1000 }, fridge);
   const used = closingSupplies(s, 40);
   const short = closingSupplies(saveAt(40, { "food-wrap": 1 }, fridge), 40);
   assert(
@@ -360,16 +367,18 @@ console.log("X. Closing tissues and deli wrap");
     "X2: closing uses them (no money, no ledger); short = as much as there is, never below 0",
   );
   // The day: its services (3 at L40 since 2026-10-10), then closing uses them and shows them first.
-  let day = s;
+  let day = plenty;
   for (let i = 0; i < servicesForDayAt(40).length; i++) day = recordService(day, 40);
   const preview = closingPreview(day, 40);
+  const share = (id: "tissues" | "food-wrap") => dailyUnitsFor(id, preview.day);
   day = closeDay(day, 40);
   assert(
     preview.supplies.map((l) => l.id).join() === "tissues,food-wrap" &&
       preview.chores.some((c) => c.id === "wrap") &&
-      units(day, "tissues") === 2 &&
-      units(day, "food-wrap") === 8,
-    "X3: Closing Time lists tonight's tissues and wrap (and the wrap chore); closing the day uses them",
+      // RULE CHANGE (developer 2026-11-29): closing's own cube and sheets, plus the day's third of a pack
+      units(day, "tissues") === 100 - 1 - share("tissues") &&
+      units(day, "food-wrap") === 1000 - 2 - share("food-wrap"),
+    "X3: Closing Time lists tonight's tissues and wrap (and the wrap chore); closing the day uses them (and the day's daily share)",
     { preview: preview.supplies, chores: preview.chores.map((c) => c.id) },
   );
 }

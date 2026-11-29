@@ -68,8 +68,9 @@ const saveAt = (n: number, credits = 0, seen: string[] = []): SaveData => {
 console.log("A. The schedule");
 assert(
   FIRST_SHOPPING_LEVEL === 6 &&
-    STOCKROOM_FROM_LEVEL === 6 &&
-    STOCKROOM_FIRST_LEVEL === 6 &&
+    // RULE CHANGE (developer 2026-11-28): Stock the shelves opens at Level 2 (was 6).
+    STOCKROOM_FROM_LEVEL === 2 &&
+    STOCKROOM_FIRST_LEVEL === 2 &&
     PAN_LIST_FROM_LEVEL === 8 &&
     FRIDGE_FROM_LEVEL === 10 &&
     SECOND_FLOOR_FROM_LEVEL === 11 &&
@@ -78,8 +79,9 @@ assert(
     MOP_FROM_LEVEL === 14 &&
     RESTROOM_FROM_LEVEL === 16 &&
     CLEANING_FROM_LEVEL === 4 &&
-    FRIDGE_SORT_FIRST_LEVEL === 4,
-  "A1: shopping list + Stock the shelves L6, fridge L10, Second Floor L11, dine-in L12, cleaning L4, Fridge Sort L4 (the delivery check is L3, developer 2026-11-11)",
+    // RULE CHANGE (developer 2026-11-28, "fridge sort before level 5 starts and make it mandatory"; was 4)
+    FRIDGE_SORT_FIRST_LEVEL === 5,
+  "A1: Stock the shelves L2, shopping list L6, fridge L10, Second Floor L11, dine-in L12, cleaning L4, Fridge Sort L5 (the delivery check is L3, developer 2026-11-28)",
 );
 assert(
   !isSystemLive("fridge-freshness", 9) &&

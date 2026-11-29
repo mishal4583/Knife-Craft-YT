@@ -3083,6 +3083,7 @@ export class PreparationScene extends Phaser.Scene {
           restaurant: sp.restaurant,
           longestStepCuts,
           giantOk: firstTechnique?.interactionMode === "cut",
+          ...(sp.planned ? { planned: { ...sp.planned, teaching } } : {}),
         })
       : null;
     this.variant = sp
@@ -3610,7 +3611,10 @@ export class PreparationScene extends Phaser.Scene {
         this.debrisDirty = true;
         // The sound of the wipe is ONE soft, continuous cloth that follows the hand (developer 2026-11-22: no per-stroke noise, no pings per patch,
         // "a real wiping sound that gives the player satisfaction"); the recorded bed is the same for every piece, only its loudness follows the speed.
-        AudioManager.washStroke("wipe", Phaser.Math.Clamp(Math.hypot(c.x - prevX, c.y - prevY) / (w * 0.16), 0, 1));
+        AudioManager.washStroke(
+          "wipe",
+          Phaser.Math.Clamp(Math.hypot(c.x - prevX, c.y - prevY) / (w * 0.16), 0, 1),
+        );
         // A patch of the film wiped clean: a little glint where it was.
         if (r.patches > 0) {
           this.spawnSparkle(c.x + Phaser.Math.Between(-20, 20), c.y + Phaser.Math.Between(-6, 6));

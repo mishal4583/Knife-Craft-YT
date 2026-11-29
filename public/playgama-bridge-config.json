@@ -29,7 +29,13 @@
                 { "id": "sauce_rounds" },
                 { "id": "skip_step" },
                 { "id": "fridge_discount" },
-                { "id": "car_park_tow" }
+                { "id": "car_park_tow" },
+                { "id": "festival_boost" },
+                { "id": "festival_pass" },
+                { "id": "car_park_continue" },
+                { "id": "car_park_pass" },
+                { "id": "van_time" },
+                { "id": "van_pass" }
             ]
         }
     }

@@ -75,6 +75,8 @@ export type FestivalLayout = {
   bin: Rect;
   /** The grill's picture, its open places, and the rings this stage cannot use yet. */
   grillArt: Rect;
+  /** Where the oven's picture stands, in a festival that bakes in one. */
+  ovenArt: Rect | null;
   grill: readonly GrillSpot[];
   locked: readonly Rect[];
   /** The wooden board under the plates (its picture's box). */
@@ -114,17 +116,39 @@ const MEAT_ASPECT = 1.33;
 /** Where the grill's tap boxes split between the back rings and the front ones. */
 const RING_SPLIT = 0.42;
 
-function grillSpots(art: Rect, open: number) {
+/**
+ * The painted oven's four shelves (the middle of each, as parts of its picture), in the grill's order. The picture stands on the foot of the
+ * cooker's box and is `rise` times as tall, so in landscape its chimney stands above the box.
+ */
+const OVEN_SHELVES: readonly (readonly [number, number])[] = [
+  [0.312, 0.729],
+  [0.685, 0.729],
+  [0.334, 0.512],
+  [0.662, 0.512],
+];
+
+/** An oven's picture box and its shelves as parts of the cooker's box. */
+function ovenOn([x, y, w, h]: Rect, rise: number) {
+  const rings = OVEN_SHELVES.map(([cx, cy]) => [cx, 1 - (1 - cy) * rise] as const);
+  return {
+    art: [x, y + h - h * rise, w, h * rise] as Rect,
+    rings,
+    // the taps split between the back shelves and the front ones, leaving the front ones a finger's height on the smallest phone
+    split: Math.min((rings[0]![1] + rings[2]![1]) / 2, 0.58),
+  };
+}
+
+function grillSpots(art: Rect, open: number, rings = RINGS, splitAt = RING_SPLIT) {
   const [x, y, w, h] = art;
   const food = ([cx, cy]: readonly [number, number]): Rect => {
     const fw = w * MEAT_W;
     const fh = fw / MEAT_ASPECT;
     return [x + cx * w - fw / 2, y + cy * h - fh / 2, fw, fh];
   };
-  const spots = RINGS.map((ring): GrillSpot => {
+  const spots = rings.map((ring): GrillSpot => {
     const left = ring[0] < 0.5;
-    const back = ring[1] < 0.4;
-    const split = h * RING_SPLIT;
+    const back = ring[1] < splitAt;
+    const split = h * splitAt;
     return {
       tap: [left ? x : x + w / 2, back ? y : y + split, w / 2, back ? split : h - split],
       food: food(ring),
@@ -193,6 +217,8 @@ export type Counts = {
   /** The pans' foods in the kitchen's own order: landscape gives each its fixed place; `layout.trays` follows this order. */
   trayItems: readonly FoodId[];
   drinks: number;
+  /** The hot station is the brick oven, whose shelves are not where the grill's rings are. */
+  oven?: boolean;
 };
 
 /** The upright stage's height for a window: the window's own shape, between 960 and 1200. */
@@ -234,6 +260,8 @@ export function portraitLayout(counts: Counts, height: number = PORTRAIT.h): Fes
   const kitchenH = 202 + grow;
   const grillArt: Rect = [6, kitchenY, 250, kitchenH];
   const board: Rect = [260, kitchenY, 276, kitchenH];
+  // (upright the drinks stand right above, so the oven keeps inside its box)
+  const oven = counts.oven ? ovenOn(grillArt, 1) : null;
 
   // the pans on the front shelf, one row or two
   const trayTop = kitchenY + kitchenH + 6;
@@ -295,7 +323,8 @@ export function portraitLayout(counts: Counts, height: number = PORTRAIT.h): Fes
     fryer,
     bin,
     grillArt,
-    ...grillSpots(grillArt, counts.grill),
+    ovenArt: oven?.art ?? null,
+    ...grillSpots(grillArt, counts.grill, oven?.rings, oven?.split),
     board,
     plates: platesOn(board, counts.plates),
     plateFaces: facesOn(board, platesOn(board, counts.plates)),
@@ -373,6 +402,7 @@ export function wideLayout(counts: Counts, width: number = WIDE.w): FestivalLayo
   const drink = Array.from({ length: counts.drinks }, (_, i) => drinkBox(i));
 
   const grillArt = m(540, 346, 402, 276);
+  const oven = counts.oven ? ovenOn(grillArt, 1.18) : null;
   // the whole board is in view, its front edge just above the bottom of the stage
   const board: Rect = [mx(504), my(624), mx(456), WIDE.h - 3 - my(624)];
   // the plates keep their four places (their tap boxes start just right of the bin, so the two never meet); those this stage has not got
@@ -442,7 +472,8 @@ export function wideLayout(counts: Counts, width: number = WIDE.w): FestivalLayo
     fryer: [m(76, 506, 143, 180), m(224, 506, 143, 180)],
     bin: m(372, 506, 143, 180),
     grillArt,
-    ...grillSpots(grillArt, counts.grill),
+    ovenArt: oven?.art ?? null,
+    ...grillSpots(grillArt, counts.grill, oven?.rings, oven?.split),
     board,
     plates: places.slice(0, counts.plates),
     plateFaces: faces.slice(0, counts.plates),

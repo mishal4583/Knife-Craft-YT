@@ -73,12 +73,17 @@ function chainOf(lot: CarParkLot): number {
 console.log("A. Every lot is solvable, and as hard as its tier");
 {
   const levels = CAR_PARK_TIERS.map((t) => t.from);
+  // RULE CHANGE (developer 2026-11-28, "unlock the car park at level 12"; it was 15, the first tier's own level): Levels 12-14 play the same lot as 15.
   assert(
-    levels[0] === CAR_PARK_FIRST_LEVEL,
-    "A0: the first tier starts at the first Car Park level",
+    CAR_PARK_FIRST_LEVEL === 12 &&
+      levels[0]! >= CAR_PARK_FIRST_LEVEL &&
+      JSON.stringify(carParkTierAt(CAR_PARK_FIRST_LEVEL)) ===
+        JSON.stringify(carParkTierAt(levels[0]!)),
+    "A0: the first tier covers the first Car Park level (12; it plays the first tier's lot until its own Level 15)",
   );
   for (const level of levels) {
-    const tier = CAR_PARK_TIERS.findLast((t) => t.from <= level)!;
+    // RULE CHANGE (developer 2026-11-28): the game opens before the first tier's own level, and those levels play the first tier (as carParkTierAt does).
+    const tier = CAR_PARK_TIERS.findLast((t) => t.from <= level) ?? CAR_PARK_TIERS[0]!;
     const bad: string[] = [];
     let slowest = 0;
     for (let seed = 1; seed <= SEEDS; seed++) {
@@ -235,17 +240,30 @@ console.log("C. Stars");
 
 console.log("D. The routine and the save");
 {
+  // RULE CHANGE (developer 2026-11-28, business/requiredPlays.ts): this is the DAILY step, so the save has done every required first play.
   const save = (day: number, extra = {}) => ({
     ...DEFAULT_SAVE,
     business: {
       ...DEFAULT_SAVE.business,
+      firstPlays: [
+        "stockroom",
+        "inspection",
+        "fridge-sort",
+        "fridge-check",
+        "car-park",
+        "kitchen-dispatch",
+      ],
+      festivals: {
+        v: 1 as const,
+        record: { burger: { plays: 3, wins: 3, best: 1, stars: 3, cleared: 3 } },
+      },
       calendar: { ...DEFAULT_SAVE.business.calendar, businessDay: day },
       ...extra,
     },
   });
   assert(
     !flowSteps(save(3), CAR_PARK_FIRST_LEVEL - 1).some((s) => s.id === "carpark"),
-    "D1: locked below Level 15",
+    "D1: locked below Level 12",
   );
   const steps = flowSteps(save(3), CAR_PARK_FIRST_LEVEL);
   assert(

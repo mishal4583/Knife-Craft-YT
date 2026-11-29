@@ -1,0 +1,120 @@
+/**
+ * THE MINI-GAMES' REWARDED ADS (developer 2026-11-28: "like watch ad for extra time, or extra opportunity or something better or watch ad to finish
+ * the level, plan it properly"; plan: docs/planning/EARLY-ENGAGEMENT-AND-GAME-ADS-PLAN-2026-11-28.md).
+ *
+ * For the three games that can be LOST and must be passed once (business/requiredPlays.ts). Two kinds of offer:
+ *  - KEEP GOING, offered at the moment of failing: the van's extra time (the board stays as it is), three more honks in the Car Park (the lot stays),
+ *    and extra help on the next festival round.
+ *  - PASS, only while the game still holds the player back and only after PASS_AFTER_TRIES failed tries: the van, the lot or that festival stage
+ *    counts as done. No stars, score or Hype for it.
+ *
+ * Never needed to progress: "Try again" is always there and gets easier by itself (the festival's customers, the van's clock; the Car Park lights a
+ * car that can leave after four seconds). Each button says what it gives. Granted only on the Bridge's `rewarded`. A daily cap per spot (the
+ * device's day: a stuck player's business day does not move). No money, stock or ledger.
+ */
+import type { SaveData } from "../SaveManager";
+import { dailyKeyFor } from "../daily/DailyOrderManager";
+import { isRequiredNow, withRequiredPlayed, type RequiredPlayId } from "../business/requiredPlays";
+import { REQUIRED_FESTIVAL } from "../business/requiredPlays";
+import { autoCarPark } from "../business/carPark";
+import { festivalsOf, recordFestivalRound } from "../festival/state";
+
+export type GameAdSpot =
+  | "festival_boost"
+  | "festival_pass"
+  | "car_park_continue"
+  | "car_park_pass"
+  | "van_time"
+  | "van_pass";
+
+/** How many of each a player may watch in a day. A festival has three stages to pass. */
+export const GAME_AD_CAP: Readonly<Record<GameAdSpot, number>> = {
+  festival_boost: 3,
+  festival_pass: 3,
+  car_park_continue: 3,
+  car_park_pass: 1,
+  van_time: 3,
+  van_pass: 1,
+};
+
+/** Failed tries before a PASS is offered: the game is tried for real first. */
+export const PASS_AFTER_TRIES = 2;
+/** The van's extra time. */
+export const VAN_EXTRA_SECONDS = 45;
+
+const PASS_GAME: Partial<Record<GameAdSpot, RequiredPlayId>> = {
+  festival_pass: "festival",
+  car_park_pass: "car-park",
+  van_pass: "kitchen-dispatch",
+};
+export const isPassSpot = (spot: GameAdSpot): boolean => spot in PASS_GAME;
+
+const usedToday = (save: SaveData, spot: GameAdSpot, now: Date): number => {
+  const s = save.business.gameAds;
+  if (!s || s.day !== dailyKeyFor(now)) return 0;
+  return Math.max(0, Math.floor(Number(s.used?.[spot]) || 0));
+};
+
+export const gameAdsLeft = (save: SaveData, spot: GameAdSpot, now: Date): number =>
+  Math.max(0, GAME_AD_CAP[spot] - usedToday(save, spot, now));
+
+/** Whether the offer may be made at restaurant level `level`: ads left today, and a PASS only for a game still holding the player back. */
+export function gameAdOpen(save: SaveData, level: number, spot: GameAdSpot, now: Date): boolean {
+  if (gameAdsLeft(save, spot, now) === 0) return false;
+  const game = PASS_GAME[spot];
+  return !game || isRequiredNow(save, level + 1, game);
+}
+
+/** Counts one watched ad for today. */
+export function withGameAdUsed(save: SaveData, spot: GameAdSpot, now: Date): SaveData {
+  const day = dailyKeyFor(now);
+  const used = save.business.gameAds?.day === day ? save.business.gameAds.used : {};
+  return {
+    ...save,
+    business: {
+      ...save.business,
+      gameAds: { day, used: { ...used, [spot]: usedToday(save, spot, now) + 1 } },
+    },
+  };
+}
+
+/** Failed rounds of the festival that must be completed (all stages together, from its record). */
+export const requiredFestivalLosses = (save: SaveData): number => {
+  const r = festivalsOf(save).record[REQUIRED_FESTIVAL.id];
+  return r ? Math.max(0, r.plays - r.wins) : 0;
+};
+
+/** What a PASS gives: the lot, the van, or the festival stage counts as done. No stars, score, Hype or money. */
+export function withPassedByAd(save: SaveData, spot: GameAdSpot, stage = 0): SaveData {
+  if (spot === "car_park_pass") return withRequiredPlayed(autoCarPark(save), "car-park");
+  if (spot === "van_pass") return withRequiredPlayed(save, "kitchen-dispatch");
+  if (spot === "festival_pass" && stage > 0)
+    return recordFestivalRound(save, REQUIRED_FESTIVAL.id, {
+      score: 0,
+      stars: 0,
+      won: true,
+      stage,
+    });
+  return save;
+}
+
+/** A fresh id for one watched ad (never sent as a placement: the placement is the spot). */
+export function newGameAdRewardId(spot: GameAdSpot): string {
+  const id =
+    typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
+      ? crypto.randomUUID()
+      : Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) =>
+          b.toString(16).padStart(2, "0"),
+        ).join("");
+  return `knifecraft-${spot.replaceAll("_", "-")}-${id}`;
+}
+
+/** What the games ask of the app. */
+export type GameAdsApi = {
+  /** Whether to show the offer now. */
+  offer: (spot: GameAdSpot) => boolean;
+  /** Shows the ad; "ok" only when the platform said it was rewarded. `stage`: the festival stage a PASS is for. */
+  watch: (spot: GameAdSpot, stage?: number) => Promise<"ok" | "no">;
+};
+
+export const NO_GAME_ADS: GameAdsApi = { offer: () => false, watch: async () => "no" };

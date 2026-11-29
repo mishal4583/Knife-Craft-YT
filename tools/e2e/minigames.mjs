@@ -146,8 +146,9 @@ await sleep(400);
 const stillSheet = Boolean(await page.$(SHEET));
 check(
   "M2 Level 5: only the games of its level are open; a locked tile says how many services are left (never a level number) and a tap on it does nothing",
-  JSON.stringify(openIds.sort()) === JSON.stringify(["fridge-sort", "inspection"]) &&
-    lockedIds.length === 6 &&
+  // RULE CHANGE (developer 2026-11-28): Stock the shelves opens at Level 2 (was 6).
+  JSON.stringify(openIds.sort()) === JSON.stringify(["fridge-sort", "inspection", "stockroom"]) &&
+    lockedIds.length === 5 &&
     /opens in \d+ services?/.test(dessert5.text) &&
     !/Level/.test(dessert5.text) &&
     stillSheet &&
@@ -460,7 +461,7 @@ for (const [w, h] of [
       m.roomAbove &&
       m.railFree &&
       m.order.join() ===
-        "inspection,fridge-sort,stockroom,sauce,fridge-check,car-park,kitchen-dispatch,dessert-run" &&
+        "stockroom,inspection,fridge-sort,sauce,fridge-check,car-park,kitchen-dispatch,dessert-run" &&
       m.tones.join() === "red,purple,red,purple,purple,red,purple,red" &&
       m.firstRow === 4 &&
       m.besideCards &&

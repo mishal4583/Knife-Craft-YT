@@ -196,7 +196,8 @@ export function OrderArrivalCard({
           : "A customer"
       : takeaway
         ? `${customerName}'s order · to go`
-        : `${customerName}'s order${partySize > 1 ? ` · table of ${partySize}` : regular ? " · ⭐ regular" : ""}`;
+        : // a long name (a special guest) takes the whole banner: no table note after it, or it would be cut off
+          `${customerName}'s order${customerName.length > 12 ? "" : partySize > 1 ? ` · table of ${partySize}` : regular ? " · ⭐ regular" : ""}`;
   return (
     <div
       className={`oc${compact ? " oc--compact" : ""}`}

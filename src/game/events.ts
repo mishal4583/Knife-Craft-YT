@@ -103,7 +103,13 @@ export type StartPreparationConfig = {
    * (a technique being taught). `restaurant`: one exists to inspect.
    * Absent: neither.
    */
-  specials?: { chaosEligible: boolean; variantEligible: boolean; restaurant: boolean };
+  specials?: {
+    chaosEligible: boolean;
+    variantEligible: boolean;
+    restaurant: boolean;
+    /** An early level's planned kitchen event (earlySurprises.ts): which, the level's slot, and this order. */
+    planned?: { id: import("./kitchenChaos").ChaosEventId; slot: string; order: string };
+  };
 };
 
 /** Scene -> Bridge -> React: the ghost demonstration appeared/disappeared, so the HUD's how-to card shows with it. */

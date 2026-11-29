@@ -5,6 +5,8 @@
  *   B the check (Delivery Inspection) is mandatory: counted past the daily rewarded limit, and a basket unpacked does not make the next one "checked"
  *   C the service gate: nothing opens while a step waits, a Prep Cook step clears it
  *   D wiring: App gates the service and sends Unpack to the check, the Inventory shows the routine at the top, the chips agree
+ * RULE CHANGE (developer 2026-11-28): some games must be played once before a level (business/requiredPlays.ts; its own rules are in
+ * `required-plays-qa`). This suite is the DAILY routine, so its saves have already done those first plays. Fridge Sort opens at Level 5 (was 4).
  */
 import fs from "node:fs";
 import path from "node:path";
@@ -54,8 +56,25 @@ const PRODUCE = Object.keys(INGREDIENTS).filter((id) =>
     (INGREDIENTS as Record<string, { category: string }>)[id]!.category,
   ),
 );
-function deliverySave(ingredients: string[], level = 3): SaveData {
+/** A save that has done every required first play, so only the daily routine is asked for. */
+function veteran(): SaveData {
   const s = structuredClone(DEFAULT_SAVE) as SaveData;
+  s.business = {
+    ...s.business,
+    firstPlays: [
+      "stockroom",
+      "inspection",
+      "fridge-sort",
+      "fridge-check",
+      "car-park",
+      "kitchen-dispatch",
+    ],
+    festivals: { v: 1, record: { burger: { plays: 3, wins: 3, best: 1, stars: 3, cleared: 3 } } },
+  };
+  return s;
+}
+function deliverySave(ingredients: string[], level = 3): SaveData {
+  const s = veteran();
   s.business = {
     ...s.business,
     fridgeSort: { crate: ingredients, counts: {}, seed: 1 },
@@ -63,33 +82,36 @@ function deliverySave(ingredients: string[], level = 3): SaveData {
   void level;
   return s;
 }
+/** The level Fridge Sort opens: the routine's sorting cases run there. */
+const SORT = 5;
 const ONE = deliverySave(["tomato", "carrot"]);
 const MANY = deliverySave(PRODUCE.slice(0, 24));
 
 console.log("A. The steps");
 {
-  const none = structuredClone(DEFAULT_SAVE) as SaveData;
+  const none = veteran();
   assert(
     flowSteps(none, 9).length === 0 && serviceGate(none, 9).open,
     "A1: nothing waits = no steps, the service opens (Level 9: the Sauce Station is a duty from Level 10)",
   );
+  // (Level 11 since 2026-11-28: from Level 12 the car park is a daily step too, developer "unlock the car park at level 12".)
   // Rule added 2026-11-11 ("Sauce Station and Fridge Check are still not mandatory"): from Level 10 one Sauce round a day is a step of the routine.
-  const sauceDay = flowSteps(none, 12).find((x) => x.id === "sauce");
+  const sauceDay = flowSteps(none, 11).find((x) => x.id === "sauce");
   assert(
     SAUCE_REQUIRED_FROM === 10 &&
       flowSteps(none, 9).every((x) => x.id !== "sauce") &&
       sauceDay?.n === 5 &&
       !sauceDay.lockedBy &&
-      !serviceGate(none, 12).open,
+      !serviceGate(none, 11).open,
     "A1b: from Level 10 'Make today's sauce' is step 5 and holds the service until it is done",
   );
   const covered = coverSauceToday(none);
   assert(
-    flowSteps(covered, 12).every((x) => x.id !== "sauce") &&
-      serviceGate(covered, 12).open &&
+    flowSteps(covered, 11).every((x) => x.id !== "sauce") &&
+      serviceGate(covered, 11).open &&
       covered.credits === none.credits &&
       covered.economyLedger.length === none.economyLedger.length &&
-      flowSteps(withSkipUsed(none), 12).some((x) => x.id === "sauce"),
+      flowSteps(withSkipUsed(none), 11).some((x) => x.id === "sauce"),
     "A1c: the Prep Cook / the ad skip meets the day's duty (no money, no ledger); a skip used alone does not",
   );
   let used = none;
@@ -102,15 +124,18 @@ console.log("A. The steps");
   );
   assert(INSPECTION_FIRST_LEVEL === 3, "A2: the check opens with the first delivery, Level 3");
   assert(flowSteps(ONE, 2).length === 0, "A3: before Level 3 there is no routine");
-  // Level 3 (the delivery check opens, Fridge Sort does not yet): only the check waits; the crate is there, the sorting game is a level away.
+  // Levels 3 and 4 (the delivery check is open, Fridge Sort is not yet): only the check waits; the crate is there for Level 5.
   assert(
-    flowSteps(ONE, 3)
-      .map((s) => s.id)
-      .join() === "inspect" && !sortRound(ONE, 3),
-    "A3b: at Level 3 only the delivery check waits (Fridge Sort opens at Level 4, developer 2026-11-11)",
+    [3, 4].every(
+      (n) =>
+        flowSteps(ONE, n)
+          .map((s) => s.id)
+          .join() === "inspect" && !sortRound(ONE, n),
+    ),
+    "A3b: at Levels 3 and 4 only the delivery check waits (Fridge Sort opens at Level 5, developer 2026-11-28)",
     flowSteps(ONE, 3).map((s) => s.id),
   );
-  const steps = flowSteps(ONE, 4);
+  const steps = flowSteps(ONE, SORT);
   assert(
     steps.map((s) => s.id).join() === "inspect,unpack" && steps[0]!.n === 1 && steps[1]!.n === 2,
     "A4: a delivery waits: first CHECK it, then UNPACK it",
@@ -119,41 +144,41 @@ console.log("A. The steps");
   assert(
     steps[0]!.lockedBy === null &&
       steps[1]!.lockedBy === "Check the delivery first" &&
-      unpackLocked(ONE, 4),
+      unpackLocked(ONE, SORT),
     "A5: Unpack is locked until the check is done",
   );
   const checked = autoInspect(ONE);
-  const after = flowSteps(checked, 4);
+  const after = flowSteps(checked, SORT);
   assert(
-    pendingInspections(checked, 4) === 0 &&
+    pendingInspections(checked, SORT) === 0 &&
       after.map((s) => s.id).join() === "unpack" &&
       after[0]!.lockedBy === null &&
-      !unpackLocked(checked, 4),
+      !unpackLocked(checked, SORT),
     "A6: once every basket is checked, Unpack opens",
     after,
   );
   assert(
-    !!sortRound(ONE, 4) === true && serviceGate(ONE, 4).next?.id === "inspect",
+    !!sortRound(ONE, SORT) === true && serviceGate(ONE, SORT).next?.id === "inspect",
     "A7: the gate points at the check first",
   );
 }
 
 console.log("B. The check is mandatory");
 {
-  const baskets = basketsLeft(MANY, 4);
+  const baskets = basketsLeft(MANY, SORT);
   assert(
     baskets > MAX_ROUNDS_PER_DAY,
     `B1: a big delivery has more baskets (${baskets}) than today's ${MAX_ROUNDS_PER_DAY} rewarded rounds`,
   );
   let s = MANY;
   let rewarded = 0;
-  while (roundsLeft(s, 4) > 0 && rewarded < 20) {
+  while (roundsLeft(s, SORT) > 0 && rewarded < 20) {
     s = finishInspection(s, { stars: 2, score: 500, found: 2, total: 2 }).save;
     rewarded++;
   }
-  const rest = pendingInspections(s, 4);
+  const rest = pendingInspections(s, SORT);
   assert(
-    roundsLeft(s, 4) === 0 && rest > 0,
+    roundsLeft(s, SORT) === 0 && rest > 0,
     "B2: after the rewarded rounds some baskets still wait for their check",
     { rewarded, rest },
   );
@@ -163,7 +188,7 @@ console.log("B. The check is mandatory");
   ]);
   let t = s;
   let free = 0;
-  while (pendingInspections(t, 4) > 0 && free < 30) {
+  while (pendingInspections(t, SORT) > 0 && free < 30) {
     t = finishInspection(t, {
       stars: 3,
       score: 900,
@@ -175,7 +200,7 @@ console.log("B. The check is mandatory");
     free++;
   }
   assert(
-    pendingInspections(t, 4) === 0 &&
+    pendingInspections(t, SORT) === 0 &&
       JSON.stringify([
         t.business.deliveryInspection?.stars,
         t.business.deliveryInspection?.rounds,
@@ -185,15 +210,15 @@ console.log("B. The check is mandatory");
   );
   const idle = finishInspection(s, { stars: 3, score: 900, found: 2, total: 2, practice: true });
   assert(
-    idle.save === s && pendingInspections(idle.save, 4) === rest,
+    idle.save === s && pendingInspections(idle.save, SORT) === rest,
     "B4: a plain practice round (no 'counts') changes nothing",
   );
   // Unpacking a basket must not make the NEXT basket look checked.
   let u = autoInspect(autoInspect(deliverySave(PRODUCE.slice(0, 24))));
   const before = u;
-  const need = pendingInspections(u, 4);
+  const need = pendingInspections(u, SORT);
   // One basket leaves the crate (what Fridge Sort does when its round is finished); autoPutAway would empty the whole delivery.
-  const firstBasket = sortRound(before, 4)!.ingredients;
+  const firstBasket = sortRound(before, SORT)!.ingredients;
   const unpacked = structuredClone(before);
   unpacked.business.fridgeSort = {
     ...unpacked.business.fridgeSort,
@@ -201,41 +226,41 @@ console.log("B. The check is mandatory");
       (id) => !firstBasket.includes(id as never),
     ),
   } as never;
-  const shifted = shiftInspected(before, unpacked, 4);
-  const gone = basketsLeft(before, 4) - basketsLeft(unpacked, 4);
+  const shifted = shiftInspected(before, unpacked, SORT);
+  const gone = basketsLeft(before, SORT) - basketsLeft(unpacked, SORT);
   assert(
     gone === 1 &&
-      pendingInspections(unpacked, 4) === basketsLeft(unpacked, 4) - 2 &&
-      pendingInspections(shifted, 4) === basketsLeft(unpacked, 4) - 1,
+      pendingInspections(unpacked, SORT) === basketsLeft(unpacked, SORT) - 2 &&
+      pendingInspections(shifted, SORT) === basketsLeft(unpacked, SORT) - 1,
     "B5: after a basket is unpacked the checked count drops with it (2 checked, 1 unpacked: 1 checked is left, so the next basket is NOT counted as checked)",
     {
       need,
       gone,
-      pendingNoShift: pendingInspections(unpacked, 4),
-      pendingShift: pendingInspections(shifted, 4),
-      left: basketsLeft(unpacked, 4),
+      pendingNoShift: pendingInspections(unpacked, SORT),
+      pendingShift: pendingInspections(shifted, SORT),
+      left: basketsLeft(unpacked, SORT),
     },
   );
   void u;
   u = deliverySave(["tomato", "carrot"]);
-  assert(shiftInspected(u, u, 4) === u, "B6: nothing unpacked = nothing shifts");
+  assert(shiftInspected(u, u, SORT) === u, "B6: nothing unpacked = nothing shifts");
   assert(fridgeSortOf(ONE).crate?.length === 2, "B7: (control) the test crate is what it says");
 }
 
 console.log("C. The service gate");
 {
-  const g = serviceGate(ONE, 4);
+  const g = serviceGate(ONE, SORT);
   assert(!g.open && g.steps.length === 2, "C1: a delivery waiting blocks the service");
-  const afterCheck = serviceGate(autoInspect(ONE), 4);
+  const afterCheck = serviceGate(autoInspect(ONE), SORT);
   assert(
     !afterCheck.open && afterCheck.next?.id === "unpack",
     "C2: checked but not unpacked still blocks, pointing at Unpack",
   );
   const done = autoPutAway(autoInspect(ONE));
   assert(
-    serviceGate(done, 4).open,
+    serviceGate(done, SORT).open,
     "C3: checked and unpacked: the service opens",
-    flowSteps(done, 4),
+    flowSteps(done, SORT),
   );
   assert(serviceGate(ONE, 2).open, "C4: before the games exist the service is never blocked");
 }
@@ -243,11 +268,7 @@ console.log("C. The service gate");
 console.log("C2. The shelves and the Fridge Check join the routine");
 {
   const L = 20;
-  const supplies = addToSupplyCrate(
-    structuredClone(DEFAULT_SAVE) as SaveData,
-    [{ id: SUPPLY_CATALOG[0]!.id, packs: 3 }],
-    L,
-  );
+  const supplies = addToSupplyCrate(veteran(), [{ id: SUPPLY_CATALOG[0]!.id, packs: 3 }], L);
   const sh = flowSteps(supplies, L);
   assert(
     sh.some((x) => x.id === "shelves") && !serviceGate(supplies, L).open,
@@ -255,11 +276,12 @@ console.log("C2. The shelves and the Fridge Check join the routine");
     sh.map((x) => x.id),
   );
   assert(
-    flowSteps(supplies, 5).every((x) => x.id !== "shelves"),
-    "C5b: before the game opens (Level 6) there is no shelves step",
+    // RULE CHANGE (developer 2026-11-28): the game opens at Level 2 (was 6).
+    flowSteps(supplies, 1).every((x) => x.id !== "shelves"),
+    "C5b: before the game opens (Level 2) there is no shelves step",
   );
   // A night with spoiled stock and the closing chore open: the Fridge Check is a step. The same chore with nothing to judge is not.
-  const night = structuredClone(DEFAULT_SAVE) as SaveData;
+  const night = veteran();
   night.business.calendar = { businessDay: 40 };
   night.business.inventory = {
     salmon: { ingredientId: "salmon", quantity: 2, unitCost: 300, purchaseDay: 38 },
@@ -281,9 +303,7 @@ console.log("C2. The shelves and the Fridge Check join the routine");
     flowSteps(withChore, 60).map((x) => x.id),
   );
   assert(
-    flowSteps(chore(structuredClone(DEFAULT_SAVE) as SaveData), 60).some(
-      (x) => x.id === "fridge-check",
-    ),
+    flowSteps(chore(veteran()), 60).some((x) => x.id === "fridge-check"),
     "C7: with nothing in the fridge the Fridge Check is still a step (a training deck, 2026-11-11); the ad skip or the Prep Cook clears it",
   );
   assert(

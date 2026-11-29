@@ -1,5 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { AudioManager } from "@/game/AudioManager";
+import { GameAdButton } from "@/components/kc/ads/GameAdButton";
+import { NO_GAME_ADS, PASS_AFTER_TRIES, type GameAdsApi } from "@/game/ads/gameAds";
 import {
   carParkDue,
   carParkStateOf,
@@ -91,6 +93,7 @@ export function CarParkGame({
   playerLevel,
   reducedMotion,
   hasPrepCook,
+  ads = NO_GAME_ADS,
   onAction,
   onExit,
   towAdAvailable = false,
@@ -100,6 +103,7 @@ export function CarParkGame({
   playerLevel: number;
   reducedMotion: boolean;
   hasPrepCook: boolean;
+  ads?: GameAdsApi;
   onAction: (action: CarParkAction) => { ok: boolean };
   onExit: () => void;
   towAdAvailable?: boolean;
@@ -130,6 +134,10 @@ export function CarParkGame({
   const [cell, setCell] = useState(0);
   const idleTimer = useRef<number | null>(null);
   const sentResult = useRef(false);
+  // rewarded offers (ads/gameAds.ts): one "three more honks" a lot; a pass only after two failed tries
+  const [fails, setFails] = useState(0);
+  const [continued, setContinued] = useState(false);
+  const [passed, setPassed] = useState(false);
   const onActionRef = useRef(onAction);
   onActionRef.current = onAction;
   const canTow = !freeTowUsed || (bonusTowAvailable && !bonusTowUsed);
@@ -197,6 +205,7 @@ export function CarParkGame({
       setHonks(next);
       AudioManager.playSfx("carHorn");
       if (next >= 3) {
+        setFails((n) => n + 1);
         setPhase("failed");
         AudioManager.playSfx("gameLose");
         onAction({ kind: "failed", honks: next });
@@ -218,7 +227,14 @@ export function CarParkGame({
     setPhase("won");
     AudioManager.playSfx("gameWin");
   }
+  /** The ad's three more honks: the same lot, as it stands. */
+  function keepGoing() {
+    setContinued(true);
+    setHonks(0);
+    setPhase("playing");
+  }
   function retry() {
+    setContinued(false);
     sentResult.current = false;
     setLot(initial);
     setHonks(0);
@@ -473,13 +489,44 @@ export function CarParkGame({
           </button>
         </Overlay>
       ) : null}
-      {phase === "failed" ? (
+      {phase === "failed" && passed ? (
+        <Overlay title="Lot cleared!" icon="🎉">
+          <p>The ad cleared it for you. No stars this time.</p>
+          <button
+            className="mt-4 w-full rounded-xl bg-[#397c46] px-4 py-3 font-black text-white"
+            onClick={onExit}
+          >
+            Back to the kitchen
+          </button>
+        </Overlay>
+      ) : null}
+      {phase === "failed" && !passed ? (
         <Overlay
           title="The neighbour called a tow truck!"
           icon="📣"
           picture={art("neighbour-angry")}
         >
           <p>Three honks. Take a breath and try the same lot again.</p>
+          {continued ? null : (
+            <GameAdButton
+              key={`continue-${fails}`}
+              ads={ads}
+              spot="car_park_continue"
+              title="3 more honks"
+              note="Keep this lot as it is now"
+              onRewarded={keepGoing}
+            />
+          )}
+          {fails >= PASS_AFTER_TRIES ? (
+            <GameAdButton
+              key={`pass-${fails}`}
+              ads={ads}
+              spot="car_park_pass"
+              title="clear this lot"
+              note="Counts as done · no stars"
+              onRewarded={() => setPassed(true)}
+            />
+          ) : null}
           <button
             className="mt-4 w-full rounded-xl bg-[#397c46] px-4 py-3 font-black text-white"
             onClick={retry}

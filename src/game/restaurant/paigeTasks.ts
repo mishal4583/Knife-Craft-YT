@@ -68,6 +68,9 @@ const STEP_TEXT: Record<FlowStepId, string> = {
   "fridge-check": "Do the Fridge Check.",
   sauce: "Make today's sauce.",
   carpark: "Clear the car park.",
+  "fridge-trial": "Play the Fridge Check.",
+  festival: "Win the Burger Festival.",
+  van: "Unload the van.",
 };
 /** Where a ticked step's arrow goes: a screen that is always safe to open (its game has nothing left to do). */
 const STEP_DONE_GO: Record<FlowStepId, string> = {
@@ -77,6 +80,15 @@ const STEP_DONE_GO: Record<FlowStepId, string> = {
   "fridge-check": "business-cleanliness",
   sauce: "inventory",
   carpark: "kitchen",
+  "fridge-trial": "kitchen",
+  festival: "kitchen",
+  van: "kitchen",
+};
+/** A first play with nothing waiting: the list must not speak of a delivery or new supplies that are not there. */
+const PRACTICE_TEXT: Partial<Record<FlowStepId, string>> = {
+  inspect: "Try the delivery check.",
+  unpack: "Try the Fridge Sort.",
+  shelves: "Try Stock the shelves.",
 };
 const isStepId = (s: string): s is FlowStepId => s in STEP_TEXT;
 
@@ -347,7 +359,11 @@ export function paigeChecklist(save: SaveData): PaigeChecklist {
       if (!t) return null;
       // an open routine step goes to its own game, and a staff goal keeps the card the guide scrolls to
       const [kind, a] = split(id);
-      if (kind === "step") return { ...t, go: steps.find((s) => s.id === a)?.to ?? t.go };
+      if (kind === "step") {
+        const step = steps.find((s) => s.id === a);
+        const text = step?.practice ? PRACTICE_TEXT[step.id] : undefined;
+        return { ...t, ...(text ? { text } : {}), go: step?.to ?? t.go };
+      }
       const from = guide.find((s) => s.id === id);
       return from?.focus ? { ...t, focus: from.focus } : t;
     })

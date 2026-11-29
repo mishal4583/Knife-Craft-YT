@@ -1,37 +1,34 @@
 /**
  * The food as the festival shows it: a plate stacked layer by layer, so the plate and the order bubble show exactly the same thing whatever is on it;
  * the pans; meat and sides that change as they cook (one picture fading into the next, on one crop, so nothing moves); the drink machines; and the
- * little pictures in an order. A food the Codex Burger kit painted uses its picture; every other is drawn (foodLooks.ts, DrawnFood.tsx) until its
- * own picture arrives.
+ * little pictures in an order. Each uses its painted picture (festivalArt.ts: the Burger kit's and the other festivals'); a food with no picture
+ * for that place yet is drawn (foodLooks.ts, DrawnFood.tsx).
  */
 import type { FoodId, SlotPhase } from "@/game/festival/types";
 import {
-  BASKET_ART,
   CHIP_ART,
   CUP_EMPTY,
-  LAYERS,
   MEATS,
   SIDE_ART,
   STATION_ART,
   TRAY_ART,
+  basketArt,
+  cookwareArt,
   festivalUrl,
+  isPaintedLayer,
   layerArt,
   meatArt,
-  type LayerId,
   type MeatState,
 } from "./festivalArt";
-import { DrawnBasket, DrawnChip, DrawnLayer, DrawnMeat, DrawnPan } from "./DrawnFood";
+import { Cookware, DrawnBasket, DrawnChip, DrawnLayer, DrawnMeat, DrawnPan } from "./DrawnFood";
 import { FOOD_LOOKS } from "./foodLooks";
 import { machinePicture } from "./festivalFoodParts";
-import { layerSize } from "./layerSizes";
+import { sizeOf, stackCentres } from "./layerSizes";
 
 const MEAT_LAYERS = new Set<FoodId>(["patty", "chicken", "veggie"]);
 
 /** How far apart a burger still being built holds its layers, so every part on the plate can be seen. */
 export const OPEN_SPREAD = 1.7;
-
-const isPaintedLayer = (id: FoodId): id is LayerId => id in LAYERS;
-const sizeOf = (id: FoodId) => (isPaintedLayer(id) ? LAYERS[id] : layerSize(FOOD_LOOKS[id]!));
 
 /**
  * A dish drawn bottom to top from its parts (the base first). `lid` puts the top bun on a burger: an order shows it, and a plate shows it once
@@ -54,13 +51,7 @@ export function DishStack({
   // only a burger has a lid
   const ids: FoodId[] = [...parts, ...(lid && parts[0] === "bun" ? ["lid"] : [])];
   if (!ids.length) return null;
-  const centres = ids.reduce<number[]>(
-    (done, id, i) =>
-      done.concat(
-        i === 0 ? 0 : done[i - 1]! + ((sizeOf(ids[i - 1]!).thick + sizeOf(id).thick) / 2) * spread,
-      ),
-    [],
-  );
+  const centres = stackCentres(ids, spread);
   const top = Math.max(...ids.map((id, i) => centres[i]! + sizeOf(id).height / 2));
   const bottom = Math.max(...ids.map((id, i) => sizeOf(id).height / 2 - centres[i]!));
   return (
@@ -163,7 +154,8 @@ export function Basket({
   progress?: number;
   className?: string;
 }) {
-  if (item !== "fries")
+  const art = basketArt(item);
+  if (!art)
     return (
       <DrawnBasket
         look={FOOD_LOOKS[item]!}
@@ -174,13 +166,13 @@ export function Basket({
     );
   const pictures: (readonly [string, number])[] =
     phase === "burnt"
-      ? [[BASKET_ART.burnt, 1]]
+      ? [[art.burnt, 1]]
       : phase === "cooking"
         ? [
-            [BASKET_ART.raw, 1],
-            [BASKET_ART.golden, fade(progress, 0.3, 1)],
+            [art.raw, 1],
+            [art.golden, fade(progress, 0.3, 1)],
           ]
-        : [[BASKET_ART.golden, 1]];
+        : [[art.golden, 1]];
   return (
     <Layers pictures={pictures} className={`${className} ${phase === "over" ? "fest-over" : ""}`} />
   );
@@ -242,12 +234,19 @@ export function DrinkMachine({
           className={className}
           style={look ? { filter: tintOfBlend(look.color) } : undefined}
         />
-        {/* what is in this blender, shown by a little cup beside its name */}
-        {look ? <DrawnChip look={look} className="fest-drinktag" /> : null}
+        {/* what is in this blender, shown by a little cup beside its name (the Burger's shake is the blender's own drink) */}
+        {!look ? null : full ? (
+          <img src={festivalUrl(full)} alt="" draggable={false} className="fest-drinktag" />
+        ) : (
+          <DrawnChip look={look} className="fest-drinktag" />
+        )}
       </>
     );
   }
   const level = !pouring ? 0 : phase === "cooking" ? progress : 1;
+  // the empty cup under the one filling: the Burger kit's for its own two drinks; another painted drink waits as a pale ghost of its own cup,
+  // so the two line up exactly
+  const ghost = look && full ? full : undefined;
   return (
     // the whole machine, in the picture's own shape, so the cup stands in its tray under the tap in every box
     <span className="fest-machine">
@@ -257,7 +256,12 @@ export function DrinkMachine({
         <span aria-hidden="true" className="fest-tapwindow" style={{ background: look.color }} />
       ) : null}
       <span aria-hidden="true" className={`fest-art fest-cup ${pouring ? "" : "fest-cup-waiting"}`}>
-        <img src={festivalUrl(CUP_EMPTY)} alt="" draggable={false} />
+        <img
+          src={festivalUrl(ghost ?? CUP_EMPTY)}
+          alt=""
+          draggable={false}
+          className={ghost ? "fest-ghostcup" : undefined}
+        />
         {pouring && full ? (
           // the full cup shows from the bottom up as it fills
           <img
@@ -277,6 +281,16 @@ export function DrinkMachine({
         ) : null}
       </span>
     </span>
+  );
+}
+
+/** A pot, a wok or a pan on its ring, under the food: painted, or drawn until it is. */
+export function CookwarePicture({ kind }: { kind: "pot" | "wok" | "pan" | "tawa" }) {
+  const art = cookwareArt(kind);
+  return art ? (
+    <img src={festivalUrl(art)} alt="" draggable={false} className="fest-cookware" />
+  ) : (
+    <Cookware kind={kind} />
   );
 }
 

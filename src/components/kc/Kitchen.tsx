@@ -67,6 +67,7 @@ import { chefCallName, rivalChefOf } from "@/game/restaurant/rivalChefs";
 import { CHEF_TITLES_FROM_LEVEL, leadingTitle } from "@/game/progression/chefTitles";
 import { chefRecordOf } from "@/game/restaurant/chefRecord";
 import { dareProgressText, dareToday, type DareView } from "@/game/restaurant/skillChallenges";
+import { DarePopup } from "./DarePopup";
 import { kitchenUpgradeOrDefault } from "@/game/kitchen/kitchenUpgradeDefinitions";
 import { nextKitchenUpgrade } from "@/game/kitchen/nextKitchenUpgrade";
 import type { SaveData } from "@/game/SaveManager";
@@ -190,12 +191,15 @@ export function Kitchen({
   onOpenDailyGift,
   onCollectTableCash,
   onDare,
+  darePopupReady = false,
 }: {
   go: (s: ScreenId) => void;
   save: SaveData;
   onSelectLevel: (levelId: string) => void;
-  /** Chef Pride (Phase 3b): the player takes today's dare, or says "Not today". */
-  onDare?: (action: "take" | "decline") => void;
+  /** Chef Pride (Phase 3b): the player takes today's dare, says "Not today", or closes the dare popup. */
+  onDare?: (action: "take" | "decline" | "close") => void;
+  /** The app says now is a calm moment to show today's new dare as a popup. */
+  darePopupReady?: boolean | undefined;
   /** Collects the cash a served order left on the table (optional; it must be in before closing). */
   onCollectTableCash?: () => void;
   /** Phase 5 (B3): opens today's gift sheet (App's openDailyGift) — the one place a gift is taken. */
@@ -243,6 +247,19 @@ export function Kitchen({
   const dare: DareView | null =
     RESTAURANT_MODE && onDare ? dareToday(chefRecordOf(save), today, reached) : null;
   const dareOffered = dare?.status === "offered";
+  // The popup comes a moment after the Kitchen is calm (after the daily gift, which asks first), and never over the Mini-games sheet.
+  const [darePopupShown, setDarePopupShown] = useState(false);
+  const popupWanted = darePopupReady && dareOffered && !miniGamesOpen;
+  useEffect(() => {
+    if (!popupWanted) {
+      setDarePopupShown(false);
+      return;
+    }
+    const t = window.setTimeout(() => setDarePopupShown(true), DARE_POPUP_DELAY_MS);
+    return () => window.clearTimeout(t);
+  }, [popupWanted]);
+  const nextRival = dare ? cityRanking(save).next : undefined;
+  const dareRivalId = nextRival && reached >= RANKING_NEWS_FROM_LEVEL ? nextRival.id : undefined;
   // The first Dinner Rush (restaurant/dinnerRush.ts): when tonight's service is one, the details say so (a marker on "View Details" while they are closed).
   const rush =
     RESTAURANT_MODE && !todayCompleted && !campaignComplete
@@ -736,6 +753,16 @@ export function Kitchen({
           </button>
         ) : null}
       </div>
+
+      {darePopupShown && dare && onDare ? (
+        <DarePopup
+          dare={dare.dare}
+          rivalId={dareRivalId}
+          onTake={() => onDare("take")}
+          onDecline={() => onDare("decline")}
+          onClose={() => onDare("close")}
+        />
+      ) : null}
 
       {RESTAURANT_MODE && miniGamesOpen ? (
         <MiniGamesSheet
@@ -1687,6 +1714,9 @@ function NextKitchenStrip({ save, go }: { save: SaveData; go: (s: ScreenId) => v
     </button>
   );
 }
+
+/** After the home goes calm: longer than the daily gift's own wait, so the gift always asks first. */
+const DARE_POPUP_DELAY_MS = 1700;
 
 /** The offered dares already counted in this run of the app ("<day>:<dare id>"). */
 const OFFERED_DARES_SENT = new Set<string>();

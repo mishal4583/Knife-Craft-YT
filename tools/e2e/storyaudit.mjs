@@ -53,7 +53,7 @@ const probe = () =>
         )
         .map((k) => parseFloat(getComputedStyle(k).fontSize)),
     );
-    const canvasUnder = !!document.querySelector("canvas");
+    const canvasUnder = !!document.querySelector("canvas:not(.ka-film)");
     return {
       box: { w: Math.round(r.width), h: Math.round(r.height) },
       tint: o.className.match(/bg-\[linear-gradient\([^\]]*\]/)?.[0]?.slice(0, 60),

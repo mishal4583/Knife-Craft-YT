@@ -211,36 +211,3 @@ export function Cookware({ kind }: { kind: "pot" | "wok" | "pan" | "tawa" }) {
     </svg>
   );
 }
-
-/** A brick oven over the cooker's box: its mouth covers the four places. */
-export function Oven() {
-  return (
-    <svg
-      viewBox="0 0 100 76"
-      preserveAspectRatio="none"
-      className="fest-ovenart"
-      aria-hidden="true"
-      focusable="false"
-    >
-      <path
-        d="M3 74 V26 Q6 2 50 2 Q94 2 97 26 V74 Z"
-        fill="#a8481f"
-        stroke="#5a230c"
-        strokeWidth="1.4"
-      />
-      <g stroke="#e8b48a" strokeWidth="0.7" opacity="0.8">
-        <path d="M6 20 H94 M4 32 H10 M90 32 H96 M4 46 H8 M92 46 H96 M4 60 H8 M92 60 H96" />
-        <path d="M24 9 V20 M50 3 V12 M76 9 V20 M37 12 V20 M63 12 V20" />
-      </g>
-      <path
-        d="M9 70 V32 Q14 15 50 15 Q86 15 91 32 V70 Z"
-        fill="#241008"
-        stroke="#ffb347"
-        strokeWidth="1.2"
-      />
-      <ellipse cx="50" cy="68" rx="38" ry="5" fill="#ff7a1c" opacity="0.35" />
-      <path d="M9 43 H91" stroke="#6d5a4c" strokeWidth="1.2" />
-      <rect x="1" y="70" width="98" height="5" rx="2" fill="#7a3416" />
-    </svg>
-  );
-}

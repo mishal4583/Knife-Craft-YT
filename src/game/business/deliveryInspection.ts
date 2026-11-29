@@ -32,8 +32,8 @@ import {
 /**
  * The first level: the same as Fridge Sort's, because a delivery is checked BEFORE it is unpacked (developer 2026-11-11: "receive the delivery,
  * check for damaged product, unpack, sort to the fridge, then the Fridge Check, like the real world"). Level 3. (2026-11-10 had it at Level 9, which
- * let Unpack the delivery be played before the check existed; business/deliveryFlow.ts now puts the steps in order.) Fridge Sort itself opens one level
- * later, at Level 4 (developer 2026-11-11: never two new games in one level).
+ * let Unpack the delivery be played before the check existed; business/deliveryFlow.ts now puts the steps in order.) Fridge Sort itself opens at
+ * Level 5 (developer 2026-11-28; it was Level 4).
  */
 export const INSPECTION_FIRST_LEVEL = FRIDGE_SORT_CRATE_LEVEL;
 export const isInspectionOpen = (level: number): boolean => level >= INSPECTION_FIRST_LEVEL;

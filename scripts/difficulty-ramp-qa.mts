@@ -72,8 +72,10 @@ console.log("B. The games");
   );
   assert(
     distinct(levels.filter((l) => l >= 4 && l <= 20).map((l) => difficultyAt(l).maxTokens)) >= 3 &&
-      distinct(levels.filter((l) => l >= 6 && l <= 20).map((l) => stockTier(l).maxSets)) >= 2,
-    "B3: in the first 20 levels the basket has at least 3 sizes (it was one: 8) and the board at least 2 (it was one: 2 sets)",
+      // RULE CHANGE (developer 2026-11-29: "from the first inventory sort onwards let there be 6 rows"): every board is six full rows, so
+      // what grows on the shelf in the first 20 levels is the CLOCK ("as levels progress reduce the time allocated for them to sort")
+      distinct(levels.filter((l) => l >= 6 && l <= 20).map((l) => stockTier(l).timeFactor)) >= 10,
+    "B3: in the first 20 levels the basket has at least 3 sizes (it was one: 8) and the shelf's clock tightens at least 10 times (its board is always six rows)",
     {
       sort: levels.filter((l) => l >= 4 && l <= 20).map((l) => difficultyAt(l).maxTokens),
       stock: levels.filter((l) => l >= 6 && l <= 20).map((l) => stockTier(l).maxSets),

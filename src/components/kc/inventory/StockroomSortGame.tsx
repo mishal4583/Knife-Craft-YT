@@ -15,6 +15,7 @@ import {
   isCleared,
   isLocked,
   progressOf,
+  practiceShelf,
   roundFor,
   scoreBoard,
   solve,
@@ -27,6 +28,7 @@ import {
   type StockroomSortAction,
   type StockroomSortResult,
 } from "@/game/business/stockroomSort";
+import { firstRoundLine, type PlayedRound } from "@/game/business/firstPlayReward";
 import { Art, Plaque, SortButton, StarBar } from "./sort/SortParts";
 import { clock, fsUrl } from "./sort/sortUtils";
 import { useLandscape } from "@/components/kc/game/layoutMode";
@@ -123,6 +125,8 @@ export function StockroomSortGame({
   playerLevel,
   reducedMotion,
   hasPrepCook,
+  trial = false,
+  onPlayed,
   onAction,
   onExit,
 }: {
@@ -130,11 +134,20 @@ export function StockroomSortGame({
   playerLevel: number;
   reducedMotion: boolean;
   hasPrepCook: boolean;
+  /** The game must be played and nothing may be waiting: a practice shelf instead of the empty screen. */
+  trial?: boolean;
+  /** A board ended (any score): the player has played it (business/requiredPlays.ts). */
+  onPlayed?: (round: PlayedRound) => void;
   onAction: (a: StockroomSortAction) => StockroomSortResult;
   onExit: () => void;
 }) {
-  const [round, setRound] = useState<Round | null>(() => roundFor(save, playerLevel));
-  const [practice, setPractice] = useState(false);
+  // Latched as the screen opens: a first play with nothing bought is a practice shelf (never saved).
+  const [trialRound] = useState<Round | null>(() =>
+    trial && !roundFor(save, playerLevel) ? practiceShelf(save, playerLevel) : null,
+  );
+  const [round, setRound] = useState<Round | null>(() => roundFor(save, playerLevel) ?? trialRound);
+  const [practice, setPractice] = useState(() => trialRound !== null);
+  const [isFirst, setIsFirst] = useState(() => trialRound !== null);
   const [phase, setPhase] = useState<Phase>("ready");
   const [board, setBoard] = useState<Board | null>(round?.board ?? null);
   const [selected, setSelected] = useState<Sel | null>(null);
@@ -227,6 +240,7 @@ export function StockroomSortGame({
         });
         if (r.ok) effects = r.effects;
       }
+      onPlayed?.({ stars, practice });
       setResult({ stars, score, stocked: stockedN, effects });
       setPhaseBoth("done");
       setSelected(null);
@@ -235,7 +249,7 @@ export function StockroomSortGame({
       setHint(null);
       AudioManager.playSfx(stars > 0 ? "levelComplete" : "plate");
     },
-    [onAction, practice, round],
+    [onAction, onPlayed, practice, round],
   );
 
   // the platform's pause too (an ad, the player switching away): Playgama asks gameplay and timers to stop (deep check 2026-11-27)
@@ -378,7 +392,7 @@ export function StockroomSortGame({
   const showHint = () => {
     const b = boardRef.current;
     if (!b || (phaseRef.current !== "playing" && phaseRef.current !== "ready")) return;
-    const path = solve(b, 4000);
+    const path = solve(b);
     if (!path || path.length === 0) {
       say("Stuck? Tap Undo and try another way", "bad", 3000);
       return;
@@ -462,6 +476,7 @@ export function StockroomSortGame({
   const again = () => {
     // A practice board on the same crate: scores and shows stars, gives and keeps nothing.
     if (!round) return;
+    setIsFirst(false);
     setPractice(true);
     resetFor(round);
   };
@@ -534,7 +549,9 @@ export function StockroomSortGame({
     return best;
   })();
   const unitRows = Math.ceil(board.cubbies.length / unitCols);
-  const unitRatio = 0.22 + (0.464 / unitCols) * unitRows;
+  // A SHORT upright phone (developer 2026-11-29, six rows always): the shelf's decorative top plank and base give their room to the rows
+  const shortUnit = !wide && viewport.h <= 640;
+  const unitRatio = (shortUnit ? 0 : 0.22) + (0.464 / unitCols) * unitRows;
   const boards = boardsLeft(save, playerLevel);
   void tick;
   void setTick;
@@ -821,7 +838,9 @@ export function StockroomSortGame({
                 : phase === "ready"
                   ? "Tap a product, then a free slot 👇"
                   : practice
-                    ? "Extra round · no reward"
+                    ? isFirst
+                      ? "Your first round · stars give Hype"
+                      : "Extra round · no reward"
                     : `${sets - stockedN} set${sets - stockedN === 1 ? "" : "s"} left to stock`}
           </p>
           {/* More boards of this delivery wait (the delivery slip that listed the products was removed, developer 2026-11-13: the shelves
@@ -864,19 +883,19 @@ export function StockroomSortGame({
         <div
           className="mx-auto"
           style={{
-            width: `min(100%, max(${wide ? 520 : 290}px, calc((100cqh - 12px) / ${unitRatio.toFixed(3)})))`,
+            width: `min(100%, max(${wide ? 520 : shortUnit ? 272 : 290}px, calc((100cqh - ${shortUnit ? 2 : 12}px) / ${unitRatio.toFixed(3)})))`,
           }}
           data-testid="stock-unit"
         >
-          <SrArt name="unit-top" className="mx-auto block w-full" />
+          {shortUnit ? null : <SrArt name="unit-top" className="mx-auto block w-full" />}
           <div
-            className={cn("grid gap-x-1.5", dense ? "gap-y-0" : "gap-y-1")}
+            className={cn("grid gap-x-1.5", dense || shortUnit ? "gap-y-0" : "gap-y-1")}
             style={{ gridTemplateColumns: `repeat(${unitCols}, minmax(0, 1fr))` }}
             data-testid="stock-shelf"
           >
             {board.cubbies.map((_, c) => cubbyBox(c))}
           </div>
-          <SrArt name="unit-plinth" className="mx-auto mb-2 block w-full" />
+          {shortUnit ? null : <SrArt name="unit-plinth" className="mx-auto mb-2 block w-full" />}
         </div>
       </div>
 
@@ -1030,7 +1049,7 @@ export function StockroomSortGame({
             </p>
             {practice ? (
               <p className="relative mt-1 font-ui text-[12.5px] font-bold text-walnut/65">
-                Extra round: no reward
+                {isFirst ? firstRoundLine(result.stars) : "Extra round: no reward"}
               </p>
             ) : (
               <p

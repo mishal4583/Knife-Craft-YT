@@ -142,7 +142,8 @@ const strip = (s) => {
 const { browser, page, logs } = await launch();
 try {
   // ---- T1: closed below Level 6 (rule 2026-11-08, was 10), open from it ----
-  await boot(page, saveAt(5));
+  // RULE CHANGE (developer 2026-11-28): the game opens at Level 2 (was 6).
+  await boot(page, saveAt(1));
   await openSupplies(page);
   const closed = await page.evaluate(
     () => !!document.querySelector('[data-testid="stockroom-sort-chip"]'),
@@ -154,7 +155,7 @@ try {
       document.querySelector('[data-testid="stockroom-sort-chip"]')?.textContent?.trim() ?? null,
   );
   check(
-    "T1 no chip at Level 5; at Level 20 the chip says Stock the shelves · 3 (the sets to stock)",
+    "T1 no chip at Level 1; at Level 20 the chip says Stock the shelves · 3 (the sets to stock)",
     !closed && /Stock the shelves · 3/.test(chip ?? ""),
     { closed, chip },
   );
@@ -170,12 +171,13 @@ try {
     () => document.querySelectorAll('[data-testid="stock-slip"] [data-goods-art]').length,
   );
   check(
-    "T2 the game opens with the how-to card, then ready: 3 sets = 9 goods, 5+ cubbies, no delivery slip (removed 2026-11-13: the shelves have its room), and the clock waits for the first move",
+    // RULE CHANGE (developer 2026-11-29, six full rows): the delivery of 3 sets is filled out to a 10-set board of 12 compartments
+    "T2 the game opens with the how-to card, then ready: a six-row board (10 sets = 30 goods, 12 compartments), no delivery slip, and the clock waits for the first move",
     guideShown &&
       s2?.phase === "ready" &&
-      s2.sets === 3 &&
-      s2.pieces === 9 &&
-      s2.cubbies >= 5 &&
+      s2.sets === 10 &&
+      s2.pieces === 30 &&
+      s2.cubbies === 12 &&
       slip === 0 &&
       s2.timer === s2b?.timer,
     { s2, s2b, slip },
@@ -202,7 +204,7 @@ try {
   }, h0?.uid);
   check(
     "T15 Undo puts the moved piece back in its cubby",
-    !!h0 && backAt !== null && movedFrom !== backAt && (await state(page))?.pieces === 9,
+    !!h0 && backAt !== null && movedFrom !== backAt && (await state(page))?.pieces === 30,
     { h0, movedFrom, backAt },
   );
 
@@ -590,9 +592,22 @@ try {
   );
 
   // ---- T14: a long delivery is 2 boards, with a bonus for finishing both ----
-  const SEVEN = ["tongs", "ladles", "whisks", "peelers", "graters", "skimmers", "sheet-pans"].map(
-    (id) => ({ id, sets: 1 }),
-  );
+  // RULE CHANGE (developer 2026-11-29): one six-row board holds 10 sets at Level 20, so only a longer delivery (13 sets) makes two
+  const SEVEN = [
+    "tongs",
+    "ladles",
+    "whisks",
+    "peelers",
+    "graters",
+    "skimmers",
+    "sheet-pans",
+    "mixing-bowls",
+    "tamper-labels",
+    "dish-soap",
+    "sponges-cloths",
+    "hand-soap",
+    "bin-liners",
+  ].map((id) => ({ id, sets: 1 }));
   await boot(page, saveAt(20, {}, { stockroomSort: { crate: SEVEN, seed: 5, rounds: 1 } }));
   await openSupplies(page);
   await openGame(page);
@@ -615,7 +630,7 @@ try {
   );
   const done = await readSave(page);
   check(
-    "T14 7 sets at Level 20 are 2 boards: the run is shown, and finishing both adds the big-delivery Hype (+5)",
+    "T14 13 sets at Level 20 are 2 boards: the run is shown, and finishing both adds the big-delivery Hype",
     /\+1 more shelf/.test(more ?? "") &&
       !!mid.chain &&
       mid.next &&

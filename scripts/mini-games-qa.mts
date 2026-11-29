@@ -110,7 +110,24 @@ console.log("B. By level");
 
 console.log("C. The shelf never farms a reward");
 {
-  const v100 = miniGameViews(DEFAULT_SAVE, 100);
+  // RULE CHANGE (developer 2026-11-28, business/requiredPlays.ts): a game not yet played once reads "Must play" (required-plays-qa).
+  // This section is about the shelf afterwards, so its save has done every first play.
+  const PLAYED: typeof DEFAULT_SAVE = {
+    ...DEFAULT_SAVE,
+    business: {
+      ...DEFAULT_SAVE.business,
+      firstPlays: [
+        "stockroom",
+        "inspection",
+        "fridge-sort",
+        "fridge-check",
+        "car-park",
+        "kitchen-dispatch",
+      ],
+      festivals: { v: 1, record: { burger: { plays: 3, wins: 3, best: 1, stars: 3, cleared: 3 } } },
+    },
+  };
+  const v100 = miniGameViews(PLAYED, 100);
   const stateOf = (id: string) => v100.find((v) => v.entry.id === id)!;
   assert(
     stateOf("inspection").state === "resting" &&
@@ -124,9 +141,9 @@ console.log("C. The shelf never farms a reward");
     "C2: the Car Park is ready while today's lot is open",
   );
   const done = {
-    ...DEFAULT_SAVE,
+    ...PLAYED,
     business: {
-      ...DEFAULT_SAVE.business,
+      ...PLAYED.business,
       carPark: {
         ...(DEFAULT_SAVE.business.carPark ?? {}),
         doneDay: DEFAULT_SAVE.business.calendar.businessDay,
@@ -140,13 +157,15 @@ console.log("C. The shelf never farms a reward");
     afterDone,
   );
   const free = ["fridge-check", "dessert-run", "kitchen-dispatch"].map((id) =>
-    miniGameViews(DEFAULT_SAVE, 100).find((v) => v.entry.id === id)!,
+    miniGameViews(PLAYED, 100).find((v) => v.entry.id === id)!,
   );
   assert(
     free.every((v) => v.state === "ready" && v.text === "Free play"),
     "C4: Fridge Check, Dessert Run and Kitchen Dispatch are free play from their level",
   );
-  const lineLen = miniGameViews(DEFAULT_SAVE, 100).every((v) => (v.text ?? "").length <= 26);
+  const lineLen = [PLAYED, DEFAULT_SAVE].every((s) =>
+    miniGameViews(s, 100).every((v) => (v.text ?? "").length <= 26),
+  );
   assert(lineLen, "C5: every line is a few words (26 characters at most)");
 }
 
@@ -210,8 +229,9 @@ console.log("E. Wiring");
     "E5: go() refuses a free-play game below its level",
   );
   assert(
-    freePlayFirstLevel("dessert-run") === 20 &&
-      freePlayFirstLevel("kitchen-dispatch") === 18 &&
+    // RULE CHANGE (developer 2026-11-28): Dessert Run opens at 18 (was 20), Unload the Van at 15 (was 18).
+    freePlayFirstLevel("dessert-run") === 18 &&
+      freePlayFirstLevel("kitchen-dispatch") === 15 &&
       freePlayFirstLevel("car-park") === null,
     "E6: only the two free-play games are held by go()",
   );

@@ -57,7 +57,7 @@ await sleep(2500);
 const during = await page.evaluate(() => ({
   ready: window.__ready.length,
   readyAt: window.__ready[0] ?? null,
-  canvas: !!document.querySelector("canvas"),
+  canvas: !!document.querySelector("canvas:not(.ka-film)"),
   hud: /·\s*(?:\d+\/\d+\s+[a-z-]+|\d+% peeled)/i.test(document.body.innerText),
   plate: !!document.querySelector('[data-testid="kitchen-plate"]'),
 }));
@@ -84,7 +84,7 @@ const playableAt = Date.now() - t0;
 await sleep(1500);
 const after = await page.evaluate(() => ({
   ready: window.__ready.length,
-  canvas: !!document.querySelector("canvas"),
+  canvas: !!document.querySelector("canvas:not(.ka-film)"),
 }));
 check(
   "3 SKIP → Level 1 is playable (canvas, HUD); game_ready still sent once",

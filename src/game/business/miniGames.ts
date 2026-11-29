@@ -1,6 +1,6 @@
 import type { SaveData } from "../SaveManager";
-import { restaurantSystem } from "../restaurant/restaurantProgression";
-import { isPracticeOpen } from "../restaurant/fridgeCheck";
+import { FRIDGE_CHECK_FIRST_LEVEL, isPracticeOpen } from "../restaurant/fridgeCheck";
+import { isRequiredNow, type RequiredPlayId } from "./requiredPlays";
 import { CAR_PARK_FIRST_LEVEL, carParkDue, isCarParkOpen } from "./carPark";
 import { CRATE_FIRST_LEVEL } from "./crateDispatch";
 import { DESSERT_RUN_FIRST_LEVEL } from "./dessertRun";
@@ -16,7 +16,6 @@ import {
   SAUCE_FIRST_LEVEL,
   canOfferRoundsAd,
   isSauceStationOpen,
-  roundsAllowed,
   roundsLeft,
 } from "./sauceStation";
 import {
@@ -121,10 +120,14 @@ export const MINI_GAMES: readonly MiniGameEntry[] = [
     line: (s, level) => {
       const left = roundsLeft(s, level);
       if (left > 0)
-        return { ready: true, text: `${left}/${roundsAllowed(s)} rounds left`, waiting: true };
+        return {
+          ready: true,
+          text: left === 1 ? "1 sauce to make" : `${left} sauces to make`,
+          waiting: true,
+        };
       return canOfferRoundsAd(s, level)
-        ? { ready: true, text: "Ad: 3 more rounds" }
-        : { ready: false, text: "Back tomorrow" };
+        ? { ready: true, text: "Ad: more sauces" }
+        : { ready: false, text: "Next level: a new sauce" };
     },
   },
   {
@@ -146,7 +149,7 @@ export const MINI_GAMES: readonly MiniGameEntry[] = [
     glyph: "🔍",
     tint: ["#e3f2f6", "#7fb6c9"],
     screen: "fridge-check",
-    firstLevel: restaurantSystem("fridge-freshness").firstLevel,
+    firstLevel: FRIDGE_CHECK_FIRST_LEVEL,
     open: (s, level) => isPracticeOpen(s, level),
     line: () => ({ ready: true, text: "Free play" }),
   },
@@ -203,6 +206,9 @@ export type MiniGameView = {
 export function miniGameViews(save: SaveData, level: number): MiniGameView[] {
   return MINI_GAMES_BY_LEVEL.map((entry) => {
     if (!entry.open(save, level)) return { entry, state: "locked", text: null, waiting: false };
+    // a game that must be played before the next level stands out until it is (business/requiredPlays.ts)
+    if (isRequiredNow(save, level + 1, entry.id as RequiredPlayId))
+      return { entry, state: "ready", text: "Must play", waiting: true };
     const { ready, text, waiting } = entry.line(save, level);
     return { entry, state: ready ? "ready" : "resting", text, waiting: ready && waiting === true };
   });

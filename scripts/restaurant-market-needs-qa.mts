@@ -96,11 +96,20 @@ console.log("N. Needs come from the game's own checks");
     "N1: every missing ingredient (buy = its Restock amount), supply, tool, closing supply and upcoming tool is listed",
     problems.slice(0, 6),
   );
+  // RULE CHANGE (developer 2026-11-29, dailySupplies.ts): tissues are a daily essential. With none they are needed TODAY (they block the
+  // opening); with only the last few, they are marked for tonight, before they run out.
   const tissues = marketNeeds(atLevel(40)).supplies.tissues;
+  const lastFew = atLevel(40);
+  lastFew.business.supplies.stock.tissues = { units: 5, costBasis: 50 };
+  const soon = marketNeeds(lastFew).supplies.tissues;
   assert(
-    tissues?.when === "tonight" && tissues.need === 1 && tissues.have === 0 && tissues.buy === 1,
-    "N2: tonight's closing tissues: need 1, have 0 → buy 1 pack, marked for tonight",
-    tissues,
+    tissues?.when === "today" &&
+      tissues.buy === 1 &&
+      soon?.when === "tonight" &&
+      soon.have === 5 &&
+      soon.buy === 1,
+    "N2: no tissues → buy 1 pack today; the last few → buy 1 pack, marked for tonight",
+    { tissues, soon },
   );
   // Stock the service (quick restock) → nothing left for today's orders.
   const save = atLevel(40);

@@ -52,6 +52,14 @@ import {
   type ClosingSupply,
 } from "./serviceSupplies";
 import { payHalfWages, paySpecialists } from "./staffRequirements";
+import {
+  applyNightlySupplies,
+  dailyUseTonight,
+  wearTonight,
+  type DailyUse,
+  type WornPiece,
+} from "./dailySupplies";
+import { supplyUnits } from "../business/BusinessSuppliesManager";
 import { coolDishHeat } from "./dishHeat";
 import { appendLedgerEntry } from "../economy/EconomyLedger";
 import { dayFigures, type PaceDay } from "../economy/paceFigures";
@@ -182,6 +190,9 @@ export type ClosingPreview = {
   cleaner: BottleView | null;
   /** Tonight's tissues and deli wrap (supplies plan C); empty before they apply. */
   supplies: ClosingSupply[];
+  /** What the day used up of the daily supplies, and what wore out (dailySupplies.ts); empty before the dining room. */
+  used: DailyUse[];
+  worn: WornPiece[];
 };
 
 /** What the Closing Time screen shows for the day that's ending (read-only). */
@@ -198,6 +209,9 @@ export function closingPreview(save: SaveData, levelNumber: number): ClosingPrev
       ingredientIds: swept.spoiledIngredientIds,
     };
   }
+  // the shelf as the day's use finds it: closing's own wipe-down, tissues and wrap come off first (closeDay's order)
+  const shelf = closingSupplies(closingWipeDown(save, levelNumber).save, levelNumber).business
+    .supplies;
   return {
     day: d.day,
     services: todaysServices(save, levelNumber),
@@ -211,6 +225,11 @@ export function closingPreview(save: SaveData, levelNumber: number): ClosingPrev
     fullDayEnd: isSystemLive("full-operation", levelNumber),
     cleaner: isSystemLive("dine-in", levelNumber) ? bottleView(save, "cleaning-liquid") : null,
     supplies: closingSuppliesFor(save, levelNumber),
+    used: dailyUseTonight(save, levelNumber, d.day).map((u) => ({
+      ...u,
+      left: Math.max(0, supplyUnits(shelf, u.id) - u.used),
+    })),
+    worn: wearTonight(save, levelNumber, d.day),
   };
 }
 
@@ -264,6 +283,8 @@ export function closeDay(save: SaveData, levelNumber: number): SaveData {
   next = payHalfWages(next, levelNumber).save;
   next = closingWipeDown(next, levelNumber).save;
   next = closingSupplies(next, levelNumber);
+  // Bug report 2026-11-29 (dailySupplies.ts): the day's share of the daily supplies, and what wore out.
+  next = applyNightlySupplies(next, save, levelNumber, d.day);
   // Phase 2 (dishHeat.ts): every dish cools a little each night.
   next = coolDishHeat(next);
   return withDay(next, {

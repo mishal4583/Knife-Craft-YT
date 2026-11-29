@@ -159,7 +159,11 @@ console.log("O. Opening");
       (!plan5.check.applies || plan5.check.ready) &&
       !!mid &&
       mid.opening === null &&
-      !servicePlanNeedsSheet({ ...mid, news: { ...mid.news, systems: [], dishes: [] } }) &&
+      // RULE CHANGE (developer 2026-11-28): Level 5 also announces Fridge Sort now, so its news is set aside with the rest.
+      !servicePlanNeedsSheet({
+        ...mid,
+        news: { ...mid.news, systems: [], dishes: [], minigame: null },
+      }) &&
       // Rule changed (developer 2026-11-01): cleaning, the shift chores and the day ceremony start at Day 2 (Level 3), not Level 5.
       !dayCeremonyAt(2) &&
       dayCeremonyAt(3) &&

@@ -266,6 +266,73 @@ export function ClosingTime({
             </ul>
           ) : null}
 
+          {/* Bug report 2026-11-29: what wore out tonight, and what the day used up the last of. */}
+          {p.worn.length > 0 ? (
+            <div
+              className="mt-3 rounded-2xl border border-copper/30 bg-copper/10 p-3"
+              data-testid="closing-worn"
+            >
+              <p className="font-ui text-[12.5px] font-extrabold uppercase tracking-wide text-walnut/60">
+                Worn out tonight
+              </p>
+              <ul className="mt-1 space-y-0.5">
+                {p.worn.map((w) => (
+                  <li
+                    key={w.id}
+                    data-worn={w.id}
+                    className="flex items-center justify-between gap-2 font-ui text-[13.5px] font-bold text-walnut-dark"
+                  >
+                    <span className="min-w-0">
+                      💔 {w.name} ×{w.n} · {w.why}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+              {go ? (
+                <button
+                  type="button"
+                  data-testid="closing-replace"
+                  onClick={() => buy(p.worn[0]!.id)}
+                  className="press mt-2 min-h-12 w-full rounded-full border border-walnut-dark/30 bg-ivory/90 px-3 font-ui text-[13px] font-extrabold text-walnut-dark"
+                >
+                  🛒 Replace them in the Market
+                </button>
+              ) : null}
+            </div>
+          ) : null}
+          {p.used.length > 0 ? (
+            <p
+              className={cn(
+                "mt-2 flex items-start gap-1.5 font-ui text-[13px] font-bold",
+                p.used.some((u) => u.left === 0) ? "text-tomato" : "text-walnut/75",
+              )}
+              data-testid="closing-daily"
+            >
+              <span className="min-w-0">
+                {p.used.some((u) => u.left === 0)
+                  ? `🧻 Running out: ${p.used
+                      .filter((u) => u.left === 0)
+                      .map((u) => u.name)
+                      .join(", ")}`
+                  : `🧻 The day used ${p.used.length} daily supplies`}
+              </span>
+              <InfoTip label="Daily supplies">
+                Napkins, paper, soaps, cleaners and takeaway packing are used every day. One pack
+                lasts 3 days, so restock in the Market before they run out.
+              </InfoTip>
+            </p>
+          ) : null}
+          {go && p.used.some((u) => u.left === 0) ? (
+            <button
+              type="button"
+              data-testid="closing-restock"
+              onClick={() => buy(p.used.find((u) => u.left === 0)!.id)}
+              className="press mt-1.5 min-h-12 w-full rounded-full border border-walnut-dark/30 bg-[linear-gradient(170deg,var(--color-gold),var(--color-copper))] px-3 font-ui text-[13px] font-extrabold text-ivory"
+            >
+              🛒 Restock in the Market · 1 pack = 3 days
+            </button>
+          ) : null}
+
           <div
             className="mt-3 rounded-2xl border border-walnut/15 bg-ivory/70 p-3"
             data-testid="closing-count"

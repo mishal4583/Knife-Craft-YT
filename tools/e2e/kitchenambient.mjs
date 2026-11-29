@@ -83,10 +83,8 @@ try {
             lamps: document.querySelectorAll('[data-testid="ka-lamp"]').length,
             glints: document.querySelectorAll('[data-testid="ka-glint"]').length,
             beam: !!document.querySelector('[data-testid="ka-beam"]'),
-            frames: steam.map((s) => {
-              const css = getComputedStyle(s.querySelector(".ka-film"));
-              return `${css.backgroundPositionX} ${css.backgroundPositionY}`;
-            }),
+            // RULE CHANGE (bug report 2026-11-29): the film is a canvas now; what it shows is read from its pixels
+            frames: steam.map((s) => s.querySelector("canvas.ka-film").toDataURL()),
             stage: r
               ? {
                   l: Math.round(r.left),
@@ -158,7 +156,12 @@ try {
               y - (Number(el.dataset.ay) / 100) * layer.offsetHeight,
             ),
             lid: (0.56 * el.offsetWidth) / ((Number(el.dataset.lid) / 100) * layer.offsetWidth),
-            playing: [...el.querySelectorAll(".ka-film")].map((f) => f.getAnimations().length),
+            painted: [...el.querySelectorAll("canvas.ka-film")].map((c) =>
+              c
+                .getContext("2d")
+                .getImageData(0, 0, c.width, c.height)
+                .data.some((v, i) => i % 4 === 3 && v > 8),
+            ),
           };
         });
         return { burners, list };
@@ -168,7 +171,7 @@ try {
         `K5 ${skin} ${layout}: every pot has its steam film, its lid line on the pot's rim and as wide as the lid`,
         films.list.length === films.burners &&
           worst <= 2 &&
-          films.list.every((f) => Math.abs(f.lid - 1) < 0.03 && f.playing.join() === "3,3"),
+          films.list.every((f) => Math.abs(f.lid - 1) < 0.03 && f.painted.join() === "true"),
         { pots: films.list.length, worstPx: +worst.toFixed(2) },
       );
     }

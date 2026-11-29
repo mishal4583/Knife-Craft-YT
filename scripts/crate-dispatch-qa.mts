@@ -1017,12 +1017,13 @@ try {
   );
   const levels = await vite.ssrLoadModule("/src/game/business/miniGameLevels.ts");
   check(
-    "level picker (developer 2026-11-26): every level 18 to 91 is listed once with its board, and each can be played",
+    "level picker (developer 2026-11-26): every level 15 to 91 is listed once with its board, and each can be played",
     () => {
       const list = levels.VAN_LEVELS as number[];
+      // RULE CHANGE (developer 2026-11-28, "unlock the unload van at level 15"; was 18): Levels 15-17 play the first tier's boards.
       assert.deepEqual(
         list,
-        Array.from({ length: 74 }, (_, i) => 18 + i),
+        Array.from({ length: 77 }, (_, i) => 15 + i),
       );
       for (const level of list) {
         // RULE CHANGE (developer 2026-11-27): the picker's line also says how many crates are blocked

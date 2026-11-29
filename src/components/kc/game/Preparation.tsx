@@ -22,6 +22,7 @@ import type { PrepStep, SpecialsPayload } from "@/game/events";
 import { CHAOS, CHAOS_COPY } from "@/game/kitchenChaos";
 import { VARIANTS } from "@/game/specialVariants";
 import { specialsReportLines } from "@/game/specialsReport";
+import type { EarlySurprise } from "@/game/earlySurprises";
 import { nearMiss, runNews, type ChefRecord, type RunStats } from "@/game/restaurant/chefRecord";
 import {
   clockMs,
@@ -332,6 +333,8 @@ export function Preparation({
     inspect?: () => InspectionReport;
     /** Phase 4 (B): the level side of a special customer's eligibility (customers/personalities.ts) — App decides. */
     customerEligible?: boolean;
+    /** The surprise planned for this level's first play (earlySurprises.ts) — App decides. */
+    surprise?: EarlySurprise & { level: string };
   };
   /**
    * Phase 5 (A4): the painting behind the cutting board — the built kitchen
@@ -479,16 +482,22 @@ export function Preparation({
   // order, its customer id and its payment are untouched.
   const [personality] = useState(() =>
     service
-      ? personalityForOrder(service.order.order.id, {
-          service: true,
-          teaching:
-            !!coachLevelId &&
-            taughtTechniques(
-              coachLevelId,
-              steps.map((s) => s.techniqueId),
-            ).length > 0,
-          levelOk: !!specials?.customerEligible,
-        })
+      ? personalityForOrder(
+          service.order.order.id,
+          {
+            service: true,
+            teaching:
+              !!coachLevelId &&
+              taughtTechniques(
+                coachLevelId,
+                steps.map((s) => s.techniqueId),
+              ).length > 0,
+            levelOk: !!specials?.customerEligible,
+          },
+          specials?.surprise?.guest
+            ? { id: specials.surprise.guest, slot: `guest:${specials.surprise.level}` }
+            : undefined,
+        )
       : null,
   );
   const shownCustomer = service
@@ -705,6 +714,15 @@ export function Preparation({
               chaosEligible: specials.chaosEligible,
               variantEligible: specials.variantEligible,
               restaurant: !!specials.inspect,
+              ...(specials.surprise?.event
+                ? {
+                    planned: {
+                      id: specials.surprise.event,
+                      slot: `event:${specials.surprise.level}`,
+                      order: service?.order.order.id ?? specials.surprise.level,
+                    },
+                  }
+                : {}),
             },
           }
         : {}),
@@ -1650,7 +1668,8 @@ export function Preparation({
           customer={shownCustomer}
           // The regular guest (restaurant/regularGuest.ts) greets in her own words on every visit; the dish and its goal are on the card and the HUD.
           line={
-            shownCustomer.regularVisit !== undefined
+            // a special guest says their own line (the surprise is theirs to announce)
+            shownCustomer.regularVisit !== undefined || personality
               ? shownCustomer.greeting
               : (levelGuide?.customerLine ?? shownCustomer.greeting)
           }
@@ -1658,6 +1677,14 @@ export function Preparation({
           {...(servedQuality ? { quality: servedQuality } : {})}
           reducedMotion={floor.reducedMotion}
           onDone={floorDone}
+          leave={{
+            label: service.isBusinessOrder ? "Service" : "Kitchen",
+            onLeave: () => {
+              // as the pause menu's way out: a session is never left paused behind it
+              bridge.resumeGame();
+              onExit();
+            },
+          }}
           takeaway={!!service.takeaway}
           cashier={!!service.cashier}
           waiter={service.waiter ?? "cook"}

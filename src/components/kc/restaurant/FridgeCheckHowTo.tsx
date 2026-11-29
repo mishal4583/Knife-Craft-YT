@@ -75,7 +75,7 @@ function Line({ icon, children }: { icon: ReactNode; children: ReactNode }) {
 
 type Page = { title: string; art?: string; body: ReactNode };
 
-function sortPages(tier: CheckTier, measure: "lb" | "kg"): Page[] {
+function sortPages(tier: CheckTier, measure: "lb" | "kg", early: boolean): Page[] {
   const cueLevel = checkTiers()[0]!.from; // the card with every hint on
   const three = tier.piles === 3;
   const kinds: [CheckCard, string][] = [
@@ -92,7 +92,11 @@ function sortPages(tier: CheckTier, measure: "lb" | "kg"): Page[] {
       body: (
         <ol className="grid gap-2 text-left">
           <Line icon="🧊">Cards show your fridge food. Quiet nights add a few extra.</Line>
-          <Line icon="🌙">Closing Time throws out what has spoiled. You judge it first.</Line>
+          <Line icon="🌙">
+            {early
+              ? "Soon food will start to spoil. Learn to spot it here first."
+              : "Closing Time throws out what has spoiled. You judge it first."}
+          </Line>
           <Line icon="⭐">Right answers give stars and Hype. Nothing here costs money.</Line>
         </ol>
       ),
@@ -256,18 +260,21 @@ function wrapPages(tier: CheckTier): Page[] {
 }
 
 export function FridgeCheckHowTo({
+  early = false,
   stage,
   tier,
   measure,
   onDone,
 }: {
+  /** Before food spoils at all (the Level 9 first play): the tour must not speak of spoiled food being thrown out yet. */
+  early?: boolean;
   stage: CheckStage;
   tier: CheckTier;
   measure: "lb" | "kg";
   /** Closed with "Got it" or "Skip" (the screen remembers the tour was seen). */
   onDone: () => void;
 }) {
-  const pages = stage === "sort" ? sortPages(tier, measure) : wrapPages(tier);
+  const pages = stage === "sort" ? sortPages(tier, measure, early) : wrapPages(tier);
   const [i, setI] = useState(0);
   // The spoiled example on page 2 must never show an empty card: its painted picture is fetched while page 1 is read.
   useEffect(() => {

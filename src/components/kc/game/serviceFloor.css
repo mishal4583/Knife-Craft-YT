@@ -8,39 +8,20 @@
   overflow: hidden;
 }
 
-/* The view's own crop, scaled to COVER the stage and blurred, behind the view (no empty bands on a tall phone). */
-.sf .sf-backdrop {
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  width: max(100cqw, calc(100cqh * 0.8333));
-  aspect-ratio: 518 / 622;
-  transform: translate(-50%, -50%);
-  overflow: hidden;
-  filter: blur(12px) brightness(0.62);
-  pointer-events: none;
-}
-
-/* The view box keeps the crop's own shape (60 % × 48 % of a 2:3 painting). */
+/*
+ * The view box keeps the crop's own shape (60 % × 48 % of a 2:3 painting): everyone is placed in it. THE WHOLE STAGE IS PAINTED SHARP (bug report
+ * 2026-11-29: "why is the dining hall's top and bottom blurred, why is it not in full"; it replaces the blurred copy and faded edges of 2026-11-16):
+ * the view is not clipped, so the same painting, at the same scale, goes on past it to every edge of the stage. The painting reaches one view-height
+ * above the crop and a third of its width to each side, but only a twelfth of its height below, so on a tall stage the view sits low enough for the
+ * painting's bottom edge to reach the stage's (`--vh` is the view's height; `top` moves the centred view down by what the painting cannot fill below).
+ */
 .sf .sf-view {
+  --vh: calc(min(100cqw, calc(100cqh * 0.8333)) * 1.2008);
   position: relative;
+  /* (the painting reaches a shade less than a twelfth below, h / 12.2; the divisor keeps a hair of overlap so no hairline shows) */
+  top: max(0px, calc((100cqh - var(--vh)) / 2 - var(--vh) / 12.3));
   width: min(100cqw, calc(100cqh * 0.8333));
   aspect-ratio: 518 / 622;
-  overflow: hidden;
-}
-
-/* Only when the stage is taller than the view (a tall phone): the view's top and bottom edges melt into the blurred backdrop instead of cutting it. */
-@container (max-aspect-ratio: 0.8) {
-  .sf .sf-view {
-    -webkit-mask-image: linear-gradient(
-      to bottom,
-      transparent 0,
-      #000 7%,
-      #000 93%,
-      transparent 100%
-    );
-    mask-image: linear-gradient(to bottom, transparent 0, #000 7%, #000 93%, transparent 100%);
-  }
 }
 
 /* The painting, placed so the view shows map x 20–80 %, y 48–96 %. */
@@ -52,6 +33,11 @@
   max-width: none;
   user-select: none;
   pointer-events: none;
+}
+
+/* (the soft shade round the wide room; upright it would draw the view's own box on the painting, so it is not used there) */
+.sf:not([data-wide]) .sf-dim {
+  display: none;
 }
 
 .sf .sf-dim {
@@ -383,9 +369,6 @@
 
 /* THE WIDE DINING ROOM (developer 2026-11-20): in a landscape window the view is the stage's whole wide picture (landscape-art/true/dining-0N.webp), covering the stage with the
    door and the front tables in view (the crop comes off the top 12 % and the bottom, never the sides), no blurred backdrop, and smaller people. */
-.sf[data-wide] .sf-backdrop {
-  display: none;
-}
 .sf[data-wide] .sf-view {
   --h: max(calc(100cqw * 9 / 16), calc(100cqh / 0.8));
   position: absolute;
@@ -395,8 +378,8 @@
   height: var(--h);
   aspect-ratio: 16 / 9;
   transform: translateX(-50%);
-  -webkit-mask-image: none;
-  mask-image: none;
+  /* the wide picture covers the stage by itself: its own box still clips what is drawn on it */
+  overflow: hidden;
 }
 .sf[data-wide] .sf-map {
   left: 0;

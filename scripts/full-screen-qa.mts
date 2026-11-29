@@ -75,19 +75,20 @@ function check(id: string, ok: unknown) {
   const backdrop = room.indexOf('data-testid="cleaning-backdrop"');
   const stage = room.indexOf('data-testid="cleaning-stage"');
   check(
-    // RULE CHANGE 2026-11-19 (developer: portrait-only art goes back to its original size): the service floor has no landscape painting, so it is back to its
-    // original look, the blurred crop behind it, and no longer continues the painting mirrored to the sides
-    "F3 the cleaning room fills the rest of the screen with its own painting behind it (no blur); the service floor is back to its blurred backdrop (no mirrored sides)",
+    // RULE CHANGE (bug report 2026-11-29, "why is the dining hall's top and bottom blurred, why is it not in full"): the upright service floor has no
+    // blurred backdrop and no faded edge any more; the painting itself goes on to every edge (servicefloorstages.mjs measures it).
+    "F3 the cleaning room fills the rest of the screen with its own painting behind it (no blur); the service floor shows its own painting sharp to every edge",
     backdrop > 0 &&
       backdrop < stage &&
       /object-cover/.test(room.slice(backdrop - 400, backdrop)) &&
       !/blur\(/.test(room.slice(backdrop - 400, backdrop + 200)) &&
       !/FloorSides/.test(floor) &&
       !/sf-sides/.test(css) &&
-      /className="sf-backdrop"/.test(floor) &&
-      floor.indexOf('className="sf-backdrop"') < floor.indexOf('className="sf-view"') &&
-      /\.sf \.sf-backdrop \{[\s\S]{0,300}blur\(12px\)/.test(css) &&
-      /@container \(max-aspect-ratio: 0\.8\)[\s\S]{0,200}mask-image/.test(css),
+      !/sf-backdrop/.test(floor) &&
+      !/sf-backdrop|blur\(|mask-image/.test(css) &&
+      // upright the view does not clip the painting; the wide picture's own box still does
+      !/\n\.sf \.sf-view \{[^}]*overflow: hidden/.test(css) &&
+      /\.sf\[data-wide\] \.sf-view \{[^}]*overflow: hidden/.test(css),
   );
 }
 {
@@ -96,7 +97,11 @@ function check(id: string, ok: unknown) {
     "F4 the Sauce Station's pantry tiles are at least 48 px tall and its short-screen layout is compact",
     // RULE CHANGE (developer 2026-11-21: "make the ingredients a little bigger and show the name fully"): the tile is 70-108 px (64 px on a short screen), still above 48 px
     // RULE CHANGE (developer 2026-11-22: "make this a little more big"): now 84-128 px (still 64 px on a short screen).
-    /h-\[clamp\(84px,12\.5vh,128px\)\] flex-col/.test(sauce) &&
+    // RULE CHANGE (developer 2026-11-29, the mock-up's three-row shelf): a tile fills its shelf row (at least 52 px a row, 48 px a tile, on
+    // the shortest screen); on a shorter upright phone the tabs step aside. saucestation.mjs S17 measures it at 7 sizes.
+    /h-\[calc\(var\(--sauce-tile\)-4px\)\] flex-col/.test(sauce) &&
+      /--sauce-tile:clamp\(52px,/.test(sauce) &&
+      /\[@media\(max-height:720px\)_and_\(max-aspect-ratio:13\/10\)\]:hidden/.test(sauce) &&
       /\[@media\(max-height:620px\)\]:h-10/.test(sauce) &&
       /\[@media\(max-height:620px\)\]:h-\[56px\]/.test(sauce),
   );

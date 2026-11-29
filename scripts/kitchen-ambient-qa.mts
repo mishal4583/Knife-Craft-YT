@@ -24,6 +24,7 @@ import {
   steamPlume,
   type AmbientLayout,
 } from "../src/game/kitchen/kitchenAmbient.ts";
+import { drawSteam, steamFrameAt } from "../src/game/kitchen/steamFilm.ts";
 
 let failures = 0;
 function assert(cond: unknown, label: string, detail?: unknown) {
@@ -221,19 +222,14 @@ console.log("C. The animation is light");
     "C1: the layer has its keyframes (push-in, beam, mote, lamp, steam, glint)",
     keyframes.map((k) => k[1]),
   );
-  // RULE CHANGE (developer 2026-11-27, "make it exactly like this"): the steam film also steps its picture's position, frame by frame (8 times a second;
-  // moving a huge picture by transform instead could flash blank on a phone)
-  const film = new Map([
-    ["ka-film-x", "background-position-x"],
-    ["ka-film-y", "background-position-y"],
-  ]);
+  // RULE CHANGE (bug report 2026-11-29, the steam shivered on phones): the film is no longer stepped by CSS (a background picture's position was
+  // redrawn on the phone's main thread and fell out of step with the fade); it is drawn on a canvas (D9). So CSS animates nothing but these two.
   const props = new Set<string>();
   for (const k of keyframes)
-    for (const m of k[2]!.matchAll(/^\s*([a-z-]+)\s*:/gm))
-      if (film.get(k[1]!) !== m[1]) props.add(m[1]!);
+    for (const m of k[2]!.matchAll(/^\s*([a-z-]+)\s*:/gm)) props.add(m[1]!);
   assert(
     [...props].every((p) => p === "opacity" || p === "transform"),
-    "C2: only `transform` and `opacity` are animated (and the steam film's frame position)",
+    "C2: only `transform` and `opacity` are animated",
     [...props],
   );
   assert(
@@ -249,9 +245,12 @@ console.log("C. The animation is light");
         comp,
       ) &&
       (comp.match(/\.(png|jpg|svg|mp4|webm)/g) ?? []).length === 0 &&
-      !/fetch\(|new Image|<canvas|<video/.test(comp) &&
+      !/fetch\(|new Image|<video/.test(comp) &&
+      // RULE CHANGE (bug report 2026-11-29): one canvas a pot, for the steam film only
+      (comp.match(/<canvas/g) ?? []).length === 1 &&
+      /<canvas[\s\S]{0,200}?className="ka-film"/.test(comp) &&
       !/Math\.random/.test(comp),
-    "C5: the layer draws no canvas or video, makes no request, never re-rolls (no Math.random), and its pictures are only the steam film and the small painted FX sprites",
+    "C5: the only canvas is the steam film's, there is no video or request, never a re-roll (no Math.random), and its pictures are only the steam film and the small painted FX sprites",
   );
   const fxNames = [
     "glint-1",
@@ -342,29 +341,49 @@ console.log("D. The wiring");
       .match(new RegExp(`^${name} = ([\\d.]+), ([\\d.]+)$`, "m"))
       ?.slice(1)
       .map(Number) ?? [];
+  // RULE CHANGE (bug report 2026-11-29): the playing is `steamFilm.ts` now, so it is proved by what it draws, not by CSS text.
   const per = STEAM_PLUME.seconds / (STEAM_PLUME.cols * STEAM_PLUME.rows);
-  const row = STEAM_PLUME.seconds / STEAM_PLUME.rows;
+  const count = STEAM_PLUME.cols * STEAM_PLUME.rows;
+  // at 60 refreshes a second for two whole loops: the picture only ever moves forward, a little each time, and the loop closes without a jump
+  let last = steamFrameAt(0).frame + steamFrameAt(0).mix;
+  const jumps: number[] = [];
+  for (let n = 1; n <= Math.ceil(STEAM_PLUME.seconds * 2 * 60); n++) {
+    const at = steamFrameAt(n / 60);
+    const now = at.frame + at.mix;
+    const step = (now - last + count) % count;
+    if (!(step > 0 && step < 0.2) || at.next !== (at.frame + 1) % count) jumps.push(n);
+    last = now;
+  }
   assert(
-    pair("COLS, ROWS").join() === `${STEAM_PLUME.cols},${STEAM_PLUME.rows}` &&
-      pair("FRAME_W, FRAME_H").join() === `${STEAM_PLUME.frameW},${STEAM_PLUME.frameH}` &&
-      new RegExp(
-        `^RIM_X, RIM_Y, LID_W = ${STEAM_PLUME.rimX}, ${STEAM_PLUME.rimY}, ${STEAM_PLUME.lidW}$`,
-        "m",
-      ).test(maker),
-    "D8: the game reads the film as the script makes it (frames, their size, where the lid is)",
-    [pair("COLS, ROWS"), pair("FRAME_W, FRAME_H")],
+    Math.abs(per - 0.125) < 1e-9 &&
+      jumps.length === 0 &&
+      steamFrameAt(per * 3.5).frame === 3 &&
+      Math.abs(steamFrameAt(per * 3.5).mix - 0.5) < 1e-6 &&
+      steamFrameAt(STEAM_PLUME.seconds - per / 2).next === 0,
+    "D9: it plays a frame every 125 ms, blending into the next on every refresh, forward only, and the loop closes without a jump",
+    jumps.slice(0, 5),
   );
+  const drawn: { op: string; alpha: number; sx: number; sy: number }[] = [];
+  const ctx = {
+    globalCompositeOperation: "source-over",
+    globalAlpha: 1,
+    clearRect: () => {},
+    drawImage(_i: unknown, sx: number, sy: number) {
+      drawn.push({ op: this.globalCompositeOperation, alpha: this.globalAlpha, sx, sy });
+    },
+  };
+  drawSteam(ctx as unknown as CanvasRenderingContext2D, {} as CanvasImageSource, per * 9.25);
   assert(
-    css.includes(`ka-film-x ${row}s steps(${STEAM_PLUME.cols}) infinite`) &&
-      css.includes(`ka-film-y ${STEAM_PLUME.seconds}s steps(${STEAM_PLUME.rows}) infinite`) &&
-      css.includes(`ka-film-out ${per}s linear infinite`) &&
-      css.includes(`calc(var(--start, 0s) - ${per}s)`) &&
-      css.includes(`background-size: ${STEAM_PLUME.cols * 100}% ${STEAM_PLUME.rows * 100}%`) &&
-      css.includes(`aspect-ratio: ${STEAM_PLUME.frameW} / ${STEAM_PLUME.frameH}`) &&
-      /mix-blend-mode: plus-lighter/.test(css) &&
-      /isolation: isolate/.test(css),
-    "D9: it plays a frame every 125 ms, the second layer one frame ahead, fading into each other",
-    { row, per },
+    drawn.length === 2 &&
+      drawn.every((d) => d.op === "lighter") &&
+      Math.abs(drawn[0]!.alpha + drawn[1]!.alpha - 1) < 1e-9 &&
+      drawn[0]!.sx === 9 * STEAM_PLUME.frameW &&
+      drawn[0]!.sy === 0 &&
+      drawn[1]!.sx === 0 &&
+      drawn[1]!.sy === STEAM_PLUME.frameH &&
+      new RegExp(`aspect-ratio: ${STEAM_PLUME.frameW} / ${STEAM_PLUME.frameH}`).test(css),
+    "D9b: one paint holds both frames, added with weights that make one: the steam never dims or flashes between them",
+    drawn,
   );
   assert(
     /classList\.toggle\("kc-reduced-motion"/.test(read("src/App.tsx")),

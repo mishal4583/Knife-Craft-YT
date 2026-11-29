@@ -160,9 +160,9 @@ await setSpeed(4);
 let won = false;
 let sawJam = false;
 let tries = 0;
-const dessertSeen = await attr("dessert");
 while (tries < 8 && !won) {
   tries += 1;
+  const seen = await attr("dessert");
   const phase = await carelessUntilResult(3);
   if (phase === "won") {
     won = true;
@@ -198,9 +198,13 @@ while (tries < 8 && !won) {
         d4.leave &&
         again.phase === "play" &&
         again.served === 0 &&
-        again.dessert === dessertSeen,
+        again.dessert === seen,
       { d4, again },
     );
+    // (2026-11-29: "Try again" is the same plate, so the same careless taps jam it again: eight tries were one try. The next try is another
+    // level's plate; every check is as before.)
+    await open(18 + tries);
+    await setSpeed(4);
   } else {
     check("D4 careless play reaches a result", false, { phase });
     break;

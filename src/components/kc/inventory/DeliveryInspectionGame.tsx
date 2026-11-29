@@ -41,6 +41,7 @@ import {
   type DeliveryInspectionResult,
   type RoundEffects,
 } from "@/game/business/deliveryInspection";
+import { firstRoundLine, type PlayedRound } from "@/game/business/firstPlayReward";
 import { Art, Plaque, SortButton, StarBar } from "./sort/SortParts";
 import { clock } from "./sort/sortUtils";
 import { BlendedMark, MarkArt, MarkerArt, PinArt } from "./inspection/InspectionParts";
@@ -85,6 +86,9 @@ export function DeliveryInspectionGame(props: {
   onExit: () => void;
   /** A Prep Cook is hired: he can do this inspection for the player (no stars, no reward). */
   hasPrepCook?: boolean;
+  /** A round ended (any score, practice or not): the player has played it (business/requiredPlays.ts). */
+  onPlayed?: (round: PlayedRound) => void;
+  firstPlay?: boolean;
 }) {
   // "Play again" and "Next inspection" start a new round with its own state.
   const [attempt, setAttempt] = useState(0);
@@ -118,6 +122,8 @@ function Round({
   onUnpack,
   onExit,
   hasPrepCook = false,
+  onPlayed,
+  firstPlay = false,
   attempt,
   forcePractice,
   onAgain,
@@ -131,6 +137,8 @@ function Round({
   onUnpack: () => void;
   onExit: () => void;
   hasPrepCook?: boolean;
+  onPlayed?: (round: PlayedRound) => void;
+  firstPlay?: boolean;
   attempt: number;
   forcePractice: boolean;
   onAgain: () => void;
@@ -138,6 +146,8 @@ function Round({
   onNext: () => void;
 }) {
   const tier = tierAt(level);
+  // latched as the round opens: playing it ends the "first play"
+  const [isFirst] = useState(() => firstPlay);
   // A round with no delivery waiting (or past today's five) is free play: it scores, but gives nothing.
   // Latched when the round starts: finishing it changes the save (that basket is counted), never this round.
   const [practice] = useState(() => forcePractice || roundsLeft(save, level) === 0);
@@ -251,6 +261,7 @@ function Round({
           outcome: { stars, score, found: f, total, practice: true, counts: true },
         });
       }
+      onPlayed?.({ stars, practice });
       const missed = f < total;
       setResult({ stars, score, found: f, timedOut, effects });
       setLive(score);
@@ -799,7 +810,9 @@ function Round({
           {note
             ? note.text
             : practice
-              ? "Extra round · no reward"
+              ? isFirst
+                ? "Your first round · stars give Hype"
+                : "Extra round · no reward"
               : "Tap bad food · drag fresh ones aside · 🔎 magnifies"}
           {streak.current >= 2 ? ` 🔥 ${streak.current}` : ""}
         </p>
@@ -835,7 +848,7 @@ function Round({
             </p>
             <p className="mt-1 font-ui text-[13.5px] font-bold text-walnut/80">
               Find <b>{total}</b> NOT FRESH · {Math.round(crate.timeMs / 1000)} s
-              {practice ? " · extra round" : ""}
+              {practice ? (isFirst ? " · your first round" : " · extra round") : ""}
             </p>
             <ul className="mt-1.5 space-y-0.5 text-left font-ui text-[12.5px] font-bold text-walnut-dark">
               <li>👆 Tap the bad ones</li>
@@ -960,7 +973,7 @@ function Round({
             </p>
             {practice ? (
               <p className="relative mt-1 font-ui text-[12.5px] font-bold text-walnut/65">
-                Extra round: no reward
+                {isFirst ? firstRoundLine(result.stars) : "Extra round: no reward"}
               </p>
             ) : (
               <p

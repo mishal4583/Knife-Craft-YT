@@ -20,6 +20,7 @@ import { getSupplyItem, type SupplyId } from "../business/businessSupplies";
 import { supplyUnits } from "../business/BusinessSuppliesManager";
 import { servicePlanFor } from "./preServiceCheck";
 import { closingSuppliesFor } from "./serviceSupplies";
+import { DAILY_SUPPLIES, daysOfStock, isDailyAt } from "./dailySupplies";
 import { TASK_RULES, cleanlinessOf, taskNeeds } from "./cleanliness";
 import { levelNumber } from "../levels/levelMastery";
 
@@ -135,6 +136,19 @@ export function marketNeeds(save: SaveData, levelId?: string | null): MarketNeed
         buy: row.packs || packsFor(row.id, row.missing),
       });
     }
+  }
+
+  // Daily supplies on their last day (dailySupplies.ts): restock tonight, before they run out.
+  for (const d of DAILY_SUPPLIES) {
+    if (!d.essential || !isDailyAt(d.id, plan.levelNumber)) continue;
+    if (daysOfStock(save, d.id) > 1) continue;
+    put(out.supplies, d.id, {
+      when: "tonight",
+      why: "daily stock runs out",
+      need: getSupplyItem(d.id)!.packSize,
+      have: supplyUnits(save.business.supplies, d.id),
+      buy: 1,
+    });
   }
 
   // Tonight's closing (tissues, deli wrap) and the open cleaning jobs.

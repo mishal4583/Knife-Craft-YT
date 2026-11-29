@@ -52,6 +52,7 @@ import { makeSeededRand } from "../business/businessDeterministicRandom";
 import { isSystemLive } from "./restaurantProgression";
 import type { RecipeDefinition } from "../recipes/recipeTypes";
 import { dishServiceFor } from "./dishService";
+import { essentialsOut } from "./dailySupplies";
 import { KITCHEN_USES_PER_WASH, dirtyAfterUses, kitchenPiecesFor } from "./kitchenDirt";
 import { remapCampaignContent, remapCampaignThreshold } from "../levels/campaignSelection";
 
@@ -1043,6 +1044,15 @@ export function serviceSuppliesCheck(
         false,
       ),
     );
+  // Daily essentials (bug report 2026-11-29, dailySupplies.ts): with none left, the restaurant restocks before it opens.
+  for (const id of essentialsOut(save, levelNumber)) {
+    const at = rows.findIndex((r) => r.id === id && !r.guest);
+    if (at >= 0) {
+      rows[at] = { ...rows[at]!, blocking: true };
+      continue;
+    }
+    rows.push(row(save, id, `${getSupplyItem(id)!.name} · out of stock`, 1, 0, true));
+  }
   const missingCost = rows.filter((r) => r.blocking).reduce((n, r) => n + r.cost, 0);
   return {
     applies: true,

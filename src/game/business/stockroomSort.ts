@@ -12,7 +12,7 @@
  * The board is dealt at random and then PROVEN solvable by a small search (`solve`); that search also gives the number of moves the
  * timer is built from, and the Hint button's next move.
  */
-import { rampOf } from "./difficultyRamp";
+import { rampBetweenExact, rampOfExact } from "./difficultyRamp";
 import type { SaveData } from "../SaveManager";
 import { STOCKROOM_FROM_LEVEL } from "../config/earlyLevels";
 import { addHype } from "../restaurant/secondFloor";
@@ -52,10 +52,13 @@ export type Tier = {
   hint: "always" | "after-miss" | "never";
 };
 
+/** The first tier's own level: the game opens earlier (Level 2), and those levels play this tier as it stands, so nothing from here on changed. */
+const FIRST_TIER_FROM = 6;
+
 export const TIERS: readonly Tier[] = [
   {
-    from: STOCKROOM_FIRST_LEVEL,
-    maxSets: 4,
+    from: FIRST_TIER_FROM,
+    maxSets: 10,
     spare: 2,
     depth: 0,
     locks: 0,
@@ -65,7 +68,7 @@ export const TIERS: readonly Tier[] = [
   },
   {
     from: 19,
-    maxSets: 6,
+    maxSets: 10,
     spare: 2,
     depth: 0,
     locks: 0,
@@ -75,7 +78,7 @@ export const TIERS: readonly Tier[] = [
   },
   {
     from: 31,
-    maxSets: 8,
+    maxSets: 11,
     spare: 1,
     depth: 0,
     locks: 0,
@@ -85,7 +88,7 @@ export const TIERS: readonly Tier[] = [
   },
   {
     from: 44,
-    maxSets: 10,
+    maxSets: 12,
     spare: 1,
     depth: 1,
     locks: 0,
@@ -105,18 +108,33 @@ export const TIERS: readonly Tier[] = [
   },
 ];
 
+/** From the last tier's level to the campaign's end the clock keeps tightening, to this. */
+export const LAST_TIME_FACTOR = 0.9;
+const LAST_LEVEL = 91;
+
 export function tierAt(level: number): Tier {
   let t = TIERS[0]!;
   for (const x of TIERS) if (level >= x.from) t = x;
-  // The board grows smoothly toward the next tier's size (difficultyRamp.ts); on a tier's first level it is exactly the tier's own.
-  return { ...t, maxSets: rampOf(TIERS, level, (x) => x.maxSets) };
+  // The TIME shrinks smoothly level by level (developer 2026-11-29: "as levels progress reduce the time allocated for them to sort"): between two
+  // tiers toward the next one's factor, and after the last tier toward LAST_TIME_FACTOR. On a tier's first level it is exactly the tier's own.
+  const last = TIERS[TIERS.length - 1]!;
+  const timeFactor =
+    level >= last.from
+      ? rampBetweenExact(level, last.from, LAST_LEVEL, last.timeFactor, LAST_TIME_FACTOR)
+      : rampOfExact(TIERS, level, (x) => x.timeFactor);
+  return { ...t, timeFactor };
 }
 
 export const SLOTS = 3;
 /**
  * A board never has more cubbies than this: two to a row on a phone, SIX rows (developer 2026-11-13, "add more shelves as the levels
  * pass"; it was five rows until the delivery slip left the screen and the helper buttons shrank, which gave the shelves the height for a
- * sixth row at a piece size of about 47 px). Boards hold 4 / 6 / 8 / 10 / 12 sets (were 3 / 5 / 7 / 9 / 9): 6, 8, 9, 10 and 12 cubbies.
+ * sixth row at a piece size of about 47 px).
+ *
+ * EVERY BOARD IS SIX FULL ROWS (developer 2026-11-29: "let players sort them together in a single level, and only if it exceeds 6 rows add more
+ * sections; from the first inventory sort onwards let there be 6 rows of things"). A board therefore uses all twelve cubbies at every level and
+ * holds 10 / 10 / 11 / 12 / 12 sets (12 cubbies less the free ones, plus the hidden rows); it was 4 / 6 / 8 / 10 / 12 sets in 6 to 12 cubbies. A
+ * delivery of fewer sets is dealt together with other goods from the kitchen's own shelves (`fillShelf`); one of more makes another board.
  */
 export const MAX_CUBBIES = 12;
 
@@ -228,6 +246,19 @@ export function addToSupplyCrate(
 }
 
 /**
+ * A practice shelf for a first play with nothing waiting (business/requiredPlays.ts): everyday kitchen supplies. It is built on a copy of the save
+ * and never stored, so it moves no money or stock.
+ */
+export function practiceShelf(save: SaveData, reachedLevel: number): Round | null {
+  const empty = withState(save, { ...stockroomSortOf(save), crate: [] });
+  const goods = ["dish-soap", "sponges-cloths", "napkins", "bin-liners"].map((id) => ({
+    id,
+    packs: 2,
+  }));
+  return roundFor(addToSupplyCrate(empty, goods, reachedLevel), reachedLevel);
+}
+
+/**
  * Goods that look alike at the size of a slot (the Codex art check, 2026-11-06): one board never holds two of the same group, or a player
  * could not tell the forks apart. The second one waits for the next board.
  */
@@ -264,6 +295,49 @@ export function packSets(
     if (left > 0) rest.push({ id: line.id, sets: left });
   }
   return { take, rest };
+}
+
+/** Everyday goods every kitchen keeps, for filling out a small delivery's board. */
+const SHELF_GOODS: readonly string[] = [
+  "dish-soap",
+  "sponges-cloths",
+  "hand-soap",
+  "bin-liners",
+  "paper-towels",
+  "toilet-paper",
+  "floor-cleaner",
+  "disinfectant",
+];
+/** How many different goods a filled-out board shows beyond the delivery's own. */
+const SHELF_VARIETY = 4;
+
+/**
+ * The sets that fill a small delivery's board up to `capacity`: goods the kitchen owns first, then everyday goods, never one of the delivery's own
+ * (so stocking a filler can never count as stocking what was bought) and never a look-alike of anything on the board. They are only on the board:
+ * nothing is bought, used or put in the crate.
+ */
+export function fillShelf(
+  save: SaveData,
+  take: readonly string[],
+  capacity: number,
+  seed: number,
+): string[] {
+  const want = capacity - take.length;
+  if (want <= 0) return [];
+  const groups = new Set(take.map((id) => GROUP_OF.get(id)).filter((g) => g !== undefined));
+  const owned = Object.keys(save.business.supplies?.stock ?? {}).sort();
+  const pool: string[] = [];
+  const candidates = [...owned, ...SHELF_GOODS];
+  // the board's own order of goods: a different start each board, always the same one for the same board
+  for (let i = 0; i < candidates.length && pool.length < SHELF_VARIETY; i++) {
+    const id = candidates[(i + Math.abs(seed)) % candidates.length]!;
+    const group = GROUP_OF.get(id);
+    if (take.includes(id) || pool.includes(id) || !getSupplyItem(id)) continue;
+    if (group !== undefined && groups.has(group)) continue;
+    if (group !== undefined) groups.add(group);
+    pool.push(id);
+  }
+  return Array.from({ length: want }, (_, i) => pool[i % pool.length]!);
 }
 
 /** How many boards the waiting crate makes at this level (0 = nothing waits, or the game is not open). */
@@ -399,34 +473,132 @@ export const piecesLeft = (b: Board): number =>
 export const isCleared = (b: Board): boolean => b.stocked >= b.sets;
 
 // ── The solver (proves a board is solvable, gives its length and the next hint) ──
+//
+// Any piece on a front row can be picked up, so the sure way to clear a board is one product at a time: empty the strangers out of one of its
+// cubbies and bring its pieces there. With one free cubby's worth of room that always works on a flat board; only hidden rows and locks can get
+// in the way, and then it tries another product or first uncovers a hidden row. It looks at a few hundred boards at most, so it is instant even on
+// six full rows (the search it replaces, over single moves, took half a minute a deal at that size).
 
-const keyOf = (b: Board): string =>
-  b.cubbies
-    .map(
-      (c) =>
-        `${c.lockAt > b.stocked ? "L" + c.lockAt : ""}${c.front
-          .filter(Boolean)
-          .map((p) => p!.id)
-          .sort()
-          .join(",")}|${c.back.map((p) => p.id).join(",")}`,
-    )
-    .sort()
-    .join("/");
+/** Every product still on the board: how many of its pieces can be picked up now. */
+function visible(b: Board): Map<string, number> {
+  const out = new Map<string, number>();
+  b.cubbies.forEach((c, i) => {
+    if (isLocked(b, i)) return;
+    for (const p of c.front) if (p) out.set(p.id, (out.get(p.id) ?? 0) + 1);
+  });
+  return out;
+}
 
-/** A cheap guess of the moves still needed: every product wants its three pieces in one cubby. */
-function guess(b: Board): number {
-  const best = new Map<string, number>();
-  const total = new Map<string, number>();
-  for (const c of b.cubbies) {
-    const here = new Map<string, number>();
-    for (const p of c.front) if (p) here.set(p.id, (here.get(p.id) ?? 0) + 1);
-    for (const [id, n] of here) best.set(id, Math.max(best.get(id) ?? 0, n));
-    for (const p of c.front) if (p) total.set(p.id, (total.get(p.id) ?? 0) + 1);
-    for (const p of c.back) total.set(p.id, (total.get(p.id) ?? 0) + 1);
+const countOf = (c: Cubby, id: string): number => c.front.filter((p) => p?.id === id).length;
+
+/** The best free place for a stranger being moved out of the way: where it joins its own kind, else a part-filled cubby, else an empty one. */
+function placeFor(b: Board, id: string, not: number): number {
+  let best = -1;
+  let bestScore = -Infinity;
+  b.cubbies.forEach((c, i) => {
+    if (i === not || isLocked(b, i) || c.front.indexOf(null) < 0) return;
+    const filled = c.front.filter(Boolean).length;
+    const mates = countOf(c, id);
+    const score = mates === 2 ? 100 : mates === 1 ? 50 - filled : filled > 0 ? 10 - filled : 0;
+    if (score > bestScore) {
+      bestScore = score;
+      best = i;
+    }
+  });
+  return best;
+}
+
+type Step = { board: Board; moves: Move[] };
+
+/** Gathers the three pieces of `id` in cubby `target`, or null when there is no room to do it. */
+function gather(board: Board, id: string, target: number): Step | null {
+  let b = board;
+  const moves: Move[] = [];
+  const done = () => b.stocked > board.stocked && !visibleHas(b, id);
+  const push = (m: Move): boolean => {
+    const r = applyMove(b, m);
+    if (!r) return false;
+    b = r.board;
+    moves.push(m);
+    return true;
+  };
+  for (let guard = 0; guard < 12; guard++) {
+    const stranger = b.cubbies[target]!.front.findIndex((p) => p !== null && p.id !== id);
+    if (stranger < 0) break;
+    const to = placeFor(b, b.cubbies[target]!.front[stranger]!.id, target);
+    if (to < 0 || !push({ from: target, slot: stranger, to })) return null;
   }
-  let h = 0;
-  for (const [id, n] of total) h += Math.max(0, Math.min(SLOTS, n) - (best.get(id) ?? 0));
-  return h;
+  for (let guard = 0; guard < 6; guard++) {
+    if (done() || countOf(b.cubbies[target]!, id) >= SLOTS) break;
+    const from = b.cubbies.findIndex(
+      (c, i) => i !== target && !isLocked(b, i) && countOf(c, id) > 0,
+    );
+    if (from < 0) break;
+    const slot = b.cubbies[from]!.front.findIndex((p) => p?.id === id);
+    if (!push({ from, slot, to: target })) return null;
+  }
+  return b.stocked > board.stocked ? { board: b, moves } : null;
+}
+
+const visibleHas = (b: Board, id: string): boolean => (visible(b).get(id) ?? 0) > 0;
+
+/** Moves a cubby's whole front row elsewhere so its hidden row comes forward. */
+function uncover(board: Board, cubby: number): Step | null {
+  let b = board;
+  const moves: Move[] = [];
+  const hidden = board.cubbies[cubby]!.back.length;
+  for (let guard = 0; guard < SLOTS && b.cubbies[cubby]!.back.length === hidden; guard++) {
+    const slot = b.cubbies[cubby]!.front.findIndex(Boolean);
+    if (slot < 0) break;
+    const to = placeFor(b, b.cubbies[cubby]!.front[slot]!.id, cubby);
+    const m = { from: cubby, slot, to };
+    const r = to < 0 ? null : applyMove(b, m);
+    if (!r) return null;
+    b = r.board;
+    moves.push(m);
+  }
+  return b.cubbies[cubby]!.back.length < hidden ? { board: b, moves } : null;
+}
+
+/** The next things worth doing from a board, the cheapest first: a product gathered where it is cheapest, then a hidden row uncovered. */
+function steps(b: Board): Step[] {
+  const gathered: Step[] = [];
+  for (const [id, n] of visible(b)) {
+    if (n < SLOTS) continue;
+    let best: Step | null = null;
+    b.cubbies.forEach((c, i) => {
+      if (isLocked(b, i) || countOf(c, id) === 0) return;
+      const step = gather(b, id, i);
+      if (step && (!best || step.moves.length < best.moves.length)) best = step;
+    });
+    if (best) gathered.push(best);
+  }
+  gathered.sort((x, y) => x.moves.length - y.moves.length);
+  const opened: Step[] = [];
+  b.cubbies.forEach((c, i) => {
+    if (c.back.length === 0 || isLocked(b, i)) return;
+    const step = uncover(b, i);
+    if (step) opened.push(step);
+  });
+  opened.sort((x, y) => x.moves.length - y.moves.length);
+  return [...gathered.slice(0, 4), ...opened.slice(0, 2)];
+}
+
+/** A way to stock everything, or null when none is found within `budget` tries. */
+export function solve(board: Board, budget = 400): Move[] | null {
+  let left = budget;
+  const walk = (b: Board, depth: number): Move[] | null => {
+    if (isCleared(b)) return [];
+    if (left <= 0 || depth > 40) return null;
+    for (const step of steps(b)) {
+      left--;
+      const rest = walk(step.board, depth + 1);
+      if (rest) return [...step.moves, ...rest];
+      if (left <= 0) break;
+    }
+    return null;
+  };
+  return walk(board, 0);
 }
 
 /** Legal moves from a board, without the pointless ones (a lone piece into an empty cubby; two empty targets are one move). */
@@ -458,72 +630,6 @@ export function legalMoves(b: Board): Move[] {
   return out;
 }
 
-/** A near-shortest way to stock everything (weighted A*), or null when none is found within `cap` states. */
-export function solve(board: Board, cap = 30000): Move[] | null {
-  type Node = { b: Board; g: number; f: number; parent: number; move: Move | null };
-  const nodes: Node[] = [{ b: board, g: 0, f: 2 * guess(board), parent: -1, move: null }];
-  const seen = new Map<string, number>([[keyOf(board), 0]]);
-  // a small binary heap of node indexes ordered by f
-  const heap: number[] = [0];
-  const less = (a: number, c: number) => nodes[a]!.f < nodes[c]!.f;
-  const push = (i: number) => {
-    heap.push(i);
-    let k = heap.length - 1;
-    while (k > 0) {
-      const p = (k - 1) >> 1;
-      if (!less(heap[k]!, heap[p]!)) break;
-      [heap[k], heap[p]] = [heap[p]!, heap[k]!];
-      k = p;
-    }
-  };
-  const pop = (): number => {
-    const top = heap[0]!;
-    const last = heap.pop()!;
-    if (heap.length > 0) {
-      heap[0] = last;
-      let k = 0;
-      for (;;) {
-        const l = 2 * k + 1;
-        const r = l + 1;
-        let m = k;
-        if (l < heap.length && less(heap[l]!, heap[m]!)) m = l;
-        if (r < heap.length && less(heap[r]!, heap[m]!)) m = r;
-        if (m === k) break;
-        [heap[k], heap[m]] = [heap[m]!, heap[k]!];
-        k = m;
-      }
-    }
-    return top;
-  };
-  if (isCleared(board)) return [];
-  let expanded = 0;
-  while (heap.length > 0 && expanded < cap) {
-    const i = pop();
-    const node = nodes[i]!;
-    expanded++;
-    for (const mv of legalMoves(node.b)) {
-      const r = applyMove(node.b, mv);
-      if (!r) continue;
-      const g = node.g + 1;
-      if (isCleared(r.board)) {
-        const path: Move[] = [mv];
-        for (let p = i; nodes[p]!.parent >= 0; p = nodes[p]!.parent) path.push(nodes[p]!.move!);
-        return path.reverse();
-      }
-      const k = keyOf(r.board);
-      const old = seen.get(k);
-      if (old !== undefined && old <= g) continue;
-      seen.set(k, g);
-      nodes.push({ b: r.board, g, f: g + 2 * guess(r.board), parent: i, move: mv });
-      push(nodes.length - 1);
-    }
-  }
-  return null;
-}
-
-// ── Dealing a board ──────────────────────────────────────────────────────────
-
-/** Deterministic random numbers (a small seeded generator): the same seed always gives the same board. */
 function rng(seed: number): () => number {
   let s = (Math.imul(seed >>> 0, 2654435761) ^ 0x9e3779b9) >>> 0;
   return () => {
@@ -662,9 +768,6 @@ function dealBackwards(
   return { cubbies: shuffle(cubbies, rnd), sets: n, stocked: 0 };
 }
 
-/** How many states the dealer lets the solver look at before it gives up on a deal and deals again (a bad deal fails fast). */
-const DEAL_SOLVE_CAP = 6000;
-
 export type Deal = { board: Board; solution: Move[]; lite: boolean };
 
 /** A board for `sets` that holds no triple yet and is proven solvable (retries with new random deals; a plain board is the last resort). */
@@ -673,18 +776,19 @@ export function dealBoard(sets: readonly string[], level: number, seed: number):
   for (const lite of [false, true]) {
     for (let attempt = 0; attempt < 40; attempt++) {
       const r = rng(seed * 7919 + attempt * 104729 + (lite ? 17 : 0));
-      // one or two sets are dealt loosely; more are built backwards (so a hidden row can never be a dead end), with a random deal as the other way
+      // a random deal is the mixed-up shelf; a board built backwards (solvable by construction) is the way out when hidden rows keep blocking
       const b =
-        (sets.length > 2 && attempt < 30 ? dealBackwards(sets, tier, r, lite) : null) ??
-        deal(sets, tier, r, lite);
+        attempt < 30
+          ? deal(sets, tier, r, lite)
+          : (dealBackwards(sets, tier, r, lite) ?? deal(sets, tier, r, lite));
       if (b.cubbies.some(isTriple)) continue;
-      const solution = solve(b, DEAL_SOLVE_CAP);
+      const solution = solve(b);
       if (solution) return { board: b, solution, lite };
     }
   }
   // Never reached in the tests (thousands of seeds a tier); kept so a save can never hang on a board it cannot deal.
   const b = deal(sets, { ...tier, spare: 3 }, rng(seed), true);
-  return { board: b, solution: solve(b, 60000) ?? [], lite: true };
+  return { board: b, solution: solve(b, 4000) ?? [], lite: true };
 }
 
 // ── The clock and the score ──────────────────────────────────────────────────
@@ -763,9 +867,12 @@ export function roundFor(save: SaveData, reachedLevel: number): Round | null {
   const tier = tierAt(reachedLevel);
   const { take, rest } = packSets(crate, tier.maxSets);
   if (take.length === 0) return null;
-  const deal = dealBoard(take, reachedLevel, state.seed! * 1009 + state.rounds!);
+  const seed = state.seed! * 1009 + state.rounds!;
+  // nothing left over: the delivery's last board is filled out to six full rows (a board that overflows is already full)
+  const sets = rest.length === 0 ? [...take, ...fillShelf(save, take, tier.maxSets, seed)] : take;
+  const deal = dealBoard(sets, reachedLevel, seed);
   return {
-    sets: take,
+    sets,
     board: deal.board,
     solution: deal.solution,
     queued: rest.reduce((n, l) => n + l.sets, 0),

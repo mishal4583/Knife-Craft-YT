@@ -110,6 +110,13 @@ export const AD_PLACEMENT = {
   fridgeDiscount: "fridge_discount",
   /** Rewarded: one optional second Car Park tow per business day. */
   carParkTow: "car_park_tow",
+  /** Rewarded, in the games that can be lost (developer 2026-11-28, ads/gameAds.ts): optional, never needed, a daily cap each, no money. */
+  festivalBoost: "festival_boost",
+  festivalPass: "festival_pass",
+  carParkContinue: "car_park_continue",
+  carParkPass: "car_park_pass",
+  vanTime: "van_time",
+  vanPass: "van_pass",
 } as const;
 export type InterstitialPlacement =
   typeof AD_PLACEMENT.levelCompleted | typeof AD_PLACEMENT.businessDayEnd;
@@ -133,7 +140,13 @@ export type RewardedPlacement =
   | typeof AD_PLACEMENT.sauceRounds
   | typeof AD_PLACEMENT.skipStep
   | typeof AD_PLACEMENT.fridgeDiscount
-  | typeof AD_PLACEMENT.carParkTow;
+  | typeof AD_PLACEMENT.carParkTow
+  | typeof AD_PLACEMENT.festivalBoost
+  | typeof AD_PLACEMENT.festivalPass
+  | typeof AD_PLACEMENT.carParkContinue
+  | typeof AD_PLACEMENT.carParkPass
+  | typeof AD_PLACEMENT.vanTime
+  | typeof AD_PLACEMENT.vanPass;
 /** The defaults (also the config's placementFallback values). */
 export const INTERSTITIAL_PLACEMENT: InterstitialPlacement = AD_PLACEMENT.levelCompleted;
 export const REWARDED_PLACEMENT: RewardedPlacement = AD_PLACEMENT.replayBonus;

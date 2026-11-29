@@ -632,9 +632,10 @@ console.log("I. Saves");
 console.log("K. The practice entry");
 {
   const s = stocked(NIGHT);
+  // RULE CHANGE (developer 2026-11-28, "let the fridge check unlock at level 9"): practice opens one level before the freshness stage.
   assert(
-    isPracticeOpen(s, FULL) && !isPracticeOpen(s, FRESH - 1),
-    "K1: practice opens from the freshness stage when there is stock",
+    isPracticeOpen(s, FULL) && isPracticeOpen(s, 9) && !isPracticeOpen(s, 8) && FRESH === 10,
+    "K1: practice opens from Level 9 when there is stock (spoiled food itself still starts at 10)",
   );
   const quiet = stocked([
     ["bread", 40],
@@ -648,8 +649,8 @@ console.log("K. The practice entry");
   assert(
     isPracticeOpen(stocked(NIGHT.slice(0, MIN_CARDS - 1)), FULL) &&
       isPracticeOpen(structuredClone(DEFAULT_SAVE), FULL) &&
-      !isPracticeOpen(structuredClone(DEFAULT_SAVE), FRESH - 1),
-    "K3: too little stock still opens (training cards), but never before the freshness stage",
+      !isPracticeOpen(structuredClone(DEFAULT_SAVE), 8),
+    "K3: too little stock still opens (training cards), but never before Level 9",
   );
 }
 

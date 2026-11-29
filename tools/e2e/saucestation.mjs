@@ -8,11 +8,11 @@
 //   S7 "Bottle it" opens the bottling stage; holding Pour fills the bottle; letting go at the line scores; all bottles then end the round
 //   S8 the result: stars, a score, Hype, today's round count 1, the Saucier counters; money, stock and the ledger never move
 //   S9 the Sauce Shelf lists the 24 sauces (locked ones are marked, no level number) and its count matches the save
-//   S10 Done returns to the Inventory and the chip shows 2/3
+//   S10 Done returns to the Inventory and the chip is gone: the level's one sauce is made (developer 2026-11-29)
 //   S11 a hired Prep Cook: his button makes a batch for you, counts nothing and leaves
 //   S12 at 320 x 568 nothing scrolls sideways and every pantry tile is at least 48 px tall
-//   S15 the free rounds used: the chip offers "3 more rounds"; the ad button in the game grants them ONLY after the ad reports rewarded (placement sauce_rounds, no money)
-//   S16 a skipped ad grants nothing and says so
+//   S15 the level's sauce made (RULE CHANGE 2026-11-29: one per level, no ad rounds): no chip, and the station says so with no ad button
+//   S16 the next level opens a new sauce
 //   S3c at every tier (Level 7, 40, 55, 75) the recipe is listed (a chip per ingredient), those tiles glow and the step says Pour: ... (never hidden)
 //   S3d (audit 2026-11-17) an empty bowl cannot be bottled; pouring past a count says "too much" (never a tick); only poured items float as pieces
 //   S13 without any painted art the game still plays (CSS stand-ins)
@@ -199,8 +199,8 @@ const chip23 = await page.evaluate(
   () => document.querySelector('[data-testid="sauce-station-chip"]')?.textContent?.trim() ?? null,
 );
 check(
-  "S1b from Level 7 the chip shows 'Sauce Station · 3/3'",
-  !!chip23 && /Sauce Station · 3\/3/.test(chip23),
+  "S1b from Level 7 the chip shows 'Sauce Station · make 1 sauce'",
+  !!chip23 && /Sauce Station · make 1 sauce/.test(chip23),
   chip23,
 );
 await shot(page, "sauce-1-chip");
@@ -465,15 +465,35 @@ check(
 );
 await shot(page, "sauce-9-shelf");
 
-// S10: Done -> Inventory, chip 2/3
+// S9b: the shelf's play button, with this level's sauce made, opens the "made" card: no second round, no ad
+let madeCard = null;
+if (await page.evaluate(() => !!document.querySelector('[data-testid="sauce-shelf-play"]'))) {
+  await tap(page, '[data-testid="sauce-shelf-play"]');
+  await sleep(1200);
+  madeCard = await page.evaluate(() => ({
+    text: document.querySelector('[data-testid="sauce-made"]')?.innerText ?? null,
+    round: !!document.querySelector('[data-testid="sauce-station"]'),
+    ad: !!document.querySelector('[data-testid="sauce-ad"]'),
+  }));
+  await shot(page, "sauce-9b-made");
+  await tap(page, '[data-testid="sauce-made"] [data-testid="sauce-shelf-btn"]');
+  await sleep(900);
+}
+check(
+  "S9b with this level's sauce made the station says so: no second round and no ad",
+  /This level.s sauce is made/.test(madeCard?.text ?? "") && !madeCard.round && !madeCard.ad,
+  madeCard,
+);
+
+// S10: Done -> Inventory, no chip (the level's one sauce is made)
 await tap(page, '[data-testid="sauce-shelf-back"]');
 await sleep(1000);
 const chip2 = await page.evaluate(
   () => document.querySelector('[data-testid="sauce-station-chip"]')?.textContent?.trim() ?? null,
 );
 check(
-  "S10 back in the Inventory the chip shows 2/3",
-  !!chip2 && /Sauce Station · 2\/3/.test(chip2),
+  "S10 back in the Inventory the chip is gone: this level's sauce is made",
+  chip2 === null,
   chip2,
 );
 
@@ -610,70 +630,148 @@ check(
 );
 await page.setViewport({ width: 430, height: 900, deviceScaleFactor: 1 });
 
-// S15: the rewarded ad, "3 more rounds today"
-const usedUp = { sauceStation: { day: 1, today: 3, howto: 1 } };
+// S15 (RULE CHANGE, developer 2026-11-29: one sauce per level; no extra rounds, no ad): made at Level 12, the station says so.
+const usedUp = { sauceStation: { day: 1, today: 1, bottledLevel: 12, bottledDay: 1, howto: 1 } };
 await boot(page, saveAt(12, usedUp));
 await openInventory(page);
-const adChip = await page.evaluate(() => {
-  const c = document.querySelector('[data-testid="sauce-station-chip"]');
-  return c ? { offer: c.dataset.offer, text: c.textContent.trim() } : null;
+const noChip = await page.evaluate(
+  () => !document.querySelector('[data-testid="sauce-station-chip"]'),
+);
+const beforeMade = await readSave(page);
+await openShortcut(page, "minigames");
+await sleep(600);
+const shelfCard = () =>
+  page.evaluate(() => ({
+    status: document.querySelector('[data-testid="mg-status-sauce"]')?.textContent?.trim() ?? null,
+    round: !!document.querySelector('[data-testid="sauce-station"]'),
+  }));
+await page.evaluate(() => {
+  const c = document.querySelector('[data-testid="minigame-sauce"]');
+  (c?.matches("button") ? c : (c?.querySelector("button") ?? c))?.click();
 });
+await sleep(1000);
+const made = await shelfCard();
+await shot(page, "sauce-15-made");
+const afterMade = await readSave(page);
 check(
-  "S15 the free rounds used: the chip offers '3 more rounds' (and never before they are used)",
-  adChip?.offer === "ad" && /3 more rounds/.test(adChip.text),
-  adChip,
+  "S15 this level's sauce made: no chip; the Mini-games card says the next one comes at the next level and opens no round; the save is unchanged",
+  noChip &&
+    made.status === "Next level: a new sauce" &&
+    !made.round &&
+    JSON.stringify(afterMade.business.sauceStation) ===
+      JSON.stringify(beforeMade.business.sauceStation),
+  { noChip, made },
 );
-const beforeAd = await readSave(page);
-await openGame(page);
-const readyInfo = await page.evaluate(() => ({
-  practice: document.querySelector('[data-testid="sauce-station"]')?.dataset.practice,
-  btn: document.querySelector('[data-testid="sauce-ad"]')?.textContent?.trim() ?? null,
-}));
-check(
-  "S15a past today's rounds the game is practice and the button says what the ad gives",
-  readyInfo.practice === "1" && /3 more rounds today/.test(readyInfo.btn ?? ""),
-  readyInfo,
-);
-await tap(page, '[data-testid="sauce-ad"]');
-await sleep(1500);
-const afterAd = await readSave(page);
-const placements = await page.evaluate(() => window.__rewarded);
-const afterGame = await page.evaluate(() => ({
-  practice: document.querySelector('[data-testid="sauce-station"]')?.dataset.practice,
-}));
-check(
-  "S15b the ad (placement sauce_rounds) grants 3 rounds; the game restarts as a real round; no money, stock or ledger entry",
-  placements.join() === "sauce_rounds" &&
-    afterAd.business.sauceStation.extra === 3 &&
-    afterGame.practice === "0" &&
-    afterAd.credits === beforeAd.credits &&
-    afterAd.economyLedger.length === beforeAd.economyLedger.length &&
-    JSON.stringify(afterAd.business.inventory) === JSON.stringify(beforeAd.business.inventory),
-  { placements, st: afterAd.business.sauceStation, afterGame },
-);
-await shot(page, "sauce-15-ad");
 
-// S16: a skipped ad
-await page.evaluate(() => {
-  window.__adSkip = true;
-  window.__rewarded = [];
-});
-await boot(page, saveAt(12, usedUp));
-await page.evaluate(() => {
-  window.__adSkip = true;
-});
+// S16: the next level brings a new sauce
+await boot(page, saveAt(13, usedUp));
 await openInventory(page);
+const nextChip = await page.evaluate(
+  () => document.querySelector('[data-testid="sauce-station-chip"]')?.textContent?.trim() ?? null,
+);
 await openGame(page);
-await tap(page, '[data-testid="sauce-ad"]');
-await sleep(1500);
-const skipped = await readSave(page);
-const noMsg = await page.evaluate(
-  () => document.querySelector('[data-testid="sauce-ad-no"]')?.textContent?.trim() ?? null,
+const fresh = await page.evaluate(
+  () => document.querySelector('[data-testid="sauce-station"]')?.dataset.practice ?? null,
 );
 check(
-  "S16 a skipped ad grants nothing and says so",
-  (skipped.business.sauceStation.extra ?? 0) === 0 && /No ad right now/.test(noMsg ?? ""),
-  { st: skipped.business.sauceStation, noMsg },
+  "S16 at the next level there is a new sauce to make, a real round",
+  /make 1 sauce/.test(nextChip ?? "") && fresh === "0",
+  { nextChip, fresh },
+);
+
+// S17 (bug report 2026-11-29: the developer's mock-up, "make sure the pot is sitting properly on the table"): the shelf over the pot at 7 sizes,
+// with the longest shelf (Level 75). The pot keeps its room, stands on the table upright, every ingredient is on screen, nothing overlaps.
+const layouts = {};
+await boot(page, saveAt(75));
+await openInventory(page);
+await openGame(page);
+await start(page);
+for (const [w, h] of [
+  [320, 568],
+  [360, 640],
+  [390, 844],
+  [430, 900],
+  [768, 1024],
+  [740, 360],
+  [1280, 720],
+]) {
+  await page.setViewport({ width: w, height: h, deviceScaleFactor: 1 });
+  await sleep(700);
+  layouts[`${w}x${h}`] = await page.evaluate(() => {
+    const q = (s) => document.querySelector(s)?.getBoundingClientRect() ?? null;
+    const pot = q('[data-testid="sauce-vessel"]');
+    const table = q('[data-testid="sauce-table"]');
+    const shelf = q('[data-testid="sauce-pantry"]');
+    const tools = q('[data-testid="sauce-auto"]');
+    const tiles = [...document.querySelectorAll('[data-testid^="sauce-pantry-"]')].map((t) =>
+      t.getBoundingClientRect(),
+    );
+    const recipe = (document.querySelector('[data-testid="sauce-station"]')?.dataset.recipe ?? "")
+      .split(",")
+      .map((p) => p.split(":")[0]);
+    return {
+      pot: pot ? [Math.round(pot.width), Math.round(pot.height)] : null,
+      // upright: the pot's foot (about nine tenths down its picture) stands below the table's back edge
+      onTable: table && pot ? Math.round(pot.top + pot.height * 0.9 - table.top) : null,
+      potClearOfShelf: !!(
+        pot &&
+        shelf &&
+        (pot.top + pot.height * 0.12 >= shelf.bottom || pot.right <= shelf.left + 1)
+      ),
+      tilesOk: tiles.every(
+        (r) =>
+          r.width >= 47.5 && r.height >= 47.5 && r.bottom <= innerHeight && r.right <= innerWidth,
+      ),
+      recipeShown: recipe.every((id) =>
+        document.querySelector(`[data-testid="sauce-pantry-${id}"]`),
+      ),
+      toolsOn: !!tools && tools.bottom <= innerHeight,
+      bottle: (q('[data-testid="sauce-bottle-it"]')?.bottom ?? 9999) <= innerHeight + 0.5,
+      overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    };
+  });
+  await shot(page, `sauce-17-${w}x${h}`);
+}
+check(
+  "S17 at 7 sizes with the longest shelf: the pot is at least 96 px wide and clear of the shelf, upright it stands on the table, every ingredient (48 px) and both rows of buttons are on screen",
+  Object.entries(layouts).every(
+    ([, m]) =>
+      m.pot &&
+      m.pot[0] >= 96 &&
+      m.potClearOfShelf &&
+      (m.onTable === null || m.onTable >= 10) &&
+      m.tilesOk &&
+      m.recipeShown &&
+      m.toolsOn &&
+      m.bottle &&
+      m.overflow <= 0,
+  ),
+  layouts,
+);
+await page.setViewport({ width: 430, height: 900, deviceScaleFactor: 1 });
+await sleep(500);
+// S18: the tabs narrow the shelf; the first one is the whole shelf again
+const shelfCount = () =>
+  page.evaluate(() => ({
+    tab: document.querySelector('[data-testid="sauce-pantry"]')?.dataset.tab,
+    n: document.querySelectorAll('[data-testid="sauce-pantry"] [data-testid^="sauce-pantry-"]')
+      .length,
+  }));
+const whole = await shelfCount();
+await tap(page, '[data-testid="sauce-tab-bases"]');
+await sleep(150);
+const bases = await shelfCount();
+await tap(page, '[data-testid="sauce-tab-all"]');
+await sleep(150);
+const back = await shelfCount();
+check(
+  "S18 'Bases' narrows the shelf; 'Main ingredients' shows all of it again",
+  whole.tab === "all" &&
+    bases.tab === "bases" &&
+    bases.n > 0 &&
+    bases.n < whole.n &&
+    back.n === whole.n,
+  { whole, bases, back },
 );
 
 // S13: no art at all

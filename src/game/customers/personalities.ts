@@ -1,5 +1,6 @@
 import type { QualityLabel } from "@/types/game";
 import type { CustomerDefinition } from "./customerTypes";
+import { claimSurprise } from "../earlySurprises";
 
 /**
  * PERSONALITIES — Phase 4 (B, developer 2026-10-21): five memorable
@@ -136,10 +137,15 @@ export function isPersonalitySlot(n: number): boolean {
 export function personalityForOrder(
   orderId: string,
   e: Eligibility,
+  /** An early level's planned customer (earlySurprises.ts) and the level's slot. */
+  planned?: { id: PersonalityId; slot: string },
 ): { id: PersonalityId; nth: number } | null {
   if (decided.has(orderId)) return decided.get(orderId)!;
   let out: { id: PersonalityId; nth: number } | null = null;
-  if (personalityEligible(e)) {
+  if (planned && e.service && claimSurprise(planned.slot, orderId)) {
+    out = { id: planned.id, nth: specialsSoFar };
+    specialsSoFar += 1;
+  } else if (personalityEligible(e)) {
     if (forced) {
       // Development hook only (kitchenChaos.ts' __kcSpecials): this order, counters untouched.
       out = { id: forced, nth: specialsSoFar };

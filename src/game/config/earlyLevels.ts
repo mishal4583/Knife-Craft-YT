@@ -2,7 +2,10 @@
  * THE FIRST 20 LEVELS' SCHEDULE (developer 2026-11-08, docs/planning/FIRST-20-LEVELS-PLAN-2026-11-08.md): where the early systems and
  * mini-games open, in one leaf module (cleanliness.ts, serviceSupplies.ts, restaurantProgression.ts, secondFloor.ts and the Paige beats all read it).
  *
- *  L3  the delivery routine: check the delivery (Delivery Inspection), then Fridge Sort (business/deliveryFlow.ts), the daily gift and the ad bonuses
+ *  L2  Stock the shelves (a required first play; a practice shelf when nothing was bought)
+ *  L3  check the delivery (Delivery Inspection, business/deliveryFlow.ts), the daily gift and the ad bonuses
+ *  L5  Fridge Sort. The mini-games the player must play once, and before which level: business/requiredPlays.ts (developer 2026-11-28).
+ *      Their own levels: Fridge Check game L9, Burger Festival L10, Car Park L12, Unload the Van L15, Dessert Run L18.
  *  L4  cleaning (CLEANING_FROM_LEVEL): one closing chore, more as their cause arrives
  *  L6  the first shopping list and Stock the shelves
  *  L8  the frying pan list; degreasing; the sweep
@@ -12,7 +15,8 @@
  *  L14 mopping; L16 the restroom
  */
 export const FIRST_SHOPPING_LEVEL = 6;
-export const STOCKROOM_FROM_LEVEL = 6;
+// RULE CHANGE (developer 2026-11-28, maximum engagement early): the match-three game opens right after the first level (was 6).
+export const STOCKROOM_FROM_LEVEL = 2;
 export const PAN_LIST_FROM_LEVEL = 8;
 export const FRIDGE_FROM_LEVEL = 10;
 export const SECOND_FLOOR_FROM_LEVEL = 11;

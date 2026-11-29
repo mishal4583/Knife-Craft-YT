@@ -11,7 +11,10 @@
  *
  * A step is only ever waiting when there is something for it (a delivery, a crate of supplies, a fridge chore) AND its game is open at the
  * player's level. While any step waits, the next service cannot be opened (`serviceGate`): the Kitchen shows the steps in order instead. A hired
- * Prep Cook can do a step for the player (a button inside each game, no reward), and a rewarded ad can skip one (`SKIPS_PER_DAY` a day), so nobody is ever stuck.
+ * Prep Cook can do a step for the player (a button inside each game, no reward), and a rewarded ad can skip one (`SKIPS_PER_DAY` a day).
+ *
+ * REQUIRED (developer 2026-11-28, business/requiredPlays.ts): the first time, some games must be played by the player. Their step is marked
+ * `required`: no ad and no Prep Cook for it. A required game with nothing waiting is a step of its own (a practice round counts).
  *
  * Pure: it reads the save and moves nothing. No money, stock or ledger.
  */
@@ -24,8 +27,76 @@ import { cleanlinessOf } from "../restaurant/cleanliness";
 import { CHECK_TASK, isFridgeCheckOpen } from "../restaurant/fridgeCheck";
 import { sauceDue } from "./sauceStation";
 import { carParkDue } from "./carPark";
+import { pendingRequiredPlays, type RequiredPlayId } from "./requiredPlays";
 
-export type FlowStepId = "inspect" | "unpack" | "shelves" | "fridge-check" | "sauce" | "carpark";
+export type FlowStepId =
+  | "inspect"
+  | "unpack"
+  | "shelves"
+  | "fridge-check"
+  | "sauce"
+  | "carpark"
+  | "fridge-trial"
+  | "festival"
+  | "van";
+
+/** The routine step each required game is (its own daily step where it has one) and what to say when nothing else waits for it. */
+export const REQUIRED_STEP: Readonly<
+  Record<
+    RequiredPlayId,
+    { id: FlowStepId; icon: string; label: string; detail: string; to: string }
+  >
+> = {
+  stockroom: {
+    id: "shelves",
+    icon: "🗄️",
+    label: "Stock the shelves",
+    detail: "match three",
+    to: "stockroom-sort",
+  },
+  inspection: {
+    id: "inspect",
+    icon: "🔎",
+    label: "Check the delivery",
+    detail: "play one round",
+    to: "delivery-inspection",
+  },
+  "fridge-sort": {
+    id: "unpack",
+    icon: "🧊",
+    label: "Fridge Sort",
+    detail: "play one round",
+    to: "fridge-sort",
+  },
+  "fridge-check": {
+    id: "fridge-trial",
+    icon: "🔍",
+    label: "Fridge Check",
+    detail: "play one round",
+    to: "fridge-check",
+  },
+  festival: {
+    id: "festival",
+    icon: "🍔",
+    label: "Burger Festival",
+    detail: "win all 3 stages",
+    to: "festival",
+  },
+  "car-park": {
+    id: "carpark",
+    icon: "🚗",
+    label: "Clear the car park",
+    detail: "clear one lot",
+    to: "car-park",
+  },
+  "kitchen-dispatch": {
+    id: "van",
+    icon: "🚚",
+    label: "Unload the Van",
+    detail: "empty one van",
+    to: "kitchen-dispatch",
+  },
+};
 
 export type FlowStep = {
   id: FlowStepId;
@@ -40,6 +111,10 @@ export type FlowStep = {
   to: string;
   /** Waiting for an earlier step: the reason ("Check the delivery first"), else null. */
   lockedBy: string | null;
+  /** The player has to play it themselves: no ad skip and no Prep Cook. */
+  required?: boolean;
+  /** Nothing real waits for it (no delivery, no new supplies): it is only the first play. Nothing may speak of a delivery here. */
+  practice?: boolean;
 };
 
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
@@ -114,8 +189,51 @@ export function flowSteps(save: SaveData, level: number): FlowStep[] {
       to: "car-park",
       lockedBy: null,
     });
-  return out;
+  return withRequired(save, level, toCheck, out);
 }
+
+/** Marks the waiting steps that are required, adds the required games with no step of their own waiting, and numbers the list in order. */
+function withRequired(
+  save: SaveData,
+  level: number,
+  toCheck: number,
+  steps: FlowStep[],
+): FlowStep[] {
+  const pending = pendingRequiredPlays(save, level);
+  if (pending.length === 0) return steps;
+  const out = [...steps];
+  for (const play of pending) {
+    const spec = REQUIRED_STEP[play.id];
+    const at = out.findIndex((s) => s.id === spec.id);
+    if (at >= 0) out[at] = { ...out[at]!, required: true };
+    else
+      out.push({
+        ...spec,
+        n: 0,
+        lockedBy: spec.id === "unpack" && toCheck > 0 ? "Check the delivery first" : null,
+        required: true,
+        practice: true,
+      });
+  }
+  const ORDER: readonly FlowStepId[] = [
+    "inspect",
+    "unpack",
+    "shelves",
+    "fridge-check",
+    "fridge-trial",
+    "sauce",
+    "carpark",
+    "festival",
+    "van",
+  ];
+  return out
+    .sort((a, b) => ORDER.indexOf(a.id) - ORDER.indexOf(b.id))
+    .map((s, i) => ({ ...s, n: i + 1 }));
+}
+
+/** Whether `stepId` is a game the player must play themselves right now (no ad skip, no Prep Cook). */
+export const isRequiredStep = (save: SaveData, level: number, stepId: string): boolean =>
+  flowSteps(save, level).some((s) => s.id === stepId && s.required === true);
 
 /** Whether Unpack the delivery may be played now: not while baskets still wait to be checked. */
 export const unpackLocked = (save: SaveData, level: number): boolean =>

@@ -5,7 +5,7 @@ import { playDayOf } from "./playDay";
 import { addHype } from "../restaurant/secondFloor";
 import { HYPE_BY_STARS } from "./fridgeSort";
 
-export const CAR_PARK_FIRST_LEVEL = 15;
+export const CAR_PARK_FIRST_LEVEL = 12;
 export const CAR_PARK_PREP_COOK_LEVEL = 30;
 export const CAR_PARK_STRIKES = 3;
 export const CAR_PARK_TEST_UNLOCK =

@@ -1,4 +1,5 @@
 // The delivery routine (developer 2026-11-11: "receive the delivery, check for damaged product, unpack, sort to the fridge, then the Fridge Check;
+// RULE CHANGE (developer 2026-11-28): Fridge Sort opens at Level 5 (was 4), so the two-step cases run at Level 6, past both first plays.
 // every mini-game mandatory and in its right order; the unpacking game not even visible in the Inventory"), restaurant build, real browser.
 //   F1 the Inventory shows the routine at the TOP: 1 Check the delivery (next), 2 Unpack (locked)
 //   F2 the Unpack chip is locked; tapping it sends the player to the check, not to Fridge Sort
@@ -92,7 +93,7 @@ const { browser, page, logs } = await launch();
 await page.setViewport({ width: 390, height: 844, deviceScaleFactor: 1 });
 
 // F1 + F2: the Inventory
-await boot(page, saveAt(4, waiting));
+await boot(page, saveAt(6, waiting));
 await openInventory(page);
 const card = await page.evaluate(() => {
   const c = document.querySelector('[data-testid="delivery-routine"]');
@@ -130,7 +131,7 @@ check(
 );
 
 // F3 + F4: the Kitchen
-await boot(page, saveAt(4, waiting));
+await boot(page, saveAt(6, waiting));
 const clicked = await openKitchenAndOpenService(page);
 await sleep(700);
 const gate = await page.evaluate(() => ({
@@ -138,7 +139,10 @@ const gate = await page.evaluate(() => ({
   steps: [
     ...document.querySelectorAll('[data-testid="service-gate"] [data-testid^="flow-step-"]'),
   ].map((e) => e.dataset.testid.replace("flow-step-", "")),
-  playing: !!document.querySelector("canvas") && !document.querySelector('[data-testid="kitchen"]'),
+  // (the Kitchen's steam draws on canvases of its own, class ka-film, since 2026-11-29: only the game's canvas means a service)
+  playing:
+    !!document.querySelector("canvas:not(.ka-film)") &&
+    !document.querySelector('[data-testid="kitchen"]'),
 }));
 await shot(page, "flow-3-gate");
 check(
@@ -156,7 +160,7 @@ check(
 // F5: checked, not unpacked
 await boot(
   page,
-  saveAt(4, { ...waiting, deliveryInspection: { seed: 1, inspected: 99, howto: 1 } }),
+  saveAt(6, { ...waiting, deliveryInspection: { seed: 1, inspected: 99, howto: 1 } }),
 );
 await openKitchenAndOpenService(page);
 await sleep(700);
@@ -173,7 +177,7 @@ check(
 );
 
 // F6: nothing waits
-await boot(page, saveAt(4, { fridgeSort: { crate: [], counts: {}, seed: 1 } }));
+await boot(page, saveAt(6, { fridgeSort: { crate: [], counts: {}, seed: 1 } }));
 await openKitchenAndOpenService(page);
 await sleep(900);
 check(
@@ -227,7 +231,7 @@ check(
 
 // F7: small phone
 await page.setViewport({ width: 320, height: 568, deviceScaleFactor: 1 });
-await boot(page, saveAt(4, waiting));
+await boot(page, saveAt(6, waiting));
 await openKitchenAndOpenService(page);
 await sleep(700);
 const small = await page.evaluate(() => {

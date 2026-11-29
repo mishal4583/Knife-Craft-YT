@@ -42,13 +42,16 @@ import type {
   RoundState,
 } from "../src/game/festival/types.ts";
 import {
-  BASKET_ART,
   CHIP_ART,
-  LAYERS,
   MEATS,
   SIDE_ART,
   TRAY_ART,
+  basketArt,
+  isPaintedLayer,
+  layerArt,
 } from "../src/components/kc/festival/festivalArt.ts";
+import { PAINTED_FESTIVALS } from "../src/components/kc/festival/paintedArt.ts";
+import { PAINTED_BASES, stackCentres } from "../src/components/kc/festival/layerSizes.ts";
 import { FOOD_LOOKS } from "../src/components/kc/festival/foodLooks.ts";
 import {
   SMALLEST_SCALE,
@@ -113,31 +116,81 @@ console.log("A. The menus");
 
 console.log("B. Every food can be seen");
 {
+  // RULE CHANGE (developer 2026-11-29, "start integrating the generated assets for festival competition"): until now a food was either painted
+  // (the Burger kit's) or drawn, never both. The pictures arrive a festival at a time and a single one can need a repaint, so each PLACE a food
+  // is shown in uses its picture if there is one and its drawn look if not. Every place must still have one of the two, and (B1b) a festival
+  // whose pictures are all in has a picture in every place.
   const bad: string[] = [];
-  const painted = (id: FoodId) =>
-    id in LAYERS || id in TRAY_ART || id in SIDE_ART || id in CHIP_ART;
+  const unpainted: string[] = [];
+  const finished = ["burger", ...PAINTED_FESTIVALS];
   for (const m of FESTIVAL_MENUS)
     for (const role of ROLES) {
       const id = dishesOf(m)[role].id;
-      const look = FOOD_LOOKS[id];
-      if (painted(id) === !!look)
-        bad.push(`${m.id}: ${id} is ${look ? "both painted and drawn" : "neither"}`);
-      if (look) continue;
-      // a painted food must have every picture its role is shown with
-      const need: boolean[] = [];
-      if (!role.startsWith("drink")) need.push(id in TRAY_ART);
+      // every picture this role is shown with
+      const places: [string, boolean][] = [];
+      if (!role.startsWith("drink")) places.push(["pan", id in TRAY_ART]);
       if (role === "base" || role.startsWith("main") || /^(top|sauce)/.test(role))
-        need.push(id in LAYERS);
-      if (role.startsWith("main") || /^(top|sauce)/.test(role)) need.push(id in CHIP_ART);
-      if (role.startsWith("main") && !m.bake) need.push(MEATS.includes(id));
-      if (role === "side" || role.startsWith("drink")) need.push(id in SIDE_ART);
-      if (role === "side") need.push(id === "fries" && !!BASKET_ART.raw);
-      if (need.includes(false)) bad.push(`${m.id}: ${id} lacks a picture as its ${role}`);
+        places.push(["plate", isPaintedLayer(id)]);
+      if (role.startsWith("main") || /^(top|sauce)/.test(role))
+        places.push(["order", id in CHIP_ART]);
+      if (role.startsWith("main") && !m.bake) places.push(["cooking", MEATS.includes(id)]);
+      if (role === "side" || role.startsWith("drink")) places.push(["serving", id in SIDE_ART]);
+      if (role === "side") places.push(["basket", !!basketArt(id)]);
+      for (const [place, has] of places) {
+        if (has) continue;
+        if (!FOOD_LOOKS[id]) bad.push(`${m.id}: ${id} has nothing to show as its ${place}`);
+        if (finished.includes(m.id)) unpainted.push(`${m.id}: ${id} (${place})`);
+      }
     }
   assert(
     bad.length === 0,
-    "B1: each food of each menu is painted (with every picture its place needs) or has a drawn look, never both",
+    "B1: each food of each menu has a picture, or a drawn look, in every place it is shown",
     bad.slice(0, 10),
+  );
+  assert(
+    finished.length >= 11 && unpainted.length === 0,
+    `B1b: in the ${finished.length} festivals whose pictures are all in, every place has its picture`,
+    unpainted.slice(0, 10),
+  );
+  // NEW (developer 2026-11-29, "if assets which are already can be reused use it"): a food not painted yet may borrow a look-alike's pictures.
+  // Two foods of ONE menu must never look the same: a player could not tell two pans or two orders apart.
+  const twins: string[] = [];
+  for (const m of FESTIVAL_MENUS) {
+    const seen = new Map<string, FoodId>();
+    for (const role of ROLES) {
+      const id = dishesOf(m)[role].id;
+      const pictures = [
+        TRAY_ART[id],
+        CHIP_ART[id],
+        SIDE_ART[id],
+        isPaintedLayer(id) ? layerArt(id) : undefined,
+      ].filter((p): p is string => !!p);
+      for (const picture of pictures) {
+        const other = seen.get(picture);
+        if (other && other !== id) twins.push(`${m.id}: ${id} and ${other} both show ${picture}`);
+        seen.set(picture, id);
+      }
+    }
+  }
+  assert(
+    twins.length === 0,
+    "B1d: no menu shows two of its foods with one picture",
+    twins.slice(0, 8),
+  );
+  const stacked = FESTIVAL_MENUS.filter((m) => finished.includes(m.id) && m.id !== "burger");
+  const sunk: string[] = [];
+  for (const m of stacked) {
+    const parts = [m.base.id, m.mains[0].id, m.toppings[0].id, m.sauces[0].id];
+    for (const spread of [1, 1.7]) {
+      const centres = stackCentres(parts, spread);
+      if (!PAINTED_BASES[m.base.id] || centres.some((c, i) => i > 0 && c < centres[i - 1]!))
+        sunk.push(`${m.id} at ${spread}`);
+    }
+  }
+  assert(
+    sunk.length === 0,
+    "B1c: every painted plate says where food rests on it, and nothing sinks under what it was put on",
+    sunk,
   );
   const unused = Object.keys(FOOD_LOOKS).filter((id) => !MENU_FOODS.has(id));
   assert(unused.length === 0, "B2: no look is drawn for a food nobody sells", unused);
@@ -269,6 +322,7 @@ console.log("E. The counters on the screen");
         trays: items.length,
         trayItems: items,
         drinks: cookerOf(kitchen, "drink")!.slots,
+        oven: m.hot === "Oven",
       };
       for (const [name, layout, scale] of [
         ["upright", portraitLayout(counts, 960), SMALLEST_SCALE.portrait],
@@ -276,6 +330,20 @@ console.log("E. The counters on the screen");
         ["wide", wideLayout(counts, WIDE.w), SMALLEST_SCALE.wide],
         ["widest", wideLayout(counts, WIDE.maxW), SMALLEST_SCALE.wide],
       ] as const) {
+        if (!!layout.ovenArt !== (m.hot === "Oven")) bad.push(`${m.id} ${stage} ${name}: oven`);
+        if (layout.ovenArt) {
+          const [ox, oy, ow, oh] = layout.ovenArt;
+          for (const {
+            food: [fx, fy, fw, fh],
+            tap: [tx, ty, tw, th],
+          } of layout.grill) {
+            const [cx, cy] = [fx + fw / 2, fy + fh / 2];
+            const inside = (x: number, y: number, w: number, h: number) =>
+              cx > x && cx < x + w && cy > y && cy < y + h;
+            if (!inside(ox, oy, ow, oh) || !inside(tx, ty, tw, th))
+              bad.push(`${m.id} ${stage} ${name}: a pizza off its shelf`);
+          }
+        }
         const targets = tapTargets(layout);
         targets.forEach(([x, y, w, h], i) => {
           if (w * scale < 48 || h * scale < 48) bad.push(`${m.id} ${stage} ${name}: small`);
@@ -290,7 +358,7 @@ console.log("E. The counters on the screen");
     }
   assert(
     bad.length === 0,
-    "E1: every festival's every stage: each food has a place, and every tap target is 48 px and clear of the others, upright and wide",
+    "E1: every festival's every stage: each food has a place, and every tap target is 48 px and clear of the others, upright and wide (in an oven, each dish on its shelf inside its own tap box)",
     bad.slice(0, 8),
   );
 }

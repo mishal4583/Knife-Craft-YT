@@ -107,7 +107,7 @@ const state = async () => {
       line: o?.querySelector("[aria-live] .kc-cine-line p:last-child")?.textContent ?? null,
       skip: !!o?.querySelector('[aria-label="Skip intro"]'),
       hud: /·\s*(?:\d+\/\d+\s+[a-z-]+|\d+% peeled)/i.test(document.body.innerText),
-      canvas: !!document.querySelector("canvas"),
+      canvas: !!document.querySelector("canvas:not(.ka-film)"),
       writes: window.__introDoneWrites,
     };
   }, OV);

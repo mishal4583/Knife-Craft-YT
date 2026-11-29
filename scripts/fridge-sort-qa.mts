@@ -127,13 +127,14 @@ console.log("A. Targets");
 console.log("B. When it opens");
 {
   assert(
-    FRIDGE_SORT_FIRST_LEVEL === 4 && FRIDGE_SORT_CRATE_LEVEL === 3,
-    "B1: the game opens at Level 4, one level after Delivery Inspection (developer 2026-11-11: never two new games in one level); the crate waits from Level 3",
+    // RULE CHANGE (developer 2026-11-28, "fridge sort before level 5 starts and make it mandatory"; was Level 4)
+    FRIDGE_SORT_FIRST_LEVEL === 5 && FRIDGE_SORT_CRATE_LEVEL === 3,
+    "B1: the game opens at Level 5, after Delivery Inspection (never two new games in one level); the crate waits from Level 3",
     FRIDGE_SORT_FIRST_LEVEL,
   );
   assert(
-    !isFridgeSortOpen(3) && isFridgeSortOpen(4) && isFridgeSortOpen(120),
-    "B2: closed at Level 3, open from Level 4",
+    !isFridgeSortOpen(4) && isFridgeSortOpen(5) && isFridgeSortOpen(120),
+    "B2: closed at Level 4, open from Level 5",
   );
   const s = fresh();
   assert(
@@ -208,7 +209,14 @@ console.log("C. The crate");
   );
   assert(
     DIFFICULTY.map((d) => d.maxTokens).join() === "12,15,18,20,22" &&
-      sizes.every((n, i) => n <= DIFFICULTY[i]!.maxTokens && n > DIFFICULTY[i]!.maxTokens - 8),
+      // RULE CHANGE (developer 2026-11-28): the first level played of the first tier is 5, where the ramp toward the next tier has begun,
+      // so each basket is measured against that level's own limit (the tiers' own limits are asserted above, unchanged).
+      sizes.every((n, i) => {
+        const limit = difficultyAt(
+          Math.max(DIFFICULTY[i]!.from, FRIDGE_SORT_FIRST_LEVEL),
+        ).maxTokens;
+        return n <= limit && n > limit - 8;
+      }),
     "C6: a basket holds up to 12, 15, 18, 20 and 22 pieces by level (3, 14, 27, 44, 74; it was 8 / 10 / 12 / 14 / 16 until 2026-11-12), filled with whole ingredients",
     sizes,
   );
@@ -837,14 +845,14 @@ console.log("L. The basket: pieces, the freshness reward, the pictures on the sh
     "L5: the 'Put it away' chip counts the loose pieces waiting",
     piecesWaiting(w),
   );
-  // Level 4: the news card, the first baskets are small and have hints
+  // Level 5: the news card, the first baskets are small and have hints
   const news = restaurantNewsAt(FRIDGE_SORT_FIRST_LEVEL);
   assert(
     news.minigame === "fridge-sort" &&
       restaurantNewsAt(3).minigame === "delivery-inspection" &&
-      restaurantNewsAt(5).minigame === null &&
+      restaurantNewsAt(4).minigame === null &&
       hasNewsToShow(news),
-    "L6: Level 4's pre-service check announces Fridge Sort (once)",
+    "L6: Level 5's pre-service check announces Fridge Sort (once)",
   );
   const first = roundFor(addToCrate(fresh(), all.slice(0, 12), 3), FRIDGE_SORT_FIRST_LEVEL)!;
   assert(

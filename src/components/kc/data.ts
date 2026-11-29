@@ -42,7 +42,7 @@ export type ScreenId =
   | "restaurant-map"
   /** The Second Floor: the automated food hall (restaurant/secondFloor.ts). */
   | "second-floor"
-  /** Fridge Sort: put the food you bought into the fridge (business/fridgeSort.ts). Optional, from Level 4 (FRIDGE_SORT_FIRST_LEVEL). */
+  /** Fridge Sort: put the food you bought into the fridge (business/fridgeSort.ts). From Level 5 (FRIDGE_SORT_FIRST_LEVEL); the first play is required (business/requiredPlays.ts). */
   | "fridge-sort"
   /** Delivery Inspection: find the NOT FRESH ingredients in the delivery crate (business/deliveryInspection.ts). Optional, from Level 3. */
   | "delivery-inspection"
@@ -52,7 +52,7 @@ export type ScreenId =
   | "sauce-shelf"
   /** Stockroom Sort: match 3 and stock the supplies you bought (business/stockroomSort.ts). Optional, from Level 6 (STOCKROOM_FIRST_LEVEL = STOCKROOM_FROM_LEVEL in config/earlyLevels.ts). */
   | "stockroom-sort"
-  /** Car Park shared-lot jam puzzle, a daily opening step from Level 15 (CAR_PARK_FIRST_LEVEL). */
+  /** Car Park shared-lot jam puzzle, a daily opening step from Level 12 (CAR_PARK_FIRST_LEVEL); the first clear is required before Level 13. */
   | "car-park"
   /** Dessert Run phone-feel preview; not yet connected to the daily routine. */
   | "dessert-run"

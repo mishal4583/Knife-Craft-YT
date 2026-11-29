@@ -1,3 +1,10 @@
+import { GameAdButton } from "@/components/kc/ads/GameAdButton";
+import {
+  NO_GAME_ADS,
+  PASS_AFTER_TRIES,
+  VAN_EXTRA_SECONDS,
+  type GameAdsApi,
+} from "@/game/ads/gameAds";
 import {
   useCallback,
   useEffect,
@@ -130,12 +137,28 @@ const clock = (seconds: number) => {
 export function KitchenDispatchGame({
   save,
   level,
+  required = false,
+  onPlayed,
+  ads = NO_GAME_ADS,
   onExit,
 }: {
+  ads?: GameAdsApi;
   save: SaveData;
   level: number;
+  /** The van must be emptied once: each time the clock runs out, the next try has a quarter more time (up to double). */
+  required?: boolean;
+  /** A van was emptied (business/requiredPlays.ts). */
+  onPlayed?: () => void;
   onExit: () => void;
 }) {
+  const lostRef = useRef(0);
+  // rewarded offers (ads/gameAds.ts): one "+45 seconds" a board; a pass only after two time-outs while the van must be emptied
+  const [extended, setExtended] = useState(false);
+  const [passed, setPassed] = useState(false);
+  const requiredRef = useRef(required);
+  requiredRef.current = required;
+  const playedRef = useRef(onPlayed);
+  playedRef.current = onPlayed;
   const day = save.business.calendar.businessDay;
   /** A wide window (a desktop, a tablet, a phone on its side) gets the LANDSCAPE board; only an upright window keeps the 9:16 stage. */
   const wide = useLandscape();
@@ -236,9 +259,11 @@ export function KitchenDispatchGame({
     armedRef.current = null;
     setArmedState(null);
     pausedRef.current = heldRef.current || PauseManager.isPaused();
-    timeRef.current = initial.seconds;
-    setRoundBoth(initial);
-    setSecondsLeft(initial.seconds);
+    setExtended(false);
+    const seconds = Math.round(initial.seconds * (1 + 0.25 * Math.min(4, lostRef.current)));
+    timeRef.current = seconds;
+    setRoundBoth({ ...initial, seconds });
+    setSecondsLeft(seconds);
     setPaused(false);
     setNotice("");
     setPhaseBoth("play");
@@ -291,6 +316,7 @@ export function KitchenDispatchGame({
           timeRef.current = 0;
           phaseRef.current = "lost";
           setPhase("lost");
+          if (requiredRef.current) lostRef.current += 1;
           AudioManager.playSfx("gameLose");
         }
       }
@@ -375,6 +401,7 @@ export function KitchenDispatchGame({
         if (phaseRef.current === "play" && roundCleared(roundRef.current)) {
           setPhaseBoth("won");
           AudioManager.playSfx("gameWin");
+          playedRef.current?.();
         }
       }, WIN_DELAY_MS),
     );
@@ -913,7 +940,13 @@ export function KitchenDispatchGame({
                 />
               )}
               <h2 className="mt-1 text-2xl font-black">
-                {phase === "won" ? "All dispatched!" : phase === "lost" ? "Time is up" : "Paused"}
+                {phase === "won"
+                  ? "All dispatched!"
+                  : phase === "lost"
+                    ? passed
+                      ? "Van finished"
+                      : "Time is up"
+                    : "Paused"}
               </h2>
               {phase === "won" ? (
                 <p className="mt-1 text-sm font-bold" data-testid="kd-result">
@@ -923,8 +956,38 @@ export function KitchenDispatchGame({
                 </p>
               ) : phase === "lost" ? (
                 <p className="mt-1 text-sm">
-                  {cratesLeft(round)} crates were left. Same counter, one tap away.
+                  {passed
+                    ? "The ad finished the van. It counts as done, with no stars."
+                    : `${cratesLeft(round)} crates were left. Same counter, one tap away.`}
                 </p>
+              ) : null}
+              {phase === "lost" && !passed ? (
+                <>
+                  {extended ? null : (
+                    <GameAdButton
+                      ads={ads}
+                      spot="van_time"
+                      title={`+${VAN_EXTRA_SECONDS} seconds`}
+                      note="Keep your crates where they are"
+                      onRewarded={() => {
+                        setExtended(true);
+                        timeRef.current = VAN_EXTRA_SECONDS;
+                        setSecondsLeft(VAN_EXTRA_SECONDS);
+                        setPhaseBoth("play");
+                      }}
+                    />
+                  )}
+                  {required && lostRef.current >= PASS_AFTER_TRIES ? (
+                    <GameAdButton
+                      key={`pass-${lostRef.current}`}
+                      ads={ads}
+                      spot="van_pass"
+                      title="finish the van"
+                      note="Counts as done · no stars"
+                      onRewarded={() => setPassed(true)}
+                    />
+                  ) : null}
+                </>
               ) : null}
               <div className="mt-3 grid gap-2">
                 {phase === "play" ? (
@@ -952,6 +1015,7 @@ export function KitchenDispatchGame({
                 ) : null}
                 <button
                   type="button"
+                  hidden={passed}
                   onClick={() => setAttempt((a) => a + 1)}
                   data-testid="kd-restart"
                   className={`min-h-12 rounded-2xl p-3 font-bold ${phase === "lost" ? "bg-[#557b47] text-white" : "border border-[#cfb58a]"}`}

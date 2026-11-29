@@ -29,6 +29,8 @@ import {
   eligibleDares,
   pickDare,
   takeDare,
+  darePopupDue,
+  markDarePopup,
 } from "../src/game/restaurant/skillChallenges.ts";
 import {
   DEFAULT_CHEF_RECORD,
@@ -407,9 +409,41 @@ console.log("I. Wiring");
     "I7: View Details carries a marker while the dare is offered",
   );
   assert(
-    /onDare\?: \(action: "take" \| "decline"\) => void/.test(kit) &&
+    // RULE CHANGE (bug report 2026-11-29): a third action, "close", puts the new dare popup away
+    /onDare\?: \(action: "take" \| "decline" \| "close"\) => void/.test(kit) &&
       /\{\.\.\.\(onDare \? \{ onDare \} : \{\}\)\}/.test(code("src/ScreensRouter.tsx")),
     "I8: the router passes it to the Kitchen",
+  );
+  // The popup (developer's mock-up, 2026-11-29): once a day, at a calm moment, after the daily gift
+  const day = "2026-11-29";
+  const fresh = DEFAULT_CHEF_RECORD;
+  const closed = markDarePopup(fresh, day);
+  const popup = code("src/components/kc/DarePopup.tsx");
+  assert(
+    darePopupDue(fresh, day, 6) &&
+      !darePopupDue(fresh, day, 5) &&
+      !darePopupDue(closed, day, 6) &&
+      darePopupDue(closed, "2026-11-30", 6) &&
+      !darePopupDue(takeDare(fresh, day, 6), day, 6) &&
+      !darePopupDue(declineDare(fresh, day, 6), day, 6) &&
+      markDarePopup(closed, day) === closed,
+    "I20: the popup is due once a day while the dare is on offer (from Level 6); closed, taken or declined it is not",
+  );
+  assert(
+    dareToday(closed, day, 6)?.status === "offered" &&
+      chefRecordOf({ business: { chefRecord: closed } } as never).darePopupDay === day &&
+      chefRecordOf({ business: { chefRecord: { darePopupDay: "soon" } } } as never).darePopupDay ===
+        "",
+    "I21: closing it keeps the dare on offer; the day is saved with the chef record and a bad value is dropped",
+  );
+  assert(
+    /Take the dare/.test(popup) &&
+      /Not today/.test(popup) &&
+      /data-testid="dare-popup-close"/.test(popup) &&
+      /rivalPortraitPath/.test(popup) &&
+      /const DARE_POPUP_DELAY_MS = (1[3-9]\d\d|[2-9]\d\d\d);/.test(kit) &&
+      /!celebration/.test(code("src/App.tsx")),
+    "I22: the popup has the chef's portrait, both buttons and a close, waits for the daily gift and never covers a celebration",
   );
   const prep = code("src/components/kc/game/Preparation.tsx");
   assert(

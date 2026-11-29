@@ -341,7 +341,16 @@ check(
 );
 
 // I9: Prep Cook
+// RULE CHANGE (developer 2026-11-28, business/requiredPlays.ts): the first check is the player's own. Until it has been played once the hired Prep
+// Cook has no button; after that he can do it again. Both are checked.
 await boot(page, saveAt(3, { staff: { hiredRoles: ["prep-cook"] } }));
+await openInventory(page);
+await openGame(page);
+check(
+  "I9d before the first check has been played, the hired Prep Cook has no button for it",
+  (await page.evaluate(() => !!document.querySelector('[data-testid="insp-auto"]'))) === false,
+);
+await boot(page, saveAt(3, { staff: { hiredRoles: ["prep-cook"] }, firstPlays: ["inspection"] }));
 await openInventory(page);
 const chipPrep = await page.evaluate(
   () => !!document.querySelector('[data-testid="delivery-inspection-chip"]'),

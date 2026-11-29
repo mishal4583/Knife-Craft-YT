@@ -441,7 +441,7 @@ export const ASSISTANT_BEATS: readonly AssistantBeat[] = [
     priority: 55,
     when: (save, level) =>
       within(level, INSPECTION_FIRST_LEVEL) &&
-      flowSteps(save, level).some((x) => x.id === "inspect"),
+      flowSteps(save, level).some((x) => x.id === "inspect" && !x.practice),
   },
   {
     id: "fridge-sort",
@@ -453,7 +453,7 @@ export const ASSISTANT_BEATS: readonly AssistantBeat[] = [
     priority: 55,
     when: (save, level) =>
       within(level, FRIDGE_SORT_FIRST_LEVEL) &&
-      flowSteps(save, level).some((x) => x.id === "unpack" && !x.lockedBy),
+      flowSteps(save, level).some((x) => x.id === "unpack" && !x.lockedBy && !x.practice),
   },
   {
     // Developer 2026-11-08: the Second Floor is introduced only when the player can pay the first machine and still has money to carry on.
@@ -505,7 +505,7 @@ export const ASSISTANT_BEATS: readonly AssistantBeat[] = [
     // only while a crate of supplies really waits for the shelves
     when: (save, level) =>
       within(level, STOCKROOM_FIRST_LEVEL) &&
-      flowSteps(save, level).some((x) => x.id === "shelves"),
+      flowSteps(save, level).some((x) => x.id === "shelves" && !x.practice),
   },
   {
     // Developer 2026-11-10: the Sauce Station opens at Level 7 (the Simple Garden Salad), before Level 20.
@@ -531,7 +531,8 @@ export const ASSISTANT_BEATS: readonly AssistantBeat[] = [
     go: "inventory",
     priority: 51,
     when: (save, level) =>
-      within(level, SAUCE_REQUIRED_FROM) && flowSteps(save, level).some((x) => x.id === "sauce"),
+      within(level, SAUCE_REQUIRED_FROM) &&
+      flowSteps(save, level).some((x) => x.id === "sauce" && !x.practice),
   },
   {
     id: "fridge-check",

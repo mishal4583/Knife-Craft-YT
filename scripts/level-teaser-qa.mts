@@ -6,12 +6,14 @@
 import fs from "node:fs";
 import path from "node:path";
 import { levelTeaser, TEASER_LAST_LEVEL } from "../src/game/restaurant/levelTeasers.ts";
-import {
-  DINE_IN_FROM_LEVEL,
-  FRIDGE_FROM_LEVEL,
-  SECOND_FLOOR_FROM_LEVEL,
-} from "../src/game/config/earlyLevels.ts";
+import { DINE_IN_FROM_LEVEL, SECOND_FLOOR_FROM_LEVEL } from "../src/game/config/earlyLevels.ts";
 import { CLEANING_FROM_LEVEL } from "../src/game/config/cleaningStart.ts";
+import { FRIDGE_CHECK_FIRST_LEVEL } from "../src/game/restaurant/fridgeCheck.ts";
+import { FRIDGE_SORT_FIRST_LEVEL } from "../src/game/business/fridgeSort.ts";
+import { CAR_PARK_FIRST_LEVEL } from "../src/game/business/carPark.ts";
+import { CRATE_FIRST_LEVEL } from "../src/game/business/crateDispatch.ts";
+import { DESSERT_RUN_FIRST_LEVEL } from "../src/game/business/dessertRun.ts";
+import { FESTIVAL_FIRST_LEVEL } from "../src/game/festival/events.ts";
 import { FEATURE_UNLOCKS, featuresOpeningAt } from "../src/game/config/featureUnlocks.ts";
 import { SAUCE_FIRST_LEVEL } from "../src/game/business/sauceStation.ts";
 import { INSPECTION_FIRST_LEVEL } from "../src/game/business/deliveryInspection.ts";
@@ -65,10 +67,19 @@ console.log("B. The lines agree with the schedule");
     "B2: the level before Delivery Inspection announces it",
     INSPECTION_FIRST_LEVEL,
   );
+  // RULE CHANGE (developer 2026-11-28): the Fridge Check game has its own level (9), one before the freshness stage.
   assert(
-    has(FRIDGE_FROM_LEVEL - 1, /fridge/i),
-    "B3: the level before the fridge check announces it",
-    FRIDGE_FROM_LEVEL,
+    has(FRIDGE_CHECK_FIRST_LEVEL - 1, /Fridge Check/),
+    "B3: the level before the Fridge Check announces it",
+    FRIDGE_CHECK_FIRST_LEVEL,
+  );
+  assert(
+    has(FRIDGE_SORT_FIRST_LEVEL - 1, /Fridge Sort/) &&
+      has(FESTIVAL_FIRST_LEVEL - 1, /Burger Festival/) &&
+      has(CAR_PARK_FIRST_LEVEL - 1, /Car Park/) &&
+      has(CRATE_FIRST_LEVEL - 1, /van/i) &&
+      has(DESSERT_RUN_FIRST_LEVEL - 1, /Dessert Run/),
+    "B7: the level before Fridge Sort, the festival, the Car Park, the van and Dessert Run announces each",
   );
   assert(
     has(SECOND_FLOOR_FROM_LEVEL - 1, /Second Floor/),
@@ -111,8 +122,9 @@ console.log("D. The unlock funnel event");
   const ids = FEATURE_UNLOCKS.map((f) => f.id);
   assert(new Set(ids).size === ids.length, "D1: each feature is named once");
   assert(
-    FEATURE_UNLOCKS.every((f) => f.level >= 3 && f.level <= 12),
-    "D2: all ten openings are inside Levels 3-12",
+    // RULE CHANGE (developer 2026-11-28): Stock the shelves moved to Level 2.
+    FEATURE_UNLOCKS.every((f) => f.level >= 2 && f.level <= 12),
+    "D2: all ten openings are inside Levels 2-12",
     FEATURE_UNLOCKS,
   );
   assert(
@@ -122,8 +134,9 @@ console.log("D. The unlock funnel event");
   );
   const perLevel = Array.from({ length: 21 }, (_, i) => featuresOpeningAt(i).map((f) => f.id));
   assert(
-    perLevel.every((l, i) => l.length <= (i === 4 ? 2 : 1)),
-    "D4: no level opens more than one thing, except Level 4 (developer 2026-11-11: Fridge Sort one level after the delivery check; the first cleaning night is a chore, not a game)",
+    // RULE CHANGE (developer 2026-11-28): Fridge Sort moved from Level 4 to Level 5, where the menu also opens.
+    perLevel.every((l, i) => l.length <= (i === 5 ? 2 : 1)),
+    "D4: no level opens more than one thing, except Level 5 (Fridge Sort, by the developer, and the menu)",
     perLevel,
   );
   const app = read("src/App.tsx");

@@ -38,15 +38,18 @@ const saveAt5 = (reducedMotion) => {
   const s = seedSave({
     business: {
       ...MOVED_IN_BUSINESS,
+      // (2026-11-29: Garlic Bread is Level 3 in the 91-level campaign; the two earlier required first plays are done)
+      firstPlays: ["stockroom", "inspection"],
       inventory: FOOD,
       refrigerator: { refrigeratorId: "professional-refrigerator" },
       staff: { hiredRoles: ["server", "cashier"] },
     },
     credits: 5000,
     levelProgress: {
-      currentLevelId: "level-5",
-      highestUnlockedLevelId: "level-5",
-      completedLevelIds: ["level-1", "level-2", "level-3", "level-4"],
+      currentLevelId: "level-3",
+      highestUnlockedLevelId: "level-3",
+      campaignVersion: 4,
+      completedLevelIds: ["level-1", "level-2"],
     },
     story: { introDone: true, milestoneMask: 0, finaleSeen: false },
   });
@@ -209,6 +212,37 @@ check(
 );
 
 const errors = logs.filter((l) => /^(error|pageerror)/.test(l) && !/bridge|favicon|ERR_/.test(l));
+// O7 (bug report 2026-11-29: "it sometimes does not respond to a touch at the edge of the button"): on a touch phone a finger just BELOW the
+// button's drawn bottom edge takes the bread out the moment it touches, before it lifts.
+await page.setViewport({
+  width: 390,
+  height: 844,
+  deviceScaleFactor: 1,
+  isMobile: true,
+  hasTouch: true,
+});
+await boot(page, saveAt5(true));
+await startLevel5();
+await playToReport(page, { maxMs: 150000, until: untilOven });
+await sleep(900);
+const edge = await page.evaluate(() => {
+  const r = document.querySelector('[data-testid="oven-take"]')?.getBoundingClientRect();
+  return r ? { x: r.left + 8, y: r.bottom + 6, h: Math.round(r.height) } : null;
+});
+let whileHeld = null;
+if (edge) {
+  const finger = await page.touchscreen.touchStart(edge.x, edge.y);
+  await sleep(250);
+  whileHeld = await page.evaluate(
+    () => document.querySelector('[data-testid="oven-step"]')?.getAttribute("data-state") ?? null,
+  );
+  await (finger?.end ? finger.end() : page.touchscreen.touchEnd());
+}
+check(
+  "O7 a touch 6 px under the button's edge takes the bread out at once, while the finger is still down; the button is at least 64 px",
+  !!edge && edge.h >= 64 && whileHeld === "done",
+  { edge, whileHeld },
+);
 check("O6 no console errors", errors.length === 0, errors.slice(0, 5));
 await browser.close();
 const failed = results.filter((r) => !r.ok);

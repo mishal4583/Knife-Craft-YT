@@ -20,6 +20,9 @@ import { Suspense, lazy, useRef, useState } from "react";
 import { DESSERT_RUN_FIRST_LEVEL } from "@/game/business/dessertRun";
 import { CRATE_FIRST_LEVEL } from "@/game/business/crateDispatch";
 import { isMiniGameScreen } from "@/game/business/miniGames";
+import { isRequiredNow, type RequiredPlayId } from "@/game/business/requiredPlays";
+import type { PlayedRound } from "@/game/business/firstPlayReward";
+import type { GameAdsApi } from "@/game/ads/gameAds";
 import { FESTIVAL_EVENTS } from "@/game/festival/events";
 import { Kitchen, OrderBoard, BottomNav } from "@/components/kc/Kitchen";
 import { Shop } from "@/components/kc/Shop";
@@ -154,7 +157,7 @@ function kitchenDispatchPreviewLevel(playerLevel: number): number {
     typeof location === "undefined"
       ? NaN
       : Number(new URLSearchParams(location.search).get("kitchenDispatch"));
-  const level = Number.isFinite(asked) && asked >= 18 ? asked : playerLevel;
+  const level = Number.isFinite(asked) && asked >= CRATE_FIRST_LEVEL ? asked : playerLevel;
   return Math.max(CRATE_FIRST_LEVEL, Math.floor(level));
 }
 const DeliveryInspectionGame = lazy(() =>
@@ -224,6 +227,7 @@ export function ScreensRouter({
   onOpenDailyGift,
   onCollectTableCash,
   onDare,
+  darePopupReady,
   onHireCleaner,
   onStartEndless,
   buyKnife,
@@ -268,6 +272,8 @@ export function ScreensRouter({
   stockroomSortAction,
   carParkAction,
   carParkTowAd,
+  requiredGamePlayed,
+  gameAds,
   cleanerCleans,
   collectAchievement,
   festivalResult,
@@ -288,7 +294,8 @@ export function ScreensRouter({
   /** Collects the cash left on the table (Kitchen). */
   onCollectTableCash?: () => void;
   /** Chef Pride (Phase 3b): the player takes today's dare, or says "Not today" (Kitchen). */
-  onDare?: (action: "take" | "decline") => void;
+  onDare?: (action: "take" | "decline" | "close") => void;
+  darePopupReady?: boolean | undefined;
   /** Phase 10: a Cleaner by the hour for one area, for the rest of today (App.hireHourlyCleanerPaid). */
   onHireCleaner?: (area: CleanArea) => "hired" | "funds" | "no";
   onStartEndless: () => void;
@@ -364,6 +371,10 @@ export function ScreensRouter({
   /** Car Park: a round ended, failed, or was handled by the Prep Cook. */
   carParkAction: (action: CarParkAction) => CarParkActionResult;
   carParkTowAd: () => Promise<"ok" | "no">;
+  /** The mini-games' optional rewarded ads (ads/gameAds.ts). */
+  gameAds: GameAdsApi;
+  /** A finished round of a game that must be played once (business/requiredPlays.ts). */
+  requiredGamePlayed: (id: RequiredPlayId, round?: PlayedRound) => void;
   /** The map's Cleaner finished a real restroom job (App: cleanTask by the Cleaner). */
   cleanerCleans: (job: TaskKind) => void;
   /** Achievements: collect one earned reward (progression/achievements.ts). */
@@ -547,7 +558,16 @@ export function ScreensRouter({
                       save={save}
                       playerLevel={restaurantLevelOf(save.levelProgress)}
                       reducedMotion={save.settings.reducedMotion}
-                      hasPrepCook={save.business.staff?.hiredRoles?.includes("prep-cook") ?? false}
+                      hasPrepCook={
+                        (save.business.staff?.hiredRoles?.includes("prep-cook") ?? false) &&
+                        !isRequiredNow(save, restaurantLevelOf(save.levelProgress), "fridge-sort")
+                      }
+                      trial={isRequiredNow(
+                        save,
+                        restaurantLevelOf(save.levelProgress),
+                        "fridge-sort",
+                      )}
+                      onPlayed={(round) => requiredGamePlayed("fridge-sort", round)}
                       onAction={fridgeSortAction}
                       onExit={() => leaveTo("inventory")}
                     />
@@ -562,7 +582,16 @@ export function ScreensRouter({
                       playerLevel={restaurantLevelOf(save.levelProgress)}
                       reducedMotion={save.settings.reducedMotion}
                       onAction={deliveryInspectionAction}
-                      hasPrepCook={save.business.staff?.hiredRoles?.includes("prep-cook") ?? false}
+                      hasPrepCook={
+                        (save.business.staff?.hiredRoles?.includes("prep-cook") ?? false) &&
+                        !isRequiredNow(save, restaurantLevelOf(save.levelProgress), "inspection")
+                      }
+                      firstPlay={isRequiredNow(
+                        save,
+                        restaurantLevelOf(save.levelProgress),
+                        "inspection",
+                      )}
+                      onPlayed={(round) => requiredGamePlayed("inspection", round)}
                       onUnpack={() => routeGo("fridge-sort")}
                       onExit={() => leaveTo("inventory")}
                     />
@@ -604,7 +633,16 @@ export function ScreensRouter({
                       save={save}
                       playerLevel={restaurantLevelOf(save.levelProgress)}
                       reducedMotion={save.settings.reducedMotion}
-                      hasPrepCook={save.business.staff?.hiredRoles?.includes("prep-cook") ?? false}
+                      hasPrepCook={
+                        (save.business.staff?.hiredRoles?.includes("prep-cook") ?? false) &&
+                        !isRequiredNow(save, restaurantLevelOf(save.levelProgress), "stockroom")
+                      }
+                      trial={isRequiredNow(
+                        save,
+                        restaurantLevelOf(save.levelProgress),
+                        "stockroom",
+                      )}
+                      onPlayed={(round) => requiredGamePlayed("stockroom", round)}
                       onAction={stockroomSortAction}
                       onExit={() => leaveTo("inventory-supplies")}
                     />
@@ -622,6 +660,7 @@ export function ScreensRouter({
                       onAction={carParkAction}
                       towAdAvailable={carParkTowAdAvailable(save) && rushAdAvailable}
                       onTowAd={carParkTowAd}
+                      ads={gameAds}
                       onExit={() => leaveTo("restaurant-map")}
                     />
                   </div>
@@ -644,6 +683,13 @@ export function ScreensRouter({
                     <KitchenDispatchGame
                       save={save}
                       level={kitchenDispatchPreviewLevel(restaurantLevelOf(save.levelProgress))}
+                      required={isRequiredNow(
+                        save,
+                        restaurantLevelOf(save.levelProgress) + 1,
+                        "kitchen-dispatch",
+                      )}
+                      onPlayed={() => requiredGamePlayed("kitchen-dispatch")}
+                      ads={gameAds}
                       onExit={() => leaveTo("restaurant-map")}
                     />
                   </div>
@@ -657,6 +703,7 @@ export function ScreensRouter({
                       preview={festivalPreview()}
                       onExit={() => routeGo("kitchen")}
                       onResult={festivalResult}
+                      ads={gameAds}
                     />
                   </div>
                 </Suspense>
@@ -669,6 +716,12 @@ export function ScreensRouter({
                     stage="sort"
                     reducedMotion={save.settings.reducedMotion}
                     initialPractice
+                    firstPlay={isRequiredNow(
+                      save,
+                      restaurantLevelOf(save.levelProgress),
+                      "fridge-check",
+                    )}
+                    onPlayed={(round) => requiredGamePlayed("fridge-check", round)}
                     onFinish={() => null}
                     onSkip={() => leaveTo("inventory")}
                     onClose={() => leaveTo("inventory")}
@@ -679,6 +732,7 @@ export function ScreensRouter({
               ) : null}
               {screen === "kitchen" ? (
                 <Kitchen
+                  darePopupReady={darePopupReady}
                   go={routeGo}
                   save={save}
                   onSelectLevel={onSelectLevel}

@@ -180,6 +180,8 @@ import {
   dareReportLine,
   dareToday,
   declineDare,
+  darePopupDue,
+  markDarePopup,
   takeDare,
   type Dare,
 } from "@/game/restaurant/skillChallenges";
@@ -234,7 +236,18 @@ import {
 } from "@/game/business/deliveryFlow";
 import { newStepSkipRewardId } from "@/game/ads/stepSkipAd";
 import { ServiceGateSheet } from "@/components/kc/business/DeliveryRoutine";
-import { PREP_COOK_STEPS } from "@/game/business/deliveryFlow";
+import { PREP_COOK_STEPS, isRequiredStep } from "@/game/business/deliveryFlow";
+import { withFirstPlay, type PlayedRound } from "@/game/business/firstPlayReward";
+import type { RequiredPlayId } from "@/game/business/requiredPlays";
+import { earlySurpriseFor } from "@/game/earlySurprises";
+import {
+  gameAdOpen,
+  newGameAdRewardId,
+  withGameAdUsed,
+  withPassedByAd,
+  type GameAdSpot,
+  type GameAdsApi,
+} from "@/game/ads/gameAds";
 import { freePlayFirstLevel } from "@/game/business/miniGames";
 import { FESTIVAL_FIRST_LEVEL } from "@/game/festival/events";
 import { lifetimeOrdersOf, recordFestivalRound, withFestivalBaseline } from "@/game/festival/state";
@@ -938,6 +951,7 @@ export function App() {
   const dayCleanerAdBusyRef = useRef(false);
   const sauceAdBusyRef = useRef(false);
   const carParkAdBusyRef = useRef(false);
+  const gameAdBusyRef = useRef(false);
   const stepSkipBusyRef = useRef(false);
   // Paige's notebook sheet and a tip she is asked to say again (components/kc/assistant).
   const [paigeNotebook, setPaigeNotebook] = useState(false);
@@ -2192,6 +2206,8 @@ export function App() {
     const latest = saveRef.current;
     if (!latest || !latest.business.staff.hiredRoles.includes("prep-cook")) return false;
     if (!PREP_COOK_STEPS.includes(stepId)) return false;
+    // A game that must be played the first time (business/requiredPlays.ts) is the player's own.
+    if (isRequiredStep(latest, restaurantLevelOf(latest.levelProgress), stepId)) return false;
     if (
       stepId === "carpark" &&
       !canPrepCookClearCarPark(latest, restaurantLevelOf(latest.levelProgress))
@@ -2211,6 +2227,8 @@ export function App() {
     if (stepSkipBusyRef.current) return "no";
     const first = saveRef.current;
     if (!first || skipsLeft(first) === 0) return "no";
+    // No ad for a game that must be played the first time (business/requiredPlays.ts): never offered, never shown.
+    if (isRequiredStep(first, restaurantLevelOf(first.levelProgress), stepId)) return "no";
     stepSkipBusyRef.current = true;
     try {
       const ad = await requestRewardedAd(newStepSkipRewardId(), AD_PLACEMENT.skipStep);
@@ -2229,6 +2247,47 @@ export function App() {
     } finally {
       stepSkipBusyRef.current = false;
     }
+  }
+
+  /** A mini-game's optional rewarded ad (ads/gameAds.ts): only on `rewarded`, applied to the LATEST save, counted once. No money, no ledger. */
+  async function watchGameAd(spot: GameAdSpot, stage?: number): Promise<"ok" | "no"> {
+    if (gameAdBusyRef.current) return "no";
+    const first = saveRef.current;
+    if (!first) return "no";
+    const level = restaurantLevelOf(first.levelProgress);
+    if (!gameAdOpen(first, level, spot, new Date())) return "no";
+    gameAdBusyRef.current = true;
+    try {
+      const ad = await requestRewardedAd(newGameAdRewardId(spot), spot);
+      sendAnalyticsEvent("game_ad", { spot, status: ad.status, level });
+      if (ad.status !== "rewarded") return "no";
+      const latest = saveRef.current;
+      if (!latest || !gameAdOpen(latest, level, spot, new Date())) return "no";
+      persist(withPassedByAd(withGameAdUsed(latest, spot, new Date()), spot, stage));
+      return "ok";
+    } finally {
+      gameAdBusyRef.current = false;
+    }
+  }
+
+  const gameAds: GameAdsApi = {
+    offer: (spot) => {
+      const current = saveRef.current ?? save;
+      return (
+        !!current &&
+        rewardedAdsAvailable() &&
+        gameAdOpen(current, restaurantLevelOf(current.levelProgress), spot, new Date())
+      );
+    },
+    watch: watchGameAd,
+  };
+
+  /** The player finished a round of a game that must be played once (business/requiredPlays.ts: its first practice round pays Hype). No money. */
+  function requiredGamePlayed(id: RequiredPlayId, round?: PlayedRound) {
+    const current = saveRef.current;
+    if (!current) return;
+    const next = withFirstPlay(current, restaurantLevelOf(current.levelProgress), id, round);
+    if (next !== current) persist(next);
   }
 
   /** Restaurant → Suppliers: switch a standing order on or off (deliveries.ts). No money moves. */
@@ -3249,13 +3308,20 @@ export function App() {
   }
 
   /** Chef Pride (Phase 3b): the player takes today's dare, or says "Not today" (the Kitchen's dare row). */
-  function handleDare(action: "take" | "decline") {
+  function handleDare(action: "take" | "decline" | "close") {
     const cur = saveRef.current ?? save;
     if (!cur) return;
     const day = dailyKeyFor(new Date());
     const level = restaurantLevelOf(cur.levelProgress);
     const rec = chefRecordOf(cur);
-    const next = action === "take" ? takeDare(rec, day, level) : declineDare(rec, day, level);
+    if (action === "close") {
+      // The popup is only put away: the dare stays on offer under View Details.
+      const seen = markDarePopup(rec, day);
+      if (seen !== rec) persist({ ...cur, business: { ...cur.business, chefRecord: seen } });
+      return;
+    }
+    const answered = action === "take" ? takeDare(rec, day, level) : declineDare(rec, day, level);
+    const next = answered === rec ? rec : markDarePopup(answered, day);
     if (next === rec) return;
     const dareId = dareToday(next, day, level)?.dare.id ?? "";
     persist({ ...cur, business: { ...cur.business, chefRecord: next } });
@@ -4853,8 +4919,11 @@ export function App() {
   // while a technique is being taught" (coaching.ts) to both. In the
   // restaurant build the inspection event reads the live restaurant (no
   // fine, no state). Presentation only.
+  // …and an early level's first play has its one planned surprise (earlySurprises.ts).
+  const surprise = earlySurpriseFor(levelNumber(activeLevel.id), !!coachLevelId);
   const orderSpecials = save
     ? {
+        ...(surprise ? { surprise: { ...surprise, level: activeLevel.id } } : {}),
         chaosEligible: isBusinessService || levelNumber(activeLevel.id) > CHAOS.MIN_LEVEL,
         variantEligible: true,
         // Phase 4 (B): special customers from campaign Level 4 (any Business order).
@@ -5142,10 +5211,29 @@ export function App() {
       ? // Her praise waits for the kitchen home page itself (not the map, where the Fridge Check opens): developer 2026-11-14.
         ((screen === "kitchen" ? paigePraise : null) ?? assistantBeatFor(save))
       : null;
+  // THE DARE POPUP (bug report 2026-11-29): today's new dare, on the Kitchen home at a calm moment. Paige waits while it is due.
+  const dareDue =
+    RESTAURANT_MODE &&
+    !!save &&
+    screen === "kitchen" &&
+    darePopupDue(
+      chefRecordOf(save),
+      dailyKeyFor(new Date()),
+      restaurantLevelOf(save.levelProgress),
+    );
+  const darePopupReady =
+    dareDue &&
+    homeCalm &&
+    !paigeOpen &&
+    !guideStep &&
+    !pointedTab &&
+    !paigeNotebook &&
+    !celebration;
   const paigeCalm =
     RESTAURANT_MODE &&
     !!save &&
     homeCalm &&
+    !dareDue &&
     !guideStep &&
     !pointedTab &&
     !paigeNotebook &&
@@ -5517,6 +5605,7 @@ export function App() {
                   }}
                   onCollectTableCash={collectTableCash}
                   onDare={handleDare}
+                  darePopupReady={darePopupReady}
                   onHireCleaner={hireHourlyCleanerPaid}
                   onStartEndless={startEndless}
                   buyKnife={buyKnife}
@@ -5558,6 +5647,8 @@ export function App() {
                   stockroomSortAction={stockroomSortAction}
                   carParkAction={carParkAction}
                   carParkTowAd={watchCarParkTowAd}
+                  requiredGamePlayed={requiredGamePlayed}
+                  gameAds={gameAds}
                   cleanerCleans={cleanerCleans}
                   rushAdAvailable={rewardedAdsAvailable()}
                   setMenuPrice={setMenuPrice}

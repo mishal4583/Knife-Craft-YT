@@ -6,7 +6,13 @@ is missing is skipped (the game draws a CSS stand-in); a layer with a painted ch
 Not built (the game does not use them): M03 / M06 (the vessels' front layers: the liquid is clipped by the masks instead and the near lip is part of
 the back layer), M15's measuring cup is just part of the sheet.
 
+THE SECOND KIT (developer 2026-11-29, the mock-up; docs/planning/SAUCE-AND-DARE-ART-CODEX-PROMPT-2026-11-29.md) is in `v2/`: the two-handled
+copper pot replaces the one-handled pan, an upright kitchen wall and a table replace the older mixing backdrop and the table cut from it, and it
+adds the four shelf-tab pictures, the wooden shelf row and the napkin with its spoon.
+
 Run: python scripts/make-sauce-assets.py
+It rewrites EVERY picture. The committed ones are packed tighter than a plain run makes them, so after a run keep only the pictures you meant to change
+(`git diff --stat public/business/sauce`, then `git checkout --` the others and `sauceSheets.ts` if no sheet changed).
 """
 import os
 import sys
@@ -19,17 +25,34 @@ SRC = os.path.join(ROOT, "Sauce Station Assets")
 OUT = os.path.join(ROOT, "public", "business", "sauce")
 
 FULL_SCENES = {"M01", "B01", "C01"}
+# of the second kit, only the wall and the table are whole pictures: the rest must have real transparency
+OPAQUE_V2 = {"v2/S03-kitchen-wall", "v2/S04-table"}
+# trimmed to what is painted: the shelf row is stretched to the shelf, so its empty margins go; the tab pictures are shown small
+TRIM = {
+    "v2/S09-shelf-wood",
+    "v2/S05-tab-main",
+    "v2/S06-tab-bases",
+    "v2/S07-tab-condiments",
+    "v2/S08-tab-others",
+}
 # C02 was delivered as 1536 x 1536 with the 6 x 4 grid of 256 px cells in the top 1024 rows: the empty bottom third is cut off.
 CROPS = {"C02-sauce-icons": (0, 0, 1536, 1024)}
 
 # (source id, output name, scale, quality)
 JOBS = [
-    ("M01-backdrop-mix", "mix-backdrop", 0.65, 72),
+    ("v2/S03-kitchen-wall", "mix-backdrop", 0.6667, 74),
+    ("v2/S04-table", "table", 0.6667, 80),
+    ("v2/S02-spoon-napkin", "spoon-napkin", 0.5, 84),
+    ("v2/S09-shelf-wood", "shelf-wood", 0.5, 82),
+    ("v2/S05-tab-main", "tab-main", 0.375, 86),
+    ("v2/S06-tab-bases", "tab-bases", 0.375, 86),
+    ("v2/S07-tab-condiments", "tab-condiments", 0.375, 86),
+    ("v2/S08-tab-others", "tab-others", 0.375, 86),
     ("B01-backdrop-bottling", "bottle-backdrop", 0.65, 72),
     ("C01-sauce-shelf", "shelf-backdrop", 0.65, 72),
     ("M02-bowl-back", "bowl-back", 0.6, 84),
     ("M04-bowl-mask", "bowl-mask", 0.6, 90),
-    ("M05-pan-back", "pan-back", 0.6, 84),
+    ("v2/S01-pot-copper", "pan-back", 0.6, 86),
     ("M07-pan-mask", "pan-mask", 0.6, 90),
     ("M08-whisk", "whisk", 0.5, 84),
     ("M09-spoon", "spoon", 0.5, 84),
@@ -180,12 +203,17 @@ def main() -> int:
             print(f"  skip {src} (not delivered yet)")
             continue
         im = Image.open(path).convert("RGBA")
-        if src[:3] not in FULL_SCENES and not has_alpha(im):
+        whole = src in OPAQUE_V2 or src[:3] in FULL_SCENES
+        if not whole and not has_alpha(im):
             print(f"  REDO {src}: no real transparency (a painted checkerboard). Not built.")
             continue
         if src in CROPS:
             im = im.crop(CROPS[src])
+        if src in TRIM:
+            im = im.crop(im.getchannel("A").point(lambda v: 255 if v > 150 else 0).getbbox())
         w, h = im.size
+        if out.startswith("tab-"):
+            scale = 96 / max(w, h)  # (shown at about 30 px)
         im = im.resize((max(1, round(w * scale)), max(1, round(h * scale))), Image.LANCZOS)
         if src == "B03-bottles":
             im = tidy_bottles(im)

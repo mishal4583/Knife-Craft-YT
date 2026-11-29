@@ -3,7 +3,6 @@ import type { SaveData } from "@/game/SaveManager";
 import {
   SAUCE_AD_ROUNDS,
   canOfferRoundsAd,
-  roundsAllowed,
   madeCount,
   roundsLeft,
   SAUCES,
@@ -12,7 +11,7 @@ import { restaurantLevelOf } from "@/game/restaurant/restaurantMenu";
 import type { ScreenId } from "../data";
 
 /**
- * "🥣 Sauce Station · 3" (developer 2026-11-08): the entry to the Sauce Station mini-game (business/sauceStation.ts), beside the other kitchen games in the
+ * "🥣 Sauce Station · make 1 sauce" (developer 2026-11-08; one sauce per level since 2026-11-29): the entry to the Sauce Station mini-game (business/sauceStation.ts), beside the other kitchen games in the
  * Market's Ingredients tab and above the Inventory fridge from Level 7, while today's three rounds are not used up. The number is the rounds left; the
  * shelf count shows how many sauces are mastered. A small chip, never a popup; nothing waits on it.
  */
@@ -55,7 +54,7 @@ export function SauceStationChip({
         className,
       )}
     >
-      <span aria-hidden>🥣</span> Sauce Station · {left}/{roundsAllowed(save)}
+      <span aria-hidden>🥣</span> Sauce Station · make {left === 1 ? "1 sauce" : `${left} sauces`}
       {m > 0 ? (
         <span className="text-[12px] font-bold text-walnut/70">
           · 🍾 {m}/{SAUCES.length}

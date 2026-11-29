@@ -119,6 +119,7 @@ export function ServiceFloor({
   quality,
   reducedMotion,
   onDone,
+  leave,
   prepCook,
   tableCash,
   takeaway = false,
@@ -138,6 +139,8 @@ export function ServiceFloor({
   quality?: QualityLabel;
   reducedMotion: boolean;
   onDone: () => void;
+  /** Leaving the order (bug report 2026-11-29: "there is no back button to go back to the kitchen"): the same as the pause menu's. */
+  leave?: { label: string; onLeave: () => void } | undefined;
   /** A hired Prep Cook (prepCookAuto.ts), offered on the arrival card: cut this order, or switch Auto. */
   prepCook?: { auto: boolean; onCut: () => void; onAuto: () => void };
   /** The cash lying on the tables (economy/pendingCash.ts): shown as piles; one tap collects it. */
@@ -281,12 +284,24 @@ export function ServiceFloor({
       onClick={tapAnywhere}
     >
       <style>{keyframes}</style>
+      {leave && mode === "arrive" ? (
+        <button
+          type="button"
+          data-testid="floor-leave"
+          onClick={(e) => {
+            // (a tap anywhere else on the floor skips the guest's walk)
+            e.stopPropagation();
+            leave.onLeave();
+          }}
+          className="absolute left-2 top-2 z-20 flex min-h-12 items-center gap-1.5 rounded-full border-2 border-[#e6b866] bg-walnut-dark/90 pl-3 pr-4 font-ui text-[14px] font-extrabold text-ivory shadow-lift"
+        >
+          <span aria-hidden="true" className="text-[18px] leading-none">
+            ←
+          </span>
+          {leave.label}
+        </button>
+      ) : null}
       <div className="sf-stage relative min-h-0 flex-1 land:min-w-0">
-        {/* The same crop of the painting, enlarged, blurred and darkened, fills what the view does not cover (a tall or a wide phone): no empty bands
-            (developer 2026-11-16). A still layer behind the view; no one is drawn on it. */}
-        <div className="sf-backdrop" aria-hidden="true">
-          <img className="sf-map" src={mapUrl} alt="" draggable={false} />
-        </div>
         <div className="sf-view" aria-hidden="true">
           <img
             className="sf-map"

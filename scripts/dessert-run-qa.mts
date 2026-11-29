@@ -567,8 +567,9 @@ try {
 
   // ---- G. Which plate a level gets -----------------------------------------------------------------
   {
-    const a = content.dessertRunFor(20, 3);
-    assert.deepEqual(content.dessertRunFor(20, 3), a, "the same level and day is the same plate");
+    // RULE CHANGE (developer 2026-11-28, "unlock the Dessert Run at level 18"; was 20).
+    const a = content.dessertRunFor(18, 3);
+    assert.deepEqual(content.dessertRunFor(18, 3), a, "the same level and day is the same plate");
     // RULE CHANGE (developer 2026-11-27, the list sorted from the easiest to the toughest): the list's first dessert is no longer the biscuit of the reference sheets.
     assert.equal(
       a.dessertId,
@@ -587,7 +588,7 @@ try {
       "below the first Dessert Run level reads the first dessert",
     );
     assert.notEqual(
-      content.dessertRunFor(20, 3, 1).dessertId,
+      content.dessertRunFor(18, 3, 1).dessertId,
       a.dessertId,
       "round + 1 is the next dessert of the list",
     );
@@ -599,7 +600,7 @@ try {
     // every level: the dessert is the list's, at its band's tier, from proven seeds only
     let prev = 0;
     const seen = new Set<string>();
-    for (let level = 20; level <= 91; level++) {
+    for (let level = 18; level <= 91; level++) {
       const p = content.dessertRunFor(level, 1);
       assert.ok(p.ladderLevel >= prev, `level ${level}: the list only goes up as the level does`);
       prev = p.ladderLevel;
@@ -619,7 +620,7 @@ try {
           );
         }
     }
-    assert.equal(seen.size, 50, "all 50 desserts are played somewhere between level 20 and 91");
+    assert.equal(seen.size, 50, "all 50 desserts are played somewhere between level 18 and 91");
     // a business day deals a different plate of the same dessert
     const days = new Set<number>();
     for (let day = 1; day <= 6; day++) days.add(content.dessertRunFor(50, day).seed);
@@ -850,7 +851,7 @@ try {
   // ---- L. Choosing a dessert (developer 2026-11-26: "there is no option to choose the levels for replaying or viewing previous levels") ----------------------------------------
   {
     const levels = await vite.ssrLoadModule("/src/game/business/miniGameLevels.ts");
-    for (let level = 20; level <= 91; level++) {
+    for (let level = 18; level <= 91; level++) {
       const open = levels.dessertsOpenAt(level) as number;
       assert.equal(
         open,
@@ -871,11 +872,11 @@ try {
     for (let ladder = 1; ladder <= 50; ladder++) {
       const at = levels.levelOpeningDessert(ladder) as number;
       assert.ok(
-        at >= 20 && at <= 91 && content.ladderLevelFor(at) >= ladder,
+        at >= 18 && at <= 91 && content.ladderLevelFor(at) >= ladder,
         `dessert ${ladder} opens at ${at}`,
       );
       assert.ok(
-        at === 20 || content.ladderLevelFor(at - 1) < ladder,
+        at === 18 || content.ladderLevelFor(at - 1) < ladder,
         `dessert ${ladder}: not open before ${at}`,
       );
     }

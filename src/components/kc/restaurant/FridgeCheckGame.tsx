@@ -32,6 +32,8 @@ import {
   type CheckStage,
   type Verdict,
 } from "@/game/restaurant/fridgeCheck";
+import { firstRoundLine, type PlayedRound } from "@/game/business/firstPlayReward";
+import { isSystemLive } from "@/game/restaurant/restaurantProgression";
 import { Art, Plaque, SortButton, StarBar } from "../inventory/sort/SortParts";
 import { FcArt, FoodPicture, InspectionCard, SHELF_LIFE_GUIDE, fcUrl } from "./FridgeCheckParts";
 import { FridgeCheckHowTo } from "./FridgeCheckHowTo";
@@ -79,6 +81,9 @@ export function FridgeCheckGame(props: {
   onNext: (stage: CheckStage) => void;
   /** Free play (the Inventory entry): no reward, no chore. */
   initialPractice?: boolean;
+  /** A round ended (any score): the player has played it (business/requiredPlays.ts). */
+  onPlayed?: (round: PlayedRound) => void;
+  firstPlay?: boolean;
   /** The how-to tour of this stage was closed for the first time: the app saves that it was seen. */
   onGuideSeen: (stage: CheckStage) => void;
 }) {
@@ -118,6 +123,8 @@ function Round({
   onAgain,
   onRestart,
   onGuideSeen,
+  onPlayed,
+  firstPlay = false,
 }: {
   /** 0 for the night's own deck; a later "Play again" deals a new one. */
   attempt: number;
@@ -134,8 +141,12 @@ function Round({
   onAgain: () => void;
   onRestart: () => void;
   onGuideSeen: () => void;
+  onPlayed?: (round: PlayedRound) => void;
+  firstPlay?: boolean;
 }) {
   const tier = checkTierAt(level);
+  // latched as the round opens: playing it ends the "first play"
+  const [isFirst] = useState(() => firstPlay && attempt === 0);
   const measure = measureOf(save);
   const isSort = stage === "sort";
   // The night's deck is dealt ONCE from the stock as the game opened (finishing changes the save, never the cards).
@@ -263,11 +274,12 @@ function Round({
         hype: effects.hype,
         practice,
       });
+      onPlayed?.({ stars, practice });
       setResult({ stars, score, right: over.rights, effects, timedOut });
       setPhase("done");
       AudioManager.playSfx(stars > 0 ? "sortCombo" : "tap");
     },
-    [cards, hasClock, isSort, level, onFinish, practice, stage, total],
+    [cards, hasClock, isSort, level, onFinish, onPlayed, practice, stage, total],
   );
 
   // The latest numbers for a timeout that fires from the interval.
@@ -591,7 +603,9 @@ function Round({
             {note
               ? note.text
               : practice
-                ? "Extra round · no reward"
+                ? isFirst
+                  ? "Your first round · stars give Hype"
+                  : "Extra round · no reward"
                 : isSort
                   ? `Card ${Math.min(idx + 1, total)} of ${total}: keep it or bin it?`
                   : "Tap the food that goes off first."}
@@ -826,6 +840,7 @@ function Round({
       {/* how to play: the illustrated tour, shown by itself once per stage (saved as seen) and from the ? button */}
       {guide ? (
         <FridgeCheckHowTo
+          early={!isSystemLive("fridge-freshness", level)}
           stage={stage}
           tier={tier}
           measure={measure}
@@ -926,7 +941,7 @@ function Round({
             </p>
             {practice ? (
               <p className="relative mt-1 font-ui text-[12.5px] font-bold text-walnut/65">
-                Extra round: no reward
+                {isFirst ? firstRoundLine(result.stars) : "Extra round: no reward"}
               </p>
             ) : (
               <p

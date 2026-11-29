@@ -7,6 +7,7 @@ import { INGREDIENTS, type IngredientId } from "@/game/definitions";
 import { PointerHand } from "@/components/kc/common/PointerHand";
 import { INGREDIENT_EMOJI } from "@/game/knives/knifeDefinitions";
 import type { SaveData } from "@/game/SaveManager";
+import { firstRoundLine, type PlayedRound } from "@/game/business/firstPlayReward";
 import { Art, Plaque, SortButton, StarBar } from "./sort/SortParts";
 import { clock, fsUrl } from "./sort/sortUtils";
 import {
@@ -20,6 +21,7 @@ import {
   fridgeSortOf,
   fridgeTierOf,
   pointsFor,
+  practiceRound,
   roundFor,
   scoreRound,
   starsFor,
@@ -164,6 +166,8 @@ export function FridgeSortGame({
   playerLevel,
   reducedMotion,
   hasPrepCook,
+  trial = false,
+  onPlayed,
   onAction,
   onExit,
 }: {
@@ -171,11 +175,21 @@ export function FridgeSortGame({
   playerLevel: number;
   reducedMotion: boolean;
   hasPrepCook: boolean;
+  /** The game must be played and nothing may be waiting: offer a practice crate instead of the empty screen. */
+  trial?: boolean;
+  /** A round ended (any score): the player has played it (business/requiredPlays.ts). */
+  onPlayed?: (round: PlayedRound) => void;
   onAction: (a: FridgeSortAction) => FridgeSortResult;
   onExit: () => void;
 }) {
-  const [round, setRound] = useState<Round | null>(() => roundFor(save, playerLevel));
-  const [practice, setPractice] = useState(false);
+  // Latched as the screen opens: a first play with nothing waiting is a practice crate (never saved, no reward).
+  const [trialRound] = useState<Round | null>(() =>
+    trial && !roundFor(save, playerLevel) ? practiceRound(save, playerLevel) : null,
+  );
+  const [round, setRound] = useState<Round | null>(() => roundFor(save, playerLevel) ?? trialRound);
+  const [practice, setPractice] = useState(() => trialRound !== null);
+  // latched as the screen opens: the required first play on a practice crate
+  const [isFirst, setIsFirst] = useState(() => trialRound !== null);
   const [phase, setPhase] = useState<Phase>("ready");
   /** Pieces are told apart by their place in `round.tokens` (an ingredient has one piece per count). */
   const [placed, setPlaced] = useState<ReadonlySet<number>>(new Set());
@@ -273,6 +287,7 @@ export function FridgeSortGame({
         const r = onAction({ kind: "finish", outcome: { stars, score, tokens: round.tokens } });
         if (r.ok) effects = r.effects;
       }
+      onPlayed?.({ stars, practice });
       setResult({ stars, score, effects });
       setPhaseBoth("done");
       setSelected(null);
@@ -280,7 +295,7 @@ export function FridgeSortGame({
       setHover(null);
       AudioManager.playSfx(stars > 0 ? "levelComplete" : "plate");
     },
-    [onAction, playerLevel, practice, round, doublePieces],
+    [onAction, onPlayed, playerLevel, practice, round, doublePieces],
   );
 
   // the platform's pause too (an ad, the player switching away): Playgama asks gameplay and timers to stop (deep check 2026-11-27)
@@ -540,7 +555,10 @@ export function FridgeSortGame({
     if (asPractice) setPractice(true);
     setPhaseBoth("ready");
   };
-  const again = () => restart(true);
+  const again = () => {
+    setIsFirst(false);
+    restart(true);
+  };
   const nextCrate = () => {
     const next = roundFor(save, playerLevel);
     dropsRef.current = [];
@@ -819,7 +837,9 @@ export function FridgeSortGame({
                 : phase === "ready"
                   ? "Pick a piece from the basket 👇"
                   : practice
-                    ? "Extra round · no reward"
+                    ? isFirst
+                      ? "Your first round · stars give Hype"
+                      : "Extra round · no reward"
                     : `${crateLeft.length} left in the basket`}
           </p>
           <span data-testid="sort-combo" className="text-[12px] font-bold text-ivory/80">
@@ -1185,7 +1205,7 @@ export function FridgeSortGame({
             </p>
             {practice ? (
               <p className="relative mt-1 font-ui text-[12.5px] font-bold text-walnut/65">
-                Extra round: no reward
+                {isFirst ? firstRoundLine(result.stars) : "Extra round: no reward"}
               </p>
             ) : (
               <p

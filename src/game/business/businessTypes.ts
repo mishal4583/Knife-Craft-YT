@@ -244,6 +244,12 @@ export type BusinessState = {
    */
   stepSkips?: { day: number; used: number };
   /**
+   * The required games the player has played once (developer 2026-11-28, business/requiredPlays.ts). Only ids; absent = none. No money.
+   */
+  firstPlays?: string[];
+  /** The mini-games' rewarded ads watched today (the device's day, ads/gameAds.ts): a daily cap per spot. No money. Absent = none. */
+  gameAds?: { day: string; used: Partial<Record<import("../ads/gameAds").GameAdSpot, number>> };
+  /**
    * Paige, the personal assistant (restaurant/assistant.ts): hired (free, no wage, no ledger entry), the tips she has given and "Tips: Off".
    * Absent = not hired. Never holds money.
    */

@@ -24,7 +24,7 @@ import {
   type CargoWishes,
 } from "./crateCargo";
 
-export const CRATE_FIRST_LEVEL = 18;
+export const CRATE_FIRST_LEVEL = 15;
 /**
  * The board's eight colour SLOTS: the builder, the solver and the drags match crates to doors by slot. What a slot LOOKS like (its item and its door colour) is the board's CARGO, laid on
  * afterwards (crateCargo.ts), so what is on the van can never change a board's shape. (The slot names are the game's first eight foods.)

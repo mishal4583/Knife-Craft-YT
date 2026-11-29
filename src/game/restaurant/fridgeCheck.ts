@@ -40,6 +40,12 @@ export type CheckTask = (typeof CHECK_TASK)[CheckStage];
 export const stageOfTask = (task: string): CheckStage | null =>
   task === CHECK_TASK.sort ? "sort" : task === CHECK_TASK.wrap ? "wrap" : null;
 
+/**
+ * The level the Fridge Check GAME opens (developer 2026-11-28: "let the fridge check unlock at level 9 and make it mandatory"). A practice round
+ * with training cards: spoiled food itself, and the closing chores that use this game, still start with the freshness stage (Level 10).
+ */
+export const FRIDGE_CHECK_FIRST_LEVEL = 9;
+
 /** Dev test: `?fridgeCheck` in the address shows the game before the freshness stage (stock still has to be judgeable). */
 export const FRIDGE_CHECK_TEST_UNLOCK: boolean =
   typeof location !== "undefined" && /[?&]fridgeCheck\b/.test(location.search);
@@ -460,10 +466,10 @@ export function isSortOpen(save: SaveData, level: number): boolean {
   return FRIDGE_CHECK_TEST_UNLOCK || isSystemLive("fridge-freshness", level);
 }
 
-/** Free practice from the Inventory fridge (no chore, no reward): freshness is live and there are enough cards for a deck. */
+/** Free practice from the Inventory fridge (no chore, no reward): from FRIDGE_CHECK_FIRST_LEVEL; training cards fill a deck the fridge can't. */
 export function isPracticeOpen(save: SaveData, level: number): boolean {
   void save;
-  return FRIDGE_CHECK_TEST_UNLOCK || isSystemLive("fridge-freshness", level);
+  return FRIDGE_CHECK_TEST_UNLOCK || level >= FRIDGE_CHECK_FIRST_LEVEL;
 }
 
 /**

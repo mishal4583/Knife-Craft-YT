@@ -37,6 +37,8 @@ import {
   type PurchaseSupplyResult,
 } from "@/game/business/BusinessSuppliesManager";
 import { SupplyIcon } from "@/components/kc/common/SupplyIcon";
+import { DAILY_STOCK_DAYS, daysOfStock, isDailyAt } from "@/game/restaurant/dailySupplies";
+import { restaurantLevelOf } from "@/game/restaurant/restaurantMenu";
 
 /** A balance for the card: whole dollars when there are no cents ("$1,332"), else "$1,332.40". */
 function balanceText(cents: number): string {
@@ -99,6 +101,8 @@ export function MarketSupplies({
   );
   const [messages, setMessages] = useState<Partial<Record<SupplyId, string>>>({});
   const supplies = save.business.supplies;
+  // The level the restaurant has reached: which supplies are used day by day (dailySupplies.ts).
+  const planLevel = restaurantLevelOf(save.levelProgress);
   const items = needsFirst(
     SUPPLY_CATALOG.filter(
       (item) => item.section === section && (group === "All" || item.group === group),
@@ -353,6 +357,14 @@ export function MarketSupplies({
                   {n === 1
                     ? `${item.packSize.toLocaleString("en-US")} ${unitLabel(item, item.packSize)} a pack`
                     : `${quote.units.toLocaleString("en-US")} ${unitLabel(item, quote.units)}`}
+                </ShopLine>
+              ) : null}
+              {RESTAURANT_MODE && isDailyAt(item.id, planLevel) ? (
+                <ShopLine data-daily={String(daysOfStock(save, item.id))}>
+                  🗓️ 1 pack = {DAILY_STOCK_DAYS} days ·{" "}
+                  {daysOfStock(save, item.id) === 0
+                    ? "none left"
+                    : `${daysOfStock(save, item.id)} ${daysOfStock(save, item.id) === 1 ? "day" : "days"} in stock`}
                 </ShopLine>
               ) : null}
               <ShopLine hand>

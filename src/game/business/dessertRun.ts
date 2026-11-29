@@ -20,7 +20,7 @@ import {
  */
 
 /** The first level Dessert Run opens at (developer 2026-11-18: Level 20; Unload the Van opens at 18). Its first tier still reads from Level 18, so a Level 20 player plays tier 1. */
-export const DESSERT_RUN_FIRST_LEVEL = 20;
+export const DESSERT_RUN_FIRST_LEVEL = 18;
 
 /** The stage is 540 x 960 logical pixels, the size every other screen and all the art are made for. */
 export const STAGE = { w: 540, h: 960 } as const;

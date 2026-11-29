@@ -1,4 +1,5 @@
 import { forceNextVariant, type VariantId } from "./specialVariants";
+import { claimSurprise } from "./earlySurprises";
 import { forceNextPersonality, type PersonalityId } from "./customers/personalities";
 
 /**
@@ -65,6 +66,8 @@ export type ChaosContext = {
   longestStepCuts: number;
   /** The first step is a cut (not a peel, smash or rings) — Giant's condition. */
   giantOk: boolean;
+  /** An early level's planned event (earlySurprises.ts): which, the level's slot and this order. Never while teaching; no counter moves. */
+  planned?: { id: ChaosEventId; slot: string; order: string; teaching: boolean };
 };
 
 export function chaosEventFits(id: ChaosEventId, ctx: ChaosContext): boolean {
@@ -90,6 +93,15 @@ export function isChaosSlot(n: number): boolean {
 
 /** Decides this order's event (or none) and advances the session's counter. Call once per order. */
 export function chaosForOrder(ctx: ChaosContext): ChaosEventId | null {
+  const planned = ctx.planned;
+  if (
+    planned &&
+    !planned.teaching &&
+    !ctx.cleanupDue &&
+    chaosEventFits(planned.id, ctx) &&
+    claimSurprise(planned.slot, planned.order)
+  )
+    return planned.id;
   if (!ctx.eligible) return null;
   if (forced) {
     // Development hook only (see the end of this file): the next eligible

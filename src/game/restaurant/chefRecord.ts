@@ -69,6 +69,8 @@ export type ChefRecord = {
   /** Today's dare, or null (the dare of another day is ignored). Dares won, ever (the dares ladder). */
   challenge: ChallengeState | null;
   daresWon: number;
+  /** The day whose dare popup the player has already answered or closed ("" = none): it shows once a day. */
+  darePopupDay: string;
   /** Dinner Rushes cleared, ever (restaurant/dinnerRush.ts: 0 or 1 today; the Rush Hour badge reads it). */
   rushes: number;
   /** The local weekly city league, or null before the first points. */
@@ -136,6 +138,7 @@ export const DEFAULT_CHEF_RECORD: ChefRecord = {
   bestServicePerfects: 0,
   challenge: null,
   daresWon: 0,
+  darePopupDay: "",
   rushes: 0,
   league: null,
   seen: [],
@@ -200,6 +203,8 @@ export function clampChefRecord(raw: unknown): ChefRecord {
     lastServiceAccuracy: pct(r.lastServiceAccuracy),
     bestServicePerfects: whole(r.bestServicePerfects),
     challenge: clampChallenge(r.challenge),
+    darePopupDay:
+      typeof r.darePopupDay === "string" && DAY_KEY.test(r.darePopupDay) ? r.darePopupDay : "",
     daresWon: whole(r.daresWon),
     rushes: whole(r.rushes),
     league: clampLeague(r.league),

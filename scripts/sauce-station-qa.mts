@@ -16,7 +16,7 @@ import { TOOL_BOWL, bottleMouth, toolPose } from "../src/components/kc/sauce/Sau
 import {
   BLENDED,
   MAX_PINS,
-  MAX_ROUNDS_PER_DAY,
+  SAUCES_PER_LEVEL,
   PANTRY,
   PANTRY_BY_ID,
   PERFECTS_PER_PIN,
@@ -135,16 +135,22 @@ console.log("A. When it opens");
   );
   assert(unlockedSauces(99).length === 24, "A5: all 24 by the end");
   const s = saveAt(23);
+  // RULE CHANGE (developer 2026-11-29: "let players only make 1 sauce at each level, not 3"; it was three rounds a business day)
   assert(
-    roundsLeft(s, 6) === 0 &&
-      roundsLeft(s, 7) === MAX_ROUNDS_PER_DAY &&
-      roundsLeft(s, 23) === MAX_ROUNDS_PER_DAY,
-    "A6: three rounds a day once open, none before",
+    SAUCES_PER_LEVEL === 1 &&
+      roundsLeft(s, 6) === 0 &&
+      roundsLeft(s, 7) === 1 &&
+      roundsLeft(s, 23) === 1,
+    "A6: one sauce at a level once open, none before",
   );
-  const r1 = finishRound(s, outcome("tomato-sauce", 2)).save;
+  const r1 = finishRound(s, { ...outcome("tomato-sauce", 2), level: 23 }).save;
+  const failed = finishRound(s, { ...outcome("tomato-sauce", 0), level: 23 }).save;
   assert(
-    roundsLeft(r1, 23) === MAX_ROUNDS_PER_DAY - 1 && roundsTag(r1, 23).done === 1,
-    "A7: a finished round counts (Sauces 1/3)",
+    roundsLeft(r1, 23) === 0 &&
+      roundsTag(r1, 23).done === 1 &&
+      roundsTag(r1, 23).total === 1 &&
+      roundsLeft(failed, 23) === 1,
+    "A7: the sauce made uses the level's one (Sauces 1/1); a failed batch (no star) can be made again",
   );
   const next = structuredClone(r1);
   next.business.calendar = {
@@ -152,8 +158,8 @@ console.log("A. When it opens");
     businessDay: next.business.calendar.businessDay + 1,
   };
   assert(
-    roundsLeft(next, 23) === MAX_ROUNDS_PER_DAY,
-    "A8: a new business day brings the three rounds back",
+    roundsLeft(r1, 24) === 1 && roundsLeft(next, 23) === 1,
+    "A8: the next level brings a new sauce (so does a new business day, so the day's duty can always be done)",
   );
   assert(
     [7, 8, 12, 20, 40].every((lv) =>
@@ -620,73 +626,31 @@ console.log("F. Wiring and rules kept");
   }
 }
 
-console.log("K. The rewarded ad: 3 more rounds today (developer 2026-11-10)");
+console.log(
+  "K. The rewarded ad's extra rounds are off (one sauce per level, developer 2026-11-29)",
+);
 {
   const L = 12;
-  let s = saveAt(L);
+  const s = finishRound(saveAt(L), { ...outcome("tomato-sauce", 2), level: L }).save;
+  // RULE CHANGE (developer 2026-11-29): the ad gave three more rounds a day; with one sauce per level it is not offered and grants nothing
   assert(
-    !canOfferRoundsAd(s, L),
-    "K1: no offer while free rounds are left (the ad is never in the way)",
-  );
-  for (let i = 0; i < MAX_ROUNDS_PER_DAY; i++) s = finishRound(s, outcome("tomato-sauce", 2)).save;
-  assert(
-    roundsLeft(s, L) === 0 && canOfferRoundsAd(s, L),
-    "K2: after the three free rounds the offer is there",
-  );
-  assert(!canOfferRoundsAd(s, 6), "K2b: no offer before the station opens");
-  const money = [s.credits, s.economyLedger.length, JSON.stringify(s.business.inventory)];
-  const w = withAdRounds(s, L);
-  assert(
-    SAUCE_AD_ROUNDS === 3 &&
-      roundsLeft(w, L) === 3 &&
-      roundsAllowed(w) === 6 &&
-      roundsTag(w, L).total === 6 &&
-      roundsTag(w, L).done === 3,
-    "K3: the ad gives three more rounds today (3 + 3 = 6, the tag reads 3/6)",
-    roundsTag(w, L),
+    SAUCE_AD_ROUNDS === 0 && roundsLeft(s, L) === 0 && !canOfferRoundsAd(s, L),
+    "K1: no ad offer after the level's sauce",
   );
   assert(
-    w.credits === money[0] &&
-      w.economyLedger.length === money[1] &&
-      JSON.stringify(w.business.inventory) === money[2],
-    "K4: it moves no money, no stock and no ledger entry",
+    withAdRounds(s, L) === s && roundsAllowed(s) === 1,
+    "K2: the grant does nothing: there is no second sauce",
   );
+  const junk = structuredClone(s);
+  junk.business.sauceStation = {
+    ...junk.business.sauceStation,
+    extra: 3,
+    extraDay: 1,
+  } as never;
   assert(
-    withAdRounds(w, L) === w && !canOfferRoundsAd(w, L),
-    "K5: once a day: a second grant changes nothing",
+    sauceStationOf(junk).extra === 0 && roundsAllowed(junk) === 1,
+    "K8: an old save that had watched the ad has one sauce too",
   );
-  const fresh = saveAt(L);
-  assert(withAdRounds(fresh, L) === fresh, "K5b: with free rounds left the grant does nothing");
-  let u = w;
-  for (let i = 0; i < SAUCE_AD_ROUNDS; i++) u = finishRound(u, outcome("tomato-sauce", 2)).save;
-  assert(
-    roundsLeft(u, L) === 0 && !canOfferRoundsAd(u, L),
-    "K6: after the six rounds there is no offer: the day is done",
-    roundsTag(u, L),
-  );
-  assert(
-    sauceStationOf(u).extra === 3 && sauceStationOf(u).rounds === 6,
-    "K6b: finishing rounds keeps the ad's grant",
-    sauceStationOf(u),
-  );
-  const next = structuredClone(u);
-  next.business.calendar = {
-    ...next.business.calendar,
-    businessDay: next.business.calendar.businessDay + 1,
-  };
-  assert(
-    roundsAllowed(next) === MAX_ROUNDS_PER_DAY &&
-      roundsLeft(next, L) === MAX_ROUNDS_PER_DAY &&
-      !canOfferRoundsAd(next, L),
-    "K7: a new business day starts at the free three again",
-  );
-  const junk = structuredClone(w);
-  junk.business.sauceStation = { ...junk.business.sauceStation, extra: 999, extraDay: -5 } as never;
-  assert(
-    sauceStationOf(junk).extra! <= SAUCE_AD_ROUNDS && roundsAllowed(junk) === MAX_ROUNDS_PER_DAY,
-    "K8: bad saved numbers are made safe",
-  );
-  assert(roundsAllowed(fresh) === 3, "K9: an old save (no ad fields) has the usual three");
   const app = read("src/App.tsx");
   assert(
     /requestRewardedAd\(newSauceRoundsRewardId\(\), AD_PLACEMENT\.sauceRounds\)/.test(app) &&
@@ -841,13 +805,11 @@ console.log("M. 2026-11-11: the pot's liquid, Play again, the Pour button");
       /\.sauce-pour-idle,\.sauce-pour-go\{animation:none\}/.test(parts),
     "M3: the Pour button shows the sauce rising in it, 'LET GO NOW!' on the line (a glow only: no buzz, no shaking), 'Too much!' past it, breathes when idle, and Reduced Motion turns its animation off",
   );
+  // RULE CHANGE (developer 2026-11-29, one sauce per level): there is no 'Play again' any more (it made the same sauce again for fun)
   assert(
-    /sameSauceId/.test(gameSrc) &&
-      /onAgain=\{\(\) => onAgain\(sauce\.id\)\}/.test(gameSrc) &&
-      /setAgain\(sauceId\)/.test(gameSrc) &&
-      /setAgain\(null\)/.test(gameSrc) &&
-      /SAUCE_BY_ID\[sameSauceId\]/.test(gameSrc),
-    "M4: 'Play again' makes the SAME sauce again (it dealt a different one); 'Next round' goes back to the day's sauce",
+    !/sameSauceId|onAgain|forcePractice/.test(gameSrc) &&
+      /onNext=\{\(\) => setAttempt\(\(n\) => n \+ 1\)\}/.test(gameSrc),
+    "M4: no 'Play again'; only a new batch (after one that earned no star) opens another round",
   );
   assert(
     /items-end justify-center px-2 pb-4/.test(gameSrc),
@@ -859,10 +821,32 @@ console.log("M. 2026-11-11: the pot's liquid, Play again, the Pour button");
     "M5b: in a wide window the bowl is let down onto the table",
   );
   assert(
-    // RULE CHANGE (developer 2026-11-22: "make this a little more big"): the tile height grew from clamp(70px,10.5vh,108px) to clamp(84px,12.5vh,128px).
-    /h-\[clamp\(84px,12\.5vh,128px\)\]/.test(gameSrc) &&
+    // RULE CHANGE (developer 2026-11-29, the mock-up's three-row shelf): a tile fills its shelf row, and the row grows with the screen
+    // (60 to 104 px upright; it was clamp(84px,12.5vh,128px) for the older two-row pantry).
+    /h-\[calc\(var\(--sauce-tile\)-4px\)\]/.test(gameSrc) &&
+      /\[--sauce-tile:clamp\(60px,calc\(\(100vh-580px\)\/3\),104px\)\]/.test(gameSrc) &&
       !/w-full truncate rounded-md border/.test(gameSrc),
-    "M5c: the pantry tiles are bigger and their name is never cut with an ellipsis",
+    "M5c: the tiles fill the shelf rows and their name is never cut with an ellipsis",
+  );
+  // The developer's mock-up (2026-11-29): four tabs over the shelf, and the pot on a table
+  assert(
+    /\{ id: "all", name: "Main ingredients"/.test(gameSrc) &&
+      /name: "Bases"/.test(gameSrc) &&
+      /name: "Condiments"/.test(gameSrc) &&
+      /name: "Others"/.test(gameSrc) &&
+      /tab === "all" \|\| TAB_KINDS\[tab\]\.includes\(item\.kind\)/.test(gameSrc) &&
+      /useState<ShelfTab>\("all"\)/.test(gameSrc),
+    "M5d: four shelf tabs; the first, shown when the round opens, is the whole shelf (nothing a recipe needs is hidden behind a tab)",
+  );
+  assert(
+    /hintAt\?\.startsWith\("item:"\)[\s\S]{0,160}\? "all"/.test(gameSrc),
+    "M5e: a hint at an ingredient the chosen tab hides shows the whole shelf again",
+  );
+  assert(
+    /data-testid="sauce-table"/.test(gameSrc) &&
+      /data-testid="sauce-pot-shadow"/.test(gameSrc) &&
+      fs.existsSync(new URL("../public/business/sauce/table.webp", import.meta.url)),
+    "M5f: upright the pot stands on a table drawn under it, with its shadow",
   );
 }
 
@@ -1107,8 +1091,12 @@ console.log("R. 2026-11-17 audit: what the screen says always matches what happe
     "R7: undoing an oil scoop takes it out of the 'too fast' count",
   );
   assert(
-    /Play again · just for fun/.test(game) && /Next sauce · \{left\} left/.test(game),
-    "R8: 'Play again' says it is for fun and 'Next sauce' says how many are left",
+    // RULE CHANGE (developer 2026-11-29): no "Play again", no second sauce at a level
+    !/Play again · just for fun/.test(game) &&
+      /Try again · new batch/.test(game) &&
+      /data-testid="sauce-made"/.test(game) &&
+      /if \(closed\) return <SauceMadeCard/.test(game),
+    "R8: no 'Play again'; a failed batch can be tried again, and once the level's sauce is made the station says so",
   );
   assert(
     /shownSecRef/.test(game),
@@ -1184,16 +1172,14 @@ console.log("U. 2026-11-18 audit: the daily rounds reset before Level 10 too");
   // business.calendar.businessDay only advances from Level 10; restaurantDay.day advances at every closing. At Levels 7-9 the three rounds a day
   // never came back (the day stayed 1).
   let s = saveAt(8);
-  for (let n = 0; n < MAX_ROUNDS_PER_DAY; n++) {
-    s = finishRound(s, outcome(sauceOfTheDay(s, 8).id, 1)).save;
-  }
-  assert(roundsLeft(s, 8) === 0, "U1: Level 8, the day's rounds are used up");
+  s = finishRound(s, { ...outcome(sauceOfTheDay(s, 8).id, 1), level: 8 }).save;
+  assert(roundsLeft(s, 8) === 0, "U1: Level 8, the level's sauce is made");
   const tomorrow = structuredClone(s) as SaveData;
   tomorrow.business.restaurantDay = { ...(tomorrow.business.restaurantDay ?? {}), day: 2 } as never;
   assert(
     tomorrow.business.calendar.businessDay === s.business.calendar.businessDay &&
-      roundsLeft(tomorrow, 8) === MAX_ROUNDS_PER_DAY,
-    "U2: after the restaurant closes a day (restaurantDay.day 2, the food calendar still on day 1) the rounds are back",
+      roundsLeft(tomorrow, 8) === 1,
+    "U2: after the restaurant closes a day (restaurantDay.day 2, the food calendar still on day 1) a sauce can be made again",
     { left: roundsLeft(tomorrow, 8), calendar: tomorrow.business.calendar.businessDay },
   );
 }

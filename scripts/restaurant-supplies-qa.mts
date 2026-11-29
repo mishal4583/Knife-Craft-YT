@@ -89,6 +89,7 @@ const check0 = (s: SaveData, services: OrderService[]) => {
   return c.applies ? c : { missingCost: -1 };
 };
 import { getLevel } from "../src/game/levels/LevelManager.ts";
+import { DAILY_SUPPLIES } from "../src/game/restaurant/dailySupplies.ts";
 
 let failures = 0;
 function assert(cond: unknown, msg: string) {
@@ -123,6 +124,11 @@ function stocked(save: SaveData, lines: Partial<Record<SupplyId, number>>): Save
 }
 const units = (s: SaveData, id: SupplyId) => s.business.supplies.stock[id]?.units ?? 0;
 const SETTING = { "dinner-plates": 12, "dinner-forks": 12, "dinner-knives": 12 } as const;
+// RULE CHANGE (developer 2026-11-29, restaurant/dailySupplies.ts): a daily essential that has run out blocks the opening. The checks below are
+// about tableware and napkins, so their saves keep the OTHER essentials on the shelf (one of each).
+const ESSENTIALS = Object.fromEntries(
+  DAILY_SUPPLIES.filter((d) => d.essential && d.id !== "paper-napkins").map((d) => [d.id, 1]),
+) as Partial<Record<SupplyId, number>>;
 
 console.log("U. Unlocks");
 {
@@ -328,7 +334,7 @@ console.log("W. Wash-up");
 
 console.log("C. Pre-Service Check");
 {
-  const empty = saveAt(31);
+  const empty = stocked(saveAt(31), ESSENTIALS);
   const c = serviceSuppliesCheck(empty, 31, ["dine-in", "dine-in"]);
   const plate = getSupplyItem("dinner-plates")!;
   const fork = getSupplyItem("dinner-forks")!;
@@ -340,25 +346,37 @@ console.log("C. Pre-Service Check");
       c.rows
         .filter((r) => r.blocking)
         .map((r) => r.id)
-        .join() === "dinner-plates,dinner-forks,dinner-knives" &&
-      c.rows.find((r) => r.id === "paper-napkins")?.blocking === false &&
-      c.missingCost === supplyPackPrice(plate) + supplyPackPrice(fork) + supplyPackPrice(knife),
-    "C1: no tableware: plate, fork and knife block (one Market pack each); napkins only warn",
+        .join() === "dinner-plates,dinner-forks,dinner-knives,paper-napkins" &&
+      // RULE CHANGE (developer 2026-11-29): napkins that have RUN OUT block too (a daily essential); C3 keeps "short only warns"
+      c.rows.find((r) => r.id === "paper-napkins")?.blocking === true &&
+      c.missingCost ===
+        supplyPackPrice(plate) +
+          supplyPackPrice(fork) +
+          supplyPackPrice(knife) +
+          supplyPackPrice(getSupplyItem("paper-napkins")!),
+    "C1: no tableware: plate, fork and knife block (one Market pack each), and so do napkins once they have run out",
   );
   assert(
     !serviceSuppliesCheck(empty, 11, ["dine-in"]).applies,
     "C2: no supplies section before L12",
   );
-  const ready = stocked(saveAt(31), SETTING);
+  const ready = stocked(saveAt(31), { ...ESSENTIALS, ...SETTING, "paper-napkins": 1 });
   const r = serviceSuppliesCheck(ready, 31, ["dine-in", "dine-in"]);
   assert(
     r.applies &&
       r.ready &&
-      r.rows.find((x) => x.id === "paper-napkins")!.missing === 2 &&
+      r.rows.find((x) => x.id === "paper-napkins")!.missing === 1 &&
+      r.rows.find((x) => x.id === "paper-napkins")!.blocking === false &&
       suppliesNeedAttention(r),
-    "C3: settings in stock → ready; no napkins is a warning that still shows the check",
+    "C3: settings in stock → ready; short of napkins (not out) is a warning that still shows the check",
   );
-  let dirty = stocked(saveAt(31), { "dinner-plates": 2, "dinner-forks": 2, "dinner-knives": 2 });
+  let dirty = stocked(saveAt(31), {
+    ...ESSENTIALS,
+    "paper-napkins": 10,
+    "dinner-plates": 2,
+    "dinner-forks": 2,
+    "dinner-knives": 2,
+  });
   dirty = takeOrderSupplies(takeOrderSupplies(dirty, "dine-in"), "dine-in");
   const noSoap = serviceSuppliesCheck(dirty, 31, ["dine-in"]);
   const withSoap = serviceSuppliesCheck(stocked(dirty, { "dish-soap": 1 }), 31, ["dine-in"]);
@@ -434,7 +452,7 @@ console.log("G. Covering what blocks (ad / supplier credit)");
       coverWithAd(rich, plan31(rich, ["dine-in"]), "supplies") === null,
     "G1: never when the wallet can cover it (the player buys it)",
   );
-  const poor = saveAt(31, 100);
+  const poor = stocked(saveAt(31, 100), { ...ESSENTIALS, "paper-napkins": 1 });
   const three: OrderService[] = ["dine-in", "dine-in", "dine-in"];
   const lent = coverWithAd(poor, plan31(poor, three), "supplies")!;
   const after = serviceSuppliesCheck(lent, 31, three);
@@ -443,12 +461,18 @@ console.log("G. Covering what blocks (ad / supplier credit)");
       units(lent, "dinner-plates") === 3 &&
       units(lent, "dinner-forks") === 3 &&
       lent.business.supplies.stock["dinner-plates"]!.costBasis === 0 &&
-      units(lent, "paper-napkins") === 0 &&
+      units(lent, "paper-napkins") === 1 &&
       lent.credits === 100 &&
       lent.economyLedger.length === poor.economyLedger.length &&
       after.applies &&
       after.ready,
-    "G2: the ad brings exactly the missing blocking units at cost 0 (not the napkins), no money, no ledger → ready",
+    "G2: the ad brings exactly the missing blocking units at cost 0 (not the napkins it is only short of), no money, no ledger → ready",
+  );
+  const bare = stocked(saveAt(31, 100), ESSENTIALS);
+  const topped = coverWithAd(bare, plan31(bare, three), "supplies")!;
+  assert(
+    topped && units(topped, "paper-napkins") === 3 && topped.credits === 100,
+    "G2b: with the napkins run out they block, so the ad brings the three the service needs (nobody is stuck)",
   );
   const offer = coverFor(plan31(poor, three), "supplies")!;
   const credit = coverWithCredit(poor, plan31(poor, three), "supplies")!;

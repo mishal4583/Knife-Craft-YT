@@ -31,6 +31,7 @@
  * save is returned unchanged. Pure; nothing reads RESTAURANT_MODE —
  * SaveManager runs it only in the restaurant build.
  */
+import { DAILY_SUPPLIES, dailyUnitsFor, isDailyAt } from "./dailySupplies";
 import type { SaveData } from "../SaveManager";
 import type { IngredientId } from "../definitions";
 import type { SupplyId } from "../business/businessSupplies";
@@ -169,6 +170,10 @@ export function migrateToUnifiedRestaurant(save: SaveData): SaveData {
         1 - (stock["cleaning-liquid"]?.units ?? 0),
         kit,
       );
+    // Daily essentials (bug report 2026-11-29, dailySupplies.ts): one day of any that is missing altogether, so the next service is not stopped.
+    for (const d of DAILY_SUPPLIES)
+      if (d.essential && isDailyAt(d.id, atLevel) && !stock[d.id]?.units)
+        stock = topUpSupply(stock, d.id, dailyUnitsFor(d.id, 1), kit);
   }
 
   if (isSystemLive("takeaway", atLevel)) {

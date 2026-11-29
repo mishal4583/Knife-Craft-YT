@@ -976,9 +976,21 @@ svg.fest-blender {
 .fest-onring .fest-cookware ~ .fest-art {
   inset: 8% 12% 6%;
 }
-.fest-ovenart {
-  width: 100%;
-  height: 100%;
+/* the painted oven, drawn a little wider than it was painted so its four shelves take the four places */
+.fest-ovenpic {
+  object-fit: fill;
+}
+/* a painted pot or wok keeps its own shape */
+img.fest-cookware {
+  object-fit: contain;
+}
+/* the cup waiting to be filled: a pale ghost of the drink's own cup */
+.fest-art img.fest-ghostcup {
+  filter: grayscale(1) brightness(1.3);
+  opacity: 0.42;
+}
+img.fest-drinktag {
+  object-fit: contain;
 }
 .fest-inoven {
   position: absolute;

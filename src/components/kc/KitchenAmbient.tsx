@@ -1,18 +1,19 @@
-import type { CSSProperties } from "react";
+import { useEffect, useRef, type CSSProperties } from "react";
 import {
   STEAM_PLUME,
   kitchenAmbientFor,
   steamPlume,
   type AmbientLayout,
 } from "@/game/kitchen/kitchenAmbient";
+import { playSteam } from "@/game/kitchen/steamFilm";
 import type { KitchenSkinId } from "@/game/kitchen/kitchenUpgradeTypes";
 import "./kitchenAmbient.css";
 
 /**
  * THE KITCHEN'S LIFE (developer 2026-11-26, from his Gemini clip): steam off the pots, warm lamps that breathe, a slow beam of sun with a few dust motes through the arched window, a
  * glint on the copper. Laid over the painted kitchen INSIDE its stage (`KitchenBackground`), at the points of `game/kitchen/kitchenAmbient.ts` (percent of the picture, so they stay on
- * the painting in any window). Only CSS `transform` and `opacity` move, and the steam film steps its picture frame by frame (no filter, no blur, no canvas, no video, no network);
- * Settings → Reduced motion (and the system's) hides it.
+ * the painting in any window). Only CSS `transform` and `opacity` move; the steam film alone is drawn on a small canvas per pot, so its two blended frames are one paint and cannot fall out
+ * of step on a phone (game/kitchen/steamFilm.ts). No filter, no blur, no video, no network; Settings → Reduced motion (and the system's) hides it.
  */
 const pct = (n: number) => `${n}%`;
 /** A painted effect sprite (public/fx, cut from the Codex FX sheets by scripts/make-fx-assets.py). */
@@ -27,6 +28,36 @@ export function KitchenAmbient({ skin, layout }: { skin: KitchenSkinId; layout: 
   const glintW = wide ? 1.7 : 4.2;
   const moteW = wide ? 0.32 : 0.8;
   const w = s.window;
+  // the steam: one canvas a pot, all driven by one loop, from the film picture below (loaded once)
+  const filmRef = useRef<HTMLImageElement>(null);
+  const canvasRefs = useRef<(HTMLCanvasElement | null)[]>([]);
+  useEffect(() => {
+    const film = filmRef.current;
+    if (!film) return;
+    let stop: (() => void) | null = null;
+    let gone = false;
+    const start = () => {
+      if (gone || stop) return;
+      const pots = s.pots.flatMap((p, pi) => {
+        const canvas = canvasRefs.current[pi];
+        return canvas ? [{ canvas, offset: steamPlume(p, pi).offset }] : [];
+      });
+      stop = playSteam(pots, film);
+    };
+    // decoded before the first draw, so the first frames never hitch
+    void film
+      .decode()
+      .catch(() => undefined)
+      .then(() => {
+        if (film.complete && film.naturalWidth > 0) start();
+        else film.addEventListener("load", start, { once: true });
+      });
+    return () => {
+      gone = true;
+      film.removeEventListener("load", start);
+      stop?.();
+    };
+  }, [s]);
   return (
     <div
       className="kitchen-ambient"
@@ -124,11 +155,17 @@ export function KitchenAmbient({ skin, layout }: { skin: KitchenSkinId; layout: 
         />
       ))}
 
-      {/* the steam pouring off each lid (developer 2026-11-27, "make it exactly like this"): a looping film of soft billowing steam, its lid line laid on the pot's rim. Two layers show
-          a frame and the next one and fade from one into the other, so it moves smoothly */}
+      {/* the steam pouring off each lid (developer 2026-11-27, "make it exactly like this"): a looping film of soft billowing steam, its lid line laid on the pot's rim. The canvas shows
+          a frame and the next one blended into each other, redrawn every refresh, so it flows smoothly on phones too */}
+      <img
+        ref={filmRef}
+        className="ka-film-source"
+        src={`${import.meta.env.BASE_URL}${STEAM_PLUME.file}`}
+        alt=""
+        draggable={false}
+      />
       {s.pots.map((p, pi) => {
         const plume = steamPlume(p, pi);
-        const film = `url(${import.meta.env.BASE_URL}${STEAM_PLUME.file})`;
         return (
           <span
             key={`steam-${pi}`}
@@ -149,12 +186,17 @@ export function KitchenAmbient({ skin, layout }: { skin: KitchenSkinId; layout: 
                 opacity: plume.strength,
                 "--tx": pct(-STEAM_PLUME.rimX * 100),
                 "--ty": pct(-STEAM_PLUME.rimY * 100),
-                "--start": `${-plume.offset}s`,
               } as CSSProperties
             }
           >
-            <i className="ka-film" style={{ backgroundImage: film }} />
-            <i className="ka-film ka-film-next" style={{ backgroundImage: film }} />
+            <canvas
+              ref={(el) => {
+                canvasRefs.current[pi] = el;
+              }}
+              className="ka-film"
+              width={STEAM_PLUME.frameW}
+              height={STEAM_PLUME.frameH}
+            />
           </span>
         );
       })}

@@ -42,7 +42,7 @@ await page.reload({ waitUntil: "domcontentloaded" });
 await page.waitForFunction(
   () =>
     /warming the kitchen/.test(document.body.innerText) ||
-    document.querySelector("canvas") ||
+    document.querySelector("canvas:not(.ka-film)") ||
     document.body.innerText.length > 40,
   { timeout: 30000 },
 );

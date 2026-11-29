@@ -34,15 +34,21 @@ export const SAUCE_FIRST_LEVEL = 7;
 /** The sauce of a player's very first round. */
 export const FIRST_SAUCE_ID = "lemon-dressing";
 export const isSauceStationOpen = (level: number): boolean => level >= SAUCE_FIRST_LEVEL;
-/** Rounds a day (the "Sauces 1/3" tag); after them, free practice. */
 /**
  * The Sauce Station is a daily duty from this level (developer 2026-11-11: "I played more than 10 levels and the Sauce Station is still not mandatory"):
  * one round (or the Prep Cook, or the ad skip) before the day's first service. Level 7 to 9 are its free discovery.
  */
 export const SAUCE_REQUIRED_FROM = 10;
-export const MAX_ROUNDS_PER_DAY = 3;
-/** The rewarded ad (developer 2026-11-10): three more rounds today, once a business day, only after the free ones are used. No money. */
-export const SAUCE_AD_ROUNDS = 3;
+/**
+ * ONE SAUCE PER LEVEL (bug report 2026-11-29: "let players only make 1 sauce at each level, not 3"; it was three rounds a business day). A sauce
+ * counts when it earned a star: a failed batch can be made again. A new business day also brings a new one, so the day's sauce duty can always be done.
+ */
+export const SAUCES_PER_LEVEL = 1;
+/**
+ * The rewarded ad's extra rounds (developer 2026-11-10: three more a day). OFF with one sauce per level (2026-11-29): 0 hides the offer everywhere;
+ * the `sauce_rounds` placement stays declared, so a number here brings it back.
+ */
+export const SAUCE_AD_ROUNDS: number = 0;
 export const MAX_PINS = 12;
 export const PERFECTS_PER_PIN = 3;
 
@@ -874,6 +880,9 @@ export type SauceStationState = {
   /** The business day of `today`, and the rounds finished that day. */
   day?: number;
   today?: number;
+  /** The level whose sauce has been made (one star or more), and the business day it was made on. */
+  bottledLevel?: number;
+  bottledDay?: number;
   /** The rewarded ad's extra rounds (SAUCE_AD_ROUNDS) and the business day they were given for (one ad a day; a new day starts at 3 again). */
   extra?: number;
   extraDay?: number;
@@ -900,6 +909,8 @@ export function sauceStationOf(save: SaveData): SauceStationState {
     streak: whole(raw?.streak, 999),
     day: whole(raw?.day),
     today: whole(raw?.today, 99),
+    bottledLevel: whole(raw?.bottledLevel),
+    bottledDay: whole(raw?.bottledDay),
     extra: whole(raw?.extra, SAUCE_AD_ROUNDS),
     extraDay: whole(raw?.extraDay),
     howto: whole(raw?.howto, 1),
@@ -943,28 +954,29 @@ export const pinsOf = (save: SaveData): number =>
 export const hasPrepCook = (save: SaveData): boolean =>
   save.business.staff?.hiredRoles?.includes("prep-cook") ?? false;
 
-/** The rounds today's reward covers: the free three, plus the ad's three when today's ad was watched. */
+/** The sauces this level can still make: its one, plus the ad's extra rounds when they are on and today's ad was watched. */
 export function roundsAllowed(save: SaveData): number {
   const st = sauceStationOf(save);
-  const day = playDayOf(save);
-  return MAX_ROUNDS_PER_DAY + (st.extraDay === day ? st.extra! : 0);
+  return SAUCES_PER_LEVEL + (st.extraDay === playDayOf(save) ? st.extra! : 0);
 }
-/** Rounds the player can still play for a reward today. */
+/** Whether the sauce of this level (made today) is already in its bottles. */
+function bottled(save: SaveData, level: number): boolean {
+  const st = sauceStationOf(save);
+  return st.bottledLevel === level && st.bottledDay === playDayOf(save);
+}
+/** Sauces the player can still make for a reward at this level. */
 export function roundsLeft(save: SaveData, level: number): number {
   if (!isSauceStationOpen(level)) return 0;
-  const st = sauceStationOf(save);
-  const day = playDayOf(save);
-  return Math.max(0, roundsAllowed(save) - (st.day === day ? st.today! : 0));
+  return Math.max(0, roundsAllowed(save) - (bottled(save, level) ? 1 : 0));
 }
-/** The "Sauces 1/3" tag. */
+/** The "Sauces 0/1" tag. */
 export function roundsTag(save: SaveData, level: number): { done: number; total: number } {
-  const st = sauceStationOf(save);
-  const day = playDayOf(save);
-  const done = st.day === day ? st.today! : 0;
-  return { done, total: isSauceStationOpen(level) ? roundsAllowed(save) : 0 };
+  if (!isSauceStationOpen(level)) return { done: 0, total: 0 };
+  return { done: roundsAllowed(save) - roundsLeft(save, level), total: roundsAllowed(save) };
 }
-/** Whether the rewarded-ad offer may show: open, every free round used, and today's ad not watched yet. Never needed to progress. */
+/** Whether the rewarded-ad offer may show: on, open, the level's sauce made, and today's ad not watched yet. Never needed to progress. */
 export function canOfferRoundsAd(save: SaveData, level: number): boolean {
+  if (SAUCE_AD_ROUNDS <= 0) return false;
   if (!isSauceStationOpen(level) || roundsLeft(save, level) > 0) return false;
   const st = sauceStationOf(save);
   return !(st.extraDay === playDayOf(save) && st.extra! > 0);
@@ -1015,6 +1027,8 @@ export type RoundOutcome = {
   score: number;
   /** "Practice" rounds score and show stars but give nothing and keep nothing. */
   practice?: boolean;
+  /** The level it was made at (its one sauce is used once it earns a star). */
+  level?: number;
 };
 export type RoundEffects = {
   hype: number;
@@ -1066,6 +1080,9 @@ export function finishRound(
     streak,
     day,
     today: (st.day === day ? st.today! : 0) + 1,
+    ...(o.stars >= 1 && o.level !== undefined
+      ? { bottledLevel: o.level, bottledDay: day }
+      : { bottledLevel: st.bottledLevel!, bottledDay: st.bottledDay! }),
     howto: st.howto!,
   };
   const hype = HYPE_BY_STARS[o.stars];

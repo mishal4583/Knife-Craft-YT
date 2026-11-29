@@ -8,6 +8,8 @@ import {
   type FestivalEvent,
 } from "@/game/festival/events";
 import { festivalStatus } from "@/game/festival/schedule";
+import { assistedPace, boostedPace } from "@/game/festival/assist";
+import { NO_GAME_ADS, requiredFestivalLosses, type GameAdsApi } from "@/game/ads/gameAds";
 import { festivalsOf, stageToPlay } from "@/game/festival/state";
 import { paceFor } from "@/game/festival/tiers";
 import type { Pace } from "@/game/festival/types";
@@ -35,7 +37,9 @@ export function FestivalScreen({
   preview,
   onExit,
   onResult,
+  ads = NO_GAME_ADS,
 }: {
+  ads?: GameAdsApi;
   save: SaveData;
   preview: FestivalPreview;
   onExit: () => void;
@@ -64,7 +68,8 @@ export function FestivalScreen({
   const atStage = (event: FestivalEvent, stage: number): Playing => ({
     event,
     stage,
-    pace: paceOfStage(event, stage),
+    // the festival that must be completed gets gentler after a lost round (festival/assist.ts)
+    pace: assistedPace(save, event.id, stage, paceOfStage(event, stage)),
     attempt: 0,
     coach: first(event, stage),
   });
@@ -120,7 +125,35 @@ export function FestivalScreen({
             playing.stage !== null && playing.stage <= openStage(playing.event) ? playing.stage : 0,
         })
       }
-      onAgain={() => play({ ...playing, attempt: playing.attempt + 1, coach: false })}
+      ads={ads}
+      losses={requiredFestivalLosses(save)}
+      onBoost={() =>
+        play({
+          ...playing,
+          // the stage's pace as it stands now (with the free help), plus the ad's help for this one round
+          pace: boostedPace(
+            assistedPace(
+              save,
+              playing.event.id,
+              playing.stage ?? 1,
+              paceOfStage(playing.event, playing.stage ?? 1),
+            ),
+          ),
+          attempt: playing.attempt + 1,
+          coach: false,
+        })
+      }
+      onAgain={() =>
+        play(
+          playing.stage === null
+            ? { ...playing, attempt: playing.attempt + 1, coach: false }
+            : {
+                ...atStage(playing.event, playing.stage),
+                attempt: playing.attempt + 1,
+                coach: false,
+              },
+        )
+      }
       onStage={(stage) => play(atStage(playing.event, stage))}
       onList={() => setPlaying(null)}
       onExit={onExit}

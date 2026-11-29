@@ -17,7 +17,7 @@
 //   S15 the painted pieces (HUD, star bar, basket, bins, drawers, racks, shelves) all load
 //   S16 the how-to card is shown once (until a crate is finished) and the ? button brings it back
 //   S17 an empty shelf shows pictures of what lives there at EVERY level (developer 2026-11-07: players could not tell the shelves apart)
-//   S18 Level 4: the first basket is small (12 pieces at most; 8 until 2026-11-12) and a wrong shelf tells where the piece goes
+//   S18 Level 5 (RULE CHANGE 2026-11-28: it was 4): the first basket is small (12 pieces at most; 8 until 2026-11-12) and a wrong shelf tells where the piece goes
 //   S20 a delivery of 42 pieces is 3 baskets (30 until 2026-11-12, when a basket held 10): the run is shown, and the whole delivery adds bonus Hype
 //   S19 two or more stars keep the stock fresh longer: the result says so and the stock's purchase day moves (quantity unchanged)
 // Prints PASS/FAIL per check and exits 1 on any failure.
@@ -552,11 +552,12 @@ try {
     { p20, p80 },
   );
 
-  // ---- S18: Level 4, the first level of the game (2026-11-11: Delivery Inspection opens at Level 3, Fridge Sort a level later) ----
+  // ---- S18: the first level of the game ----
+  // RULE CHANGE (developer 2026-11-28): Fridge Sort opens at Level 5 (it was 4; Delivery Inspection still opens at Level 3).
   await boot(
     page,
     saveAt(
-      4,
+      5,
       {},
       { fridgeSort: { crate: ["tomato", "cheddar"], counts: { tomato: 3, cheddar: 2 }, seed: 1 } },
     ),
@@ -571,7 +572,7 @@ try {
     () => document.querySelector('[data-testid="sort-note"]')?.textContent ?? "",
   );
   check(
-    "S18 Level 4: a basket of 5 pieces and 4 shelves (3 until 2026-11-12); a wrong shelf says where the tomato goes",
+    "S18 Level 5: a basket of 5 pieces and 4 shelves (3 until 2026-11-12); a wrong shelf says where the tomato goes",
     l3?.tokens === 5 && l3targets === 4 && /Tomato goes in: .*Salad/.test(l3note),
     { l3, l3targets, l3note },
   );

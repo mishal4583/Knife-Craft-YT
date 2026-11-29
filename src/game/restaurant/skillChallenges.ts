@@ -140,6 +140,14 @@ const withChallenge = (rec: ChefRecord, challenge: ChallengeState | null): ChefR
   challenge,
 });
 
+/** True when today's dare is still on offer and its popup has not been answered or closed today. */
+export const darePopupDue = (rec: ChefRecord, dayKey: string, level: number): boolean =>
+  dareToday(rec, dayKey, level)?.status === "offered" && rec.darePopupDay !== dayKey;
+
+/** The popup was answered or closed: not shown again today (the dare itself is untouched). */
+export const markDarePopup = (rec: ChefRecord, dayKey: string): ChefRecord =>
+  rec.darePopupDay === dayKey ? rec : { ...rec, darePopupDay: dayKey };
+
 /** The player takes today's dare (only an offered one). */
 export function takeDare(rec: ChefRecord, dayKey: string, level: number): ChefRecord {
   const v = dareToday(rec, dayKey, level);

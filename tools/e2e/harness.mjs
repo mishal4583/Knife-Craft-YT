@@ -206,6 +206,10 @@ export const PAIGE_QUIET = { hired: true, seen: [], tipsOff: true };
 /** The health inspector is not due (his next visit is past the last level). */
 export const INSPECTOR_AWAY = { nextLevel: 999, streak: 0, visits: 0, last: null };
 
+/** The device's day as the game keys it (daily/DailyOrderManager.ts). */
+const todayKey = (d = new Date()) =>
+  `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+
 export function seedSave(overrides = {}) {
   const completed = Array.from({ length: 9 }, (_, i) => `level-${i + 1}`);
   const { business: ownBusiness, ...rest } = overrides;
@@ -227,6 +231,9 @@ export function seedSave(overrides = {}) {
     business: {
       ...(ownBusiness ?? {}),
       assistant: ownBusiness?.assistant ?? PAIGE_QUIET,
+      // Today's dare popup (2026-11-29) is already put away, so it doesn't cover the Kitchen in a test about something else (the dare itself
+      // stays on offer under View Details); darepopup.mjs passes its own chefRecord.
+      chefRecord: ownBusiness?.chefRecord ?? { darePopupDay: todayKey() },
       // The health inspector (restaurant/healthInspector.ts, 2026-11-13) stays away in every seeded save, so a test about something else is
       // not stopped at the Pre-Service Check; a test of his visit passes `healthInspector: undefined` (precheckvisits.mjs).
       healthInspector:

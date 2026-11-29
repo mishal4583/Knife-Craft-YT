@@ -1,3 +1,6 @@
+import { GameAdButton } from "@/components/kc/ads/GameAdButton";
+import { NO_GAME_ADS, PASS_AFTER_TRIES, type GameAdsApi } from "@/game/ads/gameAds";
+import { REQUIRED_FESTIVAL } from "@/game/business/requiredPlays";
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { AudioManager } from "@/game/AudioManager";
 import { PauseManager } from "@/game/PauseManager";
@@ -45,6 +48,7 @@ import { foodAt, placeOf, sortParts } from "@/game/festival/menu";
 import { menuOf, type FestivalMenu } from "@/game/festival/menus";
 import {
   Basket,
+  CookwarePicture,
   DishStack,
   DrinkMachine,
   FoodPicture,
@@ -53,13 +57,13 @@ import {
   TrayPicture,
 } from "./FestivalFood";
 import { machinePicture } from "./festivalFoodParts";
-import { Cookware, DrawnChip, Oven } from "./DrawnFood";
 import { FOOD_LOOKS } from "./foodLooks";
 import {
-  BACKDROP_ART,
   FOOD_NAMES,
   PEOPLE,
-  ROUND_ART,
+  OVEN_ART,
+  backdropArt,
+  roundArt,
   STATION_ART,
   TALL_COUNTER_EDGE,
   UI_ART,
@@ -212,7 +216,14 @@ export function FestivalGame({
   onStage,
   onList,
   onExit,
+  ads = NO_GAME_ADS,
+  losses = 0,
+  onBoost,
 }: {
+  /** The optional rewarded offers on a lost round (ads/gameAds.ts), the required festival's failed rounds, and the boosted replay. */
+  ads?: GameAdsApi;
+  losses?: number;
+  onBoost?: () => void;
   event: FestivalEvent;
   /** The pace it is played at (the stage's, or the developer's preview). */
   pace: Pace;
@@ -251,7 +262,10 @@ export function FestivalGame({
     // (the layouts know the counter's places by the Burger Festival's foods: each menu's food stands in its role's place)
     trayItems: round.kitchen.trays.map((t) => placeOf(menu, t.item)),
     drinks: cookerOf(round.kitchen, "drink")!.slots,
+    oven: menu.hot === "Oven",
   };
+  /** The festival's own background. */
+  const place = backdropArt(menu.id);
   const layout = wide
     ? wideLayout(counts, wideWidth(box.w, box.h))
     : portraitLayout(counts, portraitHeight(box.w, box.h));
@@ -298,8 +312,8 @@ export function FestivalGame({
   }, [paused, held, phase]);
   useEffect(() => {
     // the pictures come before the first customer
-    for (const name of ROUND_ART) new Image().src = festivalUrl(name);
-  }, []);
+    for (const name of roundArt(menu)) new Image().src = festivalUrl(name);
+  }, [menu]);
 
   const say = useCallback(
     (text: string) => {
@@ -563,7 +577,7 @@ export function FestivalGame({
               />
             ) : slot ? (
               <>
-                {COOKWARE[menu.hot] ? <Cookware kind={COOKWARE[menu.hot]!} /> : null}
+                {COOKWARE[menu.hot] ? <CookwarePicture kind={COOKWARE[menu.hot]!} /> : null}
                 <Meat item={slot.item} phase={phaseNow!} progress={progress} />
               </>
             ) : null}
@@ -618,7 +632,7 @@ export function FestivalGame({
       data-rival={rivalNow.score}
     >
       <img
-        src={festivalUrl(layout.wide ? BACKDROP_ART.wide : BACKDROP_ART.tall)}
+        src={festivalUrl(layout.wide ? place.wide : place.tall)}
         alt=""
         className={`fest-backdrop ${layout.wide ? "fest-backdrop-wide" : ""}`}
       />
@@ -634,7 +648,7 @@ export function FestivalGame({
         >
           {layout.wide ? null : (
             <img
-              src={festivalUrl(BACKDROP_ART.tall)}
+              src={festivalUrl(place.tall)}
               alt=""
               className="fest-scene"
               style={tallBackdrop(layout.counter, layout.h)}
@@ -768,10 +782,14 @@ export function FestivalGame({
             <span className="fest-tray-name">Bin</span>
             {ring({ kind: "bin" })}
           </button>
-          {menu.hot === "Oven" ? (
-            <span className="fest-base" style={at(layout.grillArt)} data-testid="fest-oven">
-              <Oven />
-            </span>
+          {layout.ovenArt ? (
+            <img
+              src={festivalUrl(OVEN_ART)}
+              alt=""
+              className="fest-base fest-ovenpic"
+              style={at(layout.ovenArt)}
+              data-testid="fest-oven"
+            />
           ) : (
             <img
               src={festivalUrl(STATION_ART.grill)}
@@ -1212,6 +1230,27 @@ export function FestivalGame({
               >
                 {result.won ? "Play again" : "Try again"}
               </button>
+              {!result.won && stage !== null && event.id === REQUIRED_FESTIVAL.id && onBoost ? (
+                <>
+                  <GameAdButton
+                    ads={ads}
+                    spot="festival_boost"
+                    title="try again with help"
+                    note="Customers wait longer · rival slower"
+                    onRewarded={onBoost}
+                  />
+                  {losses >= PASS_AFTER_TRIES && stage === openStage ? (
+                    <GameAdButton
+                      ads={ads}
+                      spot="festival_pass"
+                      stage={stage}
+                      title="pass this stage"
+                      note="Opens the next step · no stars"
+                      onRewarded={() => (after !== null ? onStage(after) : onList())}
+                    />
+                  ) : null}
+                </>
+              ) : null}
               <div className="fest-row">
                 <button
                   type="button"
@@ -1274,11 +1313,7 @@ function LockedPlace({
       data-item={slot.kind === "plate" ? `plate-${slot.number}` : slot.item}
     >
       {slot.kind === "tray" ? (
-        sauce && FOOD_LOOKS[food] ? (
-          <DrawnChip look={FOOD_LOOKS[food]!} className="fest-slot-pic" />
-        ) : (
-          <TrayPicture item={food} className="fest-slot-pic" />
-        )
+        <TrayPicture item={food} className="fest-slot-pic" />
       ) : (
         <img
           src={festivalUrl(

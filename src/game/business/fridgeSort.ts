@@ -24,10 +24,10 @@ import { itemCount } from "./measure";
  * The level the game opens (Level 3, developer 2026-11-05: it used to open at Level 14, which was too late). The Market opens at Level 1 and
  * the first service that uses bought food is Level 3 (firstRestock.ts), so the first baskets are small and the first levels teach the fridge.
  */
-export const FRIDGE_SORT_FIRST_LEVEL = 4;
+export const FRIDGE_SORT_FIRST_LEVEL = 5;
 /**
- * Delivery Inspection opens at Level 3 and Fridge Sort one level later (developer 2026-11-11: "if the check is at Level 3, the sorting should be at
- * Level 4"): never two new games in one level. The crate itself (the delivery waiting to be checked and unpacked) exists from Level 3, so the first
+ * Delivery Inspection opens at Level 3 and Fridge Sort at Level 5 (developer 2026-11-28: "I need it before level 5 starts and make it mandatory";
+ * it was Level 4): never two new games in one level. The crate itself (the delivery waiting to be checked and unpacked) exists from Level 3, so the first
  * check has real food to look over; the sorting game (`isFridgeSortOpen`, `roundFor`) opens at FRIDGE_SORT_FIRST_LEVEL.
  */
 export const FRIDGE_SORT_CRATE_LEVEL = 3;
@@ -470,6 +470,21 @@ export function roundFor(save: SaveData, reachedLevel: number): Round | null {
     timeMs: timeLimitMs(tokens.length, reachedLevel),
     difficulty: d,
   };
+}
+
+/**
+ * A practice crate for a first play with nothing waiting (business/requiredPlays.ts): what the player holds, topped up with everyday food. It is
+ * built on a copy of the save and never stored, so it moves no money or stock.
+ */
+export function practiceRound(save: SaveData, reachedLevel: number): Round | null {
+  const held = Object.entries(save.business.inventory ?? {})
+    .filter(([id, e]) => KNOWN.has(id) && (e?.quantity ?? 0) > 0)
+    .map(([id]) => id)
+    .sort();
+  const everyday = ["tomato", "carrot", "onion", "cucumber", "mushroom", "potato"];
+  const ids = [...new Set([...held, ...everyday])].slice(0, 6);
+  const empty = withState(save, { ...fridgeSortOf(save), crate: [], counts: {} });
+  return roundFor(addToCrate(empty, ids, reachedLevel), reachedLevel);
 }
 
 // ── Scoring ──────────────────────────────────────────────────────────────────

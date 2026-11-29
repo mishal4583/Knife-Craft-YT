@@ -93,6 +93,39 @@ const BOTTLE_PAUSE_MS = 700;
 
 type Note = { text: string; tone: "good" | "bad" | "info" };
 
+/** A shorter upright phone: the tabs step aside (the first one shows everything) and the shelf goes five to a row, so the pot keeps its room. */
+const COMPACT_UPRIGHT = "(max-height: 720px) and (max-aspect-ratio: 13/10)";
+function useMediaQuery(query: string): boolean {
+  const [matches, setMatches] = useState(() => window.matchMedia(query).matches);
+  useEffect(() => {
+    const m = window.matchMedia(query);
+    const on = () => setMatches(m.matches);
+    on();
+    m.addEventListener("change", on);
+    return () => m.removeEventListener("change", on);
+  }, [query]);
+  return matches;
+}
+
+/**
+ * THE SHELF'S TABS (the developer's mock-up, 2026-11-29). The first, "Main ingredients", is the round's WHOLE shelf, so nothing a recipe needs is
+ * ever hidden behind a tab (a mini-game's instructions are never a difficulty); the other three only narrow it.
+ */
+type ShelfTab = "all" | "bases" | "condiments" | "others";
+const SHELF_TABS: readonly { id: ShelfTab; name: string; icon: string; art: string }[] = [
+  { id: "all", name: "Main ingredients", icon: "🍅", art: "tab-main" },
+  { id: "bases", name: "Bases", icon: "🥣", art: "tab-bases" },
+  { id: "condiments", name: "Condiments", icon: "🫒", art: "tab-condiments" },
+  { id: "others", name: "Others", icon: "🧂", art: "tab-others" },
+];
+const TAB_KINDS: Record<Exclude<ShelfTab, "all">, readonly PantryItem["kind"][]> = {
+  bases: ["liquid", "cream"],
+  condiments: ["oil", "acid", "jar"],
+  others: ["spice", "cube"],
+};
+const onTab = (tab: ShelfTab, item: PantryItem): boolean =>
+  tab === "all" || TAB_KINDS[tab].includes(item.kind);
+
 export function SauceStationGame(props: {
   save: SaveData;
   playerLevel: number;
@@ -104,30 +137,23 @@ export function SauceStationGame(props: {
   onShelf: () => void;
   onExit: () => void;
 }) {
+  // ONE SAUCE PER LEVEL (bug report 2026-11-29). Read on opening only, so the result of the sauce just made still shows.
+  const [closed] = useState(
+    () =>
+      roundsLeft(props.save, props.playerLevel) === 0 &&
+      !canOfferRoundsAd(props.save, props.playerLevel),
+  );
   const [attempt, setAttempt] = useState(0);
   /** Restart from the pause card: the same sauce, the same pantry, from the top (no new attempt, so nothing is dealt again). */
   const [restarts, setRestarts] = useState(0);
-  const [practice, setPractice] = useState(false);
-  // "Play again" makes the SAME sauce again (developer 2026-11-11: it dealt a different one); "Next round" deals the day's next sauce.
-  const [again, setAgain] = useState<string | null>(null);
+  if (closed) return <SauceMadeCard onShelf={props.onShelf} onExit={props.onExit} />;
   return (
     <Round
       key={`${attempt}-${restarts}`}
       {...props}
       attempt={attempt}
-      forcePractice={practice}
-      sameSauceId={again}
       onRestart={() => setRestarts((n) => n + 1)}
-      onAgain={(sauceId) => {
-        setPractice(true);
-        setAgain(sauceId);
-        setAttempt((n) => n + 1);
-      }}
-      onNext={() => {
-        setPractice(false);
-        setAgain(null);
-        setAttempt((n) => n + 1);
-      }}
+      onNext={() => setAttempt((n) => n + 1)}
     />
   );
 }
@@ -142,9 +168,6 @@ function Round({
   onShelf,
   onExit,
   attempt,
-  forcePractice,
-  sameSauceId,
-  onAgain,
   onRestart,
   onNext,
 }: {
@@ -157,21 +180,15 @@ function Round({
   onShelf: () => void;
   onExit: () => void;
   attempt: number;
-  forcePractice: boolean;
-  /** "Play again": the sauce just made (null for a new round). */
-  sameSauceId: string | null;
-  onAgain: (sauceId: string) => void;
   onRestart: () => void;
   onNext: () => void;
 }) {
   const tier = tierAt(level);
   const tierN = tierNumberAt(level);
-  // A round past today's three (or "Again") is free play: it scores, but gives nothing. Latched as the round opens.
-  const [practice] = useState(() => forcePractice || roundsLeft(save, level) === 0);
+  // With the extra rounds' ad on, a round past the level's own is free play until the ad is watched: it scores, but gives nothing. Latched.
+  const [practice] = useState(() => roundsLeft(save, level) === 0);
   const sauce: SauceDef = useMemo(() => {
     if (!practice) return sauceOfTheDay(save, level);
-    const same = sameSauceId ? SAUCE_BY_ID[sameSauceId] : undefined;
-    if (same) return same;
     const open = unlockedSauces(level);
     return open[Math.floor(rng(roundSeed(save, level, attempt + 7))() * open.length)] ?? open[0]!;
     // Dealt ONCE as the round opens (finishing changes the save, never the sauce).
@@ -188,6 +205,7 @@ function Round({
   const toolName = sauce.tool === "whisk" ? "whisk" : "spoon";
 
   const [phase, setPhase] = useState<Phase>("ready");
+  const [tab, setTab] = useState<ShelfTab>("all");
   const [pausedFrom, setPausedFrom] = useState<"mix" | "bottle">("mix");
   const [guide, setGuide] = useState(!howtoSeen(save));
   const [scoops, setScoops] = useState<Scoops>({});
@@ -293,6 +311,8 @@ function Round({
   const bottles = tier.bottles;
   const art = useSauceArt("mix-backdrop");
   const artBottle = useSauceArt("bottle-backdrop");
+  const shelfWood = useSauceArt("shelf-wood");
+  const napkin = useSauceArt("spoon-napkin");
   const seal = useSauceArt("wax-seals");
 
   // ── the clock, the blending, the bottle filling ──
@@ -572,6 +592,7 @@ function Round({
             mixStars: m.mix.stars,
             bottleStars: bs,
             score,
+            level,
           },
         });
         if (out.ok) effects = out.effects;
@@ -722,13 +743,15 @@ function Round({
           : step.n === 3
             ? "bottle"
             : null;
-  // Standing products (see PantryTile) are drawn without cards: up to 10 items use 5 columns; a longer shelf packs as many 48 px columns as fit (7 on a
-  // 390 px phone, 5 on a 320 px one), so the bowl keeps its height and every tile stays a full touch target.
-  const productsOn = useSauceArt(`products/${items[0]?.id ?? "mayo"}`);
-  const pantryCols =
-    !productsOn || items.length <= 10
-      ? "repeat(5, minmax(0, 1fr))"
-      : "repeat(auto-fill, minmax(58px, 1fr))";
+  // A hint at an ingredient the chosen tab hides shows the whole shelf again.
+  const tabNow: ShelfTab =
+    hintAt?.startsWith("item:") && !items.some((it) => `item:${it.id}` === hintAt && onTab(tab, it))
+      ? "all"
+      : tab;
+  // THE SHELF (the developer's mock-up, 2026-11-29): three rows at most, four to a row (five when the round's shelf is long), under four tabs.
+  const compact = useMediaQuery(COMPACT_UPRIGHT);
+  const shelfCols = !compact && items.length <= 12 ? 4 : 5;
+  const shelfRows = Math.min(4, Math.ceil(items.length / shelfCols));
   // LANDSCAPE (developer 2026-11-20): the wide kitchen behind the game's own landscape layout (the land: classes; mixing is two columns, bottling its own stage).
   const wide = useLandscape();
   const showBackdrop = phase === "bottle" ? artBottle : art;
@@ -767,7 +790,7 @@ function Round({
     >
       <SauceStyles />
       {/* HUD */}
-      <div className="flex items-center gap-2 px-3 pt-3 land:pt-1.5">
+      <div className="flex items-center gap-2 px-3 pt-3 [@media(max-height:720px)_and_(max-aspect-ratio:13/10)]:pt-1.5 land:pt-1.5">
         <button
           type="button"
           onClick={pause}
@@ -840,7 +863,7 @@ function Round({
             </div>
             <div className="min-w-0 flex-1 font-ui">
               <div
-                className="flex flex-wrap items-center gap-1 [@media(max-height:620px)]:grid [@media(max-height:620px)]:grid-cols-2"
+                className="flex flex-wrap items-center gap-1 [@media(max-height:620px)]:grid [@media(max-height:620px)]:grid-cols-2 [@media(max-height:720px)_and_(max-aspect-ratio:13/10)]:grid [@media(max-height:720px)_and_(max-aspect-ratio:13/10)]:grid-cols-2"
                 data-testid="sauce-help"
               >
                 {needs.map((x) => (
@@ -886,7 +909,13 @@ function Round({
                   </span>
                 ))}
               </div>
-              <div className="mt-1 flex items-center gap-1.5">
+              <div
+                className={cn(
+                  "mt-1 flex items-center gap-1.5",
+                  // (a shorter phone: the standing tip steps aside; what a taste found still shows)
+                  !hint && "[@media(max-height:720px)_and_(max-aspect-ratio:13/10)]:hidden",
+                )}
+              >
                 {hint ? (
                   <span className="flex flex-wrap gap-1" data-testid="sauce-hint">
                     {hint.warmer ? <Chip>warmer</Chip> : null}
@@ -937,7 +966,28 @@ function Round({
             <>
               {/* the bowl and the tool */}
               {/* the pot sits LOW in its space (developer 2026-11-11: "let the pot be a little down"): on the counter, not floating */}
-              <div className="relative order-4 flex min-h-0 flex-1 items-end justify-center px-2 pb-4 land:pb-1">
+              <div className="relative order-5 flex min-h-0 flex-1 items-end justify-center px-2 pb-4 land:pb-1">
+                {/* THE TABLE (bug report 2026-11-29: "make sure the pot is sitting properly on the table"): upright it is drawn under the pot itself,
+                    from the pot's middle to the foot of the screen, so the pot stands on it at every size. A wide window's painting has its own. */}
+                {!wide ? (
+                  <span
+                    aria-hidden
+                    data-testid="sauce-table"
+                    className="pointer-events-none absolute -bottom-[220px] left-0 right-0 top-[54%] bg-[#7a4520] bg-[length:100%_auto] bg-top bg-no-repeat shadow-[0_-3px_8px_rgba(40,18,4,0.45)]"
+                    style={{ backgroundImage: `url(${sauceUrl("table")})` }}
+                  />
+                ) : null}
+                {/* THE NAPKIN AND SPOON on the table beside the pot (the mock-up): only decoration, behind the pot, in an upright window. */}
+                {!wide && napkin ? (
+                  <img
+                    src={sauceUrl("spoon-napkin")}
+                    alt=""
+                    aria-hidden
+                    draggable={false}
+                    data-testid="sauce-napkin"
+                    className="pointer-events-none absolute bottom-1 right-0 w-[28%] max-w-[170px] select-none"
+                  />
+                ) : null}
                 <div
                   ref={vesselRef}
                   // Developer 2026-11-21 ("put the bowl a little more down to the table and place it properly"): in a wide window the bowl stood at the very
@@ -950,6 +1000,17 @@ function Round({
                   onPointerUp={onToolUp}
                   onPointerCancel={onToolUp}
                 >
+                  {/* where the pot touches the table */}
+                  <span
+                    aria-hidden
+                    data-testid="sauce-pot-shadow"
+                    className={cn(
+                      "pointer-events-none absolute bottom-[9%] h-[11%] rounded-[50%] bg-[rgba(45,20,4,0.5)] blur-[7px]",
+                      sauce.vessel === "pan"
+                        ? "!bottom-[8%] !h-[10%] left-[17%] right-[17%]"
+                        : "left-[24%] right-[24%]",
+                    )}
+                  />
                   <Vessel
                     kind={sauce.vessel}
                     level={volume / cap}
@@ -957,7 +1018,7 @@ function Round({
                     swirl={!reducedMotion && omega > 0.3}
                     split={splitFlag}
                     chunks={sauce.chunks ? bowlChunks(sauce, scoops) : undefined}
-                    className="max-h-full w-full"
+                    className="relative max-h-full w-full"
                   />
                   {/* the tool: in the hand while dragging (handle up, head in the bowl), standing in the bowl otherwise */}
                   <ToolInBowl
@@ -983,15 +1044,19 @@ function Round({
                   ) : null}
                   {phase === "mix" && volume > 0 && omega < 0.1 && !auto ? (
                     <span className="pointer-events-none absolute inset-x-0 bottom-1 text-center font-ui text-[12px] font-extrabold text-white [text-shadow:0_1px_3px_rgba(0,0,0,.8)]">
-                      Circle the {toolName} in the bowl
+                      Circle the {toolName} in the {sauce.vessel === "pan" ? "pot" : "bowl"}
                     </span>
                   ) : null}
                 </div>
               </div>
 
               {/* the gauges and the small buttons */}
-              <div className="order-5 mx-3 flex items-center gap-2 land:mx-2 land:mb-1">
-                <DialGauge omega={omega} tool={sauce.tool} className="h-[58px] w-[58px] shrink-0" />
+              <div className="relative order-6 mx-3 flex items-center gap-2 land:mx-2 land:mb-1">
+                <DialGauge
+                  omega={omega}
+                  tool={sauce.tool}
+                  className="h-[58px] w-[58px] shrink-0 [@media(max-height:720px)_and_(max-aspect-ratio:13/10)]:h-[46px] [@media(max-height:720px)_and_(max-aspect-ratio:13/10)]:w-[46px]"
+                />
                 <div className="min-w-0 flex-1">
                   <EmulsionMeter blend={blend} className="w-full" />
                   <p
@@ -1121,29 +1186,83 @@ function Round({
 
           {phase === "bottle" || phase === "done" ? null : (
             <>
-              {/* the pantry */}
-              <div
-                // (short screens: narrower margins so six 48 px tiles fit a 320 px row: two shelves instead of three, and the bowl gets its height back)
-                className="order-6 mx-3 mt-1.5 grid gap-1 [@media(max-height:620px)]:mx-2 [@media(max-height:620px)]:gap-0.5 land:mx-2 land:mt-auto"
-                style={{ gridTemplateColumns: pantryCols }}
-                data-testid="sauce-pantry"
-              >
-                {items.map((it) => (
-                  <PantryTile
-                    key={it.id}
-                    item={it}
-                    count={scoops[it.id] ?? 0}
-                    need={needLeft[it.id] ?? null}
-                    hint={hintAt === `item:${it.id}` && !reducedMotion}
-                    disabled={phase !== "mix"}
-                    onDown={() => holdStart(it)}
-                    onUp={holdStop}
-                  />
-                ))}
+              {/* the pantry: four tabs over a wooden shelf */}
+              <div className="order-4 mx-3 mt-1.5 [@media(max-height:620px)]:mx-2 [@media(max-height:620px)]:mt-1 land:mx-2 land:mt-auto">
+                <div
+                  className="grid grid-cols-4 gap-1 rounded-t-2xl border-[3px] border-b-0 border-[#a8743c] bg-[#6b431f] p-1 [@media(max-height:620px)]:hidden [@media(max-height:720px)_and_(max-aspect-ratio:13/10)]:hidden"
+                  role="tablist"
+                  data-testid="sauce-tabs"
+                >
+                  {SHELF_TABS.map((t) => {
+                    const empty = !items.some((it) => onTab(t.id, it));
+                    return (
+                      <button
+                        key={t.id}
+                        type="button"
+                        role="tab"
+                        aria-selected={tabNow === t.id}
+                        data-testid={`sauce-tab-${t.id}`}
+                        disabled={empty}
+                        onClick={() => {
+                          // looking along the shelf is doing something: the idle hint waits again before it points (and shows the whole shelf)
+                          lastAct.current = performance.now();
+                          setIdle(false);
+                          setTab(t.id);
+                        }}
+                        className={cn(
+                          "flex min-h-12 flex-col items-center justify-center rounded-xl border-2 px-0.5 font-ui text-[11px] font-extrabold leading-[12px] text-ivory disabled:opacity-45",
+                          tabNow === t.id
+                            ? "border-[#ffd25a] bg-[#7a4a22] shadow-[0_0_8px_rgba(255,210,90,0.55)]"
+                            : "border-transparent bg-[#8a5a2c]",
+                        )}
+                      >
+                        <TabPicture art={t.art} icon={t.icon} />
+                        {t.name}
+                      </button>
+                    );
+                  })}
+                </div>
+                <div
+                  className="grid content-start gap-x-1 rounded-b-2xl border-[3px] border-[#a8743c] px-1 [--sauce-tile:clamp(60px,calc((100vh-580px)/3),104px)] [@media(max-height:620px)]:rounded-t-2xl [@media(max-height:720px)_and_(max-aspect-ratio:13/10)]:rounded-t-2xl [@media(max-height:720px)_and_(max-aspect-ratio:13/10)]:[--sauce-tile:clamp(52px,calc((100vh-440px)/3.2),70px)] land:[--sauce-tile:clamp(56px,11vh,112px)]"
+                  style={{
+                    gridTemplateColumns: `repeat(${shelfCols}, minmax(0, 1fr))`,
+                    gridAutoRows: "var(--sauce-tile)",
+                    minHeight: `calc(var(--sauce-tile) * ${shelfRows} + 6px)`,
+                    // a wooden shelf row under every row of products: the painted one, drawn stripes until it is there
+                    backgroundColor: "#5e3a1b",
+                    ...(shelfWood
+                      ? {
+                          backgroundImage: `url(${sauceUrl("shelf-wood")})`,
+                          backgroundSize: "100% var(--sauce-tile)",
+                          backgroundRepeat: "repeat-y",
+                        }
+                      : {
+                          backgroundImage:
+                            "repeating-linear-gradient(180deg, rgba(0,0,0,0.12) 0, rgba(0,0,0,0) 14px, rgba(0,0,0,0) calc(var(--sauce-tile) - 7px), #b98146 calc(var(--sauce-tile) - 7px), #8a5a2c var(--sauce-tile))",
+                        }),
+                  }}
+                  data-testid="sauce-pantry"
+                  data-tab={tabNow}
+                >
+                  {items
+                    .filter((it) => onTab(tabNow, it))
+                    .map((it) => (
+                      <PantryTile
+                        key={it.id}
+                        item={it}
+                        count={scoops[it.id] ?? 0}
+                        need={needLeft[it.id] ?? null}
+                        hint={hintAt === `item:${it.id}` && !reducedMotion}
+                        disabled={phase !== "mix"}
+                        onDown={() => holdStart(it)}
+                        onUp={holdStop}
+                      />
+                    ))}
+                </div>
               </div>
 
               {/* the two big buttons */}
-              <div className="order-7 mx-3 mb-3 mt-2 grid grid-cols-[1fr_1.4fr] gap-2 land:mx-2 land:mb-1">
+              <div className="relative order-7 mx-3 mb-3 mt-2 grid grid-cols-[1fr_1.4fr] gap-2 [@media(max-height:720px)_and_(max-aspect-ratio:13/10)]:mb-1.5 [@media(max-height:720px)_and_(max-aspect-ratio:13/10)]:mt-1 land:mx-2 land:mb-1">
                 <button
                   type="button"
                   data-testid="sauce-taste"
@@ -1277,7 +1396,6 @@ function Round({
           onNext={onNext}
           onShelf={onShelf}
           onExit={onExit}
-          onAgain={() => onAgain(sauce.id)}
         />
       ) : null}
     </div>
@@ -1288,6 +1406,24 @@ function Chip({ children }: { children: React.ReactNode }) {
   return (
     <span className="rounded-full bg-[#ffe2a8] px-1.5 py-0.5 text-[11px] font-extrabold text-walnut-dark">
       {children}
+    </span>
+  );
+}
+
+/** A shelf tab's painted picture, or its emoji until the picture is there. */
+function TabPicture({ art, icon }: { art: string; icon: string }) {
+  const ok = useSauceArt(art);
+  return ok ? (
+    <img
+      src={sauceUrl(art)}
+      alt=""
+      aria-hidden
+      draggable={false}
+      className="h-6 w-8 object-contain"
+    />
+  ) : (
+    <span aria-hidden className="text-[17px] leading-[19px]">
+      {icon}
     </span>
   );
 }
@@ -1337,7 +1473,7 @@ function PantryTile({
         onContextMenu={(e) => e.preventDefault()}
         className={cn(
           // Developer 2026-11-21 ("make the ingredients a little bigger and show the name fully"): taller tiles, a bigger picture, the name on up to two lines; 2026-11-22 ("make this a little more big"): bigger again.
-          "press relative flex h-[clamp(84px,12.5vh,128px)] flex-col items-center justify-end rounded-xl px-0 pb-0 pt-1 [@media(max-height:620px)]:h-[64px]",
+          "press relative flex h-[calc(var(--sauce-tile)-4px)] flex-col items-center justify-end rounded-xl px-0 pb-0 pt-1",
           disabled && "opacity-60",
           hint && "sauce-hint",
         )}
@@ -1361,12 +1497,13 @@ function PantryTile({
           src={sauceUrl(`products/${item.id}`)}
           alt=""
           draggable={false}
-          className="pointer-events-none relative z-[1] min-h-0 flex-1 select-none object-contain drop-shadow-[0_4px_3px_rgba(40,20,5,0.5)]"
-          style={{ maxHeight: "calc(100% - 30px)" }}
+          className="pointer-events-none relative z-[1] min-h-0 max-h-[calc(100%-30px)] flex-1 select-none object-contain drop-shadow-[0_4px_3px_rgba(40,20,5,0.5)] [@media(max-height:720px)_and_(max-aspect-ratio:13/10)]:max-h-[calc(100%-17px)]"
         />
         <span
           className={cn(
             "relative z-[2] -mt-0.5 flex min-h-[28px] w-full items-center justify-center whitespace-normal break-words rounded-md border px-0.5 text-center font-ui text-[11px] font-extrabold leading-[13px] text-walnut-dark shadow-[0_2px_0_rgba(60,30,10,0.45)] land:text-[12px]",
+            // (a short upright screen: the tag is smaller and lies over the foot of the picture, so the product can be seen)
+            "[@media(max-height:720px)_and_(max-aspect-ratio:13/10)]:-mt-[7px] [@media(max-height:720px)_and_(max-aspect-ratio:13/10)]:min-h-[19px] [@media(max-height:720px)_and_(max-aspect-ratio:13/10)]:text-[9px] [@media(max-height:720px)_and_(max-aspect-ratio:13/10)]:leading-[9.5px]",
             need === 0
               ? "border-[#5a9a3f] bg-[#cfe6b8]"
               : "border-[#a9743a] bg-[linear-gradient(180deg,#f3dcaa,#e2bd7a)]",
@@ -1417,7 +1554,7 @@ function PantryTile({
       onPointerCancel={onUp}
       onContextMenu={(e) => e.preventDefault()}
       className={cn(
-        "press relative flex h-[54px] flex-col items-center justify-end overflow-hidden rounded-xl border px-0.5 pb-0.5 pt-1 shadow-soft",
+        "press relative mt-0.5 flex h-[calc(var(--sauce-tile)-8px)] flex-col items-center justify-end overflow-hidden rounded-xl border px-0.5 pb-0.5 pt-1 shadow-soft",
         item.kind === "produce"
           ? "border-[#7aa05a] bg-[#e6f0d2]/92"
           : "border-[#c9a45a] bg-[#f7edd7]/92",
@@ -1725,7 +1862,6 @@ function ResultPanel({
   onNext,
   onShelf,
   onExit,
-  onAgain,
 }: {
   result: {
     stars: 0 | 1 | 2 | 3;
@@ -1747,7 +1883,6 @@ function ResultPanel({
   onNext: () => void;
   onShelf: () => void;
   onExit: () => void;
-  onAgain: () => void;
 }) {
   const e = result.effects;
   return (
@@ -1862,18 +1997,62 @@ function ResultPanel({
         <div className="relative mt-3 grid gap-2">
           {!practice && left > 0 ? (
             <SortButton onClick={onNext} testId="sauce-next">
-              Next sauce · {left} left
+              {result.stars === 0 ? "Try again · new batch" : `Next sauce · ${left} left`}
             </SortButton>
           ) : null}
           {!practice && left === 0 && onWatchAd ? <RoundsAdButton onWatch={onWatchAd} /> : null}
           <SortButton quiet={!practice && left > 0} onClick={onShelf} testId="sauce-shelf-btn">
             Sauce Shelf
           </SortButton>
-          <SortButton quiet onClick={onExit} testId="sauce-done">
+          <SortButton quiet={left > 0} onClick={onExit} testId="sauce-done">
             Done
           </SortButton>
-          <SortButton quiet onClick={onAgain} testId="sauce-again">
-            Play again · just for fun
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/** This level's sauce is made: the station is closed until the next level (one sauce per level, bug report 2026-11-29). */
+function SauceMadeCard({ onShelf, onExit }: { onShelf: () => void; onExit: () => void }) {
+  const wide = useLandscape();
+  return (
+    // The station's own painting behind the card (the same picture the mixing table uses).
+    <div
+      className="absolute inset-0 z-[100] flex overflow-y-auto overscroll-contain bg-[#3a2417] bg-cover bg-center p-5"
+      style={{
+        backgroundImage: `url(${wide ? landscapeGameArt("sauce-mix") : sauceUrl("mix-backdrop")})`,
+      }}
+      data-testid="sauce-made"
+    >
+      <div className="relative m-auto w-full max-w-[340px] px-[22px] pb-[50px] pt-[96px] text-center land:pb-[40px] land:pt-[80px]">
+        <span
+          aria-hidden
+          className="pointer-events-none absolute inset-0"
+          style={{
+            borderStyle: "solid",
+            borderWidth: "82px 17px 19px 17px",
+            borderImage: `url(${import.meta.env.BASE_URL}business/fridge-sort/result-panel.webp) 124 26 29 26 fill / 82px 17px 19px 17px stretch`,
+          }}
+        />
+        <p className="absolute inset-x-0 top-[34px] font-display text-[20px] font-extrabold text-[#fff3d6] [text-shadow:0_2px_3px_rgba(90,20,10,0.8)]">
+          Sauce bottled!
+        </p>
+        <p className="relative text-[40px]" aria-hidden>
+          🍾
+        </p>
+        <p className="relative font-display text-[17px] font-extrabold text-walnut-dark">
+          This level&apos;s sauce is made
+        </p>
+        <p className="relative mt-1 font-ui text-[13px] font-bold text-walnut/70">
+          A new one after your next level
+        </p>
+        <div className="relative mt-3 grid gap-2">
+          <SortButton onClick={onExit} testId="sauce-done">
+            Done
+          </SortButton>
+          <SortButton quiet onClick={onShelf} testId="sauce-shelf-btn">
+            Sauce Shelf
           </SortButton>
         </div>
       </div>

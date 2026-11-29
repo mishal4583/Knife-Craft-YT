@@ -197,6 +197,8 @@ check(
 
 // ---- 5. a taken run dare on a real plate ----
 // "No Mercy Prep" at 4 of 5: the next Clean plate wins it; a weaker one breaks the run. Either way the Knife Report says so.
+// (2026-11-29: it plays Level 7. Level 6's first play now brings its planned Vegetable Avalanche (developer 2026-11-28, earlySurprises.ts), after
+// which this test's evenly spaced aim misses the strawberry's last slice; by hand the 12th cut and the dare line both work.)
 await page.setViewport({ width: 390, height: 844, deviceScaleFactor: 1, hasTouch: true });
 const RECIPE = "camp-latin-grapes-strawberry";
 let report = null;
@@ -204,7 +206,7 @@ for (let attempt = 0; attempt < 2 && !report; attempt++) {
   await boot(
     page,
     saveAt(
-      5,
+      6,
       { chefRecord: { challenge: { day: TODAY, id: "no-mercy", state: "accepted", progress: 4 } } },
       RECIPE,
     ),

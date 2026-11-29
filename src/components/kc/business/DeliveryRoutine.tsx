@@ -55,7 +55,11 @@ function StepRow({
           <span aria-hidden>{step.icon}</span> {step.label}
         </span>
         <span className="block truncate text-[12px] font-bold text-walnut/70">
-          {locked ? `🔒 ${step.lockedBy}` : step.detail}
+          {locked
+            ? `🔒 ${step.lockedBy}`
+            : step.required
+              ? `⭐ Must play · ${step.detail}`
+              : step.detail}
         </span>
       </span>
       {!locked ? (
@@ -79,7 +83,7 @@ function SkipButton({
 }) {
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
-  if (left <= 0 || step.lockedBy) return null;
+  if (left <= 0 || step.lockedBy || step.required) return null;
   return (
     <div className="mt-1.5">
       <KButton
@@ -112,8 +116,9 @@ function WhyTip() {
   return (
     <InfoTip label="Why these steps?" tone="copper">
       In a real kitchen every delivery is checked for damaged food, unpacked and put in the fridge,
-      and the supplies go on their shelves, before service. Finish these steps and you can open. Not
-      in the mood? An ad can skip a step, a few times a day.
+      and the supplies go on their shelves, before service. Finish these steps and you can open. A
+      new game is yours to play the first time; after that, an ad can skip a daily step, a few times
+      a day.
     </InfoTip>
   );
 }
@@ -210,7 +215,11 @@ export function ServiceGateSheet({
               Before you open
             </p>
             <h2 className="font-display text-[21px] font-black leading-tight text-walnut-dark">
-              Finish the delivery first
+              {gate.next?.required
+                ? "Play this first"
+                : gate.steps.some((s) => s.required)
+                  ? "Finish these first"
+                  : "Finish the delivery first"}
             </h2>
           </div>
           <WhyTip />
@@ -222,7 +231,19 @@ export function ServiceGateSheet({
         </div>
         {/* Not in the mood to play (developer 2026-11-13): the hired Prep Cook does the next step from here; when he can be hired and is
             not on the team, the sheet offers him. */}
-        {hasPrepCook && gate.next && onPrepCookStep && prepCookSteps.includes(gate.next.id) ? (
+        {gate.next?.required ? (
+          <p
+            className="mt-2 text-center font-ui text-[12.5px] font-bold text-walnut/75"
+            data-testid="gate-required"
+          >
+            Play it once to open. No skips this time.
+          </p>
+        ) : null}
+        {hasPrepCook &&
+        gate.next &&
+        !gate.next.required &&
+        onPrepCookStep &&
+        prepCookSteps.includes(gate.next.id) ? (
           <div className="mt-2">
             <KButton
               full
@@ -242,7 +263,7 @@ export function ServiceGateSheet({
             </p>
           </div>
         ) : null}
-        {!hasPrepCook && canHirePrepCook && onHirePrepCook ? (
+        {!hasPrepCook && !gate.next?.required && canHirePrepCook && onHirePrepCook ? (
           <div className="mt-2" data-testid="gate-hire-prep-cook-box">
             <KButton
               full

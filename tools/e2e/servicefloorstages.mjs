@@ -3,7 +3,18 @@
 // on screen and the figure stays inside the room at 320×568, 390×844 and 768×1024, and with
 // Reduced Motion the customer is seated at once. Screenshots: out/sfstage-<stage>-<w>.png.
 // Prints PASS/FAIL per check and exits 1 on any failure.
-import { launch, boot, seedSave, MOVED_IN_BUSINESS, clickButton, sleep, shot } from "./harness.mjs";
+import {
+  launch,
+  boot,
+  seedSave,
+  MOVED_IN_BUSINESS,
+  PAIGE_QUIET,
+  INSPECTOR_AWAY,
+  openShortcut,
+  clickButton,
+  sleep,
+  shot,
+} from "./harness.mjs";
 
 const results = [];
 const check = (id, ok, detail) => {
@@ -19,20 +30,42 @@ const TIERS = [
   ["flourishing-cafe", "flourishing-cafe"],
   ["grand", "grand-kitchen"],
 ];
+// (2026-11-29: the old way in, "Bruschetta for the House" at Level 12, has not existed since the 91-level campaign; the service now opens from the
+// Kitchen's own button at Level 4, after its two first plays)
 const FOOD = Object.fromEntries(
-  ["bread", "tomato", "garlic", "basil", "mozzarella"].map((id) => [
-    id,
-    { ingredientId: id, quantity: 3, unitCost: 0, purchaseDay: 1 },
-  ]),
+  [
+    "tomato",
+    "carrot",
+    "lettuce",
+    "onion",
+    "basil",
+    "potato",
+    "cucumber",
+    "garlic",
+    "bread",
+    "mushroom",
+    "mozzarella",
+    "baguette",
+    "chicken",
+    "zucchini",
+  ].map((id) => [id, { ingredientId: id, quantity: 20, unitCost: 100, purchaseDay: 1 }]),
 );
 const saveFor = (tierIndex, reducedMotion) => {
   const s = seedSave({
-    business: { ...MOVED_IN_BUSINESS, inventory: FOOD },
-    credits: 5000,
+    business: {
+      firstPlays: ["stockroom", "inspection"],
+      ...MOVED_IN_BUSINESS,
+      inventory: FOOD,
+      staff: { hiredRoles: ["server", "cashier"] },
+      assistant: PAIGE_QUIET,
+      healthInspector: INSPECTOR_AWAY,
+    },
+    credits: 900_000,
     levelProgress: {
-      currentLevelId: "level-12",
-      highestUnlockedLevelId: "level-12",
-      completedLevelIds: Array.from({ length: 11 }, (_, i) => `level-${i + 1}`),
+      currentLevelId: "level-4",
+      highestUnlockedLevelId: "level-4",
+      completedLevelIds: Array.from({ length: 3 }, (_, i) => `level-${i + 1}`),
+      campaignVersion: 4,
     },
     story: { introDone: true, milestoneMask: 127, finaleSeen: false },
   });
@@ -42,34 +75,17 @@ const saveFor = (tierIndex, reducedMotion) => {
   return s;
 };
 async function startLevel12() {
-  await page.evaluate(() =>
-    [...document.querySelectorAll("nav button")]
-      .find((x) => x.textContent.includes("Kitchen"))
-      ?.click(),
-  );
-  await sleep(500);
-  await clickButton(page, /^See all orders/);
-  await sleep(700);
-  await page.evaluate(() => {
-    let n = [...document.querySelectorAll("p")].find(
-      (p) => p.textContent.trim() === "Bruschetta for the House",
-    );
-    for (let i = 0; i < 8 && n; i++) {
-      n = n.parentElement;
-      const b =
-        n &&
-        [...n.querySelectorAll("button")].find((x) =>
-          /^(Prepare|Replay)$/.test(x.textContent.trim()),
-        );
-      if (b) return b.click();
-    }
-  });
+  await openShortcut(page, "kitchen");
   await sleep(900);
-  if (await page.evaluate(() => !!document.querySelector('[data-testid="pre-service-check"]')))
-    await clickButton(
-      page,
-      /^((?:OPEN THE RESTAURANT|🚪 Open restaurant)|(?:START SERVICE|🔥 Start service))$/,
+  await clickButton(page, /^Open for service$/).catch(() => null);
+  for (let i = 0; i < 10 && !(await page.$('[data-testid="service-floor"]')); i++) {
+    await sleep(700);
+    await page.evaluate(() =>
+      [...document.querySelectorAll("button")]
+        .find((x) => /(Open restaurant|Start service)$|^Buy · \$/i.test(x.textContent.trim()))
+        ?.click(),
     );
+  }
   await page.waitForSelector('[data-testid="service-floor"]', { timeout: 15000 }).catch(() => null);
 }
 const floor = () =>
@@ -88,6 +104,20 @@ const floor = () =>
     return {
       state: f.dataset.state,
       map: map.split("/").pop(),
+      // bug report 2026-11-29: the painting itself reaches every edge of the room (no blurred or empty band)
+      painted: (() => {
+        const stage = f.querySelector(".sf-stage")?.getBoundingClientRect();
+        const art = f.querySelector(".sf-view > .sf-map")?.getBoundingClientRect();
+        return stage && art
+          ? Math.max(
+              0,
+              art.left - stage.left,
+              art.top - stage.top,
+              stage.right - art.right,
+              stage.bottom - art.bottom,
+            )
+          : 999;
+      })(),
       personIn: !!(
         view &&
         person &&
@@ -127,6 +157,7 @@ for (const [i, [stage]] of TIERS.entries()) {
         f &&
         f.state === "seated" &&
         f.map === `kitchen-upgrade-map-${stage}.webp` &&
+        f.painted <= 0.05 &&
         f.personIn &&
         f.bubbleOnScreen &&
         f.bubbleAbove &&

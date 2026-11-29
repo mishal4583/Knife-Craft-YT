@@ -35,7 +35,7 @@ await page.evaluate(() => document.querySelector('[aria-label="Skip intro"]')?.c
 await page.waitForSelector('[data-testid="restaurant-name-card"]', { timeout: 15000 });
 await sleep(500);
 const before = await page.evaluate(() => ({
-  canvas: !!document.querySelector("canvas"),
+  canvas: !!document.querySelector("canvas:not(.ka-film)"),
   overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
 }));
 await page.click('[data-testid="restaurant-name-form-input"]', { clickCount: 3 });
@@ -49,7 +49,7 @@ await sleep(1500);
 const named = await readSave(page);
 const after = await page.evaluate(() => ({
   card: !!document.querySelector('[data-testid="restaurant-name-card"]'),
-  canvas: !!document.querySelector("canvas"),
+  canvas: !!document.querySelector("canvas:not(.ka-film)"),
 }));
 check(
   "1 new player: the naming card after the intro, Level 1 waiting; the name saved cleaned; Level 1 starts",

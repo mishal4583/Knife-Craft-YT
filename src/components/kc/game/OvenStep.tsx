@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { cn } from "@/lib/utils";
 import {
   DONENESS_LINE,
   OVEN,
@@ -10,7 +11,6 @@ import {
 } from "@/game/cooking/ovenStep";
 import { AudioManager } from "@/game/AudioManager";
 import { PauseManager } from "@/game/PauseManager";
-import { KButton } from "../common/primitives";
 import { useLandscape } from "./layoutMode";
 import ovenWebm from "@/assets/video/oven-bread.webm";
 import ovenMp4 from "@/assets/video/oven-bread.mp4";
@@ -25,6 +25,42 @@ import ovenWidePoster from "@/assets/video/oven-bread-wide-poster.webp";
 const FILM_DRIFT_S = 0.25;
 /** No film frame played this long after the oven opened: show the painted oven instead (the bake never waits for it). */
 const FILM_START_TIMEOUT_MS = 3000;
+
+/**
+ * "TAKE IT OUT" (bug report 2026-11-29: "sometimes it does not respond to a touch at the edge of the button and the bread becomes late"). Two things
+ * did that: it answered only when the finger LIFTED, and the shared press effect shrank and dropped the button under a finger on its edge, so the
+ * lift landed outside it and the tap was lost. This button answers the moment it is TOUCHED, never moves, is taller, and its touch area reaches
+ * 10 px past what is drawn. A keyboard (a click with no pointer) still works; the oven takes only the first answer.
+ */
+function TakeItOut({ ready, onTake }: { ready: boolean; onTake: () => void }) {
+  const take = () => {
+    if (!ready) return;
+    AudioManager.playSfx("tap");
+    onTake();
+  };
+  return (
+    <button
+      type="button"
+      data-testid="oven-take"
+      disabled={!ready}
+      onPointerDown={(e) => {
+        if (e.button !== 0) return;
+        take();
+      }}
+      onClick={(e) => {
+        // (a pointer's click has already been answered on its way down)
+        if (e.detail === 0) take();
+      }}
+      className={cn(
+        "relative min-h-16 w-full touch-manipulation select-none rounded-2xl border border-walnut-dark/40 px-6 font-ui text-[16px] font-extrabold tracking-wide text-ivory shadow-soft",
+        "bg-[linear-gradient(170deg,var(--color-gold),var(--color-copper))] after:absolute after:-inset-2.5 after:content-[''] active:brightness-90",
+        !ready && "opacity-45",
+      )}
+    >
+      🧤 Take it out
+    </button>
+  );
+}
 
 /**
  * The oven (Transformation Phase C, ovenStep.ts): the tray slides in, the
@@ -83,6 +119,8 @@ export function OvenStep({
   const doneTimer = useRef<number | null>(null);
   const takeOutRef = useRef(takeOut);
   takeOutRef.current = takeOut;
+  // the bake as of this very frame, for a tap that lands between two renders
+  const donenessRef = useRef(0);
 
   useEffect(() => {
     // A fresh bake per mount (React StrictMode mounts twice in development).
@@ -102,6 +140,7 @@ export function OvenStep({
           if (!away) baked += Math.max(0, now - last);
           last = now;
           const d = donenessAt(baked);
+          donenessRef.current = d;
           setDoneness(d);
           // The film's own time for this doneness: the way in, then the bake.
           const film = filmRef.current;
@@ -257,16 +296,10 @@ export function OvenStep({
               {DONENESS_LINE[result]}
             </p>
           ) : (
-            <div className="w-full">
-              <KButton
-                full
-                variant="copper"
-                disabled={state !== "baking"}
-                onClick={() => takeOut(doneness)}
-              >
-                🧤 Take it out
-              </KButton>
-            </div>
+            <TakeItOut
+              ready={state === "baking"}
+              onTake={() => takeOutRef.current(donenessRef.current)}
+            />
           )}
         </div>
       </div>
@@ -370,14 +403,10 @@ export function OvenStep({
         </p>
       ) : (
         <div className="w-full max-w-[300px]">
-          <KButton
-            full
-            variant="copper"
-            disabled={state !== "baking"}
-            onClick={() => takeOut(doneness)}
-          >
-            🧤 Take it out
-          </KButton>
+          <TakeItOut
+            ready={state === "baking"}
+            onTake={() => takeOutRef.current(donenessRef.current)}
+          />
         </div>
       )}
     </div>

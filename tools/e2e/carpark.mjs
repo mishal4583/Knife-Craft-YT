@@ -10,7 +10,7 @@
 //   P8 320 x 568: nothing scrolls sideways; Level 32 (6 columns) vehicles are at least 40 px wide at 320 and 48 px at 390
 //   P9 no console errors
 //   P11 Level 32: the hired Prep Cook clears the Car Park from the sheet (no stars, no money)
-//   P10 the routine: from Level 15 the 'Before you open' sheet ends with the Car Park (none at Level 14)
+//   P10 the routine: the 'Before you open' sheet ends with the Car Park at Level 20; none at Level 11 (RULE CHANGE 2026-11-28: it opens at 12)
 // Screenshots: out/carpark-*.png. Prints PASS/FAIL per check and exits 1 on any failure.
 import {
   MOVED_IN_BUSINESS,
@@ -299,7 +299,7 @@ await open(22);
     routes,
   );
 }
-// P10: the routine. From Level 15 the "Before you open" sheet lists the Car Park as the LAST step; at Level 14 it does not.
+// P10: the routine. The "Before you open" sheet lists the Car Park as the LAST step at Level 20; at Level 11 (before it opens at 12) it does not.
 {
   await page.setViewport({ width: 390, height: 844, deviceScaleFactor: 1 });
   const base = (process.env.KC_URL || "http://localhost:4173/").split("?")[0];
@@ -322,11 +322,11 @@ await open(22);
   };
   const at20 = await stepsAt(20);
   await shot(page, "carpark-7-sheet");
-  const at14 = await stepsAt(14);
+  const at11 = await stepsAt(11);
   check(
-    "P10 Level 20: the 'Before you open' sheet ends with the Car Park; Level 14: no Car Park",
-    at20.at(-1) === "carpark" && !at14.includes("carpark"),
-    { at20, at14 },
+    "P10 Level 20: the 'Before you open' sheet ends with the Car Park; Level 11: no Car Park",
+    at20.at(-1) === "carpark" && !at11.includes("carpark"),
+    { at20, at11 },
   );
 }
 // P11: the Prep Cook. From Level 30 a hired Prep Cook clears the Car Park from the sheet: the day's step is done, no stars, no money.

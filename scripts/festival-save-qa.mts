@@ -34,7 +34,13 @@ import {
 import { festivalStatus, waitingFestival } from "../src/game/festival/schedule.ts";
 import { burgerKitchen } from "../src/game/festival/burger.ts";
 import { cookerOf } from "../src/game/festival/kitchen.ts";
-import { ALL_ART, LAYERS } from "../src/components/kc/festival/festivalArt.ts";
+import {
+  ALL_ART,
+  LAYERS,
+  backdropArt,
+  roundArt,
+} from "../src/components/kc/festival/festivalArt.ts";
+import { FESTIVAL_MENUS } from "../src/game/festival/menus.ts";
 import { PACES, stagePace } from "../src/game/festival/tiers.ts";
 import {
   BOARD_SURFACE,
@@ -661,10 +667,28 @@ console.log("D. The art");
   assert(unused.length === 0, "D2: and nothing is shipped that the festival does not name", unused);
   // RULE CHANGE (developer 2026-11-27, "add the assets and everything integrate it properly"): the whole Burger kit is in (the plan's estimate was
   // 1.5-2 MB; the limit was 1200 KB while only the first 37 pictures existed). Still fetched only when the festival opens.
+  // RULE CHANGE (developer 2026-11-29, "start integrating the generated assets for festival competition"): ten more festivals' food and all
+  // fourteen backgrounds are in. A round fetches only its own festival's pictures, so the 2048 KB limit is now what ONE festival downloads
+  // (its round and its two backgrounds); everything together stays under 10 MB.
+  const weights = FESTIVAL_MENUS.map((m) => {
+    const names = [...new Set([...roundArt(m), ...Object.values(backdropArt(m.id))])];
+    return {
+      id: m.id,
+      names,
+      bytes: names.reduce((n, a) => n + statSync(`public/festival/${a}.webp`).size, 0),
+    };
+  });
+  const heaviest = weights.reduce((a, b) => (b.bytes > a.bytes ? b : a));
   assert(
-    total > 0 && total < 2048 * 1024,
-    `D3: together they weigh ${Math.round(total / 1024)} KB (limit 2048 KB)`,
+    total > 0 && heaviest.bytes < 2048 * 1024,
+    `D3: the heaviest festival (${heaviest.id}) downloads ${Math.round(heaviest.bytes / 1024)} KB (limit 2048 KB a festival)`,
   );
+  assert(
+    total < 10 * 1024 * 1024,
+    `D3b: all the festival art together weighs ${Math.round(total / 1024)} KB (limit 10240 KB)`,
+  );
+  const unlisted = weights.flatMap((w) => w.names.filter((n) => !ALL_ART.includes(n)));
+  assert(unlisted.length === 0, "D3c: a round fetches only pictures in the one list", unlisted);
   assert(
     /^Festival competition assets\/$/m.test(read(".gitignore")),
     "D4: the art folder is kept out of git",
@@ -770,7 +794,25 @@ console.log("E. Wiring");
   } catch {
     changed = "git unavailable";
   }
-  assert(changed === "", "E10: Dessert Run is untouched", changed);
+  // RULE CHANGE (developer 2026-11-28, "unlock the Dessert Run at level 18"): its first level is the one line that may differ.
+  let lines = "";
+  try {
+    lines = execSync(
+      'git diff -U0 HEAD -- "src/game/business/dessert*" "src/components/kc/inventory/dessert*" "src/components/kc/inventory/DessertRunGame.tsx"',
+      { encoding: "utf8" },
+    )
+      .split("\n")
+      .filter((l) => /^[+-](?![+-])/.test(l))
+      .filter((l) => !/^[+-]export const DESSERT_RUN_FIRST_LEVEL = (18|20);\r?$/.test(l))
+      .join("\n");
+  } catch {
+    lines = "git unavailable";
+  }
+  assert(
+    changed !== "git unavailable" && lines === "",
+    "E10: Dessert Run's game is untouched",
+    lines,
+  );
 }
 
 console.log(failures ? `\nFESTIVAL SAVE QA: ${failures} FAILED` : "\nFESTIVAL SAVE QA: ALL PASS");

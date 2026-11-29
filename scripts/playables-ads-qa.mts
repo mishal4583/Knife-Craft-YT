@@ -597,6 +597,14 @@ Date.now = realDateNow;
           AD_PLACEMENT.fridgeDiscount,
           // Added 2026-11-15 (developer): the Car Park's second tow (no money).
           AD_PLACEMENT.carParkTow,
+          // Added 2026-11-28 (developer: "watch ad for extra time, or extra opportunity ... or watch ad to finish the level"): the mini-games'
+          // six optional offers, none ever needed, no money (ads/gameAds.ts; early-engagement-qa E).
+          AD_PLACEMENT.festivalBoost,
+          AD_PLACEMENT.festivalPass,
+          AD_PLACEMENT.carParkContinue,
+          AD_PLACEMENT.carParkPass,
+          AD_PLACEMENT.vanTime,
+          AD_PLACEMENT.vanPass,
         ]
           .sort()
           .join(),

@@ -2,10 +2,10 @@ import { BUSINESS_MENU_FIRST_LEVEL } from "../restaurant/restaurantProgression";
 import { FRIDGE_SORT_FIRST_LEVEL } from "../business/fridgeSort";
 import { INSPECTION_FIRST_LEVEL } from "../business/deliveryInspection";
 import { SAUCE_FIRST_LEVEL } from "../business/sauceStation";
+import { FRIDGE_CHECK_FIRST_LEVEL } from "../restaurant/fridgeCheck";
 import { CLEANING_FROM_LEVEL } from "./cleaningStart";
 import {
   DINE_IN_FROM_LEVEL,
-  FRIDGE_FROM_LEVEL,
   PAN_LIST_FROM_LEVEL,
   SECOND_FLOOR_FROM_LEVEL,
   STOCKROOM_FROM_LEVEL,
@@ -26,7 +26,7 @@ export const FEATURE_UNLOCKS: readonly FeatureUnlock[] = [
   { id: "sauce-station", level: SAUCE_FIRST_LEVEL },
   { id: "pan-list", level: PAN_LIST_FROM_LEVEL },
   { id: "delivery-inspection", level: INSPECTION_FIRST_LEVEL },
-  { id: "fridge-check", level: FRIDGE_FROM_LEVEL },
+  { id: "fridge-check", level: FRIDGE_CHECK_FIRST_LEVEL },
   { id: "second-floor", level: SECOND_FLOOR_FROM_LEVEL },
   { id: "dishwashing", level: DINE_IN_FROM_LEVEL },
 ];

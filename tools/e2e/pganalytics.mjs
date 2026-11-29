@@ -48,7 +48,7 @@ await page.evaluateOnNewDocument(() => {
 await page.goto(GAME_URL, { waitUntil: "networkidle0", timeout: 90000 });
 await sleep(3000);
 await page.evaluate(() => document.querySelector('[aria-label="Skip intro"]')?.click());
-await page.waitForSelector("canvas", { timeout: 30000 }).catch(() => null);
+await page.waitForSelector("canvas:not(.ka-film)", { timeout: 30000 }).catch(() => null);
 await sleep(1500);
 const events = () => page.evaluate(() => window.__events);
 
