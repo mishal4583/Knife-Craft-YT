@@ -1,3 +1,5 @@
+import { takeBadgesTab } from "./badges/badgesTab";
+import { BadgesPanel } from "./badges/BadgesPanel";
 import { InfoTip } from "./common/InfoTip";
 import { useRef, useState } from "react";
 import type { ScreenId } from "./data";
@@ -47,11 +49,18 @@ export function Achievements({
   go,
   save,
   onCollect,
+  onTogglePin,
 }: {
   go: (s: ScreenId) => void;
   save: SaveData;
   onCollect: (id: string) => CollectResult;
+  /** Pins a skill badge on the Wall of Fame, or takes it down. Absent (the classic build): no badges tab. */
+  onTogglePin?: ((id: string) => void) | undefined;
 }) {
+  const [tab, setTab] = useState<"achievements" | "badges">(() =>
+    takeBadgesTab() ? "badges" : "achievements",
+  );
+  const badges = onTogglePin && tab === "badges";
   const [note, setNote] = useState<string | null>(null);
   const [filter, setFilter] = useState<Filter>("all");
   const readyRef = useRef<HTMLElement | null>(null);
@@ -95,141 +104,177 @@ export function Achievements({
           right={<Coin n={save.credits} />}
         />
         <div className="space-y-4 px-4 pb-4">
-          <section className="relative overflow-hidden rounded-[26px] border border-walnut-dark/50 wood p-5 text-ivory shadow-lift">
-            <div
-              className="absolute -right-6 -top-10 text-[110px] opacity-[0.12]"
-              aria-hidden="true"
-            >
-              🏆
-            </div>
-            <div className="relative">
-              <Eyebrow dark>Your collection</Eyebrow>
-              <div className="mt-1 flex items-end gap-2">
-                <span className="font-display text-4xl font-bold">{unlocked}</span>
-                <span className="mb-1 font-ui text-sm text-ivory/75">
-                  of {achievements.length} achievements
-                </span>
-              </div>
-              <div className="mt-3">
-                <Bar dark tone="sage" fraction={unlocked / achievements.length} />
-              </div>
-              {waiting > 0 ? (
+          {onTogglePin ? (
+            <div className="flex gap-2" role="tablist" aria-label="Achievements or skill badges">
+              {(
+                [
+                  ["achievements", "Achievements"],
+                  ["badges", "Skill Badges"],
+                ] as const
+              ).map(([id, label]) => (
                 <button
+                  key={id}
                   type="button"
-                  data-testid="achievements-waiting"
-                  onClick={() => readyRef.current?.scrollIntoView({ behavior: "smooth" })}
-                  className="press mt-2 flex min-h-12 w-full items-center justify-between gap-2 rounded-2xl bg-gold/25 px-3 font-ui text-[13px] font-extrabold text-ivory"
+                  role="tab"
+                  aria-selected={tab === id}
+                  data-testid={`tab-${id}`}
+                  onClick={() => setTab(id)}
+                  className={cn(
+                    "press min-h-12 flex-1 rounded-full border-2 px-2 font-ui text-[13.5px] font-extrabold",
+                    tab === id
+                      ? "border-copper bg-copper text-ivory shadow-soft"
+                      : "border-walnut/25 bg-ivory/80 text-walnut/70",
+                  )}
                 >
-                  <span>💰 {formatUsd(waiting)} waiting to collect</span>
-                  <span aria-hidden>▾</span>
+                  {label}
                 </button>
-              ) : (
-                <p
-                  className="mt-2 font-ui text-[12.5px] text-ivory/85"
-                  data-testid="achievements-waiting"
-                >
-                  Earn achievements to collect cash rewards.
-                </p>
-              )}
+              ))}
             </div>
-          </section>
-
-          {note ? (
-            <p role="status" className="text-center font-ui text-[13px] font-extrabold text-sage">
-              {note}
-            </p>
           ) : null}
-
-          {ready.length > 0 ? (
-            <section
-              ref={readyRef}
-              data-testid="achievements-ready"
-              className="scroll-mt-4 rounded-[22px] border-2 border-gold/70 bg-gold/10 p-3 shadow-soft"
-            >
-              <div className="mb-2 flex items-center justify-between gap-2 px-1">
-                <h2 className="font-ui text-[13px] font-extrabold uppercase tracking-[0.14em] text-copper">
-                  🎁 Ready to collect · {ready.length}
-                </h2>
-              </div>
-              {ready.length > 1 ? (
-                <KButton full variant="copper" className="mb-2 min-h-12" onClick={collectAll}>
-                  {`Collect all · ${formatUsd(waiting)}`}
-                </KButton>
-              ) : null}
-              <div className="space-y-2">
-                {ready.map((a) => (
-                  <AchievementCard key={a.id} a={a} onCollect={collect} />
-                ))}
-              </div>
-            </section>
-          ) : null}
-
-          {next ? (
-            <Panel className="p-4">
-              <Eyebrow>Closest reward</Eyebrow>
-              <div className="mt-2 flex items-center gap-3">
-                <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-gold/20 text-2xl">
-                  {next.icon}
-                </span>
-                <div className="min-w-0 flex-1">
-                  <div className="flex justify-between gap-2 font-ui text-[13px] font-extrabold text-walnut-dark">
-                    <span className="truncate">{next.title}</span>
-                    <span className="shrink-0">
-                      {Math.min(next.value, next.target)} / {next.target}
+          {badges ? (
+            <BadgesPanel save={save} onTogglePin={onTogglePin} />
+          ) : (
+            <>
+              <section className="relative overflow-hidden rounded-[26px] border border-walnut-dark/50 wood p-5 text-ivory shadow-lift">
+                <div
+                  className="absolute -right-6 -top-10 text-[110px] opacity-[0.12]"
+                  aria-hidden="true"
+                >
+                  🏆
+                </div>
+                <div className="relative">
+                  <Eyebrow dark>Your collection</Eyebrow>
+                  <div className="mt-1 flex items-end gap-2">
+                    <span className="font-display text-4xl font-bold">{unlocked}</span>
+                    <span className="mb-1 font-ui text-sm text-ivory/75">
+                      of {achievements.length} achievements
                     </span>
                   </div>
-                  <div className="mt-2">
-                    <Bar fraction={next.value / next.target} />
+                  <div className="mt-3">
+                    <Bar dark tone="sage" fraction={unlocked / achievements.length} />
                   </div>
-                  {next.reward > 0 ? (
-                    <p className="mt-1 font-ui text-[12px] text-walnut/65">
-                      Pays {formatUsd(next.reward)}
+                  {waiting > 0 ? (
+                    <button
+                      type="button"
+                      data-testid="achievements-waiting"
+                      onClick={() => readyRef.current?.scrollIntoView({ behavior: "smooth" })}
+                      className="press mt-2 flex min-h-12 w-full items-center justify-between gap-2 rounded-2xl bg-gold/25 px-3 font-ui text-[13px] font-extrabold text-ivory"
+                    >
+                      <span>💰 {formatUsd(waiting)} waiting to collect</span>
+                      <span aria-hidden>▾</span>
+                    </button>
+                  ) : (
+                    <p
+                      className="mt-2 font-ui text-[12.5px] text-ivory/85"
+                      data-testid="achievements-waiting"
+                    >
+                      Earn achievements to collect cash rewards.
                     </p>
-                  ) : null}
-                </div>
-              </div>
-            </Panel>
-          ) : null}
-
-          <div className="flex gap-2" role="tablist" aria-label="Show achievements">
-            {FILTERS.map((f) => (
-              <button
-                key={f.id}
-                type="button"
-                role="tab"
-                aria-selected={filter === f.id}
-                data-achievement-filter={f.id}
-                onClick={() => setFilter(f.id)}
-                className={cn(
-                  "press min-h-12 flex-1 rounded-full border px-2 font-ui text-[12.5px] font-extrabold",
-                  filter === f.id
-                    ? "border-copper bg-copper/15 text-walnut-dark"
-                    : "border-walnut/20 bg-ivory/80 text-walnut/70",
-                )}
-              >
-                {f.label}
-              </button>
-            ))}
-          </div>
-
-          {GROUPS.map((group) => {
-            const items = achievements
-              .filter((a) => a.group === group.name && shown(a))
-              .sort(byProgress);
-            if (items.length === 0) return null;
-            return (
-              <section key={group.name}>
-                <h2 className="mb-2 px-1 font-ui text-[12px] font-extrabold uppercase tracking-[0.16em] text-copper">
-                  {group.icon} {group.name}
-                </h2>
-                <div className="space-y-2">
-                  {items.map((a) => (
-                    <AchievementCard key={a.id} a={a} onCollect={collect} />
-                  ))}
+                  )}
                 </div>
               </section>
-            );
-          })}
+
+              {note ? (
+                <p
+                  role="status"
+                  className="text-center font-ui text-[13px] font-extrabold text-sage"
+                >
+                  {note}
+                </p>
+              ) : null}
+
+              {ready.length > 0 ? (
+                <section
+                  ref={readyRef}
+                  data-testid="achievements-ready"
+                  className="scroll-mt-4 rounded-[22px] border-2 border-gold/70 bg-gold/10 p-3 shadow-soft"
+                >
+                  <div className="mb-2 flex items-center justify-between gap-2 px-1">
+                    <h2 className="font-ui text-[13px] font-extrabold uppercase tracking-[0.14em] text-copper">
+                      🎁 Ready to collect · {ready.length}
+                    </h2>
+                  </div>
+                  {ready.length > 1 ? (
+                    <KButton full variant="copper" className="mb-2 min-h-12" onClick={collectAll}>
+                      {`Collect all · ${formatUsd(waiting)}`}
+                    </KButton>
+                  ) : null}
+                  <div className="space-y-2">
+                    {ready.map((a) => (
+                      <AchievementCard key={a.id} a={a} onCollect={collect} />
+                    ))}
+                  </div>
+                </section>
+              ) : null}
+
+              {next ? (
+                <Panel className="p-4">
+                  <Eyebrow>Closest reward</Eyebrow>
+                  <div className="mt-2 flex items-center gap-3">
+                    <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-gold/20 text-2xl">
+                      {next.icon}
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <div className="flex justify-between gap-2 font-ui text-[13px] font-extrabold text-walnut-dark">
+                        <span className="truncate">{next.title}</span>
+                        <span className="shrink-0">
+                          {Math.min(next.value, next.target)} / {next.target}
+                        </span>
+                      </div>
+                      <div className="mt-2">
+                        <Bar fraction={next.value / next.target} />
+                      </div>
+                      {next.reward > 0 ? (
+                        <p className="mt-1 font-ui text-[12px] text-walnut/65">
+                          Pays {formatUsd(next.reward)}
+                        </p>
+                      ) : null}
+                    </div>
+                  </div>
+                </Panel>
+              ) : null}
+
+              <div className="flex gap-2" role="tablist" aria-label="Show achievements">
+                {FILTERS.map((f) => (
+                  <button
+                    key={f.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={filter === f.id}
+                    data-achievement-filter={f.id}
+                    onClick={() => setFilter(f.id)}
+                    className={cn(
+                      "press min-h-12 flex-1 rounded-full border px-2 font-ui text-[12.5px] font-extrabold",
+                      filter === f.id
+                        ? "border-copper bg-copper/15 text-walnut-dark"
+                        : "border-walnut/20 bg-ivory/80 text-walnut/70",
+                    )}
+                  >
+                    {f.label}
+                  </button>
+                ))}
+              </div>
+
+              {GROUPS.map((group) => {
+                const items = achievements
+                  .filter((a) => a.group === group.name && shown(a))
+                  .sort(byProgress);
+                if (items.length === 0) return null;
+                return (
+                  <section key={group.name}>
+                    <h2 className="mb-2 px-1 font-ui text-[12px] font-extrabold uppercase tracking-[0.16em] text-copper">
+                      {group.icon} {group.name}
+                    </h2>
+                    <div className="space-y-2">
+                      {items.map((a) => (
+                        <AchievementCard key={a.id} a={a} onCollect={collect} />
+                      ))}
+                    </div>
+                  </section>
+                );
+              })}
+            </>
+          )}
         </div>
       </div>
       <BottomNav active="rack" go={go} />

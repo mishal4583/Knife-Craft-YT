@@ -249,6 +249,12 @@ export type BusinessState = {
   firstPlays?: string[];
   /** The mini-games' rewarded ads watched today (the device's day, ads/gameAds.ts): a daily cap per spot. No money. Absent = none. */
   gameAds?: { day: string; used: Partial<Record<import("../ads/gameAds").GameAdSpot, number>> };
+  /** City Reputation on top of the campaign's own (restaurant/reputation.ts): the points awarded, their once-only markers and daily limits. No money. */
+  reputation?: import("../restaurant/reputation").ReputationState;
+  /** Skill badges: the tiers earned, the counts nothing else keeps and the Wall of Fame (progression/skillBadges.ts). Absent = not read yet. */
+  badges?: import("../progression/skillBadges").BadgeState;
+  /** Dessert Run and Unload the Van: which of them paid their Hype on this game day (restaurant/playHype.ts). */
+  playHype?: { day: number; ids: string[] };
   /**
    * Paige, the personal assistant (restaurant/assistant.ts): hired (free, no wage, no ledger entry), the tips she has given and "Tips: Off".
    * Absent = not hired. Never holds money.
@@ -276,4 +282,13 @@ export const DEFAULT_BUSINESS_STATE: BusinessState = {
   },
   menuActivation: { inactiveDishIds: [...DEFAULT_MENU_ACTIVATION_STATE.inactiveDishIds] },
   supplies: defaultSuppliesState(),
+  // City Reputation (restaurant/reputation.ts `emptyReputation`): a new game starts its own record, so it is never taken for a save from before it.
+  reputation: {
+    v: 1,
+    points: 0,
+    credit: 0,
+    once: [],
+    games: { day: 0, ids: [] },
+    ads: { day: "", n: 0 },
+  },
 };

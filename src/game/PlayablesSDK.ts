@@ -33,6 +33,11 @@ type Bridge = {
     sendMessage: (message: string, options?: Record<string, string>) => unknown;
     on: (event: string, handler: BridgeStateHandler<boolean>) => void;
   };
+  /** Absent on an older Bridge. `type` is "not_available" where the platform has none. */
+  leaderboards?: {
+    type?: string;
+    setScore: (id: string, score: number) => unknown;
+  };
   storage: {
     get: (keys: string[]) => Promise<Array<unknown>>;
     set: (keys: string[], values: unknown[]) => Promise<void>;
@@ -378,9 +383,29 @@ export async function saveCloudBackup(data: string): Promise<void> {
   await b.storage.set([`${SAVE_KEY}_backup`], [data]);
 }
 
-/** Scores: no Playgama leaderboard is configured for KnifeCraft, so this is a no-op. */
+/** The leaderboard's id in playgama-bridge-config.json (the main one: YouTube takes only that). */
+export const LEADERBOARD_ID = "reputation";
+let sentScore = -1;
+
+/**
+ * THE SCORE (developer 2026-11-29): the restaurant's total Reputation, read from the save (YouTube: the score sent must match the saved game).
+ * Sent only where the platform has a leaderboard (YouTube and others show it themselves; this game draws none yet), only when the number changes,
+ * and never allowed to get in the game's way: a failed send is simply tried again with the next change.
+ */
 export function sendScore(value: number): void {
-  void value;
+  const boards = bridgeInstance?.leaderboards;
+  if (!boards?.type || boards.type === "not_available") return;
+  const score = Math.floor(value);
+  if (!(score > 0) || score === sentScore) return;
+  sentScore = score;
+  const failed = () => {
+    sentScore = -1;
+  };
+  try {
+    void Promise.resolve(boards.setScore(LEADERBOARD_ID, score)).catch(failed);
+  } catch {
+    failed();
+  }
 }
 
 /* ── Ads ─────────────────────────────────────────────────────────────────

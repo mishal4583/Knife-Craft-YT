@@ -1,3 +1,5 @@
+import { badgeById } from "@/game/progression/skillBadges";
+import { BadgeArt } from "../badges/BadgeArt";
 import { useState } from "react";
 import type { Celebration } from "@/game/restaurant/celebrations";
 import { sharingAllowed } from "@/game/PlayablesSDK";
@@ -26,11 +28,14 @@ export function CelebrationCard({
   const [preview, setPreview] = useState(false);
   const shares = sharingAllowed() ? (celebration.shares ?? []) : [];
   // The painted picture (the passed rival's chef, the prestige tier's emblem) when the card has one; the emoji otherwise or if it cannot load.
-  const portraitPath = celebration.portrait
-    ? celebration.portrait.kind === "rival"
-      ? rivalPortraitPath(celebration.portrait.id)
-      : prestigeEmblemPath(celebration.portrait.tier)
-    : null;
+  const picture = celebration.portrait;
+  const badge = picture?.kind === "badge" ? badgeById(picture.id) : undefined;
+  const portraitPath =
+    picture?.kind === "rival"
+      ? rivalPortraitPath(picture.id)
+      : picture?.kind === "prestige"
+        ? prestigeEmblemPath(picture.tier)
+        : null;
   return (
     <div
       data-testid="celebration"
@@ -40,7 +45,7 @@ export function CelebrationCard({
     >
       <div className="flex min-h-0 w-full flex-1 items-center justify-center">
         <div
-          className="paige-in relative w-full max-w-[340px] overflow-hidden rounded-[26px] border-[3px] border-olive/70 bg-[radial-gradient(120%_90%_at_50%_0%,#fffdf6,#f6ecce)] px-4 py-4 text-center shadow-lift"
+          className="paige-in no-scrollbar relative max-h-full w-full max-w-[340px] overflow-y-auto overflow-x-hidden rounded-[26px] border-[3px] border-olive/70 bg-[radial-gradient(120%_90%_at_50%_0%,#fffdf6,#f6ecce)] px-4 py-4 text-center shadow-lift"
           onClick={(e) => e.stopPropagation()}
         >
           <CelebrationFx />
@@ -52,7 +57,15 @@ export function CelebrationCard({
             name="ui-sparkle"
             className="paige-sparkle absolute right-3 top-6 h-6 w-6 opacity-80"
           />
-          {portraitPath ? (
+          {badge && picture?.kind === "badge" ? (
+            <div className="flex justify-center" data-testid="celebration-badge">
+              <BadgeArt
+                badge={badge}
+                tier={picture.tier}
+                className="w-[92px] [@media(max-height:700px)]:w-[64px] [@media(max-height:460px)]:hidden"
+              />
+            </div>
+          ) : portraitPath ? (
             <div className="flex justify-center" data-testid="celebration-portrait">
               <PaintedPortrait
                 path={portraitPath}

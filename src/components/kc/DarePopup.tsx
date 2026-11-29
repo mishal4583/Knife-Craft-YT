@@ -15,6 +15,7 @@ const PROP: Record<DareId, string> = {
   "speed-demon": "dare/prop-speed-demon",
   "zero-waste": "dare/prop-zero-waste",
   "clean-freak": "icons/sponge",
+  "kitchen-chaos": "icons/swirl",
 };
 
 /** A picture that is only decoration: the words say everything it shows. */

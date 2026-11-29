@@ -3283,3 +3283,32 @@ build): `Knifecraft vegetables/`, `Knifecraft Phase 1 review/`, `Shop UI/`,
    Take the dare / Not today / close (close keeps the dare under View Details). Painted ribbon, crossed spatulas and dare pictures:
    `public/dare` (`scripts/make-dare-assets.py`); Clean Freak uses the game's sponge icon. Test saves put it away (`harness.mjs` `seedSave`). `skill-challenges-qa` I8, I20-I22, `darepopup.mjs`.
 8. **Order screen back button** (`ServiceFloor.tsx` `floor-leave`): the same way out as the pause menu's. `floorleave.mjs`.
+
+## City Reputation and festival pay (developer 2026-11-29)
+
+- **Reputation** (`restaurant/reputation.ts`; nested `business.reputation`). Sources and limits: `REPUTATION` (the (i) on the ranking card lists them, `REPUTATION_WAYS`).
+  Derived from the save: dares won, bought kitchens, floor branches. Awarded once: level service stars (App, first completion, not when the Prep Cook cut a plate of it), mini-game
+  three stars (App `notePraise`; Dessert Run / Van through `playHype.ts`), festival stages and festivals (`festival/rewards.ts`), Grade A (`healthInspector.ts`), ads (App `watchRewarded`),
+  daily gift (`takeDailyGift`).
+- **Ranking** (`cityRanking.ts`): rivals at `typicalReputationAt(passedAtLevel)` minus 10-20 (`typicalExtraAt`: 0 to L3, +10 a level to L9, +24 after). `needsCampaign`: #1 waits
+  for Level 91. `toPass`. `withLegacyReputation` (SaveManager, once, for a stored save without the record). To retune pace change `typicalExtraAt` and run `reputation-qa` section C.
+- **News** (`components/kc/ReputationNews.tsx`): "+N reputation" pill; a climb not caused by a level gets the Congratulations card at a calm moment; sets `data-ad-reputation`.
+- **Festival pay** (`festival/rewards.ts`; `record.paid` is a bit per stage): result card line `fest-reward`, stage card `fest-prize`.
+- **Kitchen Chaos dare** (`skillChallenges.ts`, from L11): while taken, every eligible order gets the next surprise (`ChaosContext.dare`); only surprise orders count.
+- **Music volume** (`Journal.tsx` `MusicVolume`; `settings.musicVolume`; `AudioManager.setUserMusicVolume`). No overall mute button (YouTube).
+- **Leaderboard:** `PlayablesSDK.sendScore`. Playgama's own list (Bridge SaaS) is not built: it needs the leaderboard created in the console, the public token in a `saas` block, an
+  in-game list with a nickname filter (Playgama 4.1.12) and no photos.
+- **Tests:** `reputation-qa`, `festival-rewards-qa`, plus RULE CHANGE notes in `restaurant-city-ranking-qa`, `restaurant-prestige-qa`, `rival-chefs-qa`, `skill-challenges-qa`,
+  `task-gating-qa`, `festival-save-qa`, `festival-rules-qa`, `ad-bonuses-qa`, `playables-ads-qa`, `early-engagement-qa`, `audio-qa`, `startCashGuard.mts`, e2e `game-ads.mjs`.
+
+## Skill badges (developer 2026-11-29)
+
+- **Rules** `progression/skillBadges.ts` (pure): `BADGES` (19, six groups, tiers, `opensAt`, asks), `settleBadges` (called in App `persist`: new tiers and their Reputation in the same
+  write; the first reading of an older save earns without cards and leaves `welcome`), `withBadgeEvent` (the counts nothing else keeps), `badgeViews`, `togglePin`. Save: nested
+  `business.badges`, absent = not read yet (no default, so it can be told from a read one).
+- **Events** (App): dish (`noteRunStats` via persist; `RunStats.perfectRun`), fridge-sort and stockroom (`outcome.badge`), timed-win (delivery check, Unload the Van), clean
+  (`cleanlinessAction`; a washing says the pile's size), service (`completeCampaignLevel`, first completion), prep-cook-job.
+- **Screens** `components/kc/badges/`: `BadgeArt` (frame + emblem layers, ribbon), `BadgesPanel`, `BadgeWall` (hook positions on the wall art), `BadgeNews` (card / message), `badgesTab`.
+  `game/progression/badgeCards.ts` builds the card (`Celebration.portrait.kind = "badge"`).
+- **Art** `python scripts/make-badge-assets.py` (source `Skill Badge Assets/`, local only). Frames and emblems keep their whole canvas: that is what aligns them.
+- **Plan and prompt:** `docs/planning/SKILL-BADGES-PLAN-2026-11-29.md`, `SKILL-BADGES-CODEX-PROMPT-2026-11-29.md`. **Tests:** `skill-badges-qa`.

@@ -3079,6 +3079,7 @@ export class PreparationScene extends Phaser.Scene {
     this.chaos = sp
       ? chaosForOrder({
           eligible: sp.chaosEligible && !teaching,
+          ...(sp.chaosDare ? { dare: true } : {}),
           cleanupDue: cleanupDue(),
           restaurant: sp.restaurant,
           longestStepCuts,

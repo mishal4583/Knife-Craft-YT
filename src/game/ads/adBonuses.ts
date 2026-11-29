@@ -36,7 +36,8 @@ import type { EconomyLedgerEntry } from "../economy/ledgerTypes";
 import { dollars } from "../money";
 import { CURATED_FINAL_LEVEL, curatedRewardAt, paidLevelReward } from "../levels/levelRewards";
 import { dailyKeyFor } from "../daily/DailyOrderManager";
-import { streakRewardOnTake } from "../daily/giftStreak";
+import { giftStreakState, streakRewardOnTake } from "../daily/giftStreak";
+import { withGiftReputation } from "../restaurant/reputation";
 
 export type AdBonusKind =
   | "floating_cash"
@@ -88,10 +89,14 @@ export const SHORTFALL_MAX = dollars(150);
  * "let the player be rich"): there is no $250 ceiling any more, the floor is allowed to grow far past it.
  */
 export const FLOOR_DOUBLE_MIN = dollars(50);
-/** Daily gift: 10% of the current level's pay, $20–$60 (the ad doubles it). */
+/**
+ * Daily gift: 10% of the current level's pay, $20–$150 (the ad doubles it). RULE CHANGE (developer 2026-11-29: "make a better decision for daily
+ * gift"; chosen then): the top was $60, which every level from about 10 on reached, so the gift stopped growing early. It also gives Reputation
+ * now (restaurant/reputation.ts: 5, and 10 / 25 on the streak's Day 3 / Day 7).
+ */
 export const DAILY_GIFT_SHARE = 0.1;
 export const DAILY_GIFT_MIN = dollars(20);
-export const DAILY_GIFT_MAX = dollars(60);
+export const DAILY_GIFT_MAX = dollars(150);
 
 /**
  * Welcome back (developer 2026-10-31: "when the player returns he gets the money of only a few hours,
@@ -306,6 +311,7 @@ export function takeDailyGift(
   const amount = dailyGiftDue(save, levelNumber, now);
   if (amount <= 0) return { ok: false };
   const reward = streakRewardOnTake(save, now);
+  const streakDay = giftStreakState(save, now).todayDay;
   const credited = { ...save, credits: save.credits + amount };
   let next = appendLedgerEntry(credited, "daily-reward", amount, dailyGiftId(now));
   if (reward) {
@@ -316,6 +322,7 @@ export function takeDailyGift(
       reward.id,
     );
   }
+  next = withGiftReputation(next, streakDay);
   return {
     ok: true,
     amount,

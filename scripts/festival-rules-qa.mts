@@ -541,7 +541,19 @@ console.log("D. Patience, combos, score, stars and power-ups");
 
 console.log("E. Pure");
 {
-  const files = readdirSync("src/game/festival").map((f) => `src/game/festival/${f}`);
+  // RULE CHANGE (developer 2026-11-29: "in festival hype and money"): rewards.ts is the ONE file that pays (its own rules: festival-rewards-qa);
+  // every other festival file still touches no money, and rewards.ts still uses no random, clock, storage or window.
+  const files = readdirSync("src/game/festival")
+    .filter((f) => f !== "rewards.ts")
+    .map((f) => `src/game/festival/${f}`);
+  assert(
+    !/Math\.random|Date\.now|new Date\(|economyLedger|purchaseIngredient|consumeUsableIngredients|persist\(|localStorage|window\./.test(
+      readFileSync("src/game/festival/rewards.ts", "utf8")
+        .replace(/\/\*[\s\S]*?\*\//g, "")
+        .replace(/^\s*\/\/.*$/gm, ""),
+    ),
+    "E1b: the paying file uses no random, clock, storage or window, and writes the ledger only through appendLedgerEntry",
+  );
   const dirty = files.filter((f) => {
     const code = readFileSync(f, "utf8")
       .replace(/\/\*[\s\S]*?\*\//g, "")

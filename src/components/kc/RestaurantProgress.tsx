@@ -1,3 +1,5 @@
+import { BadgeWall } from "./badges/BadgeWall";
+import { openBadgesTab } from "./badges/badgesTab";
 import { useState } from "react";
 import type { ReactNode } from "react";
 import { collectableTotal } from "@/game/progression/achievements";
@@ -116,6 +118,13 @@ export function RestaurantProgress({ go, save }: { go: (s: ScreenId) => void; sa
           {RESTAURANT_MODE ? (
             <>
               <CityRankHero save={save} />
+              <BadgeWall
+                save={save}
+                onOpenBadges={() => {
+                  openBadgesTab();
+                  go("achievements");
+                }}
+              />
               <ChefTitleCard save={save} />
               <PrestigeCard save={save} />
               <LeagueCard save={save} />

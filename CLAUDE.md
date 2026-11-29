@@ -84,6 +84,12 @@ status line in HANDOFF; this file changes only when a RULE changes.
   pays with one `rewarded-ad` ledger entry. **The mini-games' offers** (developer 2026-11-28, `ads/gameAds.ts`: `festival_boost`, `festival_pass`,
   `car_park_continue`, `car_park_pass`, `van_time`, `van_pass`) keep a failed game going or, after two failed tries of a required game, pass it; a daily
   cap each, no money (no ledger entry), and "Try again" always stays.
+- **Every rewarded ad also gives Reputation** (developer 2026-11-29: "let ads give reputation because unless they wont watch ad's"): all ads go
+  through App's `watchRewarded` (the one caller of `requestRewardedAd`); +10, at most 5 a day; the ad button says so (`data-ad-rep`). A recovery
+  ("keep going") offer shows from the SECOND failed try, then every other one (`keepGoingDue`; Playgama 2.2.4 "never after every failure"); a
+  pass is a level skip and keeps its own rule.
+- **Leaderboard:** the score is the restaurant's total Reputation, sent by `sendScore` only where the platform has a leaderboard; one main
+  board, id `reputation` (config and `LEADERBOARD_ID`). Do not declare leaderboards in the publication form until every supporting platform works.
 - **Level messages:** `level_started/completed/paused/resumed` with
   `{ world, level }`; no `level_failed`.
 - **Analytics** (2026-10-18): only through `sendAnalyticsEvent`
@@ -247,6 +253,19 @@ Release zip: the CONTENTS of `dist/` →
   essential that has run out blocks the Pre-Service Check (ad / supplier-credit cover as usual); tableware and kitchen items wear out, seeded by the day.
 - **One sauce per level** (developer 2026-11-29): the Sauce Station gives one sauce per level (a 0-star batch can be remade; a new day brings one);
   its `sauce_rounds` ad is off (`SAUCE_AD_ROUNDS = 0`).
+- **City Reputation** (developer 2026-11-29, `restaurant/reputation.ts`, never called a second "Hype"): 40 a level and 5 an Endless star as
+  before, plus happy-guest service stars, three-star mini-games (once a game day each) and festival stages, dares, Grade A inspections, bought
+  kitchens and floor branches, rewarded ads and the daily gift. It never falls and moves no money. **The Prep Cook's work gives none** (nor moves a
+  dare). The rivals sit at the TYPICAL player's totals (`typicalReputationAt`); **#1 only once all 91 levels are finished** and the points are
+  there. An old save keeps its rank (`withLegacyReputation`). A new source goes in `reputation.ts` with its own limit and a `reputation-qa` check.
+- **Festival pay** (developer 2026-11-29, `festival/rewards.ts`, the only festival file that pays): once a stage, ever: festival k's purse $500 +
+  $100 x (k - 1), split 20 / 30 / 50 %, one `festival-prize` entry; a won round pays Hype (5 / 10 / 15, +20 first champion; replays once a game
+  day). Nothing for a loss or an ad's pass. Dessert Run and Unload the Van pay the same star Hype once a game day each (`playHype.ts`).
+- **Skill badges** (developer 2026-11-29, `progression/skillBadges.ts`; tab in Achievements, Wall of Fame on Restaurant Progress): 19 badges.
+  NO perk (no scoring, price or cutting file reads a badge) and no money; Reputation once a tier (+5 / +10 / +15, hidden +10). A tier once earned
+  is kept. The Prep Cook's work counts for no skill badge (his own badge pays no Reputation). A badge never asks for what is locked (`opensAt`).
+  Every save write settles them (App `persist`). Their pictures are layers (`public/badges/`); names are drawn by the game, never painted.
+- **Daily gift:** 10 % of the level's pay, $20-$150 (was $60 until 2026-11-29).
 - **Menu price cap:** a dish sells for at most 1.5 × its suggested price
   (`menuPriceCap`; old saves read at the cap).
 - **Never negative:** credits, inventory, capacity, menu price, equipment

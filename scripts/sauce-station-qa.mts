@@ -653,7 +653,8 @@ console.log(
   );
   const app = read("src/App.tsx");
   assert(
-    /requestRewardedAd\(newSauceRoundsRewardId\(\), AD_PLACEMENT\.sauceRounds\)/.test(app) &&
+    // RULE CHANGE (developer 2026-11-29): App watches every ad through `watchRewarded`, the one place that calls the Bridge (ad-bonuses-qa E2)
+    /watchRewarded\(newSauceRoundsRewardId\(\), AD_PLACEMENT\.sauceRounds\)/.test(app) &&
       /if \(ad\.status !== "rewarded"\) return "no"/.test(app),
     "K10: granted only on the `rewarded` state, with its own placement",
   );

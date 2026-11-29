@@ -16,6 +16,8 @@ export type FestivalRecord = {
   cleared: number;
   /** `servicesOf` when its third stage was first won: the next festival opens FESTIVAL_WAIT_SERVICES after it. */
   wonAt?: number;
+  /** Which stages' prize money has been paid, one bit a stage (rewards.ts). Absent = none. */
+  paid?: number;
   /** Written by the first build's schedule and no longer read; kept, never dropped. */
   playedAtOrder?: number;
 };
@@ -27,6 +29,8 @@ export type FestivalsState = {
   record: Record<string, FestivalRecord>;
   /** The lifetime order count when the campaign was complete and the Endless Restaurant served its first order. */
   campaignDoneAtOrder?: number;
+  /** The game day a replayed stage last paid Hype (rewards.ts). */
+  hypeDay?: number;
 };
 
 const whole = (n: unknown, max = Number.MAX_SAFE_INTEGER): number =>
@@ -42,6 +46,7 @@ export function festivalsOf(save: SaveData): FestivalsState {
     for (const [id, r] of Object.entries(raw.record)) {
       if (!r || typeof r !== "object") continue;
       const wonAt = optional(r.wonAt);
+      const paid = optional(r.paid);
       const playedAtOrder = optional(r.playedAtOrder);
       record[id] = {
         plays: whole(r.plays),
@@ -50,11 +55,18 @@ export function festivalsOf(save: SaveData): FestivalsState {
         stars: whole(r.stars, 3),
         cleared: whole(r.cleared, MOST_STAGES),
         ...(wonAt === undefined ? {} : { wonAt }),
+        ...(paid === undefined ? {} : { paid }),
         ...(playedAtOrder === undefined ? {} : { playedAtOrder }),
       };
     }
   const done = optional(raw?.campaignDoneAtOrder);
-  return { v: 1, record, ...(done === undefined ? {} : { campaignDoneAtOrder: done }) };
+  const hypeDay = optional(raw?.hypeDay);
+  return {
+    v: 1,
+    record,
+    ...(done === undefined ? {} : { campaignDoneAtOrder: done }),
+    ...(hypeDay === undefined ? {} : { hypeDay }),
+  };
 }
 
 /** The menu orders served in the restaurant's whole life (the count the Business P&L already keeps). */
@@ -73,7 +85,7 @@ export function servicesOf(save: SaveData): number {
     : campaign + Math.max(0, lifetimeOrdersOf(save) - from);
 }
 
-const withFestivals = (save: SaveData, festivals: FestivalsState): SaveData => ({
+export const withFestivals = (save: SaveData, festivals: FestivalsState): SaveData => ({
   ...save,
   business: { ...save.business, festivals },
 });
@@ -111,6 +123,7 @@ export function recordFestivalRound(
         stars: Math.max(before?.stars ?? 0, whole(round.stars, 3)),
         cleared,
         ...(wonAt === undefined ? {} : { wonAt }),
+        ...(before?.paid === undefined ? {} : { paid: before.paid }),
         ...(before?.playedAtOrder === undefined ? {} : { playedAtOrder: before.playedAtOrder }),
       },
     },

@@ -1,4 +1,5 @@
 {
+  "leaderboards": [{ "id": "reputation", "isMain": true }],
     "advertisement": {
         "interstitial": {
             "placementFallback": "level_completed",

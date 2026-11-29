@@ -3,19 +3,21 @@
  * implement a ranking — gradually progress to the top 1 restaurant after
  * completing the campaign."
  *
- * The city's restaurant guide: 49 made-up rival restaurants and the
- * player's. A restaurant's standing is its reputation in points. The
- * player's comes from the campaign services it has completed
- * (`REPUTATION_PER_LEVEL` each, 10,000 at Level 250), plus its Endless
- * stars after that. Each rival is passed by completing one particular
- * level — early ones come quickly, the last ones slowly — and the top
- * restaurant only at Level 250, so finishing the campaign is #1.
+ * The city's restaurant guide: 49 made-up rival restaurants and the player's. A restaurant's standing is its REPUTATION in points. The player's:
+ * `REPUTATION_PER_LEVEL` for each campaign level completed, plus its Endless stars, plus (RULE CHANGE, developer 2026-11-29: "design another hype ...
+ * to outrank each restaurant there needs a certain amount") everything else that makes the restaurant better known (`reputation.ts`: happy guests,
+ * three-star mini-games and festivals, dares, Grade A inspections, upgrades, rewarded ads, the daily gift).
  *
- * Pure and derived from the save: nothing is stored, nothing moves money.
+ * THE RIVALS' TOTALS rose with it: each rival sits just under what a TYPICAL player has at its level (`typicalReputationAt`), so that player passes
+ * rivals at the old pace, and one who only finishes levels climbs more slowly. THE CITY'S BEST can only be passed once ALL the campaign levels are
+ * finished (developer: "let players only reach #1 when the campaign levels are finished"), and still needs its points.
+ *
+ * Pure and derived from the save: nothing moves money.
  */
 import type { SaveData } from "../SaveManager";
 import { LAST_CAMPAIGN_LEVEL } from "./restaurantProgression";
 import { RANKING_NEWS_FROM_LEVEL } from "../config/earlyLevels";
+import { extraReputation, reputationStateOf, withReputation } from "./reputation";
 
 export const REPUTATION_PER_LEVEL = 40;
 /** Endless stars add a little reputation after the campaign (you are #1 by then). */
@@ -338,11 +340,26 @@ export type RankedRival = Rival & {
 
 const PASS_LEVELS = passLevels(RIVAL_LIST.length);
 
-/** The city's other restaurants, weakest first. A rival sits just below the reputation its level brings. */
+/**
+ * What a typical player has earned ON TOP of the levels by the end of level `n`: nothing in the first three (the early climb is as it was), 10 a
+ * level to Level 9, then 24 a level (festivals, games and dares open). A deliberately modest figure (about 2,000 by Level 91), so a player who
+ * plays the extras is not left short of #1 at the end; the lock below keeps a keener one from it early. `reputation-qa` holds the three kinds of
+ * player to it.
+ */
+export const typicalExtraAt = (n: number): number =>
+  n <= 3 ? 0 : (Math.min(n, 9) - 3) * 10 + Math.max(0, n - 9) * 24;
+
+export const typicalReputationAt = (n: number): number =>
+  n * REPUTATION_PER_LEVEL + typicalExtraAt(n);
+
+/** How far under its level's figure a rival sits. */
+const under = (k: number): number => 10 + (k % 3) * 5;
+
+/** The city's other restaurants, weakest first. A rival sits just below what a typical player has at its level. */
 export const RIVALS: readonly RankedRival[] = RIVAL_LIST.map((r, k) => ({
   ...r,
   passedAtLevel: PASS_LEVELS[k]!,
-  reputation: PASS_LEVELS[k]! * REPUTATION_PER_LEVEL - 10 - (k % 3) * 5,
+  reputation: typicalReputationAt(PASS_LEVELS[k]!) - under(k),
 }));
 
 /** Every restaurant in the guide, the player's included. */
@@ -353,9 +370,9 @@ export function completedCampaignLevels(save: Pick<SaveData, "levelProgress">): 
   return new Set(save.levelProgress.completedLevelIds.filter((id) => /^level-\d+$/.test(id))).size;
 }
 
-/** The player's reputation after `completed` campaign levels (and `endlessStars` after Level 250). */
-export function reputationFor(completed: number, endlessStars = 0): number {
-  return completed * REPUTATION_PER_LEVEL + endlessStars * REPUTATION_PER_ENDLESS_STAR;
+/** The player's reputation: `completed` campaign levels, `endlessStars`, and `extra` from everything else (reputation.ts). */
+export function reputationFor(completed: number, endlessStars = 0, extra = 0): number {
+  return completed * REPUTATION_PER_LEVEL + endlessStars * REPUTATION_PER_ENDLESS_STAR + extra;
 }
 
 export type CityRanking = {
@@ -369,6 +386,8 @@ export type CityRanking = {
   passed: RankedRival | null;
   /** 0–1 of the way from the last rival passed to the next one. */
   fraction: number;
+  /** The next rival is the city's best and the campaign is not finished: #1 waits for it. */
+  needsCampaign: boolean;
   /** The whole guide, best first; `player: true` marks the player's restaurant. */
   table: ReadonlyArray<{
     rank: number;
@@ -378,26 +397,33 @@ export type CityRanking = {
   }>;
 };
 
-/** The guide after `completed` campaign levels. */
-export function cityRankingAt(completed: number, endlessStars = 0): CityRanking {
-  const reputation = reputationFor(completed, endlessStars);
-  const above = RIVALS.filter((r) => r.reputation >= reputation);
-  const below = RIVALS.filter((r) => r.reputation < reputation);
+/** The guide after `completed` campaign levels, with `extra` Reputation from everything else. */
+export function cityRankingAt(completed: number, endlessStars = 0, extra = 0): CityRanking {
+  const reputation = reputationFor(completed, endlessStars, extra);
+  const top = RIVALS[RIVALS.length - 1]!;
+  const unfinished = completed < LAST_CAMPAIGN_LEVEL;
+  // The city's best is never passed before the campaign is finished, whatever the points.
+  const ahead = (r: RankedRival) => r.reputation >= reputation || (unfinished && r === top);
+  const above = RIVALS.filter(ahead);
+  const below = RIVALS.filter((r) => !ahead(r));
   const next = above[0] ?? null; // weakest of those still ahead
   const passed = below[below.length - 1] ?? null;
   const lo = passed?.reputation ?? 0;
   const fraction = next ? Math.min(1, Math.max(0, (reputation - lo) / (next.reputation - lo))) : 1;
+  // Where the player's row is sorted: held under the city's best while the campaign is unfinished.
+  const standing = unfinished ? Math.min(reputation, top.reputation) : reputation;
   const rows = [
     ...RIVALS.map((r) => ({
       reputation: r.reputation,
+      at: r.reputation,
       player: false,
       rival: r as RankedRival | null,
     })),
-    { reputation, player: true, rival: null },
+    { reputation, at: standing, player: true, rival: null },
   ]
     // Best first; a tie goes to the rival (you pass it only by beating it).
-    .sort((a, b) => b.reputation - a.reputation || Number(a.player) - Number(b.player))
-    .map((row, i) => ({ ...row, rank: i + 1 }));
+    .sort((a, b) => b.at - a.at || Number(a.player) - Number(b.player))
+    .map(({ at: _at, ...row }, i) => ({ ...row, rank: i + 1 }));
   return {
     rank: above.length + 1,
     total: CITY_RESTAURANTS,
@@ -405,30 +431,51 @@ export function cityRankingAt(completed: number, endlessStars = 0): CityRanking 
     next,
     passed,
     fraction,
+    needsCampaign: unfinished && next === top,
     table: rows,
   };
 }
 
+/** How many points still stand between the player and the next rival (0 once they are enough). */
+export const toPass = (c: CityRanking): number =>
+  c.next ? Math.max(0, c.next.reputation + 1 - c.reputation) : 0;
+
 /** The save's city ranking. */
 export function cityRanking(save: SaveData): CityRanking {
-  return cityRankingAt(completedCampaignLevels(save), save.business.endlessStars?.total ?? 0);
+  return cityRankingAt(
+    completedCampaignLevels(save),
+    save.business.endlessStars?.total ?? 0,
+    extraReputation(save),
+  );
 }
 
-/** What one more completed level changes: the old and new rank and the rivals passed. */
+/**
+ * A SAVE FROM BEFORE REPUTATION (2026-11-29) keeps its place: the rivals it had passed under the old totals (40 a level) it still has passed. The
+ * difference is given once, as `credit`. Never lowers a rank; a new game gets nothing.
+ */
+export function withLegacyReputation(save: SaveData): SaveData {
+  const done = completedCampaignLevels(save);
+  const endless = save.business.endlessStars?.total ?? 0;
+  const old = done * REPUTATION_PER_LEVEL + endless * REPUTATION_PER_ENDLESS_STAR;
+  let had = 0;
+  while (had < RIVALS.length && PASS_LEVELS[had]! * REPUTATION_PER_LEVEL - under(had) < old) had++;
+  const state = reputationStateOf(save);
+  const now = reputationFor(done, endless, extraReputation(save));
+  const credit = had === 0 ? 0 : Math.max(0, RIVALS[had - 1]!.reputation + 1 - now);
+  return withReputation(save, { ...state, credit: state.credit + credit });
+}
+
+/** What changed between two saves: the old and new rank and the rivals passed, or null (no climb, or too early to be news). */
 export function rankChange(
-  before: Pick<SaveData, "levelProgress">,
-  after: Pick<SaveData, "levelProgress">,
+  before: SaveData,
+  after: SaveData,
 ): { from: number; to: number; passed: RankedRival[] } | null {
-  const a = completedCampaignLevels(before);
-  const b = completedCampaignLevels(after);
-  if (b <= a) return null;
   // Not news in the first levels (developer 2026-11-11): the first serve must not announce a climb from #50.
-  if (b < RANKING_NEWS_FROM_LEVEL) return null;
-  const from = cityRankingAt(a).rank;
-  const to = cityRankingAt(b).rank;
+  if (completedCampaignLevels(after) < RANKING_NEWS_FROM_LEVEL) return null;
+  const from = cityRanking(before).rank;
+  const to = cityRanking(after).rank;
   if (to >= from) return null;
-  const passed = RIVALS.filter(
-    (r) => r.reputation >= reputationFor(a) && r.reputation < reputationFor(b),
-  ).reverse();
+  // rank r has passed (total - r) rivals; the newest first
+  const passed = RIVALS.slice(CITY_RESTAURANTS - from, CITY_RESTAURANTS - to).reverse();
   return { from, to, passed };
 }

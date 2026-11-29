@@ -647,7 +647,8 @@ Date.now = realDateNow;
     app.indexOf("async function watchReplayBonusAd"),
     app.indexOf("function finishCampaignLevel"),
   );
-  const iReq = watch.indexOf("await requestRewardedAd"),
+  // RULE CHANGE (developer 2026-11-29): through `watchRewarded`, the one place that calls the Bridge (ad-bonuses-qa E2)
+  const iReq = watch.indexOf("await watchRewarded("),
     iGate = watch.indexOf('result.status !== "rewarded"'),
     iCommit = watch.indexOf("commitReplayBonus("),
     iVerify = watch.indexOf("verifyReplayBonusCommit("),
@@ -729,7 +730,8 @@ Date.now = realDateNow;
   assert(/if \(isFinale\) return;/.test(app), "F10: nothing ad-related around the Campaign Finale");
   assert(
     /`business-day:\$\{[^`]*\}`,\s*AD_PLACEMENT\.businessDayEnd,/.test(app) &&
-      /requestRewardedAd\(newRushRestockRewardId\(\), AD_PLACEMENT\.rushRestock\)/.test(app),
+      // RULE CHANGE (developer 2026-11-29): App watches every ad through `watchRewarded` (ad-bonuses-qa E2 holds it to the Bridge call)
+      /watchRewarded\(newRushRestockRewardId\(\), AD_PLACEMENT\.rushRestock\)/.test(app),
     "F11: the Business-day interstitial uses 'business_day_end' and Rush Restock uses 'rush_restock'",
   );
 }

@@ -826,6 +826,8 @@ export type RoundOutcome = {
   practice?: boolean;
   /** A free round that still counts as the mandatory check of a basket (past today's rewarded rounds): it gives nothing but the basket is checked. */
   counts?: boolean;
+  /** The clock left, for the skill badges; no part of the round's score or reward. */
+  msLeft?: number;
 };
 export type RoundEffects = { hype: number; pin: boolean; newBest: boolean; streak: number };
 export const NO_EFFECTS: RoundEffects = { hype: 0, pin: false, newBest: false, streak: 0 };

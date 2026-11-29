@@ -538,7 +538,8 @@ console.log("D. A Cleaner for today (developer 2026-10-17: instead of Clean ever
   assert(
     /appendLedgerEntry\(paid\.save, "staff-purchase", -price, "Cleaner · one day"\)/.test(app) &&
       /debitWallet\(r\.save, price\)/.test(app) &&
-      /requestRewardedAd\(newDayCleanerRewardId\(\), AD_PLACEMENT\.dayCleaner\)/.test(app) &&
+      // RULE CHANGE (developer 2026-11-29): App watches every ad through `watchRewarded`, the one place that calls the Bridge (ad-bonuses-qa E2)
+      /watchRewarded\(newDayCleanerRewardId\(\), AD_PLACEMENT\.dayCleaner\)/.test(app) &&
       /if \(ad\.status !== "rewarded"\)/.test(app) &&
       /dayCleaner: "day_cleaner"/.test(sdk) &&
       /"day_cleaner"/.test(read("public/playgama-bridge-config.json")),

@@ -31,11 +31,13 @@ import {
   type ChallengeState,
 } from "./chefRecord";
 import { restaurantSystem } from "./restaurantProgression";
+import { CHAOS } from "../kitchenChaos";
 
 /** Dares open with this level (the first plates are the first lessons). */
 export const DARES_FROM_LEVEL = 6;
 
-export type DareId = "no-mercy" | "perfect-chef" | "speed-demon" | "zero-waste" | "clean-freak";
+export type DareId =
+  "no-mercy" | "perfect-chef" | "speed-demon" | "zero-waste" | "clean-freak" | "kitchen-chaos";
 export type DareHook = "plate" | "service" | "day";
 
 export type Dare = {
@@ -109,6 +111,19 @@ export const DARES: readonly Dare[] = [
     unit: "",
     fromLevel: restaurantSystem("dine-in").firstLevel,
     hook: "service",
+  },
+  {
+    // Developer 2026-11-29 (postponed until now: nothing counted several orders in a row). While it is taken, every order that can have a
+    // surprise gets one (kitchenChaos.ts); an order that cannot (teaching, a board due a scrape) neither counts nor breaks the run.
+    id: "kitchen-chaos",
+    icon: "🌪️",
+    title: "Kitchen Chaos",
+    ask: "Cut 3 surprise orders in a row with a “Clean” grade or better.",
+    say: "Can you keep your head when the kitchen goes wild?",
+    goal: 3,
+    unit: "surprise orders in a row",
+    fromLevel: CHAOS.MIN_LEVEL + 1,
+    hook: "plate",
   },
 ];
 
@@ -189,11 +204,22 @@ function advance(rec: ChefRecord, view: DareView, progress: number): DareResult 
 }
 
 /** The plate facts a dare reads. */
-export type DarePlate = { score: number; cuts: number; ms: number };
+export type DarePlate = {
+  score: number;
+  cuts: number;
+  ms: number;
+  /** The hired Prep Cook cut it: it moves no dare (developer 2026-11-29: the Prep Cook's work earns no Reputation, and a dare won pays it). */
+  byCook?: boolean;
+  /** It had a Kitchen Chaos surprise. */
+  chaos?: boolean;
+};
 
 /** What the accepted plate dare does with one finished plate (null = this dare does not read plates, or none is accepted today). */
 function plateProgress(view: DareView, p: DarePlate): number | null {
+  if (p.byCook) return null;
   switch (view.dare.id) {
+    case "kitchen-chaos":
+      return !p.chaos ? null : p.score >= CLEAN_FROM ? view.progress + 1 : 0;
     case "no-mercy":
       return p.score >= CLEAN_FROM ? view.progress + 1 : 0;
     case "perfect-chef":

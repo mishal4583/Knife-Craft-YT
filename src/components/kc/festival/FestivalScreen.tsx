@@ -1,3 +1,5 @@
+import { festivalPrize, NO_REWARD, prizePaid, type FestivalReward } from "@/game/festival/rewards";
+import { formatUsd } from "@/game/money";
 import { useRef, useState } from "react";
 import type { SaveData } from "@/game/SaveManager";
 import {
@@ -49,8 +51,10 @@ export function FestivalScreen({
     stars: number;
     won: boolean;
     stage: number;
-  }) => void;
+  }) => FestivalReward | void;
 }) {
+  // what the last finished round paid (festival/rewards.ts), for its result card
+  const [reward, setReward] = useState<FestivalReward>(NO_REWARD);
   const day = save.business.calendar.businessDay;
   const openStage = (event: FestivalEvent) => stageToPlay(save, event.id, FESTIVAL_STAGES);
   /** After the third stage: when the next festival can be played. */
@@ -114,8 +118,16 @@ export function FestivalScreen({
       nextNote={nextNote(playing.event)}
       seed={seed}
       coach={playing.coach}
-      onResult={(r) =>
-        onResult({
+      reward={reward}
+      prizeLine={
+        playing.stage === null
+          ? ""
+          : prizePaid(save, playing.event.id, playing.stage)
+            ? "Prize collected"
+            : `Prize ${formatUsd(festivalPrize(playing.event.id, playing.stage))}`
+      }
+      onResult={(r) => {
+        const paid = onResult({
           eventId: playing.event.id,
           score: r.score,
           stars: r.stars,
@@ -123,8 +135,9 @@ export function FestivalScreen({
           // a stage counts only when it was open (a preview link never skips ahead)
           stage:
             playing.stage !== null && playing.stage <= openStage(playing.event) ? playing.stage : 0,
-        })
-      }
+        });
+        setReward(paid ?? NO_REWARD);
+      }}
       ads={ads}
       losses={requiredFestivalLosses(save)}
       onBoost={() =>

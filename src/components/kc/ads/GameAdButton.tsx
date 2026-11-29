@@ -31,6 +31,7 @@ export function GameAdButton({
         type="button"
         disabled={busy}
         data-testid={`game-ad-${spot}`}
+        data-ad-rep=""
         className="min-h-12 w-full rounded-2xl border-2 border-[#e0a63c] bg-[linear-gradient(180deg,#fff0bf,#ffd87a)] px-3 py-1.5 font-ui text-walnut-dark shadow-soft disabled:opacity-60"
         onClick={async () => {
           setBusy(true);

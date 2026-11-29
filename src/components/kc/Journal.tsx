@@ -1,3 +1,4 @@
+import { AudioManager, musicVolumeOf } from "@/game/AudioManager";
 import { useState } from "react";
 import { useUnlockText } from "./navLevel";
 import { RestaurantNameField } from "./RestaurantNameCard";
@@ -231,14 +232,22 @@ export function Settings({
   go,
   settings,
   onToggleSetting,
+  onSetMusicVolume,
   onSetMeasure,
   restaurantName,
   onSetRestaurantName,
   onResetProgress,
 }: {
   go: (s: ScreenId) => void;
-  settings: { sound: boolean; music?: boolean; reducedMotion: boolean; measure?: Measure };
+  settings: {
+    sound: boolean;
+    music?: boolean;
+    musicVolume?: number;
+    reducedMotion: boolean;
+    measure?: Measure;
+  };
   onToggleSetting: (key: "sound" | "music" | "reducedMotion") => void;
+  onSetMusicVolume: (percent: number) => void;
   /** Restaurant build: pick lb or kg for weighed ingredients (absent in the classic build). */
   onSetMeasure?: ((measure: Measure) => void) | undefined;
   /** Restaurant build: the restaurant's name and its change (restaurant/restaurantName.ts). */
@@ -259,6 +268,11 @@ export function Settings({
               label="Music"
               on={settings.music !== false}
               onToggle={() => onToggleSetting("music")}
+            />
+            <MusicVolume
+              value={musicVolumeOf(settings)}
+              off={settings.music === false}
+              onCommit={onSetMusicVolume}
             />
             <Toggle
               label="Reduced motion"
@@ -341,6 +355,59 @@ export function Settings({
       </div>
       <BottomNav active="kitchen" go={go} />
     </div>
+  );
+}
+
+/**
+ * How loud the music is (developer 2026-11-29). The sound follows the finger; the save is written once, when it lifts. It is a music control only:
+ * there is no overall mute here (YouTube asks games not to add one), and the platform's own mute always wins.
+ */
+function MusicVolume({
+  value,
+  off,
+  onCommit,
+}: {
+  value: number;
+  off: boolean;
+  onCommit: (percent: number) => void;
+}) {
+  const [moving, setMoving] = useState<number | null>(null);
+  const shown = moving ?? value;
+  const commit = () => {
+    if (moving === null) return;
+    onCommit(moving);
+    setMoving(null);
+  };
+  return (
+    <label className="flex min-h-12 items-center gap-3 px-3 py-1" data-testid="music-volume">
+      <span
+        className={`w-28 shrink-0 font-ui text-[13.5px] font-bold ${off ? "text-walnut/45" : "text-walnut-dark"}`}
+      >
+        Music volume
+      </span>
+      <input
+        type="range"
+        min={0}
+        max={100}
+        step={5}
+        value={shown}
+        disabled={off}
+        aria-valuetext={`${shown} percent`}
+        className="h-12 min-w-0 flex-1 cursor-pointer accent-[var(--color-copper)] disabled:cursor-default disabled:opacity-40"
+        onChange={(e) => {
+          const next = Number(e.target.value);
+          setMoving(next);
+          AudioManager.setUserMusicVolume(next);
+        }}
+        onPointerUp={commit}
+        onTouchEnd={commit}
+        onKeyUp={commit}
+        onBlur={commit}
+      />
+      <span className="w-10 shrink-0 text-right font-ui text-[12.5px] font-extrabold tabular-nums text-walnut/70">
+        {shown}%
+      </span>
+    </label>
   );
 }
 

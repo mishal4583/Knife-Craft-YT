@@ -40,7 +40,7 @@ import {
 } from "./restaurantProgression";
 import { restaurantLevelOf } from "./restaurantMenu";
 import { RANKING_NEWS_FROM_LEVEL } from "../config/earlyLevels";
-import { RIVALS, cityRanking } from "./cityRanking";
+import { RIVALS, cityRanking, toPass } from "./cityRanking";
 import { KNIFE_CATALOG } from "../knives/knifeDefinitions";
 import { getKnifePurchaseState } from "../knives/KnifeManager";
 import { BOARD_CATALOG } from "../boards/boardDefinitions";
@@ -50,6 +50,9 @@ import { restaurantStaffOf } from "./staffRequirements";
 import { FEATURED_RIVALS, chefCallName } from "./rivalChefs";
 
 export const ASSISTANT_NAME = "Paige";
+
+/** Paige brings up the next rival when this much Reputation, about a level's worth, still stands between. */
+const RIVAL_BEAT_WITHIN = 70;
 
 /** The poses cut from the generated sheets (public/business/assistant/pose-<pose>.webp). */
 export type PaigePose =
@@ -300,9 +303,9 @@ const rivalBeats = (): AssistantBeat[] =>
         when: (save: SaveData, level: number) =>
           !putOffAt(save, `rival:${chef.id}`, level) &&
           level >= RANKING_NEWS_FROM_LEVEL &&
-          level >= rival.passedAtLevel - 1 &&
-          level <= rival.passedAtLevel &&
-          cityRanking(save).next?.id === rival.id,
+          // (about one level's worth of Reputation to go: a level number no longer says when)
+          cityRanking(save).next?.id === rival.id &&
+          toPass(cityRanking(save)) <= RIVAL_BEAT_WITHIN,
       },
     ];
   });

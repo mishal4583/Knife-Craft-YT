@@ -11,6 +11,8 @@
  *
  * Run: npx tsx scripts/rival-chefs-qa.mts
  */
+import { emptyReputation } from "../src/game/restaurant/reputation";
+import { typicalExtraAt } from "../src/game/restaurant/cityRanking";
 import fs from "node:fs";
 import path from "node:path";
 import { DEFAULT_SAVE, type SaveData } from "../src/game/SaveManager.ts";
@@ -63,6 +65,12 @@ const at = (completed: number): SaveData => ({
     currentLevelId: `level-${completed + 1}`,
     highestUnlockedLevelId: `level-${completed + 1}`,
     completedLevelIds: Array.from({ length: completed }, (_, i) => `level-${i + 1}`),
+  },
+  // RULE CHANGE (developer 2026-11-29, City Reputation): the player these timing checks describe is the TYPICAL one, who passes each rival at the
+  // level levels alone used to; Paige now brings a rival up by how much Reputation is still to go. No expected result changed.
+  business: {
+    ...DEFAULT_SAVE.business,
+    reputation: { ...emptyReputation(), points: typicalExtraAt(completed) },
   },
 });
 
@@ -469,7 +477,8 @@ console.log("I. Paige's Later on a rival message (audit Batch 4, developer 2026-
     // the next level: the same rule offers it again, while its own window lasts
     const nextLevelWhen = mamas.when(later, level + 1);
     assert(
-      nextLevelWhen === (level + 1 <= rival.passedAtLevel && mamas.when({ ...found }, level + 1)),
+      // RULE CHANGE (developer 2026-11-29): the window is now how much Reputation is still to go, not a span of two levels
+      nextLevelWhen === mamas.when({ ...found }, level + 1),
       "I8: on the next level it is offered again exactly when its own window still applies",
     );
     const answered = markAssistantSeen(later, mamas.id);

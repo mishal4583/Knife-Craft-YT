@@ -25,6 +25,7 @@ import { DEFAULT_SUPPLIER_ID } from "./economy/supplierDefinitions";
 import type { EconomyLedgerEntry } from "./economy/ledgerTypes";
 import { DEFAULT_BUSINESS_STATE, type BusinessState } from "./business/businessTypes";
 import { migrateBusinessFinanceState } from "./business/BusinessFinanceManager";
+import { withLegacyReputation } from "./restaurant/cityRanking";
 import { migrateMoneyToUsd } from "./economy/usdMigration";
 import { walletInvariantViolation } from "./economy/wallet";
 import {
@@ -146,6 +147,8 @@ export type SaveData = {
     sound: boolean;
     music: boolean;
     reducedMotion: boolean;
+    // The music's loudness, 0-100 (developer 2026-11-29); absent = 100.
+    musicVolume?: number;
     measure?: "lb" | "kg";
     restaurantName?: string;
     /** `autoService` (optional, developer 2026-10-30): the hired Prep Cook runs the service on its own — absent = off (restaurant/prepCookAuto.ts). */
@@ -424,7 +427,8 @@ class SaveManagerImpl {
       // unified restaurant and its starter crate, written back at once too.
       const migrated = intoRestaurant(this.cache);
       const movedIn = migrated !== this.cache;
-      this.cache = migrated;
+      // City Reputation (2026-11-29): a save from before it gets, once, what keeps its place in the city under the new rival totals.
+      this.cache = partial.business?.reputation ? migrated : withLegacyReputation(migrated);
       if (this.cache.economy.version !== merged.economy.version || movedIn)
         void this.save(this.cache).catch(() => {});
     } catch (error) {

@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { AudioManager } from "@/game/AudioManager";
 import { GameAdButton } from "@/components/kc/ads/GameAdButton";
-import { NO_GAME_ADS, PASS_AFTER_TRIES, type GameAdsApi } from "@/game/ads/gameAds";
+import { NO_GAME_ADS, keepGoingDue, PASS_AFTER_TRIES, type GameAdsApi } from "@/game/ads/gameAds";
 import {
   carParkDue,
   carParkStateOf,
@@ -406,6 +406,9 @@ export function CarParkGame({
         <div className="flex items-center justify-between gap-2">
           <button
             data-testid="carpark-tow"
+            data-ad-rep={
+              !canTow && !towMode && towAdAvailable && carParkTowAdAvailable(save) ? "" : undefined
+            }
             onClick={async () => {
               touchActivity();
               if (canTow) {
@@ -507,7 +510,7 @@ export function CarParkGame({
           picture={art("neighbour-angry")}
         >
           <p>Three honks. Take a breath and try the same lot again.</p>
-          {continued ? null : (
+          {continued || !keepGoingDue(fails) ? null : (
             <GameAdButton
               key={`continue-${fails}`}
               ads={ads}

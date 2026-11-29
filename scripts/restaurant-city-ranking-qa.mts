@@ -19,6 +19,7 @@
  *
  * Run: npx tsx scripts/restaurant-city-ranking-qa.mts
  */
+import { emptyReputation } from "../src/game/restaurant/reputation";
 import fs from "node:fs";
 import path from "node:path";
 import { DEFAULT_SAVE, type SaveData } from "../src/game/SaveManager.ts";
@@ -32,6 +33,7 @@ import {
   completedCampaignLevels,
   rankChange,
   reputationFor,
+  typicalExtraAt,
 } from "../src/game/restaurant/cityRanking.ts";
 import { RANKING_NEWS_FROM_LEVEL } from "../src/game/config/earlyLevels.ts";
 
@@ -53,6 +55,18 @@ const saveAt = (n: number, extra: Partial<SaveData> = {}): SaveData => ({
   ...extra,
 });
 
+// RULE CHANGE (developer 2026-11-29, City Reputation: "to outrank each restaurant there needs a certain amount" and "let players only reach #1 when
+// the campaign levels are finished"): the rivals' totals rose to what a TYPICAL player has at each level (levels plus the other ways to earn), so
+// the old pace (a rival at its level) is now the typical player's, not the levels-only player's. reputation-qa holds the other kinds of player.
+const typical = (n: number) => cityRankingAt(n, 0, typicalExtraAt(n));
+const typicalSave = (n: number): SaveData =>
+  saveAt(n, {
+    business: {
+      ...DEFAULT_SAVE.business,
+      reputation: { ...emptyReputation(), points: typicalExtraAt(n) },
+    },
+  });
+
 console.log("C1. The guide");
 {
   const ids = new Set(RIVALS.map((r) => r.id));
@@ -72,7 +86,7 @@ console.log("C2. The climb");
 {
   // The 150-level campaign (2026-10-15): the climb ends at LAST_CAMPAIGN_LEVEL (was 250).
   const L = LAST_CAMPAIGN_LEVEL;
-  const ranks = Array.from({ length: L + 1 }, (_, n) => cityRankingAt(n).rank);
+  const ranks = Array.from({ length: L + 1 }, (_, n) => typical(n).rank);
   let maxGap = 0;
   let since = 0;
   for (let n = 1; n <= L; n++) {
@@ -87,10 +101,14 @@ console.log("C2. The climb");
       ranks[L - 1] === 2 &&
       ranks[L] === 1 &&
       L === 91 &&
-      ranks.slice(0, L).every((r) => r > 1),
+      ranks.slice(0, L).every((r) => r > 1) &&
+      // whatever the points, never #1 before the last level
+      Array.from({ length: L }, (_, n) => cityRankingAt(n, 0, 1_000_000).rank).every(
+        (r) => r === 2,
+      ),
     `C2: #50 → #1 one rival at a time, never more than 8 levels without passing one (longest ${maxGap}); #1 only at Level 91`,
   );
-  const at = cityRankingAt(L);
+  const at = typical(L);
   assert(
     at.next === null && at.fraction === 1 && at.table[0]!.player && at.table.length === 50,
     "C2: at Level 148 you top the table — nobody left to pass",
@@ -102,8 +120,8 @@ console.log("C3. Each rival has its level");
   assert(
     RIVALS.every(
       (r) =>
-        cityRankingAt(r.passedAtLevel - 1).next?.id === r.id &&
-        cityRankingAt(r.passedAtLevel).passed?.id === r.id,
+        typical(r.passedAtLevel - 1).next?.id === r.id &&
+        typical(r.passedAtLevel).passed?.id === r.id,
     ),
     "C3: every rival is the next to pass until its level is completed, then the last one passed",
   );
@@ -124,18 +142,22 @@ console.log("C4. Derived from the save");
       completedCampaignLevels({
         levelProgress: { ...s.levelProgress, completedLevelIds: [...done(47), "level-3"] },
       }) === 47 &&
-      stars.rank === 1 &&
+      stars.rank > 1 && // levels and a few stars alone no longer top the city
       stars.reputation === reputationFor(LAST_CAMPAIGN_LEVEL, 12) &&
-      !/cityRanking|cityRank/.test(read("src/game/SaveManager.ts")),
-    "C4: the ranking reads the completed levels (duplicates once), Endless stars only add reputation, nothing is saved",
+      cityRankingAt(LAST_CAMPAIGN_LEVEL, 12, 5_000).rank === 1 &&
+      // SaveManager's only use of the ranking is the one-time credit that keeps an old save's rank
+      (read("src/game/SaveManager.ts").match(/cityRank[A-Za-z]*\(|cityRanking"/g) ?? []).length ===
+        1 &&
+      /withLegacyReputation/.test(read("src/game/SaveManager.ts")),
+    "C4: the ranking reads the completed levels (duplicates once) and the Reputation record; the rank itself is never saved",
   );
 }
 
 console.log("C5. Rank changes");
 {
   const pass = RIVALS[20]!; // a mid-table rival
-  const before = saveAt(pass.passedAtLevel - 1);
-  const after = saveAt(pass.passedAtLevel);
+  const before = typicalSave(pass.passedAtLevel - 1);
+  const after = typicalSave(pass.passedAtLevel);
   const moved = rankChange(before, after);
   const quiet = RIVALS.find((r, i) => i > 0 && r.passedAtLevel - RIVALS[i - 1]!.passedAtLevel > 1)!;
   assert(
@@ -144,7 +166,8 @@ console.log("C5. Rank changes");
       moved.passed.length === 1 &&
       moved.passed[0]!.id === pass.id &&
       rankChange(after, after) === null &&
-      rankChange(saveAt(quiet.passedAtLevel - 2), saveAt(quiet.passedAtLevel - 1)) === null,
+      rankChange(typicalSave(quiet.passedAtLevel - 2), typicalSave(quiet.passedAtLevel - 1)) ===
+        null,
     `C5: completing Level ${pass.passedAtLevel} passes ${pass.name} (#${moved?.from} → #${moved?.to}); a replay or a quiet level moves nothing`,
   );
 }

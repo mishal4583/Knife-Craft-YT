@@ -890,6 +890,8 @@ export type RoundOutcome = {
   stocked: readonly string[];
   /** "Again" boards score and show stars but give nothing and keep nothing. */
   practice?: boolean;
+  /** What the skill badges read (progression/skillBadges.ts); no part of the round's score or reward. */
+  badge?: { done: boolean; msLeft: number; timeMs: number };
 };
 
 export type RoundEffects = {

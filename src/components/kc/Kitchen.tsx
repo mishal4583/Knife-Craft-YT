@@ -61,7 +61,7 @@ import {
 } from "@/game/levels/levelMastery";
 import { getCafeProgress } from "@/game/cafe/CafeProgressionManager";
 import { CAFE_MILESTONES } from "@/game/cafe/cafeDefinitions";
-import { cityRanking } from "@/game/restaurant/cityRanking";
+import { cityRanking, toPass } from "@/game/restaurant/cityRanking";
 import { RANKING_NEWS_FROM_LEVEL } from "@/game/config/earlyLevels";
 import { chefCallName, rivalChefOf } from "@/game/restaurant/rivalChefs";
 import { CHEF_TITLES_FROM_LEVEL, leadingTitle } from "@/game/progression/chefTitles";
@@ -1867,7 +1867,9 @@ function CityRankBadge({ save }: { save: SaveData }) {
       </span>
       <p className="mt-1 truncate whitespace-nowrap font-ui text-[10px] font-bold leading-none text-ivory/70">
         {c.next
-          ? `Next: pass ${c.next.name} · ${u.lv(c.next.passedAtLevel)}`
+          ? c.needsCampaign && toPass(c) === 0
+            ? `Finish every level to pass ${c.next.name}`
+            : `${toPass(c).toLocaleString("en-US")} to pass ${c.next.name}`
           : "The city's best restaurant"}
       </p>
       {chef ? (

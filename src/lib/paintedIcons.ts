@@ -53,7 +53,31 @@ const INGREDIENT: Readonly<Record<string, string>> = {
 };
 
 /** The delivered icon pictures (Codex, 2026-11-21): emoji -> file name in `public/icons/`, written by `scripts/make-icon-assets.py`. */
-export const ICON_FILES: Readonly<Record<string, string>> = PAINTED_ICON_FILES;
+/**
+ * Emoji that had no picture at all (found 2026-11-29 by scanning the code, for Playgama 4.3.2: no emoji where an icon belongs). Each borrows the
+ * closest painting the game already has. Written by hand: the generated list is not edited.
+ */
+const BORROWED_PAINTINGS: Readonly<Record<string, string>> = {
+  "⚔": "fork-knife",
+  "🌪": "swirl",
+  "👍": "clap",
+  "❌": "no-entry",
+  "💔": "warning",
+  "📶": "chart-bars",
+  "🚩": "flag",
+  "👛": "money-bag",
+  "💛": "heart",
+  "🥪": "burger",
+  "🥞": "flatbread",
+  "🍖": "drumstick",
+  "🦐": "shrimp",
+  "🌯": "taco",
+};
+
+export const ICON_FILES: Readonly<Record<string, string>> = {
+  ...BORROWED_PAINTINGS,
+  ...PAINTED_ICON_FILES,
+};
 
 const base = (): string => import.meta.env?.BASE_URL ?? "/";
 

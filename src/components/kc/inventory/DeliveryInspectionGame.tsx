@@ -252,7 +252,7 @@ function Round({
       if (!practice) {
         const out = onAction({
           kind: "finish",
-          outcome: { stars, score, found: f, total },
+          outcome: { stars, score, found: f, total, msLeft: r.msLeft },
         });
         if (out.ok) effects = out.effects;
       } else if (counts) {

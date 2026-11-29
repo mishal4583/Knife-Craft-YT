@@ -52,7 +52,8 @@ export type Part =
 const note = (hz: number, at: number, gain: number): Part => ({ hz, at, gain });
 
 /** The looped, recorded beds that follow a cleaning hand (`wash-<kind>`), and how loud each gets at full speed (all soft: it is a background of the touch). */
-export type WashKind = "wipe" | "scrub" | "rinse" | "mop" | "sweep" | "scrape" | "brush" | "glass" | "stir" | "whisk";
+export type WashKind =
+  "wipe" | "scrub" | "rinse" | "mop" | "sweep" | "scrape" | "brush" | "glass" | "stir" | "whisk";
 const WASH_PEAK: Record<WashKind, number> = {
   wipe: 0.5,
   scrub: 0.45,
@@ -66,7 +67,17 @@ const WASH_PEAK: Record<WashKind, number> = {
   whisk: 0.65,
 };
 
+/** The saved music volume as a whole number 0-100; a save without one plays at 100. */
+export const musicVolumeOf = (settings: { musicVolume?: unknown }): number => {
+  const v = settings.musicVolume;
+  return typeof v === "number" && Number.isFinite(v)
+    ? Math.round(Math.min(100, Math.max(0, v)))
+    : 100;
+};
+
 class AudioManagerImpl {
+  private userMusicVolume = 1;
+
   private ctx: AudioContext | null = null;
   private contextResumePending: Promise<void> | null = null;
   private platformEnabled = true;
@@ -372,18 +383,28 @@ class AudioManagerImpl {
     this.musicGain = fader;
   }
 
+  /** The player's music slider, 0-100 (Settings). It only scales the music: the platform's mute and the Music switch still decide whether it plays. */
+  setUserMusicVolume(percent: number): void {
+    const next = musicVolumeOf({ musicVolume: percent }) / 100;
+    if (next === this.userMusicVolume) return;
+    this.userMusicVolume = next;
+    // (a quick fade, so the slider is heard under the finger)
+    this.updateMusic(0.05);
+  }
+
   /** Starts the mood's loop (crossfading from another), fades the fader to the mood's level, or fades out and stops. */
-  private updateMusic(): void {
+  private updateMusic(fadeIn = 0.9): void {
     if (typeof window === "undefined") return;
     const wanted = this.musicWanted();
     const ctx = wanted ? this.ensureContext() : this.ctx;
     if (!ctx) return;
     if (!this.musicGain) this.buildMusicChain(ctx);
     const t = ctx.currentTime;
-    const level = wanted ? MUSIC_LEVEL[this.mood] : 0.0001;
+    // (never exactly 0: setTargetAtTime needs a positive target)
+    const level = wanted ? Math.max(0.0001, MUSIC_LEVEL[this.mood] * this.userMusicVolume) : 0.0001;
     this.musicGain!.gain.cancelScheduledValues(t);
     // A slow fade in and out: the music arrives and leaves like a breath, never with a click.
-    this.musicGain!.gain.setTargetAtTime(level, t, wanted ? 0.9 : 0.35);
+    this.musicGain!.gain.setTargetAtTime(level, t, wanted ? fadeIn : 0.35);
     if (wanted && this.mood !== "off") {
       const id = MUSIC_TRACK[this.mood];
       if (this.track?.id === id) return;
@@ -777,6 +798,9 @@ const MUSIC_TRACK: Record<MoodName, AudioId> = {
 };
 
 export type SfxName =
+  | "festGrill"
+  | "festFry"
+  | "festPour"
   | "tap"
   | "coin"
   | "till"
@@ -875,6 +899,21 @@ export const SFX: Record<SfxName, readonly Part[]> = {
     { id: "plate", at: 0.05, gain: 0.25, rate: 0.9 },
   ],
   sauceProduce: [{ id: "plate", gain: 0.35, rate: 1.2 }],
+  // The festival stall (developer 2026-11-29), made from recordings the game already ships (CC0, docs/AUDIO-CREDITS.md): food goes on the grill or
+  // into the fryer, and a drink is poured.
+  festGrill: [
+    { id: "scrape", gain: 0.3, rate: 1.35 },
+    { id: "bubble", at: 0.08, gain: 0.18, rate: 1.7 },
+  ],
+  festFry: [
+    { id: "bubble", gain: 0.42, rate: 1.25 },
+    { id: "bubble", at: 0.11, gain: 0.34, rate: 1.55 },
+    { id: "bubble", at: 0.23, gain: 0.28, rate: 1.4 },
+  ],
+  festPour: [
+    { id: "bottle", gain: 0.4, rate: 1.1 },
+    { id: "glass", at: 0.14, gain: 0.28, rate: 1.05 },
+  ],
   sauceWhisk: [{ id: "slide", gain: 0.3, rate: 1.1 }],
   sauceBottle: [{ id: "bottle", gain: 0.5, rate: 0.9 }],
   // ── a round ends ──

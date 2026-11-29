@@ -21,7 +21,10 @@ export const SPOTLESS_RUN_FOR_THANKS = 2;
 export const TOP_LINES = [40, 25, 10, 5, 1] as const;
 
 /** The best (smallest) Top line a climb from `from` to `to` crossed, and the next one after it; null when it crossed none. */
-export function topMilestone(from: number, to: number): { top: number; next: number | null } | null {
+export function topMilestone(
+  from: number,
+  to: number,
+): { top: number; next: number | null } | null {
   const crossed = TOP_LINES.filter((line) => from > line && to <= line);
   if (!crossed.length) return null;
   const top = Math.min(...crossed);
@@ -31,13 +34,26 @@ export function topMilestone(from: number, to: number): { top: number; next: num
 
 export type Celebration = {
   /** Stable id of the kind: "rank", "title", "popularity", "spotless" or "chest" (the card's data attribute). */
-  kind: "rank" | "popularity" | "spotless" | "chest" | "title" | "prestige" | "league" | "rush";
+  kind:
+    | "rank"
+    | "popularity"
+    | "spotless"
+    | "chest"
+    | "title"
+    | "prestige"
+    | "league"
+    | "rush"
+    | "badge";
   emoji: string;
   title: string;
   /** The facts, one short line each. */
   lines: string[];
   /** A painted picture for the card instead of the emoji (game/chefArt.ts): the passed rival's chef, or the prestige tier's emblem. The emoji stays as the fallback. */
-  portrait?: { kind: "rival"; id: string } | { kind: "prestige"; tier: number };
+  portrait?:
+    | { kind: "rival"; id: string }
+    | { kind: "prestige"; tier: number }
+    // a skill badge, drawn from its layers (components/kc/badges/BadgeArt.tsx)
+    | { kind: "badge"; id: string; tier: number };
   /** Paige's words (appreciation), always one short line. */
   paige: string;
   pose: PaigePose;

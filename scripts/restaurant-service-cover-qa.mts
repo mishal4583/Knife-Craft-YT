@@ -236,7 +236,8 @@ console.log("W. Wiring");
     app.indexOf("async function coverServiceWithAd"),
     app.indexOf("function coverServiceWithCredit"),
   );
-  const iAd = fn.indexOf("await requestRewardedAd(");
+  // RULE CHANGE (developer 2026-11-29): App watches every ad through `watchRewarded`, the one place that calls the Bridge (ad-bonuses-qa E2)
+  const iAd = fn.indexOf("await watchRewarded(");
   const iGate = fn.indexOf('ad.status !== "rewarded"');
   const iRead = fn.indexOf("const latest = saveRef.current");
   const iGrant = fn.indexOf("coverWithAd(latest, plan, part)");

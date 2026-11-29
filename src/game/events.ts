@@ -105,6 +105,8 @@ export type StartPreparationConfig = {
    */
   specials?: {
     chaosEligible: boolean;
+    /** The Kitchen Chaos dare is taken. */
+    chaosDare?: boolean;
     variantEligible: boolean;
     restaurant: boolean;
     /** An early level's planned kitchen event (earlySurprises.ts): which, the level's slot, and this order. */

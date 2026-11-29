@@ -218,10 +218,12 @@ const L = (...e: EconomyLedgerEntry[]) => ({ economyLedger: e });
     GIFT_STREAK.REWARDS[3] === dollars(100) &&
       GIFT_STREAK.REWARDS[7] === dollars(300) &&
       Object.keys(GIFT_STREAK.REWARDS).join() === "3,7" &&
-      GIFT_STREAK.REWARDS[7]! > DAILY_GIFT_MAX * 4 &&
+      GIFT_STREAK.REWARDS[7]! >= DAILY_GIFT_MAX * 2 &&
       DAILY_GIFT_MIN === dollars(20) &&
-      DAILY_GIFT_MAX === dollars(60),
-    "B1: fixed rewards — Day 3 $100, Day 7 $300 (5× the largest daily gift); the daily gift itself unchanged ($20–$60)",
+      // RULE CHANGE (developer 2026-11-29: "make a better decision for daily gift"): the gift's top is $150 (was $60); the streak's rewards are
+      // unchanged, so Day 7 is now twice the largest gift (it was five times)
+      DAILY_GIFT_MAX === dollars(150),
+    "B1: fixed rewards — Day 3 $100, Day 7 $300 (at least twice the largest daily gift); the daily gift is $20–$150",
   );
   const fresh = giftStreakState(L(), T0);
   assert(

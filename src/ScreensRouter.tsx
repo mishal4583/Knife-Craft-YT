@@ -1,3 +1,4 @@
+import type { FestivalReward } from "@/game/festival/rewards";
 import { ScreenReveal } from "@/components/kc/common/ScreenReveal";
 import { staffOnMap } from "@/game/restaurant/staffLife";
 import { mapDishIds } from "@/game/restaurant/mapDishes";
@@ -277,6 +278,9 @@ export function ScreensRouter({
   cleanerCleans,
   collectAchievement,
   festivalResult,
+  freePlayWon,
+  onToggleBadgePin,
+  onSetMusicVolume,
 }: {
   screen: ScreenId;
   go: (s: ScreenId) => void;
@@ -386,7 +390,12 @@ export function ScreensRouter({
     stars: number;
     won: boolean;
     stage: number;
-  }) => void;
+  }) => FestivalReward;
+  /** Dessert Run or Unload the Van won, with its stars. */
+  freePlayWon: (game: "dessert-run" | "kitchen-dispatch", stars: number, msLeft?: number) => void;
+  onSetMusicVolume: (percent: number) => void;
+  /** Absent in the classic build: no skill badges there. */
+  onToggleBadgePin?: ((id: string) => void) | undefined;
 }) {
   const [mapReturnAvailable, setMapReturnAvailable] = useState(false);
 
@@ -672,6 +681,7 @@ export function ScreensRouter({
                     <DessertRunGame
                       save={save}
                       level={dessertRunPreviewLevel(restaurantLevelOf(save.levelProgress))}
+                      onWon={(stars) => freePlayWon("dessert-run", stars)}
                       onExit={() => leaveTo("restaurant-map")}
                     />
                   </div>
@@ -689,6 +699,7 @@ export function ScreensRouter({
                         "kitchen-dispatch",
                       )}
                       onPlayed={() => requiredGamePlayed("kitchen-dispatch")}
+                      onWon={(stars, msLeft) => freePlayWon("kitchen-dispatch", stars, msLeft)}
                       ads={gameAds}
                       onExit={() => leaveTo("restaurant-map")}
                     />
@@ -776,7 +787,12 @@ export function ScreensRouter({
               {/* "rack" is the internal screen id; the player-facing screen is Restaurant Progress. */}
               {screen === "rack" ? <RestaurantProgress go={routeGo} save={save} /> : null}
               {screen === "achievements" ? (
-                <Achievements go={routeGo} save={save} onCollect={collectAchievement} />
+                <Achievements
+                  go={routeGo}
+                  save={save}
+                  onCollect={collectAchievement}
+                  onTogglePin={onToggleBadgePin}
+                />
               ) : null}
               {screen === "daily-maintenance" ? (
                 <DailyMaintenance go={routeGo} save={save} cleanlinessAction={cleanlinessAction} />
@@ -828,6 +844,7 @@ export function ScreensRouter({
                   go={routeGo}
                   settings={save.settings}
                   onToggleSetting={toggleSetting}
+                  onSetMusicVolume={onSetMusicVolume}
                   onSetMeasure={RESTAURANT_MODE ? setMeasure : undefined}
                   {...(RESTAURANT_MODE
                     ? {

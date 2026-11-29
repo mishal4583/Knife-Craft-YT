@@ -345,8 +345,12 @@ const servedLine = await text(q("fest-result")).catch(() => "");
 await sleep(600);
 const after = await stored();
 const record = after.business.festivals?.record?.burger;
+// RULE CHANGE (developer 2026-11-29: "in festival hype and money"): a stage's first win pays its prize, Stage 1 of the first festival $100, in ONE
+// "festival-prize" entry (nothing else moves), and the result card says what it paid.
+const added = after.economyLedger.slice(before.economyLedger.length);
+const paidLine = await text(q("fest-reward")).catch(() => "");
 check(
-  "F4 a whole first round with real taps: coached at first, all 5 served, a win with stars, recorded in the save; money and ledger unchanged",
+  "F4 a whole first round with real taps: coached at first, all 5 served, a win with stars, recorded in the save; the $100 prize in one ledger entry, shown on the card",
   /Tap the bun/.test(coachFirst) &&
     won === "true" &&
     stars >= 1 &&
@@ -355,9 +359,21 @@ check(
     record?.wins === 1 &&
     record?.stars === stars &&
     record?.best > 0 &&
-    after.credits === before.credits &&
-    JSON.stringify(after.economyLedger) === JSON.stringify(before.economyLedger),
-  { coachFirst, taps, won, stars, record, credits: [before.credits, after.credits] },
+    after.credits === before.credits + 10_000 &&
+    added.length === 1 &&
+    added[0].category === "festival-prize" &&
+    added[0].amount === 10_000 &&
+    /\+\$100\.00 prize/.test(paidLine),
+  {
+    coachFirst,
+    taps,
+    won,
+    stars,
+    record,
+    credits: [before.credits, after.credits],
+    added,
+    paidLine,
+  },
 );
 
 // F10: the stage just won opens the next

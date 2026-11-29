@@ -66,6 +66,8 @@ export type ChaosContext = {
   longestStepCuts: number;
   /** The first step is a cut (not a peel, smash or rings) — Giant's condition. */
   giantOk: boolean;
+  /** The Kitchen Chaos dare is taken (restaurant/skillChallenges.ts): every eligible order gets the next surprise. */
+  dare?: boolean;
   /** An early level's planned event (earlySurprises.ts): which, the level's slot and this order. Never while teaching; no counter moves. */
   planned?: { id: ChaosEventId; slot: string; order: string; teaching: boolean };
 };
@@ -83,7 +85,7 @@ export function chaosEventFits(id: ChaosEventId, ctx: ChaosContext): boolean {
   }
 }
 
-let state = { eligibleOrders: 0, pending: false, rotation: 0 };
+let state = { eligibleOrders: 0, pending: false, rotation: 0, dareRotation: 0 };
 let forced: ChaosEventId | null = null;
 
 /** Whether the n-th eligible order (1-based) is an event slot. */
@@ -103,6 +105,18 @@ export function chaosForOrder(ctx: ChaosContext): ChaosEventId | null {
   )
     return planned.id;
   if (!ctx.eligible) return null;
+  if (ctx.dare) {
+    // The dare's own place in the same fixed rotation: no dice, and the everyday every-4th-order count does not move.
+    if (ctx.cleanupDue) return null;
+    for (let i = 0; i < CHAOS.ORDER.length; i++) {
+      const id = CHAOS.ORDER[(state.dareRotation + i) % CHAOS.ORDER.length]!;
+      if (chaosEventFits(id, ctx)) {
+        state.dareRotation = (state.dareRotation + i + 1) % CHAOS.ORDER.length;
+        return id;
+      }
+    }
+    return null;
+  }
   if (forced) {
     // Development hook only (see the end of this file): the next eligible
     // order gets this event, if it can; the session's counters stay as they are.
@@ -127,7 +141,7 @@ export function chaosForOrder(ctx: ChaosContext): ChaosEventId | null {
 
 /** Test hook: a fresh session. */
 export function resetChaosForTests(): void {
-  state = { eligibleOrders: 0, pending: false, rotation: 0 };
+  state = { eligibleOrders: 0, pending: false, rotation: 0, dareRotation: 0 };
   forced = null;
 }
 

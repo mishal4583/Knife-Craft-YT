@@ -1,5 +1,7 @@
+import { formatUsd } from "@/game/money";
+import type { FestivalReward } from "@/game/festival/rewards";
 import { GameAdButton } from "@/components/kc/ads/GameAdButton";
-import { NO_GAME_ADS, PASS_AFTER_TRIES, type GameAdsApi } from "@/game/ads/gameAds";
+import { NO_GAME_ADS, keepGoingDue, PASS_AFTER_TRIES, type GameAdsApi } from "@/game/ads/gameAds";
 import { REQUIRED_FESTIVAL } from "@/game/business/requiredPlays";
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { AudioManager } from "@/game/AudioManager";
@@ -220,11 +222,16 @@ export function FestivalGame({
   onExit,
   ads = NO_GAME_ADS,
   losses = 0,
+  reward,
+  prizeLine = "",
   onBoost,
 }: {
   /** The optional rewarded offers on a lost round (ads/gameAds.ts), the required festival's failed rounds, and the boosted replay. */
   ads?: GameAdsApi;
   losses?: number;
+  /** What the finished round paid, and the stage's prize line for the card before it. */
+  reward?: FestivalReward;
+  prizeLine?: string;
   onBoost?: () => void;
   event: FestivalEvent;
   /** The pace it is played at (the stage's, or the developer's preview). */
@@ -367,7 +374,10 @@ export function FestivalGame({
         else if (e.type === "ready") AudioManager.playSfx("sortTick");
         else if (e.type === "burnt") AudioManager.playSfx("sortWrong");
         else if (e.type === "placed") AudioManager.playSfx("sortPick");
-        else if (e.type === "cooking") AudioManager.playSfx("sauceProduce");
+        else if (e.type === "cooking")
+          AudioManager.playSfx(
+            e.cooker === "grill" ? "festGrill" : e.cooker === "fryer" ? "festFry" : "festPour",
+          );
         else if (e.type === "binned") AudioManager.playSfx("crateUndo");
         else if (e.type === "power") AudioManager.playSfx("crateFreeze");
         else if (e.type === "hint") {
@@ -1068,6 +1078,11 @@ export function FestivalGame({
                   New: {newsLine(event, stage, false)}
                 </p>
               ) : null}
+              {prizeLine ? (
+                <p className="fest-prize" data-testid="fest-prize">
+                  {prizeLine}
+                </p>
+              ) : null}
               <div className="fest-vs">
                 {portrait ? <img src={gameUrl(portrait)} alt="" /> : null}
                 <div>
@@ -1187,6 +1202,17 @@ export function FestivalGame({
                   />
                 ))}
               </p>
+              {result.won && reward && (reward.prize || reward.hype || reward.reputation) ? (
+                <p className="fest-reward" data-testid="fest-reward">
+                  {[
+                    reward.prize ? `+${formatUsd(reward.prize)} prize` : "",
+                    reward.hype ? `+${reward.hype} Hype` : "",
+                    reward.reputation ? `+${reward.reputation} reputation` : "",
+                  ]
+                    .filter(Boolean)
+                    .join(" · ")}
+                </p>
+              ) : null}
               <dl className="fest-stats">
                 <div>
                   <dt>Served</dt>
@@ -1250,13 +1276,15 @@ export function FestivalGame({
               </button>
               {!result.won && stage !== null && event.id === REQUIRED_FESTIVAL.id && onBoost ? (
                 <>
-                  <GameAdButton
-                    ads={ads}
-                    spot="festival_boost"
-                    title="try again with help"
-                    note="Customers wait longer · rival slower"
-                    onRewarded={onBoost}
-                  />
+                  {keepGoingDue(losses) ? (
+                    <GameAdButton
+                      ads={ads}
+                      spot="festival_boost"
+                      title="try again with help"
+                      note="Customers wait longer · rival slower"
+                      onRewarded={onBoost}
+                    />
+                  ) : null}
                   {losses >= PASS_AFTER_TRIES && stage === openStage ? (
                     <GameAdButton
                       ads={ads}

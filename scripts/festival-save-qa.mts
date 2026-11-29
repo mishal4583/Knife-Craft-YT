@@ -743,9 +743,12 @@ console.log("E. Wiring");
     app.indexOf("function carParkAction("),
   );
   assert(
-    /persist\(recordFestivalRound\(current, result\.eventId, result\)\)/.test(result) &&
-      !/appendLedgerEntry|credits/.test(result),
-    "E4: a finished round is recorded, and nothing is paid",
+    // RULE CHANGE (developer 2026-11-29: "in festival hype and money"): the round is recorded AND paid by the festival's one reward rule
+    // (festival/rewards.ts, festival-rewards-qa), which App only applies and saves; App itself moves no money.
+    /const applied = applyFestivalResult\(current, result\.eventId, result\);\s*persist\(applied\.save\);/.test(
+      result,
+    ) && !/appendLedgerEntry|credits/.test(result),
+    "E4: a finished round is recorded and paid by the one reward rule; App moves no money itself",
   );
   assert(
     /withFestivalBaseline\(served, lifetimeOrdersOf\(save\)\)/.test(app),
@@ -788,7 +791,9 @@ console.log("E. Wiring");
   let changed = "";
   try {
     changed = execSync(
-      'git diff --name-only HEAD -- "src/game/business/dessert*" "src/components/kc/inventory/dessert*" "src/components/kc/inventory/DessertRunGame.tsx"',
+      // RULE CHANGE (developer 2026-11-29, "in ... desert run ... let players get hype"): the screen now reports a won round (checked below); the
+      // game's rules and content files are still untouched.
+      'git diff --name-only HEAD -- "src/game/business/dessert*" "src/components/kc/inventory/dessert*"',
       { encoding: "utf8" },
     ).trim();
   } catch {
@@ -798,7 +803,7 @@ console.log("E. Wiring");
   let lines = "";
   try {
     lines = execSync(
-      'git diff -U0 HEAD -- "src/game/business/dessert*" "src/components/kc/inventory/dessert*" "src/components/kc/inventory/DessertRunGame.tsx"',
+      'git diff -U0 HEAD -- "src/game/business/dessert*" "src/components/kc/inventory/dessert*"',
       { encoding: "utf8" },
     )
       .split("\n")
@@ -812,6 +817,12 @@ console.log("E. Wiring");
     changed !== "git unavailable" && lines === "",
     "E10: Dessert Run's game is untouched",
     lines,
+  );
+  const screen = read("src/components/kc/inventory/DessertRunGame.tsx");
+  assert(
+    /wonRef\.current\?\.\(starsForPeakWaiting\(state\.peakWaiting\)\)/.test(screen) &&
+      !/addHype|appendLedgerEntry|\.credits\b|persist\(/.test(screen),
+    "E10b: Dessert Run's screen only reports a won round with its stars; it pays nothing itself",
   );
 }
 

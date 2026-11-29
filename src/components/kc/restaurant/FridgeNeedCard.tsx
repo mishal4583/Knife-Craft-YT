@@ -92,6 +92,7 @@ export function FridgeNeedCard({
               className="mt-2 h-auto min-h-12 py-2 leading-tight"
               data-testid="psc-fridge-ad"
               disabled={busy}
+              data-ad-rep=""
               onClick={() => void watch()}
             >
               {busy ? "Loading ad…" : `🎬 Watch · 25% off · ${formatUsd(adPrice)}`}

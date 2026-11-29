@@ -48,3 +48,6 @@ scripts/__pycache__/
 Restaurant Progress Assets/
 Business UI Assets/
 Dare Popup Assets/
+
+# the Skill Badges art as generated (built into public/badges by scripts/make-badge-assets.py)
+Skill Badge Assets/

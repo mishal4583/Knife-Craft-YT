@@ -1,7 +1,7 @@
 /**
  * Shared by the phase guards that pin SaveManager.ts to a base commit.
  *
- * SaveManager.ts may carry exactly three approved changes — and no field, type or migration:
+ * SaveManager.ts may carry only these approved changes — and no field, type or migration:
  *  1. the new save's opening credits (`DEFAULT_SAVE.credits`): $1,240 → $0 (developer 2026-10-26)
  *     → $10.00 (developer 2026-10-30, "buy everything from your own money")
  *     → STARTING_CASH = $10.00 + the Server's and the Cashier's hiring fees (developer 2026-11-01, Phase 10,
@@ -13,6 +13,10 @@
  *  4. the read safety (audit 2026-11-18, developer "deep check ... fix it one by one"): a failed storage read is retried and never taken for an empty
  *     save (`readCloudWithRetry`, `readFailed`, no write over the real save), an unreadable save is copied first (`keepBackup`), a stored wallet that is
  *     negative / fractional / not a number is made whole cents >= 0. No field, type or migration; guarded by save-safety-qa A-D.
+ *  5. RULE CHANGE (developer 2026-11-29, City Reputation: "to outrank each restaurant there needs a certain amount"): a new game starts its own
+ *     Reputation record, and a save without one gets, once, the credit that keeps its rank under the new rival totals (`withLegacyReputation`). It
+ *     adds the nested `business.reputation` only (no top-level field, no money); guarded by reputation-qa.
+ *  6. the optional `settings.musicVolume` number (developer 2026-11-29, the music slider; guarded by audio-qa: absent = 100).
  * Returns every other changed line (empty = the guard holds).
  */
 import { execSync } from "node:child_process";
@@ -20,7 +24,7 @@ import fs from "node:fs";
 import path from "node:path";
 
 const ALLOWED =
-  /^\s*(\/\*\*|\*\/|\*( .*)?|\/\/.*)$|^\s*autoService\?: boolean;$|^\s*\/\*\* `autoService` \(optional, developer 2026-10-30\).*\*\/$|^\s*credits: (0|STARTING_CASH|dollars\((10|1240)\)),$|^import \{ STARTING_CASH \} from "\.\/config\/startingTeam";$|^\s*\/\*\* \$1,240\.00 starting balance|^import \{ loadCloudSave, platformReady(, saveCloudBackup)?, saveCloudSave \} from "\.\/PlayablesSDK";$|^\s*$|^\s*\/\*\* `sound` and `reducedMotion` .*\*\/$|^\s*\/\*\* The cloud save could not be read at all .*\*\/$|^\s*private readFailed = false;$|^\s*const read = await readCloudWithRetry\(\);$|^\s*raw = read\.raw;$|^\s*this\.readFailed = read\.failed;$|^\s*raw = await loadCloudSave\(\)\.catch\(\(\) => null\);$|^\s*\} catch( \(error\))? \{$|^\s*credits: Math\.max\(0, Math\.round\(Number\(partial\.credits\) \|\| 0\)\),$|^\s*console\.error\("The saved game could not be read; a copy was kept\.", error\);$|^\s*await keepBackup\(raw\);$/;
+  /^\s*(\/\*\*|\*\/|\*( .*)?|\/\/.*)$|^\s*autoService\?: boolean;$|^\s*\/\*\* `autoService` \(optional, developer 2026-10-30\).*\*\/$|^\s*credits: (0|STARTING_CASH|dollars\((10|1240)\)),$|^import \{ STARTING_CASH \} from "\.\/config\/startingTeam";$|^\s*\/\*\* \$1,240\.00 starting balance|^import \{ loadCloudSave, platformReady(, saveCloudBackup)?, saveCloudSave \} from "\.\/PlayablesSDK";$|^\s*$|^\s*\/\*\* `sound` and `reducedMotion` .*\*\/$|^\s*\/\*\* The cloud save could not be read at all .*\*\/$|^\s*private readFailed = false;$|^\s*const read = await readCloudWithRetry\(\);$|^\s*raw = read\.raw;$|^\s*this\.readFailed = read\.failed;$|^\s*raw = await loadCloudSave\(\)\.catch\(\(\) => null\);$|^\s*\} catch( \(error\))? \{$|^\s*credits: Math\.max\(0, Math\.round\(Number\(partial\.credits\) \|\| 0\)\),$|^\s*console\.error\("The saved game could not be read; a copy was kept\.", error\);$|^\s*await keepBackup\(raw\);$|^import \{ emptyReputation \} from "\.\/restaurant\/reputation";$|^import \{ withLegacyReputation \} from "\.\/restaurant\/cityRanking";$|^\s*reputation: emptyReputation\(\),$|^\s*musicVolume\?: number;$|^\s*this\.cache = (migrated|partial\.business\?\.reputation \? migrated : withLegacyReputation\(migrated\));$/;
 
 /** The write path (old `save()` or the new queue) is compared by its own QA, not line by line. */
 function withoutWritePath(text: string): string {

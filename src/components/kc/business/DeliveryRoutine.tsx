@@ -29,6 +29,7 @@ function StepRow({
   const locked = !!step.lockedBy;
   return (
     <button
+      data-ad-rep=""
       type="button"
       disabled={locked}
       data-testid={`flow-step-${step.id}`}

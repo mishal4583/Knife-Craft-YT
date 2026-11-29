@@ -297,6 +297,16 @@ const honkOut = async () => {
 const cars = (await lot()).length;
 const money = (s) => JSON.stringify([s.credits, s.economyLedger.length, s.business.inventory]);
 const carBefore = await readSave(page);
+// RULE CHANGE (developer 2026-11-29, Playgama 2.2.4 "never after every failure"): the keep-going offer shows from the SECOND failed try, then
+// every other one. The first failure offers nothing.
+await honkOut();
+check(
+  "C0 the first failure offers no ad: only the game's own 'Try again'",
+  !(await has('[data-testid="game-ad-car_park_continue"]')) &&
+    !(await has('[data-testid="game-ad-car_park_pass"]')) &&
+    /tow truck/i.test(await body()),
+);
+await tapText(/^Try (the same lot )?again/, 700);
 await honkOut();
 const offer1 = {
   more: await has('[data-testid="game-ad-car_park_continue"]'),
@@ -318,9 +328,9 @@ const resumed = {
   gone: !/tow truck/i.test(await body()),
 };
 check(
-  "C1 '3 more honks' says what it gives; closed early it gives nothing; rewarded keeps the same lot with three hearts",
+  "C1 on the second failure '3 more honks' says what it gives; closed early it gives nothing; rewarded keeps the same lot with three hearts",
   offer1.more &&
-    !offer1.pass &&
+    offer1.pass &&
     /Keep this lot as it is now/.test(offer1.text) &&
     skipped.still &&
     skipped.said &&
@@ -338,7 +348,7 @@ await shot(page, "gameads-4-carpark-pass");
 await tap('[data-testid="game-ad-car_park_pass"]', 1800);
 const carAfter = await readSave(page);
 check(
-  "C2 after the second failure the pass is offered and counts the lot as done; no money moves",
+  "C2 on the third failure only the pass is offered, and it counts the lot as done; no money moves",
   !offer2.more &&
     offer2.pass &&
     /Lot cleared/.test(await body()) &&
@@ -358,6 +368,15 @@ const crates = () =>
   );
 const lost = () => waitFor('[data-testid="kd-overlay"][data-phase="lost"]', 150_000);
 const startCrates = await crates();
+// RULE CHANGE (developer 2026-11-29): the first time-out offers nothing; the player tries again.
+const out0 = await lost();
+check(
+  "V0 the first time-out offers no ad",
+  out0 &&
+    !(await has('[data-testid="game-ad-van_time"]')) &&
+    !(await has('[data-testid="game-ad-van_pass"]')),
+);
+await tapText(/^Try again/, 900);
 const out1 = await lost();
 const van1 = {
   time: await has('[data-testid="game-ad-van_time"]'),
@@ -371,7 +390,7 @@ const clock = await page.evaluate(() =>
 const kept = (await crates()) === startCrates && !(await has('[data-testid="kd-overlay"]'));
 check(
   "V1 time runs out: '+45 seconds' keeps the crates and the game goes on",
-  out1 && van1.time && !van1.pass && kept && /^00:4[0-5]$/.test(clock ?? ""),
+  out1 && van1.time && van1.pass && kept && /^00:4[0-5]$/.test(clock ?? ""),
   { out1, van1, clock, kept },
 );
 const out2 = await lost();
@@ -383,7 +402,7 @@ await shot(page, "gameads-6-van-pass");
 await tap('[data-testid="game-ad-van_pass"]', 1800);
 const vanSave = await readSave(page);
 check(
-  "V2 the second time-out offers the pass, which finishes the van (no '+45' twice on one board)",
+  "V2 the next time-out offers only the pass, which finishes the van (no '+45' twice on one board)",
   out2 &&
     !van2.time &&
     van2.pass &&

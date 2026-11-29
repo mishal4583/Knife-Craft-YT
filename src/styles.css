@@ -1820,3 +1820,21 @@ html.kc-reduced-motion .kc-clean-sheen {
 .gi-text {
   display: inline;
 }
+
+/* A rewarded-ad button also says the Reputation it gives, while an ad still counts today (components/kc/ReputationNews.tsx). */
+:root[data-ad-reputation="on"] [data-ad-rep]::after {
+  content: var(--ad-reputation, "+10 reputation");
+  display: block;
+  flex-basis: 100%;
+  font-size: 11px;
+  font-weight: 800;
+  line-height: 1.15;
+  opacity: 0.82;
+}
+/* in the shared button the line goes under the label, not beside it */
+:root[data-ad-reputation="on"] button.inline-flex[data-ad-rep] {
+  flex-wrap: wrap;
+  align-content: center;
+  row-gap: 0;
+  line-height: 1.15;
+}

@@ -15,6 +15,7 @@
  *
  * Run: npx tsx scripts/audio-qa.mts
  */
+import { musicVolumeOf } from "../src/game/AudioManager";
 import fs from "node:fs";
 import path from "node:path";
 
@@ -114,18 +115,19 @@ console.log("S. Effects");
   );
   assert(
     // Rule changed (developer 2026-11-03): Fridge Sort added five effects (pick, place, wrong, combo, tick) after the first ten.
+    // RULE CHANGE (developer 2026-11-29): three festival cooking sounds (grill, fryer, drink), from recordings already shipped.
     // RULE CHANGE (developer 2026-11-22): the mini-games got their own 19 effects after the first sixteen (Unload the Van 7, Dessert Run 4, Sauce Station 6, round win / loss 2).
     names.join() ===
       "tap,coin,till,bell,plate,delivery,lightsOff,squeak,levelComplete,story,sortPick,sortPlace,sortWrong,sortCombo,sortTick,carHorn," +
         "crateGrab,crateSlide,crateOut,crateRocket,crateSmash,crateFreeze,crateUndo,runSend,runPick,runDrop,runServe," +
-        "sauceLiquid,sauceSpice,sauceJar,sauceProduce,sauceWhisk,sauceBottle,gameWin,gameLose" &&
+        "sauceLiquid,sauceSpice,sauceJar,sauceProduce,festGrill,festFry,festPour,sauceWhisk,sauceBottle,gameWin,gameLose" &&
       names.every(
         (n) =>
           SFX[n].length > 0 &&
           SFX[n].every((x: { gain?: number }) => (x.gain ?? 1) > 0 && (x.gain ?? 1) <= 0.7),
       ) &&
       ids.every((id) => id in AUDIO_FILES),
-    "S1: thirty-five named effects (sixteen, then the mini-games' nineteen, 2026-11-22), each a recording that exists in the audio list or a note played from a recorded voice, none louder than 0.7",
+    "S1: thirty-eight named effects (sixteen, the mini-games' nineteen of 2026-11-22, the festival's three), each a recording that exists in the audio list or a note played from a recorded voice, none louder than 0.7",
   );
   assert(
     fetched >=
@@ -514,6 +516,37 @@ console.log("Z. Mini-game sounds");
       !/playSparkle\(|playSfx\("squeak"\)|playScrub\(/.test(clothStep) &&
       !/playSparkle\(/.test(sink),
     "Z8: the board's cloth, the sponge and the rinse each run ONE looped, recorded, soft bed that follows the hand (wash-wipe / wash-scrub / wash-rinse); no ping per patch or stain, no bubble, no squeak",
+  );
+}
+
+{
+  // The music volume slider (developer 2026-11-29): a music control only; the platform's mute and the Music switch still decide whether it plays.
+  const journal = fs.readFileSync(path.resolve("src/components/kc/Journal.tsx"), "utf8");
+  const manager = fs.readFileSync(path.resolve("src/game/AudioManager.ts"), "utf8");
+  assert(
+    musicVolumeOf({}) === 100 &&
+      musicVolumeOf({ musicVolume: 35.4 }) === 35 &&
+      musicVolumeOf({ musicVolume: -3 }) === 0 &&
+      musicVolumeOf({ musicVolume: 900 }) === 100 &&
+      musicVolumeOf({ musicVolume: "loud" }) === 100 &&
+      musicVolumeOf({ musicVolume: NaN }) === 100,
+    "V1: the saved volume is a whole number 0-100; a save without one plays at 100",
+  );
+  assert(
+    /MUSIC_LEVEL\[this\.mood\] \* this\.userMusicVolume/.test(manager) &&
+      /const level = wanted \?/.test(manager),
+    "V2: it only scales the music's own level, and only while the music is wanted (the platform's mute and the Music switch come first)",
+  );
+  const slider = journal.slice(
+    journal.indexOf("function MusicVolume("),
+    journal.indexOf("function Toggle("),
+  );
+  assert(
+    /type="range"/.test(slider) &&
+      /h-12/.test(slider) &&
+      /onPointerUp=\{commit\}/.test(slider) &&
+      !/onCommit\(next\)/.test(slider),
+    "V3: a 48 px slider that is heard while it moves and saved once, when the finger lifts",
   );
 }
 

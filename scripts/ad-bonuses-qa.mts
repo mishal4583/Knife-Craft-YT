@@ -113,8 +113,9 @@ check(
     floorDoubleAmount($(900)) === $(900),
 );
 check(
-  "A5 daily gift (10% of the level's pay, $20–$60): Level 1 $20 (floor), Level 3 $27, the last level $60 (cap) — on the 91-level pay curve (2026-11-07)",
-  dailyGiftAmount(1) === $(20) && dailyGiftAmount(3) === $(27) && dailyGiftAmount(91) === $(60),
+  // RULE CHANGE (developer 2026-11-29: "make a better decision for daily gift"): the top is $150 (was $60, reached from about Level 10 on)
+  "A5 daily gift (10% of the level's pay, $20–$150): Level 1 $20 (floor), Level 3 $27, the last level $150 (cap) — on the 91-level pay curve (2026-11-07)",
+  dailyGiftAmount(1) === $(20) && dailyGiftAmount(3) === $(27) && dailyGiftAmount(91) === $(150),
   [dailyGiftAmount(1), dailyGiftAmount(3), dailyGiftAmount(91)],
 );
 
@@ -334,7 +335,13 @@ check(
   check(
     "E2 App's ad-bonus flow commits only after the Bridge's `rewarded`, from the latest save",
     flow.length > 100 &&
-      /requestRewardedAd\(/.test(flow) &&
+      // RULE CHANGE (developer 2026-11-29: "let ads give reputation"): every ad is watched through App's `watchRewarded`, the one place that
+      // calls the Bridge (checked here too) and adds the ad's Reputation, only after `rewarded`.
+      /await watchRewarded\(/.test(flow) &&
+      (app.match(/requestRewardedAd\(/g) ?? []).length === 1 &&
+      /await requestRewardedAd\(\.\.\.args\);[\s\S]{0,200}ad\.status === "rewarded" &&[\s\S]{0,200}withAdReputation\(/.test(
+        app,
+      ) &&
       /status !== "rewarded"/.test(flow) &&
       /saveRef\.current/.test(flow) &&
       flow.indexOf('status !== "rewarded"') < flow.indexOf("commitAdBonus("),

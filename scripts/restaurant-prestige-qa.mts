@@ -13,6 +13,8 @@
  *
  * Run: npx tsx scripts/restaurant-prestige-qa.mts
  */
+import { typicalExtraAt as typicalExtra } from "../src/game/restaurant/cityRanking";
+import { emptyReputation as newReputation } from "../src/game/restaurant/reputation";
 import fs from "node:fs";
 import path from "node:path";
 import { DEFAULT_SAVE, type SaveData } from "../src/game/SaveManager.ts";
@@ -53,6 +55,9 @@ const mk = (completed: number, pop = 50, spotless = 0, stars = 0): SaveData => (
   business: {
     ...DEFAULT_SAVE.business,
     popularity: { ...DEFAULT_SAVE.business.popularity, score: pop },
+    // RULE CHANGE (developer 2026-11-29, City Reputation): the city is climbed with the levels AND the other ways to earn, so the player these
+    // pacing checks describe is the TYPICAL one (typicalExtraAt), who climbs at the pace levels alone used to give. No expected value changed.
+    reputation: { ...newReputation(), points: typicalExtra(completed) },
     restaurantRecord: {
       services: completed,
       spotless,

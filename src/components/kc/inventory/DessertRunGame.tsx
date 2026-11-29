@@ -42,11 +42,16 @@ export function DessertRunGame({
   save,
   level,
   onExit,
+  onWon,
 }: {
   save: SaveData;
   level: number;
   onExit: () => void;
+  /** A round won, with its stars. */
+  onWon?: (stars: number) => void;
 }) {
+  const wonRef = useRef(onWon);
+  wonRef.current = onWon;
   const day = save.business.calendar.businessDay;
   const [round, setRound] = useState(0);
   const pick = useMemo(() => dessertRunFor(level, day, round), [level, day, round]);
@@ -168,8 +173,10 @@ export function DessertRunGame({
         if (state.phase !== shownPhase) {
           shownPhase = state.phase;
           setPhase(state.phase);
-          if (state.phase === "won") AudioManager.playSfx("gameWin");
-          else if (state.phase === "jam") AudioManager.playSfx("gameLose");
+          if (state.phase === "won") {
+            AudioManager.playSfx("gameWin");
+            wonRef.current?.(starsForPeakWaiting(state.peakWaiting));
+          } else if (state.phase === "jam") AudioManager.playSfx("gameLose");
         }
         if (state.delivered !== shownDelivered) {
           shownDelivered = state.delivered;

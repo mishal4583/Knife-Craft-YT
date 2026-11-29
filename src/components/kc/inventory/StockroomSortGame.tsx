@@ -236,7 +236,12 @@ export function StockroomSortGame({
       if (!practice) {
         const r = onAction({
           kind: "finish",
-          outcome: { stars, score, stocked: [...stockedRef.current] },
+          outcome: {
+            stars,
+            score,
+            stocked: [...stockedRef.current],
+            badge: { done: stockedN === round.sets.length, msLeft: left, timeMs: round.timeMs },
+          },
         });
         if (r.ok) effects = r.effects;
       }

@@ -272,6 +272,8 @@ export function FridgeSortGame({
     setPhase(p);
   };
 
+  const wrongRef = useRef(new Map<string, Set<TargetId>>());
+
   const finish = useCallback(
     (left: number) => {
       if (!round || doneRef.current) return;
@@ -284,7 +286,20 @@ export function FridgeSortGame({
       const stars = starsFor(score, round.tokens.length, playerLevel, doublePieces);
       let effects = NO_EFFECTS;
       if (!practice) {
-        const r = onAction({ kind: "finish", outcome: { stars, score, tokens: round.tokens } });
+        const r = onAction({
+          kind: "finish",
+          outcome: {
+            stars,
+            score,
+            tokens: round.tokens,
+            badge: {
+              allRight: drops.length > 0 && drops.every(Boolean),
+              wrongPlaces: Math.max(0, ...[...wrongRef.current.values()].map((t) => t.size)),
+              done: placedRef.current.size === round.tokens.length,
+              msLeft: left,
+            },
+          },
+        });
         if (r.ok) effects = r.effects;
       }
       onPlayed?.({ stars, practice });
@@ -352,6 +367,11 @@ export function FridgeSortGame({
       return n;
     })();
     dropsRef.current = [...dropsRef.current, ok];
+    if (!ok) {
+      // which wrong places each food was tried in (the Oops, All Onions badge)
+      const tried = wrongRef.current.get(id) ?? new Set<TargetId>();
+      wrongRef.current.set(id, tried.add(target));
+    }
     setSelected(null);
     setHover(null);
     if (ok) {
@@ -537,6 +557,7 @@ export function FridgeSortGame({
     const r = round;
     if (!r) return;
     dropsRef.current = [];
+    wrongRef.current = new Map();
     doubledRef.current = new Set();
     placedRef.current = new Set();
     doneRef.current = false;
@@ -562,6 +583,7 @@ export function FridgeSortGame({
   const nextCrate = () => {
     const next = roundFor(save, playerLevel);
     dropsRef.current = [];
+    wrongRef.current = new Map();
     doubledRef.current = new Set();
     placedRef.current = new Set();
     doneRef.current = false;

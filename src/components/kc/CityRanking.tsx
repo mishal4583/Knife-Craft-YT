@@ -1,5 +1,4 @@
 import { useState } from "react";
-import { useUnlockText } from "./navLevel";
 import { KButton } from "./common/primitives";
 import { Eyebrow } from "./common/Meters";
 import {
@@ -18,7 +17,8 @@ import { prestigeEmblemPath } from "@/game/chefArt";
 import { cn } from "@/lib/utils";
 import type { SaveData } from "@/game/SaveManager";
 import { restaurantNameOf } from "@/game/restaurant/restaurantName";
-import { cityRanking, type CityRanking } from "@/game/restaurant/cityRanking";
+import { cityRanking, toPass, type CityRanking } from "@/game/restaurant/cityRanking";
+import { REPUTATION_WAYS } from "@/game/restaurant/reputation";
 import { LAST_CAMPAIGN_LEVEL } from "@/game/restaurant/restaurantProgression";
 import { RANKING_NEWS_FROM_LEVEL } from "@/game/config/earlyLevels";
 import { PRESTIGE_FROM_LEVEL, restaurantPrestige } from "@/game/restaurant/restaurantPrestige";
@@ -56,7 +56,6 @@ const pts = (n: number) => `${n.toLocaleString("en-US")} pts`;
  * left and the laurel emblem at the right (progress/ProgressKit.tsx, pictures from src/game/progressArt.ts).
  */
 export function CityRankHero({ save }: { save: SaveData }) {
-  const u = useUnlockText();
   const c = cityRanking(save);
   // Chef Pride (Phase 2): from the ranking news, the next rival's chef says something (rivalChefs.ts).
   const chef =
@@ -98,9 +97,27 @@ export function CityRankHero({ save }: { save: SaveData }) {
         {c.next ? (
           <div className="mt-3">
             <GlossBar fraction={c.fraction} label="Progress to the next rival" />
-            <p className="mt-1.5 font-ui text-[12.5px] font-bold text-ivory/80">
-              Next: pass {c.next.emoji} {c.next.name} {u.when(c.next.passedAtLevel)}
-            </p>
+            <div className="flex items-center gap-1">
+              <p
+                className="mt-1.5 min-w-0 flex-1 font-ui text-[12.5px] font-bold text-ivory/80"
+                data-testid="rank-next"
+              >
+                Next: pass {c.next.emoji} {c.next.name} ·{" "}
+                {c.needsCampaign && toPass(c) === 0
+                  ? `finish all ${LAST_CAMPAIGN_LEVEL} levels`
+                  : `${c.reputation.toLocaleString("en-US")} / ${(c.next.reputation + 1).toLocaleString("en-US")} reputation`}
+              </p>
+              <InfoTip label="Ways to earn reputation" tone="light">
+                <ul className="space-y-0.5">
+                  {REPUTATION_WAYS.map((way) => (
+                    <li key={way}>{way}</li>
+                  ))}
+                  {c.needsCampaign ? (
+                    <li>#1 also needs all {LAST_CAMPAIGN_LEVEL} levels finished</li>
+                  ) : null}
+                </ul>
+              </InfoTip>
+            </div>
             {chef ? (
               <p
                 className="mt-1 flex items-start gap-1.5 font-hand text-[16px] leading-snug text-gold/90"
@@ -153,8 +170,8 @@ export function CityLeaderboard({ save }: { save: SaveData }) {
         icon={<PIcon name="icons-a/skyline" fallback="🏙️" size={26} />}
       >
         <p className="font-hand text-[15px] leading-snug text-walnut/70">
-          Every campaign service you complete builds your reputation. Finish all{" "}
-          {LAST_CAMPAIGN_LEVEL} to be the city's best.
+          Happy guests, games, dares and upgrades build your reputation. #1 needs all{" "}
+          {LAST_CAMPAIGN_LEVEL} levels too.
         </p>
         <ol className="mt-2 space-y-1">
           {rows.map((row, i) => {
@@ -358,7 +375,9 @@ function PrestigeEmblem({ tier, size }: { tier: number; size: number }) {
   const icon = <PIcon name={`icons-b/prestige-${tier}`} fallback="🏛️" size={Math.min(size, 40)} />;
   const path = prestigeEmblemPath(tier);
   if (!path) return icon;
-  return <PaintedPortrait path={path} width={size} data-portrait={`prestige-${tier}`} fallback={icon} />;
+  return (
+    <PaintedPortrait path={path} width={size} data-portrait={`prestige-${tier}`} fallback={icon} />
+  );
 }
 
 /**

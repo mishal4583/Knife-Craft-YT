@@ -66,6 +66,7 @@ export function CoverActions({
           variant="sage"
           className="h-auto min-h-12 py-2 leading-tight"
           disabled={busy}
+          data-ad-rep=""
           onClick={() => void watch()}
         >
           {busy ? "Loading ad…" : `🎬 Watch an ad · ${what} free`}

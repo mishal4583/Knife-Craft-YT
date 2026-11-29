@@ -78,7 +78,7 @@ export function RushRestockActions({
         ⚡ Rush Restock · {formatUsd(plan.cashCost)}
       </KButton>
       {rushAdAvailable ? (
-        <KButton full variant="sage" disabled={!!busy} onClick={() => void run("ad")}>
+        <KButton full adRep variant="sage" disabled={!!busy} onClick={() => void run("ad")}>
           {busy === "ad" ? "Loading ad…" : "🎬 Watch Ad · Restock Free"}
         </KButton>
       ) : null}

@@ -91,6 +91,10 @@ export type RunStats = {
   ms: number;
   /** True when the hired Prep Cook cut this plate (Auto): the run has no hand-cut perfect cuts to speak of. Used by the shift card only; never saved. */
   byCook?: boolean;
+  /** This order had a Kitchen Chaos surprise (kitchenChaos.ts): the Kitchen Chaos dare counts these. Never saved. */
+  chaos?: boolean;
+  /** The longest run of Perfect cuts in this dish (the Blade Runner badge). Never saved. */
+  perfectRun?: number;
 };
 
 /** What one finished service tells the record. */

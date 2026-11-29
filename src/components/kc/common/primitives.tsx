@@ -17,6 +17,8 @@ type BtnProps = {
   "data-testid"?: string;
   /** The button still acts, but what it stands for is not available yet (the Pre-Service Check's START while something blocks it). */
   "aria-disabled"?: boolean;
+  /** A rewarded-ad button: while an ad still counts today it also says the Reputation it gives (styles.css `[data-ad-rep]`). */
+  adRep?: boolean;
 };
 
 export function KButton({
@@ -29,6 +31,7 @@ export function KButton({
   className,
   "data-testid": testId,
   "aria-disabled": ariaDisabled,
+  adRep,
 }: BtnProps) {
   const base =
     "press relative inline-flex items-center justify-center gap-2 rounded-2xl font-ui font-extrabold tracking-wide select-none";
@@ -49,6 +52,7 @@ export function KButton({
   }[variant];
   return (
     <button
+      data-ad-rep={adRep ? "" : undefined}
       type="button"
       data-testid={testId}
       aria-disabled={ariaDisabled || undefined}

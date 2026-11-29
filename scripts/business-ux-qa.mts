@@ -479,6 +479,8 @@ function playedSave(): SaveData {
         "finance",
         "menuActivation",
         "supplies",
+        // RULE CHANGE (developer 2026-11-29): City Reputation's record (restaurant/reputation.ts, reputation-qa); nothing else.
+        "reputation",
       ]),
     "V2: no new Business save fields (beyond the authorized `supplies`, §25, and the redesign's `firstStockCheckSeen`)",
   );

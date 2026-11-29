@@ -630,6 +630,8 @@ function buy(save: SaveData, id: string, qty: number) {
         // The authorized Business Supplies extension (master spec §25,
         // business-supplies-qa) — the only field added since this check.
         "supplies",
+        // RULE CHANGE (developer 2026-11-29): City Reputation's record (restaurant/reputation.ts, reputation-qa); nothing else.
+        "reputation",
       ]),
     "16c: no new Business save fields (beyond the authorized `supplies`, §25, and the redesign's `firstStockCheckSeen`)",
   );

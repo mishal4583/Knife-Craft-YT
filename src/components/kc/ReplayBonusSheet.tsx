@@ -72,7 +72,7 @@ export function ReplayBonusSheet({
           ) : null}
           <div className="mt-4 space-y-2">
             {failure === "dailyCapReached" || failure === "alreadyClaimed" ? null : (
-              <KButton full disabled={busy} onClick={onWatch}>
+              <KButton full adRep disabled={busy} onClick={onWatch}>
                 {phase === "REQUESTING_AD"
                   ? "Waiting for the ad…"
                   : phase === "REWARD_COMMITTING"

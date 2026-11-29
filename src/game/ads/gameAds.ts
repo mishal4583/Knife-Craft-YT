@@ -39,6 +39,12 @@ export const GAME_AD_CAP: Readonly<Record<GameAdSpot, number>> = {
 
 /** Failed tries before a PASS is offered: the game is tried for real first. */
 export const PASS_AFTER_TRIES = 2;
+/**
+ * WHEN A KEEP-GOING OFFER SHOWS (developer 2026-11-29; Playgama rule 2.2.4: a recovery ad is "offered at most once per attempt, never after every
+ * failure"): from the second failed try, then every other one (2, 4, 6...). The PASS offers are a level skip and keep their own rule.
+ */
+export const keepGoingDue = (fails: number): boolean => fails >= 2 && fails % 2 === 0;
+
 /** The van's extra time. */
 export const VAN_EXTRA_SECONDS = 45;
 

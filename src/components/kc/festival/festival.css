@@ -375,12 +375,12 @@ img.fest-inline,
 }
 /* wide: the power buttons sit just above the orders, so the name rides inside the bubble's top edge and the burger under it is a little lower */
 .fest-wide .fest-mainname {
-  top: -4px;
+  top: 0;
   font-size: 14px;
   padding: 1px 9px 2px;
 }
 .fest-wide .fest-bubble.fest-order {
-  padding-top: 15px;
+  padding-top: 18px;
 }
 .fest-wide .fest-place {
   top: -6px;
@@ -1499,6 +1499,22 @@ img.fest-drinktag {
 .fest-stars img.off {
   filter: grayscale(1);
   opacity: 0.3;
+}
+/* what a stage can pay, and what a won round paid (festival/rewards.ts) */
+.fest-prize,
+.fest-reward {
+  margin: 4px auto;
+  width: fit-content;
+  max-width: 100%;
+  border-radius: 999px;
+  border: 1px solid #d29a2c;
+  background: linear-gradient(180deg, #fff0bf, #ffd87a);
+  padding: 3px 12px;
+  text-align: center;
+  font:
+    800 12.5px/1.3 Nunito,
+    sans-serif;
+  color: #4a2c14;
 }
 .fest-stats {
   display: grid;

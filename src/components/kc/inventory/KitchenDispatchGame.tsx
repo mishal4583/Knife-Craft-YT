@@ -1,6 +1,7 @@
 import { GameAdButton } from "@/components/kc/ads/GameAdButton";
 import {
   NO_GAME_ADS,
+  keepGoingDue,
   PASS_AFTER_TRIES,
   VAN_EXTRA_SECONDS,
   type GameAdsApi,
@@ -139,6 +140,7 @@ export function KitchenDispatchGame({
   level,
   required = false,
   onPlayed,
+  onWon,
   ads = NO_GAME_ADS,
   onExit,
 }: {
@@ -149,6 +151,8 @@ export function KitchenDispatchGame({
   required?: boolean;
   /** A van was emptied (business/requiredPlays.ts). */
   onPlayed?: () => void;
+  /** A board cleared by the player, with its stars (never an ad's pass). */
+  onWon?: (stars: number, msLeft: number) => void;
   onExit: () => void;
 }) {
   const lostRef = useRef(0);
@@ -159,6 +163,8 @@ export function KitchenDispatchGame({
   requiredRef.current = required;
   const playedRef = useRef(onPlayed);
   playedRef.current = onPlayed;
+  const wonRef = useRef(onWon);
+  wonRef.current = onWon;
   const day = save.business.calendar.businessDay;
   /** A wide window (a desktop, a tablet, a phone on its side) gets the LANDSCAPE board; only an upright window keeps the 9:16 stage. */
   const wide = useLandscape();
@@ -402,6 +408,10 @@ export function KitchenDispatchGame({
           setPhaseBoth("won");
           AudioManager.playSfx("gameWin");
           playedRef.current?.();
+          wonRef.current?.(
+            crateStars(Math.ceil(timeRef.current), Math.max(1, roundRef.current.seconds)),
+            Math.round(timeRef.current * 1000),
+          );
         }
       }, WIN_DELAY_MS),
     );
@@ -963,7 +973,7 @@ export function KitchenDispatchGame({
               ) : null}
               {phase === "lost" && !passed ? (
                 <>
-                  {extended ? null : (
+                  {extended || !keepGoingDue(lostRef.current) ? null : (
                     <GameAdButton
                       ads={ads}
                       spot="van_time"

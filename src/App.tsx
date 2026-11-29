@@ -1,5 +1,22 @@
+import { BadgeNews } from "@/components/kc/badges/BadgeNews";
+import {
+  settleBadges,
+  togglePin,
+  withBadgeEvent,
+  withoutBadgeWelcome,
+} from "@/game/progression/skillBadges";
+import { cityRanking } from "@/game/restaurant/cityRanking";
+import { musicVolumeOf } from "@/game/AudioManager";
+import { ReputationNews } from "@/components/kc/ReputationNews";
+import { withFreePlayWin, type FreePlayGame } from "@/game/restaurant/playHype";
+import { applyFestivalResult, NO_REWARD } from "@/game/festival/rewards";
+import {
+  withAdReputation,
+  withGameReputation,
+  withServiceReputation,
+} from "@/game/restaurant/reputation";
 import { afterNight, setStandingOrder, type DeliveryKind } from "@/game/restaurant/deliveries";
-import { Suspense, lazy, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, Suspense, lazy, useEffect, useMemo, useRef, useState } from "react";
 import { Preparation, preloadPreparation } from "@/components/kc/game/lazyPreparation";
 import kitchenBg from "@/assets/kitchen-bg.jpg";
 import { ReplayBonusSheet, AdPlayingShield } from "@/components/kc/ReplayBonusSheet";
@@ -186,6 +203,7 @@ import {
   type Dare,
 } from "@/game/restaurant/skillChallenges";
 import {
+  CLEAN_FROM,
   applyRun,
   applyService,
   chefRecordOf,
@@ -250,7 +268,7 @@ import {
 } from "@/game/ads/gameAds";
 import { freePlayFirstLevel } from "@/game/business/miniGames";
 import { FESTIVAL_FIRST_LEVEL } from "@/game/festival/events";
-import { lifetimeOrdersOf, recordFestivalRound, withFestivalBaseline } from "@/game/festival/state";
+import { lifetimeOrdersOf, withFestivalBaseline } from "@/game/festival/state";
 import { staffHireFrom } from "@/game/restaurant/staffRequirements";
 import { dailyPayroll } from "@/game/business/businessStaff";
 import { featuresOpeningAt } from "@/game/config/featureUnlocks";
@@ -270,7 +288,13 @@ import { purchaseParts } from "@/game/restaurant/purchaseParts";
 import { servicePlanFor, servicePlanNeedsSheet } from "@/game/restaurant/preServiceCheck";
 import { buyNeededFridge, newFridgeDiscountRewardId } from "@/game/restaurant/fridgeUpgradeNeed";
 import { runInspectorVisit } from "@/game/restaurant/healthInspector";
-import { closeDay, openDay, recordService, restaurantDayOf } from "@/game/restaurant/restaurantDay";
+import {
+  todaysServices,
+  closeDay,
+  openDay,
+  recordService,
+  restaurantDayOf,
+} from "@/game/restaurant/restaurantDay";
 import { cleanerClosing, doClosingChore } from "@/game/restaurant/closingChores";
 import {
   customerQueue,
@@ -293,6 +317,7 @@ import {
 import { useServiceQueue } from "@/components/kc/game/useServiceQueue";
 import { withDishOrdered } from "@/game/restaurant/dishHeat";
 import {
+  sinkLines,
   cleanSettings,
   cleanSettingFor,
   restaurantSuppliesOf,
@@ -303,6 +328,7 @@ import {
 } from "@/game/restaurant/serviceSupplies";
 import { closeServiceReport, serviceReportLines } from "@/game/restaurant/serviceReport";
 import {
+  serviceResultsOf,
   rateService,
   serviceResultLines,
   withRecordedResult,
@@ -786,6 +812,7 @@ export function App() {
   const rollOnRef = useRef<{ from: string; to: string } | null>(null);
   // Phase 8C: the preparation scores of the plates served in the service on screen (the Service Report's
   // "dishes" part). Session only: a reload mid-service reports the plates served after it.
+  const cookServedLevelRef = useRef("");
   const serviceScoresRef = useRef<{ levelId: string; scores: number[] }>({
     levelId: "",
     scores: [],
@@ -1002,15 +1029,14 @@ export function App() {
   // shield swallows every tap, so nothing underneath can take input.
   useEffect(() => onAdActiveChange(setAdActive), []);
 
-  // Platform score = campaign levels completed. Sent once the save loads and
-  // again each time it grows (never a lower value, never twice for the same).
-  const completedCount = save?.levelProgress.completedLevelIds.length ?? 0;
-  const lastSentScoreRef = useRef(-1);
+  // Platform score: the restaurant's total Reputation (developer 2026-11-29), sent when the save loads and whenever it changes (PlayablesSDK
+  // sends a number only once, and only where there is a leaderboard). The classic build keeps its score: campaign levels completed.
   useEffect(() => {
-    if (!save || completedCount <= lastSentScoreRef.current) return;
-    lastSentScoreRef.current = completedCount;
-    sendScore(completedCount);
-  }, [save, completedCount]);
+    if (!save) return;
+    sendScore(
+      RESTAURANT_MODE ? cityRanking(save).reputation : save.levelProgress.completedLevelIds.length,
+    );
+  }, [save]);
 
   useEffect(() => {
     PauseManager.wireToPlatform();
@@ -1018,6 +1044,7 @@ export function App() {
       .then((loaded) => {
         AudioManager.setUserSoundEnabled(loaded.settings.sound);
         AudioManager.setUserMusicEnabled(loaded.settings.music !== false);
+        AudioManager.setUserMusicVolume(musicVolumeOf(loaded.settings));
         // Phase 12C — only a genuinely untouched, never-played save (the
         // exact DEFAULT_LEVEL_PROGRESS shape) auto-opens Preparation on
         // Level 1, matching a first-ever launch. Any save that has
@@ -1283,6 +1310,64 @@ export function App() {
    * on the highest tier owned, pays any milestone this change reached
    * (Economy V2.5), and refuses a save whose wallet breaks the invariant
    * (never negative, whole cents — economy/wallet.ts). */
+  /**
+   * EVERY rewarded ad is watched through here (developer 2026-11-29: "let ads give reputation because unless they wont watch ad's"): one watched to
+   * the end adds Reputation, a few a day (reputation.ts), and is saved before the caller applies the ad's own reward to the latest save.
+   */
+  async function watchRewarded(...args: Parameters<typeof requestRewardedAd>) {
+    const ad = await requestRewardedAd(...args);
+    const current = saveRef.current;
+    if (ad.status === "rewarded" && RESTAURANT_MODE && current) {
+      const next = withAdReputation(current, new Date());
+      if (next !== current) persist(next);
+    }
+    return ad;
+  }
+
+  /** Dessert Run or Unload the Van won: Hype once a game day each, and three stars count for Reputation (restaurant/playHype.ts). */
+  function freePlayWon(game: FreePlayGame, stars: number, msLeft?: number) {
+    const current = saveRef.current;
+    if (!RESTAURANT_MODE || !current) return;
+    const paid = withFreePlayWin(current, game, stars);
+    const next = msLeft === undefined ? paid : withBadgeEvent(paid, { kind: "timed-win", msLeft });
+    if (next !== current) persist(next);
+  }
+
+  /** The music slider, saved when the finger lifts (the sound itself follows while it moves). */
+  function setMusicVolume(percent: number) {
+    const current = saveRef.current;
+    if (!current) return;
+    const musicVolume = musicVolumeOf({ musicVolume: percent });
+    AudioManager.setUserMusicVolume(musicVolume);
+    if (musicVolume !== musicVolumeOf(current.settings))
+      persist({ ...current, settings: { ...current.settings, musicVolume } });
+  }
+
+  /** A skill badge pinned on the Wall of Fame, or taken down. */
+  function toggleBadgePin(id: string) {
+    const current = saveRef.current;
+    if (!current) return;
+    const next = togglePin(current, id);
+    if (next !== current) persist(next);
+  }
+
+  /** A save from before skill badges is read once: any write does it (persist settles them). */
+  function readBadgesOnce() {
+    const current = saveRef.current;
+    if (current && !current.business.badges) persist(current);
+  }
+
+  function badgesWelcomed() {
+    const current = saveRef.current;
+    if (!current) return;
+    const next = withoutBadgeWelcome(current);
+    if (next !== current) persist(next);
+  }
+
+  const badgeEarned = useCallback((earned: { id: string; tier: number }) => {
+    sendAnalyticsEvent("badge_earned", { id: earned.id, tier: earned.tier });
+  }, []);
+
   function persist(next: SaveData) {
     saveWrittenRef.current = false;
     const queuedDares = dareEventsRef.current;
@@ -1297,6 +1382,13 @@ export function App() {
       // …the records it beat are read against the record BEFORE it (the same comparison the Knife Report showed), one event per kind.
       for (const n of runNews(chefRecordOf(next), run)) beatenKinds.push(n.kind);
       next = applyRun(next, run);
+      if (RESTAURANT_MODE)
+        next = withBadgeEvent(next, {
+          kind: "dish",
+          score: run.score,
+          perfectRun: run.perfectRun ?? 0,
+          ...(run.byCook ? { byCook: true } : {}),
+        });
       // …and the plate moves today's dare, if one is taken (restaurant/skillChallenges.ts).
       const before = chefRecordOf(next);
       const dared = advanceDareOnPlate(
@@ -1324,7 +1416,8 @@ export function App() {
     // once (milestoneRewards.ts: the ledger entry is the record).
     const { save: paid, granted } = grantEarnedMilestoneRewards(synced, legacyOnly);
     // Paige's checklist: today's open jobs are written down with the change that made them, so each can be ticked later (paigeTasks.ts).
-    const rewarded = RESTAURANT_MODE ? trackPaigeTasks(paid) : paid;
+    // Skill badges: what this change reaches is earned in the same write (progression/skillBadges.ts).
+    const rewarded = RESTAURANT_MODE ? settleBadges(trackPaigeTasks(paid)).save : paid;
     // The one save funnel refuses money the game can't have (economy/wallet.ts).
     const violation = walletInvariantViolation(rewarded);
     if (violation) {
@@ -1430,6 +1523,12 @@ export function App() {
    * (restaurant/miniGamePraise.ts); anything less ends the run. She only praises when she is hired and her tips are on. No money, no save field.
    */
   function notePraise(game: PraiseGame, stars: number) {
+    // Three stars also make the restaurant better known, once a game day for each game (reputation.ts). The Prep Cook's work never comes here.
+    const known = saveRef.current;
+    if (RESTAURANT_MODE && known) {
+      const next = withGameReputation(known, game, stars);
+      if (next !== known) persist(next);
+    }
     const run = praiseRun.current;
     if (stars < PRAISE_STARS) {
       run.streak = 0;
@@ -1471,6 +1570,13 @@ export function App() {
       return { ok: true, effects: none };
     }
     const out = finishRound(current, action.outcome);
+    const seen = action.outcome.badge;
+    if (seen)
+      out.save = withBadgeEvent(out.save, {
+        kind: "fridge-sort",
+        stars: action.outcome.stars,
+        ...seen,
+      });
     // The baskets that left the crate are no longer "checked" (the next basket has to be checked itself).
     persist(shiftInspected(current, out.save, level));
     notePraise("fridge-sort", action.outcome.stars);
@@ -1516,6 +1622,9 @@ export function App() {
       return { ok: true, effects: none };
     }
     const out = finishInspectionRound(current, action.outcome);
+    const { stars, found, total, msLeft } = action.outcome;
+    if (stars > 0 && found === total && msLeft !== undefined)
+      out.save = withBadgeEvent(out.save, { kind: "timed-win", msLeft });
     persist(out.save);
     notePraise("inspection", action.outcome.stars);
     sendAnalyticsEvent("delivery_inspection_finished", {
@@ -1591,7 +1700,7 @@ export function App() {
     if (!first || !canOfferSauceAd(first, restaurantLevelOf(first.levelProgress))) return "no";
     sauceAdBusyRef.current = true;
     try {
-      const ad = await requestRewardedAd(newSauceRoundsRewardId(), AD_PLACEMENT.sauceRounds);
+      const ad = await watchRewarded(newSauceRoundsRewardId(), AD_PLACEMENT.sauceRounds);
       sendAnalyticsEvent("sauce_station_ad", {
         level: restaurantLevelOf(first.levelProgress),
         status: ad.status,
@@ -1635,6 +1744,13 @@ export function App() {
       return { ok: true, effects: none };
     }
     const out = finishStockroomRound(current, action.outcome);
+    const shelves = action.outcome.badge;
+    if (shelves)
+      out.save = withBadgeEvent(out.save, {
+        kind: "stockroom",
+        stars: action.outcome.stars,
+        ...shelves,
+      });
     persist(out.save);
     notePraise("stockroom", action.outcome.stars);
     sendAnalyticsEvent("stockroom_sort_finished", {
@@ -1656,8 +1772,16 @@ export function App() {
     stage: number;
   }) {
     const current = saveRef.current;
-    if (!current) return;
-    persist(recordFestivalRound(current, result.eventId, result));
+    if (!current) return NO_REWARD;
+    const applied = applyFestivalResult(current, result.eventId, result);
+    persist(applied.save);
+    if (result.won)
+      sendAnalyticsEvent("festival_reward", {
+        event: result.eventId,
+        stage: result.stage,
+        prize: applied.reward.prize,
+      });
+    return applied.reward;
   }
 
   /** Car Park is a daily routine game only: its result awards stars/Hype, never money or stock. */
@@ -1710,7 +1834,7 @@ export function App() {
     if (!first || !carParkTowAdAvailable(first)) return "no";
     carParkAdBusyRef.current = true;
     try {
-      const ad = await requestRewardedAd(newCarParkTowRewardId(), AD_PLACEMENT.carParkTow);
+      const ad = await watchRewarded(newCarParkTowRewardId(), AD_PLACEMENT.carParkTow);
       sendAnalyticsEvent("car_park_tow_ad", {
         level: restaurantLevelOf(first.levelProgress),
         status: ad.status,
@@ -1834,7 +1958,21 @@ export function App() {
     if (!save) return null;
     const result = applyCleanlinessAction(save, action);
     if (result.save !== save) {
-      persist(result.save);
+      // a job the PLAYER did (a washing says how big the pile was when it began)
+      const own =
+        action.kind === "wash" ||
+        (result.cleaned.length > 0 &&
+          (action.kind === "clean" || action.kind === "check" || action.kind === "phase-all"));
+      persist(
+        own
+          ? withBadgeEvent(result.save, {
+              kind: "clean",
+              ...(action.kind === "wash"
+                ? { dirtyBefore: sinkLines(save).reduce((t, l) => t + l.n, 0) }
+                : {}),
+            })
+          : result.save,
+      );
       if (result.cleaned.length > 0) AudioManager.playSfx("squeak");
       if (action.kind === "check" && result.checkEffects)
         notePraise("fridge-check", action.outcome.stars);
@@ -1865,7 +2003,7 @@ export function App() {
     if (dayCleanerAdBusyRef.current) return { ok: false, reason: "busy" };
     dayCleanerAdBusyRef.current = true;
     try {
-      const ad = await requestRewardedAd(newDayCleanerRewardId(), AD_PLACEMENT.dayCleaner);
+      const ad = await watchRewarded(newDayCleanerRewardId(), AD_PLACEMENT.dayCleaner);
       if (ad.status !== "rewarded")
         return { ok: false, reason: ad.status === "not-rewarded" ? "notRewarded" : "unavailable" };
       const latest = saveRef.current;
@@ -2067,7 +2205,7 @@ export function App() {
     const fail = (failure: NonNullable<AdBonusSheetState["failure"]>) =>
       setAdBonus((b) => (b ? { ...b, phase: "failed", failure } : b));
     try {
-      const ad = await requestRewardedAd(offer.rewardId, AD_BONUS_PLACEMENT[offer.kind]);
+      const ad = await watchRewarded(offer.rewardId, AD_BONUS_PLACEMENT[offer.kind]);
       if (ad.status !== "rewarded") {
         fail(ad.status === "not-rewarded" ? "notRewarded" : "unavailable");
         return;
@@ -2215,7 +2353,7 @@ export function App() {
       return false;
     const next = routineStepDone(latest, stepId);
     if (next === latest) return false;
-    persist(next);
+    persist(withBadgeEvent(next, { kind: "prep-cook-job" }));
     sendAnalyticsEvent("routine_step_prep_cook", {
       step: stepId,
       level: restaurantLevelOf(latest.levelProgress),
@@ -2231,7 +2369,7 @@ export function App() {
     if (isRequiredStep(first, restaurantLevelOf(first.levelProgress), stepId)) return "no";
     stepSkipBusyRef.current = true;
     try {
-      const ad = await requestRewardedAd(newStepSkipRewardId(), AD_PLACEMENT.skipStep);
+      const ad = await watchRewarded(newStepSkipRewardId(), AD_PLACEMENT.skipStep);
       sendAnalyticsEvent("routine_step_skip_ad", { step: stepId, status: ad.status });
       if (ad.status !== "rewarded") return "no";
       const latest = saveRef.current;
@@ -2258,7 +2396,7 @@ export function App() {
     if (!gameAdOpen(first, level, spot, new Date())) return "no";
     gameAdBusyRef.current = true;
     try {
-      const ad = await requestRewardedAd(newGameAdRewardId(spot), spot);
+      const ad = await watchRewarded(newGameAdRewardId(spot), spot);
       sendAnalyticsEvent("game_ad", { spot, status: ad.status, level });
       if (ad.status !== "rewarded") return "no";
       const latest = saveRef.current;
@@ -2598,7 +2736,7 @@ export function App() {
     if (rushAdBusyRef.current) return { ok: false, reason: "busy" };
     rushAdBusyRef.current = true;
     try {
-      const ad = await requestRewardedAd(newRushRestockRewardId(), AD_PLACEMENT.rushRestock);
+      const ad = await watchRewarded(newRushRestockRewardId(), AD_PLACEMENT.rushRestock);
       if (ad.status !== "rewarded") {
         return {
           ok: false,
@@ -2636,7 +2774,7 @@ export function App() {
     if (coverAdBusyRef.current) return { ok: false, reason: "busy" };
     coverAdBusyRef.current = true;
     try {
-      const ad = await requestRewardedAd(
+      const ad = await watchRewarded(
         newServiceCoverRewardId(),
         part === "stock"
           ? AD_PLACEMENT.serviceStock
@@ -2717,7 +2855,7 @@ export function App() {
     coverAdBusyRef.current = true;
     try {
       const rewardId = newFridgeDiscountRewardId();
-      const ad = await requestRewardedAd(rewardId, AD_PLACEMENT.fridgeDiscount);
+      const ad = await watchRewarded(rewardId, AD_PLACEMENT.fridgeDiscount);
       sendAnalyticsEvent("fridge_discount_ad", { status: ad.status });
       if (ad.status !== "rewarded") {
         return {
@@ -3350,6 +3488,9 @@ export function App() {
     // A plate whose result handler never saved (a guard returned early) is written now, never silently replaced by this one (audit F1).
     flushPendingRun();
     pendingRunRef.current = stats;
+    // A level with a plate the Prep Cook cut earns no happy-guest Reputation (developer 2026-11-29: the Prep Cook's work earns none).
+    if (stats.byCook && campaignServiceSession)
+      cookServedLevelRef.current = campaignServiceSession.levelId;
     // The campaign service's perfect-cut tally is the campaign level's own: a Business plate (its own session) must not lend its perfects to it.
     if (sessionMode === "business-service") return;
     const levelId = campaignServiceSession?.levelId ?? activeLevelId;
@@ -3374,6 +3515,16 @@ export function App() {
   }
 
   /** Keeps a served plate's score for the Service Report (a replay pays nothing and is not reported). */
+  /** Today's dare is the Kitchen Chaos one and it is taken: the next orders get their surprises. */
+  function kitchenChaosDareOn(current: SaveData): boolean {
+    const view = dareToday(
+      chefRecordOf(current),
+      dailyKeyFor(new Date()),
+      restaurantLevelOf(current.levelProgress),
+    );
+    return view?.status === "accepted" && view.dare.id === "kitchen-chaos";
+  }
+
   function noteServedScore(levelId: string, score: number | null | undefined, isReplay: boolean) {
     if (isReplay || typeof score !== "number") return;
     const t = serviceScoresRef.current;
@@ -3770,7 +3921,7 @@ export function App() {
     setReplayFailure(null);
     setReplayPhase("REQUESTING_AD");
     try {
-      const result = await requestRewardedAd(attempt.rewardId);
+      const result = await watchRewarded(attempt.rewardId);
       if (result.status !== "rewarded") {
         fail(
           result.status === "not-rewarded"
@@ -3938,6 +4089,9 @@ export function App() {
             turnedAway: serviceGuestPlan(save, n).turnedAwayTotal,
           };
           nextSave = withRecordedResult(nextSave, result);
+          // Happy guests make the restaurant better known, on a level's first service (reputation.ts).
+          if (isFirstCompletion && cookServedLevelRef.current !== level.id)
+            nextSave = withServiceReputation(nextSave, n, result.stars);
           serviceLines = [...serviceLines, ...serviceResultLines(result)];
           sendAnalyticsEvent("service_report", {
             stars: result.stars,
@@ -3948,6 +4102,21 @@ export function App() {
           });
         }
       }
+      // Skill badges: what this service was like (a busy door, nobody leaving, the day's last one, its star report).
+      const served0 = serviceScoresRef.current;
+      const scores = served0.levelId === level.id ? served0.scores : [];
+      const queue = doorQueue && doorQueue.guests.length ? doorQueue : null;
+      const today = todaysServices(save, n);
+      const starReport = serviceResultsOf(nextSave).at(-1);
+      nextSave = withBadgeEvent(nextSave, {
+        kind: "service",
+        stars: starReport && starReport.level === n ? starReport.stars : null,
+        doorGuests: queue ? queue.guests.length : 0,
+        walkedOut: queue ? doorView(queue).walkedOut : 0,
+        allClean: scores.length > 0 && scores.every((score) => score >= CLEAN_FROM),
+        byCook: cookServedLevelRef.current === level.id,
+        lastOfDay: today.length > 1 && today[today.length - 1]!.levelNumber === n,
+      });
     }
     // Chef Pride: this service's plates and perfect cuts go into the chef's record; the card says what beat a real earlier mark.
     let shift: ShiftCard | null = null;
@@ -4643,8 +4812,8 @@ export function App() {
         ? "off"
         : closingShown
           ? "night"
-          : screen === "gameplay" || screen === "prep-rush"
-            ? "cutting"
+          : screen === "gameplay" || screen === "prep-rush" || screen === "festival"
+            ? "cutting" // (the festival is a rush: the livelier loop, developer 2026-11-29)
             : "kitchen";
   useEffect(() => AudioManager.setMusicMood(musicMood), [musicMood]);
   const ledgerLength = save?.economyLedger.length ?? 0;
@@ -4925,6 +5094,7 @@ export function App() {
     ? {
         ...(surprise ? { surprise: { ...surprise, level: activeLevel.id } } : {}),
         chaosEligible: isBusinessService || levelNumber(activeLevel.id) > CHAOS.MIN_LEVEL,
+        ...(kitchenChaosDareOn(save) ? { chaosDare: true } : {}),
         variantEligible: true,
         // Phase 4 (B): special customers from campaign Level 4 (any Business order).
         customerEligible:
@@ -5639,6 +5809,9 @@ export function App() {
                   buildKitchenUpgrade={buildKitchenUpgrade}
                   collectAchievement={collectAchievementReward}
                   festivalResult={festivalResult}
+                  freePlayWon={freePlayWon}
+                  onSetMusicVolume={setMusicVolume}
+                  onToggleBadgePin={RESTAURANT_MODE ? toggleBadgePin : undefined}
                   secondFloorAction={secondFloorAction}
                   fridgeSortAction={fridgeSortAction}
                   deliveryInspectionAction={deliveryInspectionAction}
@@ -6024,6 +6197,23 @@ export function App() {
           kicker={businessNoticeQueue[0].title}
           line={businessNoticeQueue[0].glance}
           onDismiss={() => setBusinessNoticeQueue((q) => q.slice(1))}
+        />
+      ) : null}
+      {RESTAURANT_MODE && save ? (
+        <BadgeNews
+          save={save}
+          calm={homeCalm && !celebration && !levelRewardNotice && !storyEvent}
+          onFirstRead={readBadgesOnce}
+          onWelcomed={badgesWelcomed}
+          onCard={setCelebration}
+          onEarned={badgeEarned}
+        />
+      ) : null}
+      {RESTAURANT_MODE && save ? (
+        <ReputationNews
+          save={save}
+          calm={homeCalm && !celebration && !levelRewardNotice && !storyEvent}
+          onClimb={setCelebration}
         />
       ) : null}
       {celebration && !levelRewardNotice && !storyEvent && screen !== "gameplay" ? (

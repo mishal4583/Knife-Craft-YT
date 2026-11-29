@@ -340,6 +340,7 @@ function DayCleanerCard({
         </KButton>
         {dayCleaner.adAvailable ? (
           <KButton
+            adRep
             variant="copper"
             className="h-12 px-2 text-[12.5px]"
             disabled={adBusy}

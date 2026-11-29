@@ -17,6 +17,7 @@
  * State: `business.healthInspector` (optional, read through `healthInspectorOf`; an old save has none and meets him at its next level).
  * Pure and deterministic; nothing here reads RESTAURANT_MODE.
  */
+import { withInspectionReputation } from "./reputation";
 import type { SaveData } from "../SaveManager";
 import type { LevelDefinition } from "../levels/levelTypes";
 import type { SupplyId } from "../business/businessSupplies";
@@ -238,7 +239,8 @@ export function runInspectorVisit(
   let next = save;
   let hype = 0;
   if (view.hype > 0) {
-    next = addHype(next, view.hype);
+    // A Grade A also makes the restaurant better known (reputation.ts).
+    next = addHype(withInspectionReputation(next), view.hype);
     // The meter may be full: record what was really added.
     hype = Math.max(0, (secondFloorOf(next).hype ?? 0) - (secondFloorOf(save).hype ?? 0));
   }

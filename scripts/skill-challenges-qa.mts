@@ -13,6 +13,7 @@
  *
  * Run: npx tsx scripts/skill-challenges-qa.mts
  */
+import { CHAOS } from "../src/game/kitchenChaos";
 import fs from "node:fs";
 import path from "node:path";
 import { DEFAULT_SAVE, type SaveData } from "../src/game/SaveManager.ts";
@@ -68,8 +69,11 @@ function taken(id: string, level = 40, day = D1, progress = 0): ChefRecord {
 console.log("A. The dares");
 {
   assert(
-    DARES.length === 5 && new Set(DARES.map((d) => d.id)).size === 5,
-    "A1: five dares, each with its own id",
+    // RULE CHANGE (developer 2026-11-29): a sixth dare, Kitchen Chaos (surprise orders in a row), from the level after CHAOS.MIN_LEVEL
+    DARES.length === 6 &&
+      new Set(DARES.map((d) => d.id)).size === 6 &&
+      dareById("kitchen-chaos")!.fromLevel === CHAOS.MIN_LEVEL + 1,
+    "A1: six dares, each with its own id (Kitchen Chaos from the surprises' own first level)",
   );
   assert(
     DARES.every(
@@ -108,7 +112,7 @@ console.log("A. The dares");
   );
   assert(
     eligibleDares(zwFrom).length === 4 &&
-      eligibleDares(Math.max(zwFrom, cfFrom)).length === 5 &&
+      eligibleDares(Math.max(zwFrom, cfFrom, CHAOS.MIN_LEVEL + 1)).length === 6 &&
       eligibleDares(zwFrom - 1).length === 3,
     "A8: the others join at their systems' levels",
   );
@@ -127,7 +131,27 @@ console.log("B. The pick");
     (_, i) => `2026-12-${String((i % 28) + 1).padStart(2, "0")}-${i}`,
   );
   const seen = new Set(days.map((d) => pickDare(d, 40)!.id));
-  assert(seen.size === 5, "B3: over many days every unlocked dare comes up", [...seen]);
+  assert(seen.size === 6, "B3: over many days every unlocked dare comes up", [...seen]);
+  // the Kitchen Chaos dare: only surprise orders count or break the run, and the Prep Cook's plates move no dare at all
+  const chaos = taken("kitchen-chaos");
+  const step = (rec: ChefRecord, p: { score: number; chaos?: boolean; byCook?: boolean }) =>
+    advanceDareOnPlate(rec, D1, 40, { ...plate(p.score), ...p }).rec;
+  const one = step(chaos, { score: 90, chaos: true });
+  assert(
+    one.challenge!.progress === 1 &&
+      step(one, { score: 20 }).challenge!.progress === 1 &&
+      step(one, { score: 20, chaos: true }).challenge!.progress === 0 &&
+      step(step(one, { score: 90, chaos: true }), { score: 90, chaos: true }).challenge!.state ===
+        "won",
+    "B3b: Kitchen Chaos counts surprise orders in a row; a plain order neither counts nor breaks it",
+    one.challenge,
+  );
+  assert(
+    step(taken("no-mercy"), { score: 100, byCook: true }).challenge!.progress === 0 &&
+      step(one, { score: 100, chaos: true, byCook: true }).challenge!.progress === 1 &&
+      step(taken("no-mercy", 40, D1, 2), { score: 10, byCook: true }).challenge!.progress === 2,
+    "B3c: a plate the Prep Cook cut moves no dare (developer 2026-11-29: the Prep Cook's work earns no Reputation)",
+  );
   const lvl10 = new Set(days.map((d) => pickDare(d, zwFrom - 1)!.id));
   assert(
     !lvl10.has("zero-waste") && !lvl10.has("clean-freak") && lvl10.size === 3,

@@ -164,7 +164,7 @@ export function AdBonusSheet({
               </KButton>
             ) : null}
             {state.amount > 0 && state.failure !== "capReached" ? (
-              <KButton full disabled={busy} onClick={armed(onWatch)}>
+              <KButton full adRep disabled={busy} onClick={armed(onWatch)}>
                 {busy
                   ? "Waiting for the ad…"
                   : state.kind === "daily_gift"

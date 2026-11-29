@@ -313,7 +313,13 @@ export function Preparation({
   /** The chef's record BEFORE this plate: the Knife Report says when the plate beat a real earlier mark. */
   chefRecord?: ChefRecord;
   /** Chef Pride (Phase 3b): the line an accepted daily dare adds to the Knife Report for this plate (a win, the run so far, a broken run), or null. */
-  dareLine?: (plate: { score: number; cuts: number; ms: number }) => string | null;
+  dareLine?: (plate: {
+    score: number;
+    cuts: number;
+    ms: number;
+    byCook?: boolean;
+    chaos?: boolean;
+  }) => string | null;
   credits: number;
   previousBest: number;
   knife?: KnifeDefinition;
@@ -329,6 +335,7 @@ export function Preparation({
    */
   specials?: {
     chaosEligible: boolean;
+    chaosDare?: boolean;
     variantEligible: boolean;
     inspect?: () => InspectionReport;
     /** Phase 4 (B): the level side of a special customer's eligibility (customers/personalities.ts) — App decides. */
@@ -589,6 +596,8 @@ export function Preparation({
   const bestCombo = useRef(0);
   // Chef Pride: this plate's perfect cuts, cuts and unpaused time (the chef's record), and the lines the Knife Report adds.
   const runPerfects = useRef(0);
+  // Perfect cuts in a row in this dish, and the longest such run (the Blade Runner badge).
+  const perfectRow = useRef({ now: 0, best: 0 });
   const runCuts = useRef(0);
   // This plate's working clock (restaurant/runClock.ts): starts at the first touch of the board, not when the screen opens; pauses with the game; a retry starts it again.
   const runClock = useRef<RunClock>(newClock());
@@ -712,6 +721,7 @@ export function Preparation({
         ? {
             specials: {
               chaosEligible: specials.chaosEligible,
+              ...(specials.chaosDare ? { chaosDare: true } : {}),
               variantEligible: specials.variantEligible,
               restaurant: !!specials.inspect,
               ...(specials.surprise?.event
@@ -844,6 +854,11 @@ export function Preparation({
         if (event.payload.isPerfect) perfectSteps.current.add(stepIndexNow.current);
         runCuts.current += 1;
         if (event.payload.isPerfect) runPerfects.current += 1;
+        {
+          const row = perfectRow.current;
+          row.now = event.payload.isPerfect ? row.now + 1 : 0;
+          row.best = Math.max(row.best, row.now);
+        }
         // (a cut is always an interaction: if the touch event was somehow missed, the clock starts here rather than not at all)
         runClock.current = clockStart(runClock.current, performance.now());
         // Phase 3 (C): Grandma's Challenge reads the same combo.
@@ -901,7 +916,13 @@ export function Preparation({
               // (Measured, Chef Pride Phase 7: `record_broken` is NOT sent from here any more. This is a preview on the Knife Report, which the player may retry or leave;
               // App's persist() sends the event once the plate's save is really written: audit F2.)
             }
-          const dare = dareLine?.({ score: overall, cuts: runCuts.current, ms: runMs() });
+          const dare = dareLine?.({
+            score: overall,
+            cuts: runCuts.current,
+            ms: runMs(),
+            ...(preparedBy === "prep-cook" ? { byCook: true } : {}),
+            ...(orderChaos.current ? { chaos: true } : {}),
+          });
           if (dare)
             lines.push({ id: "pride-dare", text: `⚔ ${dare}`, good: /^Dare won/.test(dare) });
           const near = nearMiss(overall);
@@ -969,11 +990,13 @@ export function Preparation({
     onRunStats?.({
       score: result.score,
       perfects: runPerfects.current,
+      perfectRun: perfectRow.current.best,
       bestCombo: bestCombo.current,
       cuts: runCuts.current,
       ms: runMs(),
       // The hired Prep Cook's plate has no hand-cut perfect cuts (it is not the player's cutting); the shift card says so instead of showing a zero.
       ...(preparedBy === "prep-cook" ? { byCook: true } : {}),
+      ...(orderChaos.current ? { chaos: true } : {}),
     });
     setRewardCoins(onComplete(result.score, portions));
     // eslint-disable-next-line react-hooks/exhaustive-deps -- onComplete/result are stable for this run
@@ -1004,6 +1027,7 @@ export function Preparation({
   function restart() {
     bestCombo.current = 0;
     runPerfects.current = 0;
+    perfectRow.current = { now: 0, best: 0 };
     runCuts.current = 0;
     runClock.current = newClock();
     // A replayed plate is the player's own cutting, even after the Prep Cook did the first one.

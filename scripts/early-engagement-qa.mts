@@ -365,7 +365,8 @@ console.log("E. The mini-games' ads");
   const app = read("src/App.tsx");
   const watch = app.slice(app.indexOf("async function watchGameAd"), app.indexOf("const gameAds:"));
   assert(
-    watch.indexOf("requestRewardedAd") > 0 &&
+    // RULE CHANGE (developer 2026-11-29): ads are watched through `watchRewarded` (it also adds the ad's Reputation; ad-bonuses-qa E2)
+    watch.indexOf("await watchRewarded(") > 0 &&
       watch.indexOf('if (ad.status !== "rewarded") return "no"') < watch.indexOf("persist(") &&
       !/credits|appendLedgerEntry|debitWallet/.test(watch),
     "E9: the app grants only on `rewarded`, moves no money and writes no ledger entry",

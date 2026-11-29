@@ -218,6 +218,7 @@ export const INCOME_CATEGORIES: readonly LedgerCategory[] = [
   "business-revenue",
   "rewarded-ad",
   "customer-tip",
+  "festival-prize",
 ];
 
 export const EXPENSE_CATEGORIES: readonly LedgerCategory[] = [
@@ -265,6 +266,7 @@ export const LEDGER_CATEGORY_LABEL: Record<LedgerCategory, string> = {
   "inspection-fine": "Inspection Fine",
   "business-revenue": "Business Order Revenue",
   "rewarded-ad": "Ad Bonus",
+  "festival-prize": "Festival Prize",
   "milestone-reward": "Milestone Reward",
   "family-legacy": "Family Legacy",
   "automation-purchase": "Second Floor Station",

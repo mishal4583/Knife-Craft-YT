@@ -367,7 +367,8 @@ const ledgerSum = (s: SaveData) => s.economyLedger.reduce((t, e) => t + e.amount
   const app = read("src/App.tsx");
   const fn = app.slice(app.indexOf("async function rushRestockCurrentOrder"));
   const body = fn.slice(0, fn.indexOf("\n  }\n") + 4);
-  const adAt = body.indexOf("await requestRewardedAd(");
+  // RULE CHANGE (developer 2026-11-29): App watches every ad through `watchRewarded`, the one place that calls the Bridge (ad-bonuses-qa E2)
+  const adAt = body.indexOf("await watchRewarded(");
   const rewardedAt = body.indexOf('ad.status !== "rewarded"');
   const applyAt = body.indexOf('rushRestock(latest, dish, "ad")');
   assert(
