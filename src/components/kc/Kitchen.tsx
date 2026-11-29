@@ -259,7 +259,8 @@ export function Kitchen({
     return () => window.clearTimeout(t);
   }, [popupWanted]);
   const nextRival = dare ? cityRanking(save).next : undefined;
-  const dareRivalId = nextRival && reached >= RANKING_NEWS_FROM_LEVEL ? nextRival.id : undefined;
+  // (the daring chef is the next rival from the dare's first level on: the popup always has their painted portrait)
+  const dareRivalId = nextRival?.id;
   // The first Dinner Rush (restaurant/dinnerRush.ts): when tonight's service is one, the details say so (a marker on "View Details" while they are closed).
   const rush =
     RESTAURANT_MODE && !todayCompleted && !campaignComplete
@@ -1740,7 +1741,7 @@ function DareRow({
   onDare: (action: "take" | "decline") => void;
 }) {
   const next = cityRanking(save).next;
-  const chef = next && reached >= RANKING_NEWS_FROM_LEVEL ? rivalChefOf(next.id) : undefined;
+  const chef = next ? rivalChefOf(next.id) : undefined; // the same chef as the popup, from the first dare
   const { dare, status } = view;
   const progress = dareProgressText(view);
   return (

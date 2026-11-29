@@ -45,6 +45,13 @@
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
+/* With the customer's face on the banner's left end, the words keep clear of it (bug report 2026-11-29: on a phone "THE REGULAR'S ORDER" ran
+   under the face and was cut). */
+.oc-banner:has(.oc-bust) .oc-banner-text {
+  max-width: 12.6em;
+  margin-left: 1.5em;
+  letter-spacing: 0.08em;
+}
 .oc-banner-text > span {
   font-size: 0.6em;
   vertical-align: 0.25em;

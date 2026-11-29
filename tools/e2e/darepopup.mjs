@@ -130,6 +130,30 @@ check(
   seen,
 );
 
+// ---------- P1b ----------
+// NEW (bug report 2026-11-29: "the dare screen uses cartoonish chef photo"; and its words): at Level 6, where dares start (before the city ranking
+// names anyone), the popup still has a painted chef and no chef emoji, and nothing in it speaks of plates.
+await page.setViewport({ width: 393, height: 710, deviceScaleFactor: 1 });
+await boot(page, saveAt(6));
+await waitPopup();
+await sleep(900);
+const atSix = await popup();
+const atSixText = await page.evaluate(
+  () => document.querySelector('[data-testid="dare-popup"]')?.textContent ?? "",
+);
+await shot(page, "darepopup-level6-393x710");
+check(
+  "P1b at Level 6 the popup shows a painted chef (no chef emoji) and says nothing of plates",
+  !!atSix &&
+    atSix.portrait === true &&
+    atSix.portraitOn &&
+    atSix.buttonsOn &&
+    /^A Dare from\s?Chef \S+!$/.test(atSix.heading) &&
+    !atSixText.includes("\u{1F468}") &&
+    !/plate/i.test(atSixText),
+  { atSix, text: atSixText.slice(0, 200) },
+);
+
 // ---------- P2: close ----------
 await page.setViewport({ width: 390, height: 844, deviceScaleFactor: 1 });
 await sleep(500);

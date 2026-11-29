@@ -23,7 +23,7 @@ import {
 import { Cookware, DrawnBasket, DrawnChip, DrawnLayer, DrawnMeat, DrawnPan } from "./DrawnFood";
 import { FOOD_LOOKS } from "./foodLooks";
 import { machinePicture } from "./festivalFoodParts";
-import { sizeOf, stackCentres } from "./layerSizes";
+import { layerScale, sizeOf, stackCentres } from "./layerSizes";
 
 const MEAT_LAYERS = new Set<FoodId>(["patty", "chicken", "veggie"]);
 
@@ -62,21 +62,23 @@ export function DishStack({
       aria-hidden="true"
       focusable="false"
     >
-      {ids.map((id, i) =>
-        isPaintedLayer(id) ? (
+      {ids.map((id, i) => {
+        // (a burger topping on a plate is drawn narrower, about its own middle)
+        const side = 400 * layerScale(id, ids[0]);
+        return isPaintedLayer(id) ? (
           <image
             key={`${id}-${i}`}
             href={festivalUrl(layerArt(id))}
-            x="0"
-            y={-centres[i]! - 200}
-            width="400"
-            height="400"
+            x={200 - side / 2}
+            y={-centres[i]! - side / 2}
+            width={side}
+            height={side}
             className={over && MEAT_LAYERS.has(id) ? "fest-darker" : undefined}
           />
         ) : (
           <DrawnLayer key={`${id}-${i}`} look={FOOD_LOOKS[id]!} y={-centres[i]!} />
-        ),
-      )}
+        );
+      })}
     </svg>
   );
 }

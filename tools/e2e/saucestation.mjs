@@ -690,6 +690,8 @@ for (const [w, h] of [
   [320, 568],
   [360, 640],
   [390, 844],
+  // (a real iPhone's shown area under Safari's bars: the size of the 2026-11-29 report)
+  [393, 710],
   [430, 900],
   [768, 1024],
   [740, 360],
@@ -713,6 +715,8 @@ for (const [w, h] of [
       pot: pot ? [Math.round(pot.width), Math.round(pot.height)] : null,
       // upright: the pot's foot (about nine tenths down its picture) stands below the table's back edge
       onTable: table && pot ? Math.round(pot.top + pot.height * 0.9 - table.top) : null,
+      // where the table's back edge crosses the pot, as a part of the pot's own height
+      edgeAt: table && pot ? Math.round(((table.top - pot.top) / pot.height) * 100) / 100 : null,
       potClearOfShelf: !!(
         pot &&
         shelf &&
@@ -747,6 +751,15 @@ check(
       m.overflow <= 0,
   ),
   layouts,
+);
+// NEW (bug report 2026-11-29, a real iPhone: "the pot is very small and not correctly placed in the table"; the old 96 px floor let it through).
+const phones = ["390x844", "393x710", "430x900"];
+check(
+  "S17b on a phone the pot is at least 200 px wide, and the table's edge crosses its upper half: the base stands on the wood",
+  phones.every(
+    (k) => layouts[k]?.pot?.[0] >= 200 && layouts[k].edgeAt >= 0.2 && layouts[k].edgeAt <= 0.55,
+  ),
+  Object.fromEntries(phones.map((k) => [k, { pot: layouts[k]?.pot, edgeAt: layouts[k]?.edgeAt }])),
 );
 await page.setViewport({ width: 430, height: 900, deviceScaleFactor: 1 });
 await sleep(500);

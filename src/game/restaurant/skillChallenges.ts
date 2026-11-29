@@ -7,6 +7,10 @@
  *  - Winning pays a BADGE only (a step on the "dares won" ladder, progression/achievements.ts): no money, no ledger, no ad.
  *  - It never blocks anything: a failed or ignored dare changes nothing else.
  *
+ * THEIR WORDS (bug report 2026-11-29: "it asks users to clean 8 plates but during that level the dish washing is not even unlocked"): the old
+ * "5 Clean plates" was a CUTTING grade, and read as washing plates. A dare never says "plate"; a cutting dare says "Cut" and names its grade as a
+ * grade. `task-gating-qa` reads every to-do at every level and fails on a word that speaks of a feature before that level has it.
+ *
  * Dares (rules are exact; "plate" = a finished Knife Report, "service" = a finished level, "day" = a business day that closes):
  *   No Mercy Prep   5 plates in a row at Clean (85+) or better, counted from the moment the dare is taken
  *   Perfect Chef    3 Masterful plates (95+) in a row, counted from the moment the dare is taken
@@ -55,10 +59,10 @@ export const DARES: readonly Dare[] = [
     id: "no-mercy",
     icon: "⚔️",
     title: "No Mercy Prep",
-    ask: "Cook 5 Clean plates in a row.",
-    say: "Think you're ready for this? Five clean plates, no slips.",
+    ask: "Cut 5 dishes in a row with a “Clean” grade or better.",
+    say: "Think you're ready for this? Five neat cuts in a row, no slips.",
     goal: 5,
-    unit: "plates in a row",
+    unit: "dishes in a row",
     fromLevel: DARES_FROM_LEVEL,
     hook: "plate",
   },
@@ -66,10 +70,10 @@ export const DARES: readonly Dare[] = [
     id: "perfect-chef",
     icon: "🌟",
     title: "Perfect Chef",
-    ask: "Cook 3 Masterful plates in a row.",
-    say: "This kitchen isn't for beginners. Three Masterful plates?",
+    ask: "Cut 3 dishes in a row with a “Masterful” grade.",
+    say: "This kitchen isn't for beginners. Three Masterful cuts in a row?",
     goal: 3,
-    unit: "plates in a row",
+    unit: "dishes in a row",
     fromLevel: DARES_FROM_LEVEL,
     hook: "plate",
   },
@@ -77,7 +81,7 @@ export const DARES: readonly Dare[] = [
     id: "speed-demon",
     icon: "⚡",
     title: "Speed Demon",
-    ask: "Finish one Clean plate in under 30 seconds.",
+    ask: "Cut one dish in under 30 seconds with a “Clean” grade or better.",
     say: "Let's see what you've got. Thirty seconds on the clock.",
     goal: 1,
     unit: "",
@@ -88,7 +92,7 @@ export const DARES: readonly Dare[] = [
     id: "zero-waste",
     icon: "♻️",
     title: "Zero Waste",
-    ask: "Close the day with no spoiled stock.",
+    ask: "Close the day with no food spoiled or thrown out.",
     say: "Every ingredient has a job. Waste nothing today.",
     goal: 1,
     unit: "",
@@ -99,7 +103,7 @@ export const DARES: readonly Dare[] = [
     id: "clean-freak",
     icon: "✨",
     title: "Clean Freak",
-    ask: "Finish a spotless service.",
+    ask: "Finish a spotless level: no dirty dishes, no cleaning jobs waiting.",
     say: "Your record is waiting to be broken. Leave it spotless.",
     goal: 1,
     unit: "",

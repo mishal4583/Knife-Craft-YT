@@ -812,7 +812,8 @@ console.log("M. 2026-11-11: the pot's liquid, Play again, the Pour button");
     "M4: no 'Play again'; only a new batch (after one that earned no star) opens another round",
   );
   assert(
-    /items-end justify-center px-2 pb-4/.test(gameSrc),
+    // RULE CHANGE (bug report 2026-11-29, the pot was tiny on a real phone): 4 px under it, not 16: lower still, and the room goes to the pot.
+    /items-end justify-center px-2 pb-1"/.test(gameSrc),
     "M5: the pot sits low in its space, on the counter",
   );
   // Developer 2026-11-21: "put the bowl a little more down to the table"; "make the ingredients a little bigger and show the name fully".
@@ -823,11 +824,58 @@ console.log("M. 2026-11-11: the pot's liquid, Play again, the Pour button");
   assert(
     // RULE CHANGE (developer 2026-11-29, the mock-up's three-row shelf): a tile fills its shelf row, and the row grows with the screen
     // (60 to 104 px upright; it was clamp(84px,12.5vh,128px) for the older two-row pantry).
+    // RULE CHANGE (bug report 2026-11-29, a real iPhone): the row's height comes from the station's measured height, not from `vh` (M6).
     /h-\[calc\(var\(--sauce-tile\)-4px\)\]/.test(gameSrc) &&
-      /\[--sauce-tile:clamp\(60px,calc\(\(100vh-580px\)\/3\),104px\)\]/.test(gameSrc) &&
+      /"--sauce-tile": `\$\{sauceTile\(height, wide\)\}px`/.test(gameSrc) &&
       !/w-full truncate rounded-md border/.test(gameSrc),
     "M5c: the tiles fill the shelf rows and their name is never cut with an ellipsis",
   );
+  // M6, NEW (bug report 2026-11-29, "the pot is very small and not correctly placed in the table"): sizes from the box the station really has.
+  {
+    const layout = await import("../src/components/kc/sauce/sauceLayout.ts");
+    const bad: string[] = [];
+    for (let h = 480; h <= 1100; h++) {
+      const tile = layout.sauceTile(h, false);
+      if (tile < 52 || tile > 100) bad.push(`${h}: tile ${tile}`);
+      // three rows never take more than 36 % of an upright station once it is a real phone's height
+      if (h >= 640 && (3 * tile) / h > 0.36)
+        bad.push(`${h}: shelf takes ${((3 * tile) / h) * 100}%`);
+      if (tile < 60 && layout.sauceTags(tile) !== "over") bad.push(`${h}: tag style`);
+    }
+    assert(
+      bad.length === 0 &&
+        layout.sauceTile(710, false) <= 72 &&
+        layout.sauceTile(710, false) >= 68 &&
+        layout.isSauceShort(710, false) &&
+        !layout.isSauceShort(900, false) &&
+        !layout.isSauceShort(500, true),
+      "M6a: at every height the rows keep 48 px tiles and leave the pot its room; on a 393 x 710 phone view the tabs step aside and a row is 68-72 px",
+      bad.slice(0, 6),
+    );
+    const offTable: string[] = [];
+    for (const area of [
+      { w: 393, h: 190 },
+      { w: 390, h: 300 },
+      { w: 320, h: 110 },
+      { w: 768, h: 300 },
+    ]) {
+      const stageH = Math.min(area.h - 4, (area.w - 16) / 1.5);
+      const stageTop = area.h - 4 - stageH;
+      const at = (layout.tableTop(area, 4, 16) - stageTop) / stageH;
+      // the rim (about a quarter down the stage) stands above the table's edge; the pot's base (nine tenths down) is well on the wood
+      if (at < 0.34 || at > 0.46) offTable.push(`${area.w}x${area.h}: edge at ${at.toFixed(2)}`);
+    }
+    assert(
+      offTable.length === 0 && /top: tableTop\(potArea, 4, 16\)/.test(gameSrc),
+      "M6b: the table's back edge is placed from the pot's own stage, so the pot stands on it whatever the room",
+      offTable,
+    );
+    assert(
+      !/max-height:|[0-9]vh\b|[0-9]dvh\b/.test(gameSrc.replace(/\/\/.*$|\/\*[\s\S]*?\*\//gm, "")) &&
+        /useBox<HTMLDivElement>\(\)/.test(gameSrc),
+      "M6c: the station never sizes itself from vh or a screen-height rule",
+    );
+  }
   // The developer's mock-up (2026-11-29): four tabs over the shelf, and the pot on a table
   assert(
     /\{ id: "all", name: "Main ingredients"/.test(gameSrc) &&

@@ -1,6 +1,9 @@
 """
 The Dare popup's art (developer 2026-11-29, the mock-up; docs/planning/SAUCE-AND-DARE-ART-CODEX-PROMPT-2026-11-29.md, part B).
 
+D03 (a stack of clean plates, for "No Mercy Prep") is no longer built: it read as plates to be washed (bug report 2026-11-29); the game's knife
+icon stands for that cutting dare.
+
 Reads the generated PNGs from `Dare Popup Assets/` (local only, gitignored) and writes the game's WebP files into `public/dare/`. Each picture is
 cleared of its faint haze and trimmed to what is painted. A missing file stops the run, except D07 (the sponge): the game's own sponge icon
 (public/icons/sponge.webp) stands for "Clean Freak", so it never has to be generated.
@@ -20,7 +23,6 @@ OUT = os.path.join(ROOT, "public", "dare")
 JOBS = [
     ("D01-ribbon", "ribbon", 760, 84),
     ("D02-spoons-crossed", "spoons", 96, 86),
-    ("D03-prop-no-mercy", "prop-no-mercy", 256, 82),
     ("D04-prop-perfect-chef", "prop-perfect-chef", 256, 82),
     ("D05-prop-speed-demon", "prop-speed-demon", 256, 82),
     ("D06-prop-zero-waste", "prop-zero-waste", 256, 82),

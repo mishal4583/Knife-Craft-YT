@@ -319,6 +319,79 @@
   border-bottom: 0;
   border-top: 13px solid #fffaf0;
 }
+/* THE LINE (bug report 2026-11-29): each order says its place, and the first in front stands out. When someone leaves, the rest step up. */
+img.fest-inline,
+.fest-bubble.fest-order {
+  transition:
+    left 0.45s ease,
+    top 0.45s ease;
+}
+.fest-place {
+  position: absolute;
+  left: -11px;
+  top: -13px;
+  z-index: 2;
+  min-width: 30px;
+  height: 30px;
+  display: grid;
+  place-items: center;
+  border-radius: 999px;
+  border: 3px solid #fffaf0;
+  background: #8a6a4c;
+  color: #fff;
+  font: 900 18px/1 var(--font-ui, sans-serif);
+  box-shadow: 0 2px 4px rgba(50, 20, 2, 0.45);
+}
+.fest-bubble.fest-first {
+  border-color: #3f9a3f;
+  box-shadow:
+    0 0 0 3px rgba(63, 154, 63, 0.45),
+    0 5px 10px rgba(50, 20, 2, 0.35);
+}
+.fest-first .fest-place {
+  background: #2f8a34;
+}
+/* the main in words, on the bubble's top edge */
+.fest-mainname {
+  position: absolute;
+  top: -14px;
+  left: 50%;
+  z-index: 1;
+  transform: translateX(-50%);
+  max-width: calc(100% - 8px);
+  padding: 3px 10px 4px;
+  border-radius: 999px;
+  border: 2px solid #f0b95a;
+  background: #4a2a14;
+  color: #fff6df;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font: 900 17px/1.05 var(--font-ui, sans-serif);
+}
+.fest-mainname-done {
+  opacity: 0.45;
+  text-decoration: line-through;
+}
+/* wide: the power buttons sit just above the orders, so the name rides inside the bubble's top edge and the burger under it is a little lower */
+.fest-wide .fest-mainname {
+  top: -4px;
+  font-size: 14px;
+  padding: 1px 9px 2px;
+}
+.fest-wide .fest-bubble.fest-order {
+  padding-top: 15px;
+}
+.fest-wide .fest-place {
+  top: -6px;
+  min-width: 26px;
+  height: 26px;
+  font-size: 16px;
+}
+.kc-reduced-motion img.fest-inline,
+.kc-reduced-motion .fest-bubble.fest-order {
+  transition: none;
+}
 .fest-wants {
   flex: 1;
   min-height: 0;
@@ -482,8 +555,8 @@
   width: auto;
 }
 .fest-wide .fest-want-burger {
-  width: 74px;
-  height: 42px;
+  width: 72px;
+  height: 36px;
 }
 .fest-wide .fest-want-side {
   grid-column: 2;

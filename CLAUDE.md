@@ -294,6 +294,9 @@ Release zip: the CONTENTS of `dist/` →
 - Use the existing primitives and look: warm painted kitchens, wood and
   paper, Fraunces / Nunito / Caveat bundled locally.
 - Touch targets ≥ 48 px.
+- **A to-do never asks for what the player does not have, nor uses words that read as another feature** (developer 2026-11-29: a dare's "5 Clean
+  plates" read as washing up before washing up exists). A dare never says "plate", and a cutting grade is named as a grade. `task-gating-qa` reads
+  every to-do of every level; a new to-do source or feature word is added there.
 - **A new mini-game** (developer 2026-11-14, `docs/planning/MINIGAME-PRODUCTION-RULES-2026-11-14.md`): the core action with plain art first; no art prompts, rewards or ads until the developer has played it on a real phone and it feels good; every level solvable by construction (QA proves it); a mistake never blocks progress and a restart is one tap (Car Park, 2026-11-15: three honks end the round, "Try again" is the same lot); store text and screenshots updated in the same release.
 - **Required games** (developer 2026-11-28, `business/requiredPlays.ts`): before the first play of Level 2, 3, 5, 9, 11, 13 and 15 the player must have
   played once, in order: Stock the shelves, Check the delivery, Fridge Sort, Fridge Check (a finished round), the Burger Festival (all 3 stages won),

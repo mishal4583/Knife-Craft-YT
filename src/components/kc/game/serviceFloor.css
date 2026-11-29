@@ -134,6 +134,12 @@
   transform: translate(-50%, calc(-100% - 11cqw));
 }
 
+/* the customer being cooked for stands over the neighbours' layers, so their order reads over the small bubbles (2026-11-29: a party's bubble
+   hid half the dish's name) */
+.sf .sf-layer.sf-layer--me {
+  z-index: 4;
+}
+
 .sf .sf-bubble-body {
   position: relative;
   display: flex;
@@ -365,6 +371,29 @@
   line-height: 1;
   transform: translate(-50%, calc(-100% - 7cqw));
   filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.5));
+}
+
+/* ON AN UPRIGHT PHONE the dining hall's people are bigger (bug report 2026-11-29: "the NPC size very small in the mobile phones ... don't make
+   them too big"): 14 % of the view's width, was 8.5 % (on a 393 px screen a standing figure is about 44 px tall, was 27: the painted figure is
+   8 tenths of its box's width, so a standing adult is about as tall as a table is wide, as in the wide room). Everything that rises above a head rises with it.
+   A wide window keeps its own sizes below; a tablet upright keeps the old ones. */
+@media (max-width: 600px) {
+  .sf:not([data-wide]) .sf-person,
+  .sf:not([data-wide]) .sf-diner {
+    width: 14%;
+  }
+  .sf:not([data-wide]) .sf-bubble {
+    transform: translate(-50%, calc(-100% - 15.5cqw));
+  }
+  .sf:not([data-wide]) .sf-bubble--small {
+    transform: translate(-50%, calc(-100% - 14cqw));
+  }
+  .sf:not([data-wide]) .sf-face {
+    transform: translate(-50%, calc(-100% - 14.5cqw));
+  }
+  .sf:not([data-wide]) .sf-carry {
+    transform: translate(-50%, calc(-100% - 11.5cqw));
+  }
 }
 
 /* THE WIDE DINING ROOM (developer 2026-11-20): in a landscape window the view is the stage's whole wide picture (landscape-art/true/dining-0N.webp), covering the stage with the

@@ -55,10 +55,31 @@ export const PAINTED_BASES: Readonly<Record<string, { lift: number; rise: number
   "pasta-bowl": { lift: 16, rise: 0.4 },
   "rice-plate": { lift: 10, rise: 0.45 },
   "cake-plate": { lift: 78, rise: 0.5 },
+  thali: { lift: 6, rise: 0.45 },
   // (look-alikes rest food where the plate they borrow does)
   tortilla: { lift: 6, rise: 0.45 },
   "fine-plate": { lift: 0, rise: 0.45 },
   "champion-plate": { lift: 0, rise: 0.45 },
+};
+
+/**
+ * HOW WIDE A LAYER IS DRAWN, as a share of the plate's 400-wide square (2026-11-29). The Burger kit's layers fill the whole square, the width of a
+ * bun; laid on a thali, a tortilla or a plate they hung over its rim and a tomato hid the whole main. Off the bun they are drawn as wide as the
+ * layers painted for plates (scripts/make-festival-assets.py LAYER_FIT; a pizza's are spread wider, FLAT_FIT). Every other layer is 1: its own
+ * picture already says its width.
+ */
+export const BUN_LAYER_FIT = {
+  plate: { main: 300, top: 262, sauce: 236 },
+  pizza: { main: 300, top: 310, sauce: 300 },
+} as const;
+const BURGER_MAINS: ReadonlySet<FoodId> = new Set<FoodId>(["patty", "chicken", "veggie"]);
+const BURGER_SAUCES: ReadonlySet<FoodId> = new Set<FoodId>(["ketchup", "mayo", "mustard"]);
+export const layerScale = (id: FoodId, base: FoodId | undefined): number => {
+  const from = artId(id);
+  if (base === undefined || base === "bun" || id === base || !(from in LAYERS)) return 1;
+  const fit = BUN_LAYER_FIT[base === "dough" ? "pizza" : "plate"];
+  const part = BURGER_MAINS.has(from) ? "main" : BURGER_SAUCES.has(from) ? "sauce" : "top";
+  return fit[part] / 400;
 };
 
 /** Where each layer's middle lies above the base's, bottom to top; `spread` holds the layers apart. */

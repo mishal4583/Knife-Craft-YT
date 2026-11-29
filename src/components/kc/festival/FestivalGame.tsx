@@ -31,6 +31,7 @@ import {
   startState,
   tick,
   type RoundResult,
+  queueOf,
 } from "@/game/festival/kitchen";
 import { nextAction } from "@/game/festival/bot";
 import { rivalAt, rivalPlan } from "@/game/festival/rival";
@@ -56,7 +57,7 @@ import {
   OPEN_SPREAD,
   TrayPicture,
 } from "./FestivalFood";
-import { machinePicture } from "./festivalFoodParts";
+import { machinePicture, mainOf } from "./festivalFoodParts";
 import { FOOD_LOOKS } from "./foodLooks";
 import {
   FOOD_NAMES,
@@ -88,7 +89,8 @@ type Phase = "intro" | "play" | "result";
 /** A customer who has just left, drawn for a moment: happily served, or walking off. */
 type Ghost = {
   key: number;
-  seat: number;
+  /** Where in the line they stood when they left. */
+  place: number;
   id: number;
   look: number;
   mood: Mood;
@@ -345,11 +347,13 @@ export function FestivalGame({
         } else if (e.type === "served" || e.type === "left") {
           const key = ++ghostKey.current;
           const sad = e.type === "left";
+          // those who came before them are still ahead of that spot
+          const place = state.customers.filter((c) => c.id < e.id).length;
           setGhosts((g) => [
-            ...g.filter((x) => x.seat !== e.seat),
+            ...g.filter((x) => x.id !== e.id),
             {
               key,
-              seat: e.seat,
+              place,
               id: e.id,
               look: looksRef.current.get(e.id) ?? 0,
               mood: sad ? "impatient" : "excited",
@@ -486,12 +490,11 @@ export function FestivalGame({
   const accuracy = Math.round(accuracyOf(view) * 100);
   const best = Math.max(1, view.score, rival.final);
 
-  /** How far to the side a customer starts: past the window's nearer edge (a middle seat takes turns). Stage units. */
-  const walkFrom = ([x, , w]: Rect, id: number) => {
-    const off = x + w / 2 - layout.w / 2;
-    const left = Math.abs(off) < 1 ? id % 2 === 0 : off < 0;
-    return left ? -(x + w + margin + 8) : layout.w + margin - x + 8;
-  };
+  // THE LINE (bug report 2026-11-29): everyone comes in from the RIGHT, stands in the order they came (the first at the left) and leaves to the
+  // LEFT. How far off screen each walk starts or ends, in stage units.
+  const enterFrom = ([x]: Rect) => layout.w + margin - x + 8;
+  const exitTo = ([x, , w]: Rect) => -(x + w + margin + 8);
+  const line = queueOf(view.customers);
   const walking = (style: CSSProperties, from: number) =>
     ({ ...style, "--walk": `${Math.round(from)}px` }) as CSSProperties;
 
@@ -657,105 +660,120 @@ export function FestivalGame({
           )}
           <StallBack layout={layout} margin={margin} />
 
-          {/* the customers, behind the counter: they walk in from the stall's nearer side and walk off the same way */}
-          {layout.seats.map((seat, i) => {
-            const customer = view.customers.find((c) => c.seat === i);
-            const ghost = ghosts.find((g) => g.seat === i);
-            const left = customer ? customer.patience / customer.max : 0;
+          {/* the customers, behind the counter, in the order they came: in from the right, up the line, out to the left */}
+          {line.map((customer, place) => {
+            const seat = layout.seats[place];
+            if (!seat) return null;
+            const left = customer.patience / customer.max;
             return (
-              <div key={`seat-${i}`}>
-                {customer ? (
-                  <>
-                    <img
-                      key={`face-${customer.id}`}
-                      src={personUrl(
-                        looksRef.current.get(customer.id) ?? customer.id,
-                        moodFor(left),
-                      )}
-                      alt=""
-                      draggable={false}
-                      className="fest-person fest-arrive"
-                      style={walking(at(seat.person), walkFrom(seat.person, customer.id))}
-                    />
-                    <div
-                      key={`bubble-${customer.id}`}
-                      className={`fest-bubble fest-pop fest-order ${customer.wants.length > 1 ? "fest-multi" : ""}`}
-                      data-testid="fest-bubble"
-                      data-seat={i}
-                      data-id={customer.id}
-                      data-order={customer.wants
-                        .map(
-                          (w) =>
-                            `${w.done ? "done:" : ""}${w.item.kind === "dish" ? w.item.parts.join("+") : w.item.item}`,
-                        )
-                        .join(",")}
-                      aria-label={`Customer ${i + 1} wants ${customer.wants
-                        .filter((w) => !w.done)
-                        .map((w) =>
-                          w.item.kind === "dish"
-                            ? `a ${menu.dish} with ${w.item.parts
-                                .slice(1)
-                                .map((p) => FOOD_NAMES[p]!.toLowerCase())
-                                .join(", ")}`
-                            : FOOD_NAMES[w.item.item]!.toLowerCase(),
-                        )
-                        .join(" and ")}`}
-                      role="img"
-                      style={at(seat.bubble)}
-                    >
-                      <div className="fest-wants">
-                        {customer.wants.map((w, k) =>
-                          w.item.kind === "dish" ? (
-                            <div
-                              key={k}
-                              className={`fest-want fest-want-dish ${w.done ? "fest-done" : ""}`}
-                            >
-                              <DishStack parts={w.item.parts} lid className="fest-want-burger" />
-                              {/* the toppings again as little pictures, so a small screen still says exactly what to add (a double is one picture with a 2) */}
-                              <span className="fest-chips" data-testid="fest-chips">
-                                {countParts(w.item.parts.slice(1)).map(([p, n]) => (
-                                  <span key={p} className="fest-chip">
-                                    <FoodPicture item={p} />
-                                    {n > 1 ? <b className="fest-chip-count">{n}</b> : null}
-                                  </span>
-                                ))}
+              <div key={`customer-${customer.id}`}>
+                <img
+                  src={personUrl(looksRef.current.get(customer.id) ?? customer.id, moodFor(left))}
+                  alt=""
+                  draggable={false}
+                  className="fest-person fest-arrive fest-inline"
+                  data-testid="fest-customer"
+                  data-id={customer.id}
+                  style={walking(at(seat.person), enterFrom(seat.person))}
+                />
+                <div
+                  key={`bubble-${customer.id}`}
+                  className={`fest-bubble fest-pop fest-order ${customer.wants.length > 1 ? "fest-multi" : ""} ${place === 0 ? "fest-first" : ""}`}
+                  data-testid="fest-bubble"
+                  data-seat={place}
+                  data-id={customer.id}
+                  data-order={customer.wants
+                    .map(
+                      (w) =>
+                        `${w.done ? "done:" : ""}${w.item.kind === "dish" ? w.item.parts.join("+") : w.item.item}`,
+                    )
+                    .join(",")}
+                  aria-label={`Customer ${place + 1} in line wants ${customer.wants
+                    .filter((w) => !w.done)
+                    .map((w) =>
+                      w.item.kind === "dish"
+                        ? `a ${menu.dish} with ${w.item.parts
+                            .slice(1)
+                            .map((p) => FOOD_NAMES[p]!.toLowerCase())
+                            .join(", ")}`
+                        : FOOD_NAMES[w.item.item]!.toLowerCase(),
+                    )
+                    .join(" and ")}`}
+                  role="img"
+                  style={at(seat.bubble)}
+                >
+                  {/* the place in line, and the main in words (the same word as on its pan) */}
+                  <b className="fest-place" data-testid="fest-place" aria-hidden="true">
+                    {place + 1}
+                  </b>
+                  {customer.wants.map((w, k) => {
+                    const main = w.item.kind === "dish" ? mainOf(menu, w.item.parts) : null;
+                    return main ? (
+                      <span
+                        key={k}
+                        className={`fest-mainname ${w.done ? "fest-mainname-done" : ""}`}
+                        data-testid="fest-main"
+                        data-main={main.id}
+                      >
+                        {main.label}
+                      </span>
+                    ) : null;
+                  })}
+                  <div className="fest-wants">
+                    {customer.wants.map((w, k) =>
+                      w.item.kind === "dish" ? (
+                        <div
+                          key={k}
+                          className={`fest-want fest-want-dish ${w.done ? "fest-done" : ""}`}
+                        >
+                          <DishStack parts={w.item.parts} lid className="fest-want-burger" />
+                          {/* the toppings again as little pictures, so a small screen still says exactly what to add (a double is one picture with a 2) */}
+                          <span className="fest-chips" data-testid="fest-chips">
+                            {countParts(w.item.parts.slice(1)).map(([p, n]) => (
+                              <span key={p} className="fest-chip">
+                                <FoodPicture item={p} />
+                                {n > 1 ? <b className="fest-chip-count">{n}</b> : null}
                               </span>
-                            </div>
-                          ) : (
-                            <div
-                              key={k}
-                              className={`fest-want fest-want-side ${w.done ? "fest-done" : ""}`}
-                            >
-                              <FoodPicture item={w.item.item} className="fest-want-pic" />
-                            </div>
-                          ),
-                        )}
-                      </div>
-                      <Hearts left={left} />
-                      {view.frozenMs > 0 ? (
-                        <span aria-hidden="true" className="fest-frozen">
-                          ❄
-                        </span>
-                      ) : null}
-                    </div>
-                  </>
-                ) : null}
-                {ghost ? (
-                  <div
-                    key={ghost.key}
-                    className="fest-ghost"
-                    style={at(seat.person)}
-                    aria-hidden="true"
-                  >
-                    <img
-                      src={personUrl(ghost.look, ghost.mood)}
-                      alt=""
-                      className="fest-person fest-leaving"
-                      style={walking({}, walkFrom(seat.person, ghost.id))}
-                    />
-                    <span className={`fest-float ${ghost.sad ? "sad" : ""}`}>{ghost.text}</span>
+                            ))}
+                          </span>
+                        </div>
+                      ) : (
+                        <div
+                          key={k}
+                          className={`fest-want fest-want-side ${w.done ? "fest-done" : ""}`}
+                        >
+                          <FoodPicture item={w.item.item} className="fest-want-pic" />
+                        </div>
+                      ),
+                    )}
                   </div>
-                ) : null}
+                  <Hearts left={left} />
+                  {view.frozenMs > 0 ? (
+                    <span aria-hidden="true" className="fest-frozen">
+                      ❄
+                    </span>
+                  ) : null}
+                </div>
+              </div>
+            );
+          })}
+          {ghosts.map((ghost) => {
+            const seat = layout.seats[ghost.place] ?? layout.seats[0]!;
+            return (
+              <div
+                key={ghost.key}
+                className="fest-ghost"
+                style={at(seat.person)}
+                aria-hidden="true"
+              >
+                <img
+                  src={personUrl(ghost.look, ghost.mood)}
+                  alt=""
+                  className="fest-person fest-leaving"
+                  data-testid="fest-leaving"
+                  style={walking({}, exitTo(seat.person))}
+                />
+                <span className={`fest-float ${ghost.sad ? "sad" : ""}`}>{ghost.text}</span>
               </div>
             );
           })}

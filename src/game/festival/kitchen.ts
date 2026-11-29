@@ -111,15 +111,21 @@ function fitsDish(plate: Plate, extra: FoodId, parts: readonly FoodId[]): boolea
   return true;
 }
 
+/**
+ * THE LINE (bug report 2026-11-29: "customers are coming from both sides ... let them come through one side and leave through another like a queue,
+ * first come first serve"): the waiting customers in the order they came, the first in front. The screen stands them in this order, and a plate two
+ * of them want goes to the one nearer the front (`takerFor`, below).
+ */
+export const queueOf = (customers: readonly Customer[]): Customer[] =>
+  [...customers].sort((a, b) => a.id - b.id);
+
 /** What waiting customers still want, the longest waiting first. */
 export function stillWanted(
   state: RoundState,
 ): { customer: Customer; at: number; item: OrderItem }[] {
-  return [...state.customers]
-    .sort((a, b) => a.id - b.id)
-    .flatMap((customer) =>
-      customer.wants.flatMap((w, at) => (w.done ? [] : [{ customer, at, item: w.item }])),
-    );
+  return queueOf(state.customers).flatMap((customer) =>
+    customer.wants.flatMap((w, at) => (w.done ? [] : [{ customer, at, item: w.item }])),
+  );
 }
 
 /** What still has to be put together: the dishes waited for, less the ones already in the oven (the longest waiting has the oven's first). */

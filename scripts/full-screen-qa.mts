@@ -99,11 +99,14 @@ function check(id: string, ok: unknown) {
     // RULE CHANGE (developer 2026-11-22: "make this a little more big"): now 84-128 px (still 64 px on a short screen).
     // RULE CHANGE (developer 2026-11-29, the mock-up's three-row shelf): a tile fills its shelf row (at least 52 px a row, 48 px a tile, on
     // the shortest screen); on a shorter upright phone the tabs step aside. saucestation.mjs S17 measures it at 7 sizes.
+    // RULE CHANGE (bug report 2026-11-29, a real iPhone: the pot was tiny and off the table): the short layout no longer comes from `max-height`
+    // media rules or `vh` (on iPhone Safari both are taller than what is shown) but from the station's own measured height (sauceLayout.ts, which
+    // sauce-station-qa L-checks at every height). The screen must never size itself from either again.
     /h-\[calc\(var\(--sauce-tile\)-4px\)\] flex-col/.test(sauce) &&
-      /--sauce-tile:clamp\(52px,/.test(sauce) &&
-      /\[@media\(max-height:720px\)_and_\(max-aspect-ratio:13\/10\)\]:hidden/.test(sauce) &&
-      /\[@media\(max-height:620px\)\]:h-10/.test(sauce) &&
-      /\[@media\(max-height:620px\)\]:h-\[56px\]/.test(sauce),
+      !/max-height:|[0-9]vh\b|[0-9]dvh\b/.test(sauce.replace(/\/\/.*$|\/\*[\s\S]*?\*\//gm, "")) &&
+      /group-data-\[short=true\]\/sauce:hidden/.test(sauce) &&
+      /group-data-\[tiny=true\]\/sauce:h-10/.test(sauce) &&
+      /group-data-\[tiny=true\]\/sauce:h-\[56px\]/.test(sauce),
   );
 }
 {

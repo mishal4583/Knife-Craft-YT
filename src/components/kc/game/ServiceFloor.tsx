@@ -440,7 +440,7 @@ export function ServiceFloor({
             return (
               <div
                 key={`m${i}`}
-                className="sf-layer"
+                className={isMe ? "sf-layer sf-layer--me" : "sf-layer"}
                 style={
                   state === "walking"
                     ? {

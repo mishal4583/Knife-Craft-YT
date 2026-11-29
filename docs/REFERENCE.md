@@ -3227,7 +3227,11 @@ on port 4174). None was a gameplay defect; every one is a test or harness proble
   **Look-alikes** (developer 2026-11-29, the art quota nearly used up): `festivalArt.ts` `BORROWED` lends a painted food's pictures to 28 foods of
   festivals 12-15 until their own are cut (wagyu = steak, golden fries = fries...); no menu shows two foods with one picture (`festival-menus-qa`
   B1d). The two pictures delivered with writing are retouched by the script (`STAND_INS`: the lychee cup is the milk cup tinted pink, the BBQ
-  board's lettered tab is cut off). Only 47 pictures are still wanted: `docs/planning/FESTIVAL-ART-MINIMUM-CODEX-PROMPT-2026-11-29.md`.
+  board's lettered tab is cut off). The last 47 pictures arrived the same day: every food of all fifteen festivals now has a picture in every place, its own or a look-alike's
+  (`festival-menus-qa` B1b). **The line** (developer 2026-11-29): customers are drawn in the order they came (`kitchen.ts` `queueOf`), numbered, the first marked green; in from the
+  right, up the line, out to the left. Each order writes its main in the word on its pan (`festivalFoodParts.ts` `mainOf`). Presentation only: `takerFor` already served the longest
+  waiting. `festival-menus-qa` G1-G3, `festival.mjs` F12, F16. Off the bun, a burger layer is drawn at a plate layer's width (`layerSizes.ts` `layerScale`, B1e), so nothing hangs over
+  a thali or a plate. Only the Tawa and Pan cookware are still drawn (they were never asked for).
 - **Never:** money, ledger entries, stock, ads or analytics (until the developer has played it on a phone); a level number in unlock text.
 
 ### Paige's notebook is a checklist (developer 2026-11-28)
@@ -3275,7 +3279,7 @@ build): `Knifecraft vegetables/`, `Knifecraft Phase 1 review/`, `Shop UI/`,
    chance, seeded by the day. Closing Time lists both with Market buttons; Market cards say the days left; the old-save starter kit gives one day of any missing essential. No money
    or ledger entry (buying is the cost). Final-economy sim: completionist $298,383 (was $300,751); frozen campaign figures unchanged. `daily-supplies-qa`, `dailysupplies.mjs`.
 6. **Bread oven 'Take it out'** (`OvenStep.tsx`): answers on touch-down, never moves under the finger, 64 px tall with a touch area 10 px past it. `ovenstep.mjs` O7.
-7. **Dare popup** (`DarePopup.tsx`): once a day (`chefRecord.darePopupDay`) on a calm Kitchen home, after the daily gift and Paige's guide; the rival chef's own portrait;
+7. **Dare popup** (`DarePopup.tsx`; since the phone report of 2026-11-29 always a painted chef, from Level 6, and no dare says "plate": `task-gating-qa`): once a day (`chefRecord.darePopupDay`) on a calm Kitchen home, after the daily gift and Paige's guide; the rival chef's own portrait;
    Take the dare / Not today / close (close keeps the dare under View Details). Painted ribbon, crossed spatulas and dare pictures:
    `public/dare` (`scripts/make-dare-assets.py`); Clean Freak uses the game's sponge icon. Test saves put it away (`harness.mjs` `seedSave`). `skill-challenges-qa` I8, I20-I22, `darepopup.mjs`.
 8. **Order screen back button** (`ServiceFloor.tsx` `floor-leave`): the same way out as the pause menu's. `floorleave.mjs`.

@@ -28,7 +28,9 @@ import {
   act,
   cookerOf,
   plateTaker,
+  queueOf,
   slotPhase,
+  takerFor,
   startState,
   tick,
 } from "../src/game/festival/kitchen.ts";
@@ -51,8 +53,14 @@ import {
   layerArt,
 } from "../src/components/kc/festival/festivalArt.ts";
 import { PAINTED_FESTIVALS } from "../src/components/kc/festival/paintedArt.ts";
-import { PAINTED_BASES, stackCentres } from "../src/components/kc/festival/layerSizes.ts";
+import {
+  PAINTED_BASES,
+  layerScale,
+  stackCentres,
+} from "../src/components/kc/festival/layerSizes.ts";
 import { FOOD_LOOKS } from "../src/components/kc/festival/foodLooks.ts";
+import { mainOf } from "../src/components/kc/festival/festivalFoodParts.ts";
+import fs from "node:fs";
 import {
   SMALLEST_SCALE,
   WIDE,
@@ -122,7 +130,9 @@ console.log("B. Every food can be seen");
   // whose pictures are all in has a picture in every place.
   const bad: string[] = [];
   const unpainted: string[] = [];
-  const finished = ["burger", ...PAINTED_FESTIVALS];
+  // STRICTER (2026-11-29, the last 47 pictures are in): every one of the fifteen festivals has a picture in every place, its own or a look-alike's.
+  // (PAINTED_FESTIVALS still lists only those whose every picture is their own.)
+  const finished = FESTIVAL_MENUS.map((m) => m.id);
   for (const m of FESTIVAL_MENUS)
     for (const role of ROLES) {
       const id = dishesOf(m)[role].id;
@@ -148,8 +158,8 @@ console.log("B. Every food can be seen");
     bad.slice(0, 10),
   );
   assert(
-    finished.length >= 11 && unpainted.length === 0,
-    `B1b: in the ${finished.length} festivals whose pictures are all in, every place has its picture`,
+    finished.length === 15 && PAINTED_FESTIVALS.length >= 10 && unpainted.length === 0,
+    `B1b: in all ${finished.length} festivals, every place a food is shown has its picture`,
     unpainted.slice(0, 10),
   );
   // NEW (developer 2026-11-29, "if assets which are already can be reused use it"): a food not painted yet may borrow a look-alike's pictures.
@@ -176,6 +186,24 @@ console.log("B. Every food can be seen");
     twins.length === 0,
     "B1d: no menu shows two of its foods with one picture",
     twins.slice(0, 8),
+  );
+  // NEW (2026-11-29): a burger layer laid on a plate is no wider than a layer painted for plates; on its bun it is drawn as it always was.
+  const wide: string[] = [];
+  for (const m of FESTIVAL_MENUS)
+    for (const part of [...m.mains, ...m.toppings, ...m.sauces]) {
+      if (!isPaintedLayer(part.id)) continue;
+      const k = layerScale(part.id, m.base.id);
+      const burgerArt = layerArt(part.id).startsWith("burger/");
+      const right =
+        m.id === "burger" || !burgerArt
+          ? k === 1
+          : k <= (m.base.id === "dough" ? 0.78 : 0.75) && k >= 0.55;
+      if (!right) wide.push(`${m.id}: ${part.id} at ${k}`);
+    }
+  assert(
+    wide.length === 0,
+    "B1e: off its bun a burger layer is drawn at a plate layer's width; the burger itself is unchanged",
+    wide.slice(0, 8),
   );
   const stacked = FESTIVAL_MENUS.filter((m) => finished.includes(m.id) && m.id !== "burger");
   const sunk: string[] = [];
@@ -505,6 +533,63 @@ console.log("F. The pizza oven");
       bad.push(`${m.id}: ${say(plate)}`);
   }
   assert(bad.length === 0, "F16: each festival's hints use its own words", bad.slice(0, 5));
+}
+
+console.log("G. The line, and which main (bug report 2026-11-29)");
+{
+  const unnamed: string[] = [];
+  let dishes = 0;
+  for (const event of FESTIVAL_EVENTS) {
+    const menu = menuOf(event.id)!;
+    for (let stage = 1; stage <= 3; stage++) {
+      const round = event.round(paceOfStage(event, stage), stage);
+      for (const order of round.orders)
+        for (const item of order.items) {
+          if (item.kind !== "dish") continue;
+          dishes++;
+          const main = mainOf(menu, item.parts);
+          const pan = main && menu.mains.find((m) => m.id === main.id)?.name;
+          const n = main ? item.parts.filter((p) => p === main.id).length : 0;
+          if (!main || !pan || main.label !== (n > 1 ? `${pan} \u00d7${n}` : pan))
+            unnamed.push(`${event.id} ${stage}: ${item.parts.join("+")}`);
+        }
+      if (round.orders.some((o) => o.items.filter((i) => i.kind === "dish").length > 1))
+        unnamed.push(`${event.id} ${stage}: two dishes in one order, one name tag is not enough`);
+    }
+  }
+  assert(
+    dishes > 500 && unnamed.length === 0,
+    `G1: every one of the ${dishes} dishes of every stage is named by its main, in the word on its pan`,
+    unnamed.slice(0, 6),
+  );
+  const parts = ["bun", "patty", "tomato"] as FoodId[];
+  const customers = [7, 3, 9].map((id, seat) => ({
+    id,
+    seat,
+    wants: [{ item: { kind: "dish" as const, parts }, done: false }],
+    patience: 1,
+    max: 1,
+  }));
+  const state = { customers } as unknown as RoundState;
+  assert(
+    queueOf(customers)
+      .map((c) => c.id)
+      .join() === "3,7,9" && takerFor(state, { kind: "dish", parts })?.customer.id === 3,
+    "G2: the line is the order the customers came in, and a plate two of them want goes to the one in front",
+  );
+  const screen = fs.readFileSync("src/components/kc/festival/FestivalGame.tsx", "utf8");
+  assert(
+    /const line = queueOf\(view\.customers\);/.test(screen) &&
+      /\{line\.map\(\(customer, place\) => \{\s*const seat = layout\.seats\[place\];/.test(
+        screen,
+      ) &&
+      /enterFrom\(seat\.person\)/.test(screen) &&
+      /exitTo\(seat\.person\)/.test(screen) &&
+      /const enterFrom = \(\[x\]: Rect\) => layout\.w \+ margin - x \+ 8;/.test(screen) &&
+      /const exitTo = \(\[x, , w\]: Rect\) => -\(x \+ w \+ margin \+ 8\);/.test(screen) &&
+      /data-testid="fest-main"/.test(screen),
+    "G3: the screen stands the customers in that order, brings them in from the right, sends them off to the left and writes the main on the order",
+  );
 }
 
 console.log(failures ? `\nFESTIVAL MENUS QA: ${failures} FAILED` : "\nFESTIVAL MENUS QA: ALL PASS");

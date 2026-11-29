@@ -287,7 +287,8 @@ console.log("G. The Knife Report line");
   );
   const r2 = taken("no-mercy", 40, D1, 2);
   assert(
-    dareReportLine(r2, D1, 40, plate(90)) === "Dare: 3 of 5 plates in a row",
+    // RULE CHANGE (bug report 2026-11-29): "plates" read as plates to wash; the dare counts dishes
+    dareReportLine(r2, D1, 40, plate(90)) === "Dare: 3 of 5 dishes in a row",
     "G2: the run so far",
     dareReportLine(r2, D1, 40, plate(90)),
   );

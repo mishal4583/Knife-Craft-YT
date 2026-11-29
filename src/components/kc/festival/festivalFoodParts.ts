@@ -13,6 +13,20 @@ export const signatureParts = (menu: FestivalMenu): FoodId[] => {
   return [menu.base.id, ...menu.layers.filter((id) => known.includes(id))];
 };
 
+/**
+ * Which main a dish is made with, in words (bug report 2026-11-29: "very confusing which patty the customers want, the order should say which patty
+ * they need in letters"): its name is the one written on its pan, with how many when it is more than one. Null for a dish with no main.
+ */
+export function mainOf(
+  menu: FestivalMenu,
+  parts: readonly FoodId[],
+): { id: FoodId; label: string } | null {
+  const main = menu.mains.find((m) => parts.includes(m.id));
+  if (!main) return null;
+  const n = parts.filter((p) => p === main.id).length;
+  return { id: main.id, label: n > 1 ? `${main.name} ×${n}` : main.name };
+}
+
 /** The machine a drink without its own picture uses, by its place: two taps, then the blender. */
 const MACHINE_AT: readonly (string | undefined)[] = [
   TAP_ART["cola"],

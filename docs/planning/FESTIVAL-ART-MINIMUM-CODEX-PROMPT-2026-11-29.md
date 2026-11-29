@@ -1,5 +1,7 @@
 # Codex art prompt: ONLY the festival pictures still needed (47) (2026-11-29)
 
+> **DELIVERED and in the game (2026-11-29): all 47 pictures.** Nothing here needs generating again.
+
 Written for a nearly used-up Codex month. **Use this file. Do NOT run the two older festival prompt files:** the long one still lists about 278
 pictures that are already made and in the game.
 

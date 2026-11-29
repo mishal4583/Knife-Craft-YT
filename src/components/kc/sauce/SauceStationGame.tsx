@@ -1,4 +1,12 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  useLayoutEffect,
+  type CSSProperties,
+} from "react";
 import { cn } from "@/lib/utils";
 import { AudioManager } from "@/game/AudioManager";
 import { PauseManager } from "@/game/PauseManager";
@@ -54,6 +62,7 @@ import { colorHint, deltaE, matchPercent } from "@/game/business/sauceColor";
 import { Art, Plaque, SortButton } from "@/components/kc/inventory/sort/SortParts";
 import { clock } from "@/components/kc/inventory/sort/sortUtils";
 import { sauceUrl, useSauceArt } from "./sauceArt";
+import { isSauceShort, isSauceTiny, sauceTags, sauceTile, tableTop } from "./sauceLayout";
 import {
   BottleView,
   bottleSurface,
@@ -93,18 +102,25 @@ const BOTTLE_PAUSE_MS = 700;
 
 type Note = { text: string; tone: "good" | "bad" | "info" };
 
-/** A shorter upright phone: the tabs step aside (the first one shows everything) and the shelf goes five to a row, so the pot keeps its room. */
-const COMPACT_UPRIGHT = "(max-height: 720px) and (max-aspect-ratio: 13/10)";
-function useMediaQuery(query: string): boolean {
-  const [matches, setMatches] = useState(() => window.matchMedia(query).matches);
-  useEffect(() => {
-    const m = window.matchMedia(query);
-    const on = () => setMatches(m.matches);
-    on();
-    m.addEventListener("change", on);
-    return () => m.removeEventListener("change", on);
-  }, [query]);
-  return matches;
+/** The box an element really has, watched (never the browser's `vh`: see sauceLayout.ts). Zero until it is on screen. */
+function useBox<T extends HTMLElement>(): [(node: T | null) => void, { w: number; h: number }] {
+  const [node, setNode] = useState<T | null>(null);
+  const [box, setBox] = useState({ w: 0, h: 0 });
+  useLayoutEffect(() => {
+    if (!node) return;
+    // (offset sizes: the layout's own, unmoved by the shell's scaling)
+    const read = () =>
+      setBox((old) =>
+        old.w === node.offsetWidth && old.h === node.offsetHeight
+          ? old
+          : { w: node.offsetWidth, h: node.offsetHeight },
+      );
+    read();
+    const watch = new ResizeObserver(read);
+    watch.observe(node);
+    return () => watch.disconnect();
+  }, [node]);
+  return [setNode, box];
 }
 
 /**
@@ -748,12 +764,18 @@ function Round({
     hintAt?.startsWith("item:") && !items.some((it) => `item:${it.id}` === hintAt && onTab(tab, it))
       ? "all"
       : tab;
-  // THE SHELF (the developer's mock-up, 2026-11-29): three rows at most, four to a row (five when the round's shelf is long), under four tabs.
-  const compact = useMediaQuery(COMPACT_UPRIGHT);
-  const shelfCols = !compact && items.length <= 12 ? 4 : 5;
-  const shelfRows = Math.min(4, Math.ceil(items.length / shelfCols));
   // LANDSCAPE (developer 2026-11-20): the wide kitchen behind the game's own landscape layout (the land: classes; mixing is two columns, bottling its own stage).
   const wide = useLandscape();
+  // the sizes follow the station's own height (a tall screen's until it has been measured)
+  const [rootBox, root] = useBox<HTMLDivElement>();
+  const [potBox, potArea] = useBox<HTMLDivElement>();
+  const height = root.h || 900;
+  const short = isSauceShort(height, wide);
+  const tiny = isSauceTiny(height);
+  // THE SHELF (the developer's mock-up, 2026-11-29): three rows at most, four to a row (five when the round's shelf is long), under four tabs.
+  const compact = short;
+  const shelfCols = !compact && items.length <= 12 ? 4 : 5;
+  const shelfRows = Math.min(4, Math.ceil(items.length / shelfCols));
   const showBackdrop = phase === "bottle" ? artBottle : art;
   // the two-column phone-landscape layout is for mixing; bottling keeps its own full-width stage
   const twoCol = phase !== "bottle" && phase !== "done";
@@ -761,9 +783,14 @@ function Round({
 
   return (
     <div
-      className="absolute inset-0 z-[100] flex touch-none select-none flex-col overflow-hidden bg-[linear-gradient(180deg,#5b3a22,#3a2417)]"
-      style={
-        wide
+      ref={rootBox}
+      className="group/sauce absolute inset-0 z-[100] flex touch-none select-none flex-col overflow-hidden bg-[linear-gradient(180deg,#5b3a22,#3a2417)]"
+      data-short={short}
+      data-tiny={tiny}
+      data-tags={sauceTags(sauceTile(height, wide))}
+      style={{
+        ...({ "--sauce-tile": `${sauceTile(height, wide)}px` } as CSSProperties),
+        ...(wide
           ? {
               backgroundImage: `url(${landscapeGameArt(phase === "bottle" ? "sauce-bottle" : "sauce-mix")})`,
               backgroundSize: "cover",
@@ -775,8 +802,8 @@ function Round({
                 backgroundSize: "cover",
                 backgroundPosition: "center",
               }
-            : undefined
-      }
+            : {}),
+      }}
       data-testid="sauce-station"
       data-phase={phase}
       data-practice={practice ? "1" : "0"}
@@ -790,7 +817,7 @@ function Round({
     >
       <SauceStyles />
       {/* HUD */}
-      <div className="flex items-center gap-2 px-3 pt-3 [@media(max-height:720px)_and_(max-aspect-ratio:13/10)]:pt-1.5 land:pt-1.5">
+      <div className="flex items-center gap-2 px-3 pt-3 group-data-[short=true]/sauce:pt-1.5 land:pt-1.5">
         <button
           type="button"
           onClick={pause}
@@ -842,7 +869,7 @@ function Round({
               <Swatch
                 color={target.hex}
                 testId="sauce-target"
-                className="h-[58px] w-[58px] [@media(max-height:620px)]:h-10 [@media(max-height:620px)]:w-10"
+                className="h-[58px] w-[58px] group-data-[tiny=true]/sauce:h-10 group-data-[tiny=true]/sauce:w-10"
               />
               <span className="font-ui text-[10px] font-extrabold uppercase tracking-wide text-walnut/70">
                 Match
@@ -852,7 +879,7 @@ function Round({
               <Swatch
                 color={mix.hex}
                 testId="sauce-live"
-                className="h-[58px] w-[58px] [@media(max-height:620px)]:h-10 [@media(max-height:620px)]:w-10"
+                className="h-[58px] w-[58px] group-data-[tiny=true]/sauce:h-10 group-data-[tiny=true]/sauce:w-10"
               />
               <span
                 className="font-ui text-[12px] font-black tabular-nums text-walnut-dark"
@@ -863,7 +890,7 @@ function Round({
             </div>
             <div className="min-w-0 flex-1 font-ui">
               <div
-                className="flex flex-wrap items-center gap-1 [@media(max-height:620px)]:grid [@media(max-height:620px)]:grid-cols-2 [@media(max-height:720px)_and_(max-aspect-ratio:13/10)]:grid [@media(max-height:720px)_and_(max-aspect-ratio:13/10)]:grid-cols-2"
+                className="flex flex-wrap items-center gap-1 group-data-[tiny=true]/sauce:grid group-data-[tiny=true]/sauce:grid-cols-2 group-data-[short=true]/sauce:grid group-data-[short=true]/sauce:grid-cols-2"
                 data-testid="sauce-help"
               >
                 {needs.map((x) => (
@@ -872,7 +899,7 @@ function Round({
                     data-testid={`sauce-need-${x.id}`}
                     data-left={x.left}
                     className={cn(
-                      "flex items-center gap-0.5 rounded-full px-1.5 py-0.5 text-[11px] [@media(max-height:620px)]:px-1 [@media(max-height:620px)]:text-[10.5px] font-extrabold",
+                      "flex items-center gap-0.5 rounded-full px-1.5 py-0.5 text-[11px] group-data-[tiny=true]/sauce:px-1 group-data-[tiny=true]/sauce:text-[10.5px] font-extrabold",
                       overOf(x)
                         ? "bg-[#f6cfc4] text-[#a8321f]"
                         : x.left === 0
@@ -881,7 +908,7 @@ function Round({
                     )}
                   >
                     <span aria-hidden>{x.icon}</span>
-                    <span className="max-w-[52px] truncate [@media(max-height:620px)]:min-w-0 [@media(max-height:620px)]:max-w-none">
+                    <span className="max-w-[52px] truncate group-data-[tiny=true]/sauce:min-w-0 group-data-[tiny=true]/sauce:max-w-none">
                       {x.name}
                     </span>
                     <span className="tabular-nums">
@@ -899,10 +926,10 @@ function Round({
                   <span
                     key={x.id}
                     data-testid={`sauce-extra-${x.id}`}
-                    className="flex items-center gap-0.5 rounded-full bg-[#f6cfc4] px-1.5 py-0.5 text-[11px] [@media(max-height:620px)]:px-1 [@media(max-height:620px)]:text-[10.5px] font-extrabold text-[#a8321f]"
+                    className="flex items-center gap-0.5 rounded-full bg-[#f6cfc4] px-1.5 py-0.5 text-[11px] group-data-[tiny=true]/sauce:px-1 group-data-[tiny=true]/sauce:text-[10.5px] font-extrabold text-[#a8321f]"
                   >
                     <span aria-hidden>{x.icon}</span>
-                    <span className="max-w-[52px] truncate [@media(max-height:620px)]:min-w-0 [@media(max-height:620px)]:max-w-none">
+                    <span className="max-w-[52px] truncate group-data-[tiny=true]/sauce:min-w-0 group-data-[tiny=true]/sauce:max-w-none">
                       {x.name}
                     </span>
                     <span>extra</span>
@@ -913,7 +940,7 @@ function Round({
                 className={cn(
                   "mt-1 flex items-center gap-1.5",
                   // (a shorter phone: the standing tip steps aside; what a taste found still shows)
-                  !hint && "[@media(max-height:720px)_and_(max-aspect-ratio:13/10)]:hidden",
+                  !hint && "group-data-[short=true]/sauce:hidden",
                 )}
               >
                 {hint ? (
@@ -940,7 +967,7 @@ function Round({
             <ThicknessGauge
               thick={thick}
               band={target.band}
-              className="h-[74px] shrink-0 [@media(max-height:620px)]:h-[56px]"
+              className="h-[74px] shrink-0 group-data-[tiny=true]/sauce:h-[56px]"
             />
           </div>
 
@@ -966,15 +993,22 @@ function Round({
             <>
               {/* the bowl and the tool */}
               {/* the pot sits LOW in its space (developer 2026-11-11: "let the pot be a little down"): on the counter, not floating */}
-              <div className="relative order-5 flex min-h-0 flex-1 items-end justify-center px-2 pb-4 land:pb-1">
-                {/* THE TABLE (bug report 2026-11-29: "make sure the pot is sitting properly on the table"): upright it is drawn under the pot itself,
-                    from the pot's middle to the foot of the screen, so the pot stands on it at every size. A wide window's painting has its own. */}
+              <div
+                ref={potBox}
+                className="relative order-5 flex min-h-0 flex-1 items-end justify-center px-2 pb-1"
+              >
+                {/* THE TABLE (bug report 2026-11-29: "make sure the pot is sitting properly on the table"): upright its back edge is placed from the
+                    pot's own stage (sauceLayout.ts `tableTop`), so the rim stands above it and the whole base on the wood at every size. A wide
+                    window's painting has its own. */}
                 {!wide ? (
                   <span
                     aria-hidden
                     data-testid="sauce-table"
-                    className="pointer-events-none absolute -bottom-[220px] left-0 right-0 top-[54%] bg-[#7a4520] bg-[length:100%_auto] bg-top bg-no-repeat shadow-[0_-3px_8px_rgba(40,18,4,0.45)]"
-                    style={{ backgroundImage: `url(${sauceUrl("table")})` }}
+                    className="pointer-events-none absolute -bottom-[220px] left-0 right-0 bg-[#7a4520] bg-[length:100%_auto] bg-top bg-no-repeat shadow-[0_-3px_8px_rgba(40,18,4,0.45)]"
+                    style={{
+                      top: tableTop(potArea, 4, 16),
+                      backgroundImage: `url(${sauceUrl("table")})`,
+                    }}
                   />
                 ) : null}
                 {/* THE NAPKIN AND SPOON on the table beside the pot (the mock-up): only decoration, behind the pot, in an upright window. */}
@@ -1055,7 +1089,7 @@ function Round({
                 <DialGauge
                   omega={omega}
                   tool={sauce.tool}
-                  className="h-[58px] w-[58px] shrink-0 [@media(max-height:720px)_and_(max-aspect-ratio:13/10)]:h-[46px] [@media(max-height:720px)_and_(max-aspect-ratio:13/10)]:w-[46px]"
+                  className="h-[58px] w-[58px] shrink-0 group-data-[short=true]/sauce:h-[46px] group-data-[short=true]/sauce:w-[46px]"
                 />
                 <div className="min-w-0 flex-1">
                   <EmulsionMeter blend={blend} className="w-full" />
@@ -1187,9 +1221,9 @@ function Round({
           {phase === "bottle" || phase === "done" ? null : (
             <>
               {/* the pantry: four tabs over a wooden shelf */}
-              <div className="order-4 mx-3 mt-1.5 [@media(max-height:620px)]:mx-2 [@media(max-height:620px)]:mt-1 land:mx-2 land:mt-auto">
+              <div className="order-4 mx-3 mt-1.5 group-data-[tiny=true]/sauce:mx-2 group-data-[tiny=true]/sauce:mt-1 land:mx-2 land:mt-auto">
                 <div
-                  className="grid grid-cols-4 gap-1 rounded-t-2xl border-[3px] border-b-0 border-[#a8743c] bg-[#6b431f] p-1 [@media(max-height:620px)]:hidden [@media(max-height:720px)_and_(max-aspect-ratio:13/10)]:hidden"
+                  className="grid grid-cols-4 gap-1 rounded-t-2xl border-[3px] border-b-0 border-[#a8743c] bg-[#6b431f] p-1 group-data-[tiny=true]/sauce:hidden group-data-[short=true]/sauce:hidden"
                   role="tablist"
                   data-testid="sauce-tabs"
                 >
@@ -1223,7 +1257,7 @@ function Round({
                   })}
                 </div>
                 <div
-                  className="grid content-start gap-x-1 rounded-b-2xl border-[3px] border-[#a8743c] px-1 [--sauce-tile:clamp(60px,calc((100vh-580px)/3),104px)] [@media(max-height:620px)]:rounded-t-2xl [@media(max-height:720px)_and_(max-aspect-ratio:13/10)]:rounded-t-2xl [@media(max-height:720px)_and_(max-aspect-ratio:13/10)]:[--sauce-tile:clamp(52px,calc((100vh-440px)/3.2),70px)] land:[--sauce-tile:clamp(56px,11vh,112px)]"
+                  className="grid content-start gap-x-1 rounded-b-2xl border-[3px] border-[#a8743c] px-1 group-data-[tiny=true]/sauce:rounded-t-2xl group-data-[short=true]/sauce:rounded-t-2xl"
                   style={{
                     gridTemplateColumns: `repeat(${shelfCols}, minmax(0, 1fr))`,
                     gridAutoRows: "var(--sauce-tile)",
@@ -1262,7 +1296,7 @@ function Round({
               </div>
 
               {/* the two big buttons */}
-              <div className="relative order-7 mx-3 mb-3 mt-2 grid grid-cols-[1fr_1.4fr] gap-2 [@media(max-height:720px)_and_(max-aspect-ratio:13/10)]:mb-1.5 [@media(max-height:720px)_and_(max-aspect-ratio:13/10)]:mt-1 land:mx-2 land:mb-1">
+              <div className="relative order-7 mx-3 mb-3 mt-2 grid grid-cols-[1fr_1.4fr] gap-2 group-data-[short=true]/sauce:mb-1.5 group-data-[short=true]/sauce:mt-1 land:mx-2 land:mb-1">
                 <button
                   type="button"
                   data-testid="sauce-taste"
@@ -1497,13 +1531,14 @@ function PantryTile({
           src={sauceUrl(`products/${item.id}`)}
           alt=""
           draggable={false}
-          className="pointer-events-none relative z-[1] min-h-0 max-h-[calc(100%-30px)] flex-1 select-none object-contain drop-shadow-[0_4px_3px_rgba(40,20,5,0.5)] [@media(max-height:720px)_and_(max-aspect-ratio:13/10)]:max-h-[calc(100%-17px)]"
+          className="pointer-events-none relative z-[1] min-h-0 max-h-[calc(100%-30px)] flex-1 select-none object-contain drop-shadow-[0_4px_3px_rgba(40,20,5,0.5)] group-data-[tags=slim]/sauce:max-h-[calc(100%-23px)] group-data-[tags=over]/sauce:max-h-[calc(100%-17px)]"
         />
         <span
           className={cn(
             "relative z-[2] -mt-0.5 flex min-h-[28px] w-full items-center justify-center whitespace-normal break-words rounded-md border px-0.5 text-center font-ui text-[11px] font-extrabold leading-[13px] text-walnut-dark shadow-[0_2px_0_rgba(60,30,10,0.45)] land:text-[12px]",
             // (a short upright screen: the tag is smaller and lies over the foot of the picture, so the product can be seen)
-            "[@media(max-height:720px)_and_(max-aspect-ratio:13/10)]:-mt-[7px] [@media(max-height:720px)_and_(max-aspect-ratio:13/10)]:min-h-[19px] [@media(max-height:720px)_and_(max-aspect-ratio:13/10)]:text-[9px] [@media(max-height:720px)_and_(max-aspect-ratio:13/10)]:leading-[9.5px]",
+            "group-data-[tags=slim]/sauce:min-h-[22px] group-data-[tags=slim]/sauce:text-[10px] group-data-[tags=slim]/sauce:leading-[11px]",
+            "group-data-[tags=over]/sauce:-mt-[7px] group-data-[tags=over]/sauce:min-h-[19px] group-data-[tags=over]/sauce:text-[9px] group-data-[tags=over]/sauce:leading-[9.5px]",
             need === 0
               ? "border-[#5a9a3f] bg-[#cfe6b8]"
               : "border-[#a9743a] bg-[linear-gradient(180deg,#f3dcaa,#e2bd7a)]",

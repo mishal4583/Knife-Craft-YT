@@ -86,6 +86,15 @@
   background: radial-gradient(ellipse at center, rgba(38, 22, 8, .5), rgba(38, 22, 8, 0) 70%);
 }
 
+/* ON A PHONE the people are bigger (bug report 2026-11-29: "the NPC size very small in the mobile phones including staffs, customers and chefs ...
+   don't make them too big"): about 40 % bigger than the 9.6 % of the screen they were (a 53 px box at 393 wide, was 38). Tablets and desktops
+   keep their size. */
+@media (max-width: 600px) {
+  .floor-person.floor-person--sprite {
+    --cs-size: clamp(41px, 13.4vw, 62px);
+  }
+}
+
 .floor-person.floor-person--sprite .floor-carry {
   display: none;
 }

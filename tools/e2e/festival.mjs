@@ -18,7 +18,7 @@
 //      stage that opens them
 //   F11 the stall reaches the window's edges: the counter on an upright tablet and on a very wide window (RULE CHANGE 2026-11-28: the checked cloth
 //       is gone, the developer's picture of the sorted stall has none)
-//   F12 (developer 2026-11-28) customers walk in from the stall's sides and walk off again; landscape power-ups beside Pause; the plate stand
+//   F12 (developer 2026-11-28) customers walk in from the stall's right side and walk off again; landscape power-ups beside Pause; the plate stand
 //   F14 (developer 2026-11-28, a picture: "sorted and organised") on its side: the tray of pans and the Sauce Station; stage 3 has every place
 //       open; stage 1 shows the rest locked with its stage, in the places they will take, and a tap on a locked one does nothing
 //   F15 (developer 2026-11-28) the plates lie inside the board's flat surface, the whole board in view; a real tap on each plate's picture
@@ -759,7 +759,70 @@ for (const [w, h, part] of [
   );
 }
 
-// F12 (developer 2026-11-28): customers walk in from the stall's sides and walk off again; the power-ups sit beside Pause
+// F16 (bug report 2026-11-29): THE LINE and the main in words, on a phone and a wide window: the customers stand in the order they came (numbered,
+// the first marked), each order names its main as its pan does, nothing of an order covers a power button, and whoever leaves walks off to the LEFT.
+for (const [w, h] of [
+  [393, 710],
+  [1280, 720],
+]) {
+  await open("?festival=1&stage=3", 12, w, h);
+  await page.waitForSelector(q("fest-start"), { timeout: 15000 });
+  await page.click(q("fest-start"));
+  await page.waitForFunction(
+    () => document.querySelectorAll('[data-testid="fest-bubble"]').length >= 3,
+    { timeout: 60000 },
+  );
+  await sleep(1500);
+  const line = await page.evaluate(() => {
+    const trays = [...document.querySelectorAll(".fest-tray-name")].map((e) =>
+      e.textContent.trim(),
+    );
+    const powers = [...document.querySelectorAll('[data-testid^="fest-power-"]')].map((e) =>
+      e.getBoundingClientRect(),
+    );
+    const bubbles = [...document.querySelectorAll('[data-testid="fest-bubble"]')].map((b) => {
+      const tag = b.querySelector('[data-testid="fest-main"]');
+      const t = tag?.getBoundingClientRect();
+      return {
+        id: Number(b.dataset.id),
+        place: Number(b.dataset.seat),
+        number: b.querySelector('[data-testid="fest-place"]')?.textContent,
+        first: b.classList.contains("fest-first"),
+        x: b.getBoundingClientRect().left,
+        name: tag?.textContent.replace(/ ×\d+$/, "") ?? null,
+        size: tag ? parseFloat(getComputedStyle(tag).fontSize) * (t.height / tag.offsetHeight) : 0,
+        onScreen: !!t && t.left >= -1 && t.right <= innerWidth + 1 && t.top >= 0,
+        covers:
+          !!t &&
+          powers.some(
+            (r) =>
+              r.left < t.right && r.right > t.left && r.top < t.bottom - 2 && r.bottom > t.top + 2,
+          ),
+      };
+    });
+    return { trays, bubbles };
+  });
+  const byId = [...line.bubbles].sort((a, b) => a.id - b.id);
+  const byX = [...line.bubbles].sort((a, b) => a.x - b.x);
+  check(
+    `F16 ${w} x ${h}: the line stands in the order they came, numbered, the first marked; each order names its main as its pan does (read at 8.5 px or more, on screen, over no power button)`,
+    line.bubbles.length >= 3 &&
+      byX.every(
+        (b, i) =>
+          b.id === byId[i].id &&
+          b.place === i &&
+          b.number === String(i + 1) &&
+          b.first === (i === 0),
+      ) &&
+      line.bubbles.every(
+        (b) => b.name && line.trays.includes(b.name) && b.size >= 8.5 && b.onScreen && !b.covers,
+      ),
+    line,
+  );
+  await shot(page, `festival-16-line-${w}x${h}`);
+}
+
+// F12 (developer 2026-11-28): customers walk in from the stall's side and walk off again; the power-ups sit beside Pause
 for (const [w, h] of [
   [1392, 640],
   [740, 360],
@@ -797,8 +860,10 @@ for (const [w, h] of [
     walkIn.from.every((p, i) => {
       const end = walkIn.to[i];
       const outside = p.walk < 0 ? p.right <= 1 : p.left >= walkIn.window - 1;
-      // level with where they end up (they come sideways, not up from behind the counter), starting on their nearer side
-      const nearer = (end.left + end.right) / 2 <= walkIn.window / 2 + 2 ? p.walk < 0 : p.walk > 0;
+      // level with where they end up (they come sideways, not up from behind the counter)
+      // RULE CHANGE (bug report 2026-11-29: "let the customers come through one side and leave through another like a queue"): everyone starts
+      // past the RIGHT edge, wherever in the line they stand (it was the nearer edge); F16 checks the line and the way out.
+      const nearer = p.walk > 0;
       return (
         outside &&
         nearer &&
@@ -808,7 +873,7 @@ for (const [w, h] of [
       );
     });
   check(
-    `F12 ${w} x ${h}: a customer starts past the window's nearer edge and walks in to the seat`,
+    `F12 ${w} x ${h}: a customer starts past the window's right edge and walks in to the line`,
     fromSides,
     {
       walks: walkIn.walks,

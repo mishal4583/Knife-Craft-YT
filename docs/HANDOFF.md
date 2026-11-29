@@ -1,5 +1,14 @@
 # KnifeCraft — Handoff (Playgama edition)
 
+- PHONE REPORT, ROUND 2 (developer 2026-11-29, updated `Bugs and Issues KnifeCraft.docx` and the dare; committed 2026-11-29): (1) Sauce Station sized from its own measured height
+  (`sauceLayout.ts`): on iPhone Safari `vh` and `max-height` are taller than the shown area, which left the pot tiny and off the table. NEVER size a screen from them.
+  (2) People about 40-60 % bigger on upright phones (map, second floor, dining hall); the order banner no longer runs under the face; the cooked order reads over party bubbles.
+  (3) Festival: customers stand in a numbered line (in from the right, out to the left; the first marked), each order names its main as its pan does. No rule changed (a plate already
+  went to the longest waiting). (4) Dare: always a painted chef (Levels 6-7 showed an emoji); '5 Clean plates' reworded (it read as washing up), knife picture; `task-gating-qa` reads
+  every to-do of every level. Not tried on a real iPhone: please check the Sauce Station there first. Checked: 214 rule suites; browser: saucestation, saucevisual, servicefloorstages, floorleave, npcpeople, darepopup, dares pass. NOT run on this code (PC low on memory): `festival.mjs` (its changed F12 and new F16 have never run) and `festival-menus.mjs`. `servicefloor.mjs` is stale: its Level 12 save still has the sauce and Car Park steps waiting (Car Park opens at 12 since 11-28); `servicefloorstages` covers its sizes.
+- LAST 47 FESTIVAL PICTURES IN (developer 2026-11-29: 'codex has completed the asset generation now verify it and start integrating'; committed 2026-11-29): all 47 checked by eye and
+  by file. All fifteen festivals now show painted food everywhere (28 foods still borrow a look-alike). Also fixed: burger toppings hung over the plates of nine festivals (`layerScale`).
+  Nothing tried on a real phone.
 - SAUCE STATION AND DARE ART IN, FESTIVAL ART LIST CUT TO 47, DEEP CHECK (developer 2026-11-29; committed 2026-11-29): the copper pot, kitchen wall, table, napkin, four tab pictures and
   shelf wood (`Sauce Station Assets/v2/`, `scripts/make-sauce-assets.py`: it re-packs EVERY sauce picture, keep only the ones meant to change) and the dare popup's ribbon, spatulas and
   pictures (`scripts/make-dare-assets.py`). Festivals 1-11 need no more art; 28 foods of 12-15 borrow look-alikes; the only prompt to use is

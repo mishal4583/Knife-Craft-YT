@@ -1,4 +1,4 @@
-import { chefCallName, rivalChefOf } from "@/game/restaurant/rivalChefs";
+import { RIVAL_CHEFS, chefCallName, rivalChefOf } from "@/game/restaurant/rivalChefs";
 import { rivalPortraitPath } from "@/game/chefArt";
 import type { Dare, DareId } from "@/game/restaurant/skillChallenges";
 import { KButton } from "./common/primitives";
@@ -9,7 +9,8 @@ const art = (path: string) => `${import.meta.env.BASE_URL}${path}.webp`;
 
 /** What the dare is about, as a picture beside the chef's words ("Clean Freak" is the game's own sponge icon). */
 const PROP: Record<DareId, string> = {
-  "no-mercy": "dare/prop-no-mercy",
+  // (a knife: the old stack of clean plates read as plates to be washed, bug report 2026-11-29)
+  "no-mercy": "icons/knife",
   "perfect-chef": "dare/prop-perfect-chef",
   "speed-demon": "dare/prop-speed-demon",
   "zero-waste": "dare/prop-zero-waste",
@@ -49,20 +50,17 @@ export function DarePopup({
   onDecline: () => void;
   onClose: () => void;
 }) {
-  const chef = rivalId ? rivalChefOf(rivalId) : undefined;
-  const portrait = chef ? rivalPortraitPath(chef.id) : null;
-  const heading = chef ? `A Dare from ${chefCallName(chef)}!` : "Today's Dare!";
-  const hat = (
-    <span aria-hidden className="text-[96px] leading-none land:text-[120px]">
-      👨‍🍳
-    </span>
-  );
+  // ALWAYS a painted chef (bug report 2026-11-29: "the dare screen uses cartoonish chef photo": before the city ranking's news there was no rival
+  // yet, and a large chef emoji stood in)
+  const chef = (rivalId ? rivalChefOf(rivalId) : undefined) ?? RIVAL_CHEFS[0]!;
+  const portrait = rivalPortraitPath(chef.id);
+  const heading = `A Dare from ${chefCallName(chef)}!`;
   return (
     <div
       className="fixed inset-0 z-[70] flex items-center justify-center overflow-y-auto bg-black/65 px-4 py-9 [@media(max-height:460px)]:items-start [@media(max-height:460px)]:py-7"
       data-testid="dare-popup"
       data-dare={dare.id}
-      data-rival={chef?.id ?? ""}
+      data-rival={chef.id}
       role="dialog"
       aria-modal="true"
       aria-label={heading}
@@ -75,13 +73,7 @@ export function DarePopup({
             className="absolute inset-x-[19%] bottom-[30%] top-[35%] flex flex-col items-center justify-center whitespace-nowrap font-display font-black leading-[1.05] text-[#fff3d6] [font-size:clamp(14px,5.2cqw,22px)] [text-shadow:0_2px_3px_rgba(70,10,6,0.85)]"
             data-testid="dare-popup-heading"
           >
-            {chef ? (
-              <>
-                A Dare from <span className="block">{chefCallName(chef)}!</span>
-              </>
-            ) : (
-              heading
-            )}
+            A Dare from <span className="block">{chefCallName(chef)}!</span>
           </h2>
         </div>
         <button
@@ -102,13 +94,11 @@ export function DarePopup({
                   path={portrait}
                   width={180}
                   ratio={1.25}
-                  data-portrait={chef!.id}
-                  fallback={hat}
+                  data-portrait={chef.id}
+                  fallback={null}
                 />
               </span>
-            ) : (
-              hat
-            )}
+            ) : null}
           </div>
           {/* The speech bubble, its tail toward the chef. */}
           <div className="relative w-full min-w-0 flex-1 self-stretch rounded-[26px] border-2 border-[#f0cf88] bg-[#fffdf4] px-3.5 py-3 text-center shadow-soft land:self-center">
