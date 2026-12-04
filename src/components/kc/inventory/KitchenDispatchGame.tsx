@@ -110,19 +110,20 @@ type Hud = Record<
   | "card",
   Box4
 >;
+// (the night van, developer 2026-12-05, the wide mock-up: everything on the left wall beside the van, nothing over it; no dark panel behind the Crates plate any more)
 const WIDE_UI: Hud = {
   back: [20, 8, 64, 64],
   level: [92, 4, 86, 72],
-  title: [216, 0, 238, 88],
-  notice: [452, 2, 342, 86],
+  title: [100, 58, 200, 100],
+  notice: [100, 172, 200, 72],
   pause: [880, 8, 64, 64],
-  mascot: [26, 96, 150, 126],
-  timer: [24, 238, 196, 66],
-  panel: [30, 306, 186, 100],
-  left: [46, 311, 144, 46],
-  stars: [56, 362, 124, 34],
-  card: [82, 414, 74, 86],
-  tip: [168, 436, 44, 44],
+  mascot: [0, 92, 150, 126],
+  timer: [40, 262, 210, 58],
+  panel: [0, 0, 0, 0],
+  left: [88, 324, 156, 40],
+  stars: [104, 372, 124, 34],
+  card: [142, 418, 84, 90],
+  tip: [92, 440, 44, 44],
 };
 /** The landscape board's boosters, one column: the centre x and the four tops (a name plate overlaps the foot of the button, as in the mock-up). */
 const WIDE_BOOSTER = { x: 852, y: [96, 189, 282, 375] } as const;
@@ -600,7 +601,7 @@ export function KitchenDispatchGame({
     if (wide) {
       return { cx: WIDE_BOOSTER.x, top: WIDE_BOOSTER.y[i] ?? 0 };
     }
-    return { cx: BOOSTER_X[i] ?? 0, top: 766 };
+    return { cx: BOOSTER_X[i] ?? 0, top: 852 };
   };
   const roundBtn: CSSProperties = {
     backgroundImage: img("round-button"),
@@ -677,7 +678,7 @@ export function KitchenDispatchGame({
       ) : (
         <>
           <PortraitOnly art={landscapeGameArt("unload-the-van")} />
-          <StageSides src={kdUrl("backdrop")} stage={KD_STAGE} />
+          <StageSides src={kdUrl("backdrop")} stage={KD_STAGE} soft />
         </>
       )}
       <div
@@ -772,12 +773,14 @@ export function KitchenDispatchGame({
           }}
         />
         <div
-          className="grid place-items-center px-[7%] text-center font-extrabold leading-tight text-[#5a3419]"
+          className={`grid place-items-center text-center font-extrabold leading-tight text-[#5a3419] ${wide ? "" : "px-[7%]"}`}
           style={{
             ...box(...ui.notice),
             backgroundImage: img("info-banner"),
             backgroundSize: "100% 100%",
-            ...fs(wide ? 14 : 16.5),
+            // (a percentage padding is of the STAGE's width, not the box's: the wide banner's rolled ends are 34 stage units)
+            ...(wide ? { paddingInline: `${(34 / stage.w) * 100}%` } : {}),
+            ...fs(wide ? 12 : 16.5),
           }}
         >
           <span role="status" data-testid="kd-notice">
@@ -865,15 +868,6 @@ export function KitchenDispatchGame({
             <span className="drop-shadow-[0_2px_0_rgba(0,0,0,.55)]">{clock(secondsLeft)}</span>
           </span>
         </div>
-        {wide ? (
-          // the wooden panel the "Crates" plate and the stars sit on (the mock-up): dark wood with a copper rim
-          <div
-            aria-hidden="true"
-            data-testid="kd-panel"
-            className="rounded-[18px] border-[3px] border-[#d98a3a] bg-[linear-gradient(#6a3d1c,#43250f)] shadow-[0_4px_10px_rgba(0,0,0,.4),inset_0_0_0_2px_rgba(255,220,160,.25)]"
-            style={box(...ui.panel)}
-          />
-        ) : null}
         <div
           className="flex items-center justify-center gap-[4%] font-black text-[#5a3419]"
           style={{

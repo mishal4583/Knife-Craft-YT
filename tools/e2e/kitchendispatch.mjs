@@ -138,15 +138,25 @@ function pathOut(b, brick) {
   }
   return null;
 }
-const GRID = { x: 40 + (460 * 70) / 1080, y: 292 + (460 * 70) / 1080, size: (460 * 940) / 1080 };
-/** The landscape board (K12): a 960 x 540 stage whose cells area is (271, 124) 438 x 345, so its cells are wider than tall (RULE CHANGE 2026-11-20, the developer's mock-up). */
+// RULE CHANGE (developer 2026-12-05, the night van): the board lies on the VAN picture's dark floor. The van is 540 x 580 at (0, 270) on the 9:16 stage and 480 x 516 at (288, 6) on the
+// landscape stage; the floor is these fractions of it (kitchenDispatchDraw.ts VAN_INTERIOR, checked against the picture by crate-dispatch-qa Z8).
+const VAN_INTERIOR = { x0: 0.1881, y0: 0.1726, x1: 0.81, y1: 0.7193 };
+const onVan = (v) => ({
+  x: v.x + v.w * VAN_INTERIOR.x0,
+  y: v.y + v.h * VAN_INTERIOR.y0,
+  w: v.w * (VAN_INTERIOR.x1 - VAN_INTERIOR.x0),
+  h: v.h * (VAN_INTERIOR.y1 - VAN_INTERIOR.y0),
+});
+const GRID = onVan({ x: 0, y: 270, w: 540, h: 580 });
+const WIDE_GRID = onVan({ x: 288, y: 6, w: 480, h: 516 });
+/** The landscape board (K12): a 960 x 540 stage with the van right of the middle (its floor is WIDE_GRID). */
 let wideMode = false;
 /** Page pixels of the middle of a grid cell. */
 async function cellPoint(cols, cx, cy) {
   const box = await (await page.$('[data-testid="kd-canvas"]')).boundingBox();
   const st = wideMode
-    ? { w: 960, h: 540, gx: 271, gy: 124, gw: 438, gh: 345 }
-    : { w: 540, h: 960, gx: GRID.x, gy: GRID.y, gw: GRID.size, gh: GRID.size };
+    ? { w: 960, h: 540, gx: WIDE_GRID.x, gy: WIDE_GRID.y, gw: WIDE_GRID.w, gh: WIDE_GRID.h }
+    : { w: 540, h: 960, gx: GRID.x, gy: GRID.y, gw: GRID.w, gh: GRID.h };
   return {
     x: box.x + ((st.gx + ((cx + 0.5) * st.gw) / cols) / st.w) * box.width,
     y: box.y + ((st.gy + ((cy + 0.5) * st.gh) / cols) / st.h) * box.height,
@@ -741,7 +751,7 @@ for (const [w, h] of [
   const art = await page.evaluate(() =>
     performance
       .getEntriesByType("resource")
-      .map((e) => /cratedispatch\/((?:skin|tag)-[a-z]+)\.webp/.exec(e.name))
+      .map((e) => /cratedispatch\/((?:skin-[a-z]+|tag-needed|gate-check))\.webp/.exec(e.name))
       .filter(Boolean)
       .map((m) => m[1])
       .sort(),

@@ -19,7 +19,15 @@ const PAPER = {
 
 /** The same badge as on a door: a green seal (delivered today) or a gold one (needed next). */
 function Badge({ tag, className }: { tag: CargoTag; className: string }) {
-  return <img src={kdUrl(`tag-${tag}`)} alt="" aria-hidden="true" className={className} />;
+  // (the night van, 2026-12-05: the delivered seal is the door's own `gate-check`)
+  return (
+    <img
+      src={kdUrl(tag === "delivered" ? "gate-check" : "tag-needed")}
+      alt=""
+      aria-hidden="true"
+      className={className}
+    />
+  );
 }
 
 /**

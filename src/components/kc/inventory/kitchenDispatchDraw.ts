@@ -12,18 +12,9 @@ import { SKIN_SIZE, SKIN_SLICE, itemPicture, type KdArt } from "./kitchenDispatc
 
 /** Kitchen Dispatch is drawn on a 540 x 960 stage, like every other screen. */
 export const KD_STAGE = { w: 540, h: 960 } as const;
-/** The wooden frame's picture, and the playing area inside its opening (the opening is 940 of the 1080 px picture). */
-export const FRAME_BOX = { x: 40, y: 292, size: 460 } as const;
-export const GRID_BOX = {
-  x: FRAME_BOX.x + (FRAME_BOX.size * 70) / 1080,
-  y: FRAME_BOX.y + (FRAME_BOX.size * 70) / 1080,
-  size: (FRAME_BOX.size * 940) / 1080,
-} as const;
-export const COUNTER_Y = 750;
-
 /**
- * Where the board is on a stage. The cells are `grid.w / cols` wide and `grid.h / rows` tall: square on the 9:16 stage, and a little WIDER than tall on the landscape stage
- * (developer 2026-11-20, the mock-up: a wide board that fills the window). Only the DRAWING is wider: the rules count cells, never pixels, so no board changes.
+ * Where the board is on a stage. The cells are `grid.w / cols` wide and `grid.h / rows` tall. `frame` is the VAN picture's box (the board lies on its dark floor).
+ * Only the DRAWING depends on the layout: the rules count cells, never pixels, so no board changes.
  */
 export type Box = { x: number; y: number; w: number; h: number };
 export type KdLayout = {
@@ -32,21 +23,42 @@ export type KdLayout = {
   frame: Box;
   grid: Box;
 };
+/**
+ * THE NIGHT VAN (developer 2026-12-05, the mock-ups): the van seen from behind is a picture (`van.webp`, 810 x 870, widened to the mock-ups' proportions) and the board lies
+ * on its dark floor. VAN_INTERIOR is that floor as fractions of the picture, measured by scripts/make-van-night-assets.py (crate-dispatch-qa checks that the two agree).
+ * The doors are pills in the wood between the floor and the van's edge, so the board never grows past the picture.
+ */
+export const VAN_INTERIOR = { x0: 0.1881, y0: 0.1726, x1: 0.81, y1: 0.7193 } as const;
+export const VAN_PICTURE = { w: 810, h: 870 } as const;
+const onVan = (van: Box): Box => ({
+  x: van.x + van.w * VAN_INTERIOR.x0,
+  y: van.y + van.h * VAN_INTERIOR.y0,
+  w: van.w * (VAN_INTERIOR.x1 - VAN_INTERIOR.x0),
+  h: van.h * (VAN_INTERIOR.y1 - VAN_INTERIOR.y0),
+});
+/** The 9:16 stage's van: edge to edge under the clock row (the mock-up's phone), the boosters on their shelf below it. */
+const PORTRAIT_VAN: Box = { x: 0, y: 270, w: 540, h: 580 };
 export const KD_PORTRAIT: KdLayout = {
   wide: false,
   stage: KD_STAGE,
-  frame: { x: FRAME_BOX.x, y: FRAME_BOX.y, w: FRAME_BOX.size, h: FRAME_BOX.size },
-  grid: { x: GRID_BOX.x, y: GRID_BOX.y, w: GRID_BOX.size, h: GRID_BOX.size },
+  frame: PORTRAIT_VAN,
+  grid: onVan(PORTRAIT_VAN),
 };
-/** The landscape board, measured on the mock-up (1672 x 941, x 0.574): the frame in the middle, the doors in its margin, the HUD on the two walls (the screen's DOM). */
+/** The landscape board, measured on the mock-up (1672 x 941, x 0.574): the van in the middle, a little right of centre, the HUD on the two walls (the screen's DOM). */
+const WIDE_VAN: Box = { x: 288, y: 6, w: 480, h: 516 };
 export const KD_WIDE: KdLayout = {
   wide: true,
   stage: { w: 960, h: 540 },
-  frame: { x: 223, y: 99, w: 536, h: 399 },
-  grid: { x: 271, y: 124, w: 438, h: 345 },
+  frame: WIDE_VAN,
+  grid: onVan(WIDE_VAN),
 };
-/** How thick a gate's plate is, in stage units. */
-const GATE_THICK = 36;
+/** The plate the boosters stand on, under the van (9:16 stage only; the landscape board has its boosters on the wall beside the van). */
+export const SHELF = { x: 30, y: 870, w: 480 } as const;
+/** 1 on the 9:16 van: what the gate pills' size and distance are multiplied by on another layout. */
+const gateScale = (L: KdLayout) => L.grid.w / onVan(PORTRAIT_VAN).w;
+/** How thick a gate's pill is on the 9:16 van, in stage units (the mock-up pills are 51 to 56), and how far its middle sits outside the board's edge. */
+const GATE_THICK = 56;
+const GATE_OUT = 43;
 export const LEAVE_MS = 480;
 
 /** One cell's width and height on a layout. */
@@ -136,9 +148,15 @@ function drawFloorCell(
   cw: number,
   ch: number,
   star: boolean,
+  picture: CanvasImageSource | null,
 ) {
   const cell = Math.min(cw, ch);
   const inset = cell * 0.035;
+  if (picture) {
+    // the painted floor cell (a faint crate emblem on dark chocolate wood), a hair smaller than its cell so the van's own floor shows in the seams
+    ctx.drawImage(picture, px + inset, py + inset, cw - inset * 2, ch - inset * 2);
+    return;
+  }
   const x = px + inset;
   const y = py + inset;
   const w = cw - inset * 2;
@@ -179,12 +197,8 @@ function drawFloorCell(
   ctx.fill();
 }
 
-/** The landscape board's frame: thick dark wood with a copper rim round a dark panel that holds the cells (the mock-up), painted in code. */
-function paintWideFrame(
-  ctx: CanvasRenderingContext2D,
-  L: KdLayout,
-  frameArt: CanvasImageSource | null,
-) {
+/** Until the van picture has loaded: a thick dark-wood frame with a copper rim round a dark panel that holds the cells, painted in code. */
+function paintPlainFrame(ctx: CanvasRenderingContext2D, L: KdLayout) {
   const f = L.frame;
   ctx.save();
   ctx.shadowColor = "rgba(20,8,2,.55)";
@@ -198,74 +212,64 @@ function paintWideFrame(
   rr(ctx, f.x, f.y, f.w, f.h, 34);
   ctx.fill();
   ctx.restore();
-  if (frameArt) {
-    // the painted wooden ring (when one is supplied), stretched over the rectangle; its border is a few pixels, so the stretch is not seen
-    ctx.drawImage(frameArt, f.x, f.y, f.w, f.h);
-  } else {
-    ctx.strokeStyle = "#e0924a";
-    ctx.lineWidth = 4;
-    rr(ctx, f.x, f.y, f.w, f.h, 34);
-    ctx.stroke();
-    ctx.strokeStyle = "rgba(255,225,170,.35)";
-    ctx.lineWidth = 2;
-    rr(ctx, f.x + 7, f.y + 7, f.w - 14, f.h - 14, 28);
-    ctx.stroke();
-  }
-  // the dark panel the cells lie on, a little larger than the cells
+  ctx.strokeStyle = "#e0924a";
+  ctx.lineWidth = 4;
+  rr(ctx, f.x, f.y, f.w, f.h, 34);
+  ctx.stroke();
   const pad = 15;
   ctx.fillStyle = "#2a1c18";
   rr(ctx, L.grid.x - pad, L.grid.y - pad + 2, L.grid.w + pad * 2, L.grid.h + pad * 2 - 4, 20);
   ctx.fill();
-  ctx.strokeStyle = "rgba(0,0,0,.45)";
-  ctx.lineWidth = 3;
-  ctx.stroke();
 }
 
-/** The room and the floor of the board: a dark wooden cell with a chef's hat in it (a star on the landscape board), edge to edge. */
-function paintBack(
-  ctx: CanvasRenderingContext2D,
-  board: CrateBoard,
-  backdrop: CanvasImageSource | null,
-  L: KdLayout,
-  frameArt: CanvasImageSource | null,
-) {
+/** The room, the van and the floor of the board: the night courtyard (9:16 stage only), the van, then a dark cell with a faint crate on it for every place on the board. */
+function paintBack(ctx: CanvasRenderingContext2D, board: CrateBoard, pics: BackPics, L: KdLayout) {
   const { cw, ch } = cellsOf(board, L);
-  if (L.wide) paintWideFrame(ctx, L, frameArt);
-  else {
-    if (backdrop) ctx.drawImage(backdrop, 0, 0, KD_STAGE.w, KD_STAGE.h);
+  if (!L.wide) {
+    if (pics.backdrop) ctx.drawImage(pics.backdrop, 0, 0, KD_STAGE.w, KD_STAGE.h);
     else {
       const g = ctx.createLinearGradient(0, 0, 0, KD_STAGE.h);
-      g.addColorStop(0, "#7a5233");
-      g.addColorStop(1, "#4b2f1c");
+      g.addColorStop(0, "#14224a");
+      g.addColorStop(1, "#4b3a52");
       ctx.fillStyle = g;
       ctx.fillRect(0, 0, KD_STAGE.w, KD_STAGE.h);
     }
-    ctx.fillStyle = "#2a1c18";
-    ctx.fillRect(L.grid.x, L.grid.y, L.grid.w, L.grid.h);
   }
+  if (pics.van) ctx.drawImage(pics.van, L.frame.x, L.frame.y, L.frame.w, L.frame.h);
+  else paintPlainFrame(ctx, L);
   for (let y = 0; y < board.rows; y++)
     for (let x = 0; x < board.cols; x++)
-      drawFloorCell(ctx, L.grid.x + x * cw, L.grid.y + y * ch, cw, ch, L.wide);
+      drawFloorCell(ctx, L.grid.x + x * cw, L.grid.y + y * ch, cw, ch, L.wide, pics.cell);
 }
+
+type BackPics = {
+  backdrop: CanvasImageSource | null;
+  van: CanvasImageSource | null;
+  cell: CanvasImageSource | null;
+};
 
 let back: {
   key: string;
-  backdrop: unknown;
-  frameArt: unknown;
+  pics: BackPics;
   canvas: HTMLCanvasElement;
 } | null = null;
-/** The cached room + floor layer (null where no canvas can be made, e.g. a test without a DOM: the caller paints it directly). */
+/** The cached room + van + floor layer (null where no canvas can be made, e.g. a test without a DOM: the caller paints it directly). */
 function backLayer(
   ctx: CanvasRenderingContext2D,
   board: CrateBoard,
-  backdrop: CanvasImageSource | null,
+  pics: BackPics,
   L: KdLayout,
-  frameArt: CanvasImageSource | null,
 ): HTMLCanvasElement | null {
   if (typeof document === "undefined") return null;
   const scale = ctx.getTransform().a || 1;
   const key = `${board.cols}x${board.rows}@${scale}${L.wide ? "w" : ""}`;
-  if (back && back.key === key && back.backdrop === backdrop && back.frameArt === frameArt)
+  if (
+    back &&
+    back.key === key &&
+    back.pics.backdrop === pics.backdrop &&
+    back.pics.van === pics.van &&
+    back.pics.cell === pics.cell
+  )
     return back.canvas;
   const canvas = back?.canvas ?? document.createElement("canvas");
   canvas.width = Math.round(L.stage.w * scale);
@@ -273,14 +277,15 @@ function backLayer(
   const c = canvas.getContext("2d");
   if (!c) return null;
   c.setTransform(scale, 0, 0, scale, 0, 0);
-  paintBack(c, board, backdrop, L, frameArt);
-  back = { key, backdrop, frameArt, canvas };
+  paintBack(c, board, pics, L);
+  back = { key, pics, canvas };
   return canvas;
 }
 
 /** A fixed dark block: a riveted metal plate. */
 function drawWall(
   ctx: CanvasRenderingContext2D,
+  art: KdArt | null,
   board: CrateBoard,
   L: KdLayout,
   w: Wall,
@@ -297,6 +302,13 @@ function drawWall(
   ctx.fillStyle = "rgba(0,0,0,.4)";
   rr(ctx, x, y + cell * 0.06, wd, ht, rad);
   ctx.fill();
+  const steel = art?.images.steel ?? null;
+  if (steel) {
+    // the painted riveted steel plate (9-sliced like a crate skin: the corners keep their rivets, the middle stretches)
+    nineSlice(ctx, steel, x, y, wd, ht, cell * SKIN_CORNER, true);
+    glow(ctx, x, y, wd, ht, rad, pulse);
+    return;
+  }
   const g = ctx.createLinearGradient(0, y, 0, y + ht);
   g.addColorStop(0, "#9b9da6");
   g.addColorStop(0.5, "#6f717b");
@@ -344,6 +356,7 @@ function nineSlice(
   w: number,
   h: number,
   corner: number,
+  middle = false,
 ) {
   const from = [0, SKIN_SLICE, SKIN_SIZE - SKIN_SLICE, SKIN_SIZE];
   const cx = Math.min(corner, Math.floor(w / 2));
@@ -354,7 +367,7 @@ function nineSlice(
     for (let i = 0; i < 3; i++) {
       const dw = toX[i + 1]! - toX[i]!;
       const dh = toY[j + 1]! - toY[j]!;
-      if ((i === 1 && j === 1) || dw <= 0 || dh <= 0) continue;
+      if ((i === 1 && j === 1 && !middle) || dw <= 0 || dh <= 0) continue;
       ctx.drawImage(
         skin,
         from[i]!,
@@ -374,8 +387,9 @@ const skinned = new Map<string, HTMLCanvasElement>();
 const SKINNED_LIMIT = 48;
 
 /**
- * Lays a crate's skin over its painted colour with "hard-light": the skin is grey shading, so its darker parts deepen the colour and its lighter parts brighten it, and the colour the player
- * matches to a door stays that colour. It is put together first, in whole device pixels, so no seam shows between its nine pieces.
+ * Lays a crate's painted wood over its colour with "multiply" (developer 2026-12-05, the night van: the skins are painted pale wood, rivets and straps, not grey shading): the
+ * colour shows through the planks, the dark parts stay dark, and the colour the player matches to a door stays that colour. It is put together first, in whole device pixels,
+ * so no seam shows between its nine pieces.
  */
 function drawSkin(
   ctx: CanvasRenderingContext2D,
@@ -388,7 +402,7 @@ function drawSkin(
   corner: number,
 ) {
   ctx.save();
-  ctx.globalCompositeOperation = "hard-light";
+  ctx.globalCompositeOperation = "multiply";
   if (typeof document === "undefined") {
     nineSlice(ctx, skin, x, y, w, h, corner);
     ctx.restore();
@@ -442,16 +456,18 @@ function drawBrick(
   ctx.fillStyle = `rgba(0,0,0,${lifted ? 0.42 : 0.32})`;
   rr(ctx, x, y + cell * (lifted ? 0.13 : 0.07) + lift, wd, ht, rad);
   ctx.fill();
-  const g = ctx.createLinearGradient(0, y, 0, y + ht);
-  g.addColorStop(0, mix(base, "#ffffff", 0.3));
-  g.addColorStop(0.45, mix(base, "#ffffff", 0.05));
-  g.addColorStop(1, mix(base, "#000000", 0.2));
-  ctx.fillStyle = g;
-  rr(ctx, x, y, wd, ht, rad);
-  ctx.fill();
   const item = foodOf(board, b.color);
   const kind = crateSkinOf(item);
   const skin = art?.images[`skin-${kind}`] ?? null;
+  // under the painted wood (multiplied over it) the colour is lifted, so the crate keeps its cargo's colour and is not darkened by the wood
+  const lightUp = skin ? 0.2 : 0;
+  const g = ctx.createLinearGradient(0, y, 0, y + ht);
+  g.addColorStop(0, mix(base, "#ffffff", 0.3 + lightUp));
+  g.addColorStop(0.45, mix(base, "#ffffff", 0.05 + lightUp));
+  g.addColorStop(1, mix(base, "#000000", 0.2 - lightUp * 0.5));
+  ctx.fillStyle = g;
+  rr(ctx, x, y, wd, ht, rad);
+  ctx.fill();
   ctx.save();
   rr(ctx, x, y, wd, ht, rad);
   ctx.clip();
@@ -514,7 +530,36 @@ function drawBrick(
   glow(ctx, x, y, wd, ht, rad, pulse);
 }
 
-/** A door in the frame: a plate in its food's colour, chevrons pointing out of the board and the food that goes out of it in the middle. */
+/** The door pill's picture is 720 x 180: two round ends of 90 px and a middle that stretches. */
+const PILL = { w: 720, h: 180, cap: 90 } as const;
+
+/** One door pill laid along x, `len` long and `thick` tall, centred on the origin (ends keep their shape, the middle stretches). */
+function drawPill(
+  ctx: CanvasRenderingContext2D,
+  pill: CanvasImageSource,
+  len: number,
+  thick: number,
+) {
+  const dc = thick / 2;
+  ctx.drawImage(pill, 0, 0, PILL.cap, PILL.h, -len / 2, -thick / 2, dc, thick);
+  ctx.drawImage(
+    pill,
+    PILL.cap,
+    0,
+    PILL.w - PILL.cap * 2,
+    PILL.h,
+    -len / 2 + dc,
+    -thick / 2,
+    len - dc * 2,
+    thick,
+  );
+  ctx.drawImage(pill, PILL.w - PILL.cap, 0, PILL.cap, PILL.h, len / 2 - dc, -thick / 2, dc, thick);
+}
+
+/**
+ * A door in the van (developer 2026-12-05, the mock-ups): a gold-rimmed PILL in the wood beside the board (purple on the left and right, brown on the top and bottom), a round
+ * medallion with the cargo in the middle and double chevrons pointing out of the board either side of it. The colour of the crate that fits it is a thin ring inside the medallion.
+ */
 function drawGate(
   ctx: CanvasRenderingContext2D,
   art: KdArt | null,
@@ -524,89 +569,125 @@ function drawGate(
   glow = 0,
 ) {
   const { cw, ch } = cellsOf(board, L);
+  const k = gateScale(L);
   const horizontalSide = g.side === "left" || g.side === "right";
   // a door on a side runs along the cells of THAT side: tall cells on the left and right, wide ones on the top and bottom
   const run = horizontalSide ? ch : cw;
-  const thick = GATE_THICK;
-  const len = g.span * run - run * 0.1;
+  const thick = GATE_THICK * k;
+  const len = Math.max(thick, g.span * run - run * 0.1);
   const along = (g.at + g.span / 2) * run;
-  const mid = thick / 2 - 1; // the plate's inner edge sits on the board's edge
+  const out = GATE_OUT * k; // the pill's middle sits this far outside the board's edge
   const pos =
     g.side === "top"
-      ? { x: L.grid.x + along, y: L.grid.y - mid }
+      ? { x: L.grid.x + along, y: L.grid.y - out }
       : g.side === "bottom"
-        ? { x: L.grid.x + along, y: L.grid.y + L.grid.h + mid }
+        ? { x: L.grid.x + along, y: L.grid.y + L.grid.h + out }
         : g.side === "left"
-          ? { x: L.grid.x - mid, y: L.grid.y + along }
-          : { x: L.grid.x + L.grid.w + mid, y: L.grid.y + along };
+          ? { x: L.grid.x - out, y: L.grid.y + along }
+          : { x: L.grid.x + L.grid.w + out, y: L.grid.y + along };
   const base = doorColor(board, g.color);
+  const pill = art?.images[horizontalSide ? "gate-capsule-purple" : "gate-capsule-wood"] ?? null;
   ctx.save();
   ctx.translate(pos.x, pos.y);
-  ctx.rotate(ANGLE[g.side]); // local +x points out of the board
   // the hint: a pulsing white ring round the door the glowing crate goes to
   if (glow > 0) {
+    ctx.save();
+    ctx.rotate(horizontalSide ? Math.PI / 2 : 0);
     ctx.strokeStyle = `rgba(255,255,255,${0.45 + 0.5 * glow})`;
+    ctx.shadowColor = "#fff1a8";
+    ctx.shadowBlur = 12;
     ctx.lineWidth = 6;
-    rr(ctx, -thick / 2 - 10, -len / 2 - 10, thick + 20, len + 20, thick * 0.6);
+    rr(ctx, -len / 2 - 8, -thick / 2 - 8, len + 16, thick + 16, thick * 0.7);
     ctx.stroke();
+    ctx.restore();
   }
-  // a dark slot in the frame, then the glowing plate
-  ctx.fillStyle = "rgba(20,10,4,.6)";
-  rr(ctx, -thick / 2 - 3, -len / 2 - 3, thick + 6, len + 6, thick * 0.5);
-  ctx.fill();
-  const pg = ctx.createLinearGradient(-thick / 2, 0, thick / 2, 0);
-  pg.addColorStop(0, mix(base, "#000000", 0.18));
-  pg.addColorStop(0.45, mix(base, "#ffffff", 0.18));
-  pg.addColorStop(1, mix(base, "#000000", 0.25));
-  ctx.shadowColor = base;
-  ctx.shadowBlur = 12;
-  ctx.fillStyle = pg;
-  rr(ctx, -thick / 2, -len / 2, thick, len, thick * 0.42);
-  ctx.fill();
-  ctx.shadowBlur = 0;
-  ctx.lineWidth = 2.4;
-  ctx.strokeStyle = mix(base, "#000000", 0.5);
-  ctx.stroke();
-  ctx.strokeStyle = "rgba(255,255,255,.4)";
-  ctx.lineWidth = 1.8;
-  rr(ctx, -thick / 2 + 3, -len / 2 + 3, thick - 6, len - 6, thick * 0.34);
-  ctx.stroke();
-  // chevrons pointing out
-  ctx.strokeStyle = "#fffaf0";
-  ctx.lineWidth = Math.max(3, thick * 0.12);
-  ctx.lineCap = "round";
-  ctx.lineJoin = "round";
-  const reach = Math.min(len * 0.36, len / 2 - thick * 0.5);
-  for (const o of [-reach, reach]) {
-    ctx.beginPath();
-    ctx.moveTo(-thick * 0.14, o - thick * 0.24);
-    ctx.lineTo(thick * 0.14, o);
-    ctx.lineTo(-thick * 0.14, o + thick * 0.24);
+  // the pill, laid along the gate (a left or right door stands upright, its shine facing the board's outside)
+  ctx.save();
+  ctx.rotate(g.side === "right" ? Math.PI / 2 : g.side === "left" ? -Math.PI / 2 : 0);
+  if (pill) drawPill(ctx, pill, len, thick);
+  else {
+    // (until the picture has loaded) a plain plate in its food's colour
+    const pg = ctx.createLinearGradient(0, -thick / 2, 0, thick / 2);
+    pg.addColorStop(0, mix(base, "#000000", 0.18));
+    pg.addColorStop(0.45, mix(base, "#ffffff", 0.18));
+    pg.addColorStop(1, mix(base, "#000000", 0.25));
+    ctx.fillStyle = pg;
+    rr(ctx, -len / 2, -thick / 2, len, thick, thick / 2);
+    ctx.fill();
+    ctx.lineWidth = 2.4;
+    ctx.strokeStyle = "#e6b34a";
     ctx.stroke();
   }
   ctx.restore();
-  // the cargo in the middle, upright, in a white ring
+  // chevrons pointing out of the board (local +x is out), two on each side of the medallion; a one-cell door has no room for them
+  ctx.save();
+  ctx.rotate(ANGLE[g.side]);
+  // the free run of the pill between the medallion and its round end: one double chevron there, two when it is long
+  const zone = len / 2 - thick * 0.5 - thick * 0.1;
+  if (zone >= thick * 0.42) {
+    ctx.lineCap = "round";
+    ctx.lineJoin = "round";
+    const n = zone >= thick * 1.2 ? 2 : 1;
+    const fit = Math.min(1, zone / n / (thick * 0.62));
+    const a = thick * 0.13 * fit;
+    const b = thick * 0.2 * fit;
+    for (const side of [-1, 1])
+      for (let step = 0; step < n; step++) {
+        const o = side * (thick * 0.5 + (zone * (step + 0.5)) / n);
+        for (const [pass, colour, width] of [
+          [0, "#4a2a10", thick * 0.16 * fit],
+          [1, "#fff3d0", thick * 0.085 * fit],
+        ] as const) {
+          void pass;
+          ctx.strokeStyle = colour;
+          ctx.lineWidth = width;
+          for (const dx of [-a, a * 0.9]) {
+            ctx.beginPath();
+            ctx.moveTo(dx - a, o - b);
+            ctx.lineTo(dx + a, o);
+            ctx.lineTo(dx - a, o + b);
+            ctx.stroke();
+          }
+        }
+      }
+  }
+  ctx.restore();
+  ctx.restore();
+  // the cargo in the middle, upright, on its medallion
   const pic = itemPicture(art, foodOf(board, g.color));
-  const r = thick * 0.62;
-  ctx.fillStyle = "#fffaf0";
+  const medal = art?.images["gate-medallion"] ?? null;
+  const d = thick * 1.0;
+  const r = d / 2;
+  if (medal) ctx.drawImage(medal, pos.x - r, pos.y - r, d, d);
+  else {
+    ctx.fillStyle = "#fffaf0";
+    ctx.beginPath();
+    ctx.arc(pos.x, pos.y, r * 0.9, 0, 7);
+    ctx.fill();
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = "#e6b34a";
+    ctx.stroke();
+  }
+  // the colour of the crate that fits this door: a thin ring just inside the medallion's gold
+  ctx.lineWidth = Math.max(2, thick * 0.05);
+  ctx.strokeStyle = base;
   ctx.beginPath();
-  ctx.arc(pos.x, pos.y, r, 0, 7);
-  ctx.fill();
-  ctx.lineWidth = 2.6;
-  ctx.strokeStyle = mix(base, "#000000", 0.4);
+  ctx.arc(pos.x, pos.y, r * 0.74, 0, 7);
   ctx.stroke();
-  if (pic) ctx.drawImage(pic, pos.x - r * 0.86, pos.y - r * 0.86, r * 1.72, r * 1.72);
+  if (pic) ctx.drawImage(pic, pos.x - r * 0.66, pos.y - r * 0.66, r * 1.32, r * 1.32);
   // a door whose cargo the restaurant is waiting for: a small badge on its ring (a green tick: delivered today; a gold star: needed next)
   const tag = board.cargo?.[g.color]?.tag;
-  const badge = tag ? (art?.images[`tag-${tag}`] ?? null) : null;
+  const badge = tag
+    ? (art?.images[tag === "delivered" ? "gate-check" : "tag-needed"] ?? null)
+    : null;
   if (tag && badge) {
-    const side = r * 1.3;
-    ctx.drawImage(badge, pos.x + r * 0.72 - side / 2, pos.y - r * 0.72 - side / 2, side, side);
+    const side = r * 0.9;
+    ctx.drawImage(badge, pos.x + r * 0.62 - side / 2, pos.y - r * 0.62 - side / 2, side, side);
   } else if (tag) {
     // (until the badge has loaded) the same mark, drawn
-    const bx = pos.x + r * 0.72;
-    const by = pos.y - r * 0.72;
-    const br = r * 0.5;
+    const bx = pos.x + r * 0.62;
+    const by = pos.y - r * 0.62;
+    const br = r * 0.42;
     ctx.fillStyle = tag === "delivered" ? "#3f9a3a" : "#e9a517";
     ctx.beginPath();
     ctx.arc(bx, by, br, 0, 7);
@@ -635,19 +716,21 @@ export function drawKitchenDispatch(
   ctx.clearRect(0, 0, L.stage.w, L.stage.h);
   // the room and the floor of the board never change during a round: painted once into a layer, then copied
   const { cw, ch } = cellsOf(board, L);
-  const backdrop = wide ? null : (img?.backdrop ?? null);
-  // the painted wide frame (a `frame-wide.webp` ring) is drawn here once Codex delivers it; until then the frame is painted in code
-  const frameArt: CanvasImageSource | null = null;
-  const layer = backLayer(ctx, board, backdrop, L, frameArt);
+  const pics: BackPics = {
+    backdrop: wide ? null : (img?.backdrop ?? null),
+    van: img?.van ?? null,
+    cell: img?.["cell-empty"] ?? null,
+  };
+  const layer = backLayer(ctx, board, pics, L);
   if (layer) ctx.drawImage(layer, 0, 0, L.stage.w, L.stage.h);
   else {
     ctx.save();
-    paintBack(ctx, board, backdrop, L, frameArt);
+    paintBack(ctx, board, pics, L);
     ctx.restore();
   }
   const pulse = 0.55 + 0.45 * Math.sin(now / 140);
   // the dark blocks
-  for (const w of board.walls) drawWall(ctx, board, L, w, view.armed === "hammer" ? pulse : 0);
+  for (const w of board.walls) drawWall(ctx, art, board, L, w, view.armed === "hammer" ? pulse : 0);
   // the crates; the one under the finger last, so it rides over the others
   const ordered = [...board.bricks].sort(
     (a, b) => Number(a.id === view.dragId) - Number(b.id === view.dragId),
@@ -666,24 +749,11 @@ export function drawKitchenDispatch(
       view.armed === "rocket" || b.id === view.hintId ? pulse : 0,
     );
   }
-  // the frame over the edges (the 9:16 stage's picture; the landscape frame is in the layer under the crates), then the gates on it
-  if (!wide) {
-    const f = L.frame;
-    if (img?.frame) ctx.drawImage(img.frame, f.x, f.y, f.w, f.h);
-    else {
-      ctx.strokeStyle = "#a9754a";
-      ctx.lineWidth = 16;
-      rr(ctx, f.x + 12, f.y + 12, f.w - 24, f.h - 24, 24);
-      ctx.stroke();
-    }
-  }
-  const hinted = view.hintId ? board.bricks.find((b) => b.id === view.hintId) : undefined;
-  for (const g of board.gates)
-    drawGate(ctx, art, board, L, g, hinted && g.color === hinted.color ? pulse : 0);
-  // crates sliding out of their gates, cut off at the frame's outer edge
+  // crates sliding out of their doors, cut off at the middle of the door pill (the pills are drawn over them, so a crate goes INTO its door)
+  const reach = GATE_OUT * gateScale(L);
   ctx.save();
   ctx.beginPath();
-  ctx.rect(L.frame.x + 2, L.frame.y + 2, L.frame.w - 4, L.frame.h - 4);
+  ctx.rect(L.grid.x - reach, L.grid.y - reach, L.grid.w + reach * 2, L.grid.h + reach * 2);
   ctx.clip();
   for (const l of view.leaving) {
     const p = Math.min(1, (now - l.start) / LEAVE_MS);
@@ -705,6 +775,9 @@ export function drawKitchenDispatch(
     );
   }
   ctx.restore();
+  const hinted = view.hintId ? board.bricks.find((b) => b.id === view.hintId) : undefined;
+  for (const g of board.gates)
+    drawGate(ctx, art, board, L, g, hinted && g.color === hinted.color ? pulse : 0);
   // the dust where a crate left
   if (img?.puff)
     for (const l of view.leaving) {
@@ -731,7 +804,7 @@ export function drawKitchenDispatch(
       );
       ctx.globalAlpha = 1;
     }
-  // the counter in front, under the boosters (the landscape board has its boosters on the wall beside the frame)
-  if (!wide && img?.counter)
-    ctx.drawImage(img.counter, 0, COUNTER_Y, KD_STAGE.w, (KD_STAGE.w * 315) / 810);
+  // the shelf under the boosters (the landscape board has its boosters on the wall beside the van)
+  if (!wide && img?.["booster-shelf"])
+    ctx.drawImage(img["booster-shelf"], SHELF.x, SHELF.y, SHELF.w, (SHELF.w * 170) / 1058);
 }

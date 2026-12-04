@@ -2,6 +2,7 @@
 // Pure rules: every board can be won, the drag, the gates, undo, the boosters, the clock, and that no move can spoil a board.
 // Run: npx tsx scripts/crate-dispatch-qa.mts   (the browser side is tools/e2e/kitchendispatch.mjs)
 import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { createServer } from "vite";
 
@@ -992,10 +993,19 @@ try {
         return [b.readUInt16LE(26) & 0x3fff, b.readUInt16LE(28) & 0x3fff];
       };
       const expect = [
+        // RULE CHANGE (developer 2026-12-05, the night van): the skins are painted wood (up to 26 KB), the delivered badge is the new gate-check, and the van, the doors, the steel
+        // plate, the floor cell and the booster shelf are new pictures (scripts/make-van-night-assets.py)
         ...(cargo.CRATE_SKINS as string[]).map(
-          (k) => [`skin-${k}`, art.SKIN_SIZE, art.SKIN_SIZE, 20] as const,
+          (k) => [`skin-${k}`, art.SKIN_SIZE, art.SKIN_SIZE, 26] as const,
         ),
-        ["tag-delivered", 96, 96, 12] as const,
+        ["steel", art.SKIN_SIZE, art.SKIN_SIZE, 26] as const,
+        ["cell-empty", 160, 160, 12] as const,
+        ["van", 810, 870, 130] as const,
+        ["gate-capsule-wood", 720, 180, 24] as const,
+        ["gate-capsule-purple", 720, 180, 24] as const,
+        ["gate-medallion", 256, 256, 20] as const,
+        ["gate-check", 96, 96, 12] as const,
+        ["backdrop", 810, 1440, 200] as const,
         ["tag-needed", 96, 96, 12] as const,
         ["slip", art.SLIP_SIZE.w, art.SLIP_SIZE.h, 60] as const,
       ];
@@ -1009,10 +1019,88 @@ try {
       const cutter = readFileSync("scripts/make-van-cargo-assets.py", "utf8");
       assert.ok(new RegExp(`^SKIN_SIZE = ${art.SKIN_SIZE}\\b`, "m").test(cutter));
       assert.ok(new RegExp(`^SKIN_SLICE = ${art.SKIN_SLICE}\\b`, "m").test(cutter));
-      // the colour a player matches to a door stays the crate's own: the skin is laid over it with hard-light, and the plain crate is still drawn without it
+      const night = readFileSync("scripts/make-van-night-assets.py", "utf8");
+      assert.ok(/^SKIN_SIZE = 320 /m.test(night), "the night cutter makes the same skin size");
+      // the colour a player matches to a door stays the crate's own: the painted wood is multiplied over it, and the plain crate is still drawn without it
       const draw = readFileSync("src/components/kc/inventory/kitchenDispatchDraw.ts", "utf8");
-      assert.ok(/globalCompositeOperation = "hard-light"/.test(draw));
+      assert.ok(/globalCompositeOperation = "multiply"/.test(draw));
       assert.ok(/if \(skin\) drawSkin\(/.test(draw), "a crate without its skin yet is drawn plain");
+    },
+  );
+  const dd = await vite.ssrLoadModule("/src/components/kc/inventory/kitchenDispatchDraw.ts");
+  check(
+    "Z8: the night van (developer 2026-12-05): the board lies on the van picture's dark floor on both layouts (VAN_INTERIOR is what the picture really has), the doors' pills stay inside the van, and the biggest board's cells are still playable",
+    () => {
+      // the interior of van.webp, measured the way scripts/make-van-night-assets.py measures it (walk out from the middle over the dark walnut floor)
+      const py = [
+        "from PIL import Image",
+        "im = Image.open('public/business/cratedispatch/van.webp').convert('RGBA')",
+        "px = im.load(); w, h = im.size",
+        "dark = lambda p: p[0] < 125 and p[1] < 80 and p[2] < 60 and p[3] > 200",
+        "cx, cy = w // 2, h // 2",
+        "l = r = cx; t = b = cy",
+        "while dark(px[l - 1, cy]): l -= 1",
+        "while dark(px[r + 1, cy]): r += 1",
+        "while dark(px[cx, t - 1]): t -= 1",
+        "while dark(px[cx, b + 1]): b += 1",
+        "print(l / w, t / h, (r + 1) / w, (b + 1) / h)",
+      ].join(String.fromCharCode(10));
+      const out = execFileSync("python", ["-I", "-c", py], { encoding: "utf8" })
+        .trim()
+        .split(" ")
+        .map(Number);
+      const want = [dd.VAN_INTERIOR.x0, dd.VAN_INTERIOR.y0, dd.VAN_INTERIOR.x1, dd.VAN_INTERIOR.y1];
+      want.forEach((v: number, i: number) =>
+        assert.ok(
+          Math.abs(v - out[i]!) < 0.012,
+          `VAN_INTERIOR[${i}] ${v} against the picture's ${out[i]}`,
+        ),
+      );
+      assert.ok(Math.abs(dd.VAN_PICTURE.w / dd.VAN_PICTURE.h - 810 / 870) < 1e-9);
+      for (const [name, L] of [
+        ["9:16", dd.KD_PORTRAIT],
+        ["landscape", dd.KD_WIDE],
+      ] as const) {
+        const v = L.frame;
+        const g = L.grid;
+        assert.ok(
+          g.x > v.x && g.y > v.y && g.x + g.w < v.x + v.w && g.y + g.h < v.y + v.h,
+          `${name}: the board is inside the van`,
+        );
+        assert.ok(
+          v.x >= 0 && v.y >= 0 && v.x + v.w <= L.stage.w && v.y + v.h <= L.stage.h,
+          `${name}: the van is inside the stage`,
+        );
+        assert.ok(
+          Math.abs(v.w / v.h - dd.VAN_PICTURE.w / dd.VAN_PICTURE.h) < 0.005,
+          `${name}: the van keeps its picture's proportions`,
+        );
+        // the biggest board (8 x 8): a cell is still at least 35 stage units (the landscape van is 35.3; about 25 px on a 390 px phone)
+        assert.ok(
+          Math.min(g.w, g.h) / 8 >= 35,
+          `${name}: an 8 x 8 cell is ${(Math.min(g.w, g.h) / 8).toFixed(1)}`,
+        );
+        // cells are close to square (the rules count cells, but a drag feels wrong on a very tall or wide cell)
+        assert.ok(
+          Math.abs(g.w / g.h - 1) < 0.2,
+          `${name}: the board is ${(g.w / g.h).toFixed(2)} wide to tall`,
+        );
+        // a door pill's middle is 43 outside the board, its thickness 56: the farthest edge is inside the van picture
+        const k = g.w / dd.KD_PORTRAIT.grid.w;
+        assert.ok(
+          g.x - 74 * k >= v.x && g.x + g.w + 74 * k <= v.x + v.w,
+          `${name}: the side pills are inside the van`,
+        );
+        assert.ok(
+          g.y - 74 * k >= v.y && g.y + g.h + 74 * k <= v.y + v.h,
+          `${name}: the top and bottom pills are inside the van`,
+        );
+      }
+      // the boosters' shelf sits under the van and inside the 9:16 stage
+      assert.ok(
+        dd.SHELF.y >= dd.KD_PORTRAIT.frame.y + dd.KD_PORTRAIT.frame.h - 30 &&
+          dd.SHELF.y + (dd.SHELF.w * 170) / 1058 <= 960,
+      );
     },
   );
   const levels = await vite.ssrLoadModule("/src/game/business/miniGameLevels.ts");

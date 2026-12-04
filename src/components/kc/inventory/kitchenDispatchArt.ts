@@ -8,7 +8,18 @@ import { CRATE_SKINS, cargoItem, type CrateSkin } from "@/game/business/crateCar
  * the wooden frame, the dust puff and the cargo on every crate. The 140 cargo pictures are the game's own, each loaded only when a board carries it.
  */
 export type KdArtName =
-  "backdrop" | "counter" | "frame" | "puff" | `skin-${CrateSkin}` | "tag-delivered" | "tag-needed";
+  | "backdrop"
+  | "van"
+  | "puff"
+  | `skin-${CrateSkin}`
+  | "steel"
+  | "cell-empty"
+  | "booster-shelf"
+  | "gate-capsule-wood"
+  | "gate-capsule-purple"
+  | "gate-medallion"
+  | "gate-check"
+  | "tag-needed";
 /** A cut crate skin's size and its corner squares (scripts/make-van-cargo-assets.py SKIN_SIZE, SKIN_SLICE): the nine-slice the game draws it with. */
 export const SKIN_SIZE = 320;
 export const SKIN_SLICE = 80;
@@ -28,11 +39,16 @@ const OWN_ITEMS = new Set([
 ]);
 const NAMES: KdArtName[] = [
   "backdrop",
-  "counter",
-  "frame",
+  "van",
   "puff",
   ...CRATE_SKINS.map((skin) => `skin-${skin}` as const),
-  "tag-delivered",
+  "steel",
+  "cell-empty",
+  "booster-shelf",
+  "gate-capsule-wood",
+  "gate-capsule-purple",
+  "gate-medallion",
+  "gate-check",
   "tag-needed",
 ];
 const FOLDER = {
