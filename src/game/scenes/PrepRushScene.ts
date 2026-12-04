@@ -3,6 +3,7 @@ import { AudioManager } from "../AudioManager";
 import { buzz } from "../haptics";
 import { PauseManager } from "../PauseManager";
 import { ONION_GEOMETRY, ORANGE_GEOMETRY, POTATO_GEOMETRY, TOMATO_GEOMETRY } from "../definitions";
+import type { QuickLook } from "../collection/collection";
 import { paintTomatoTexture } from "../textures/tomatoTexture";
 import { paintOnionTexture } from "../textures/onionTexture";
 import { paintOrangeTexture } from "../textures/orangeTexture";
@@ -80,6 +81,8 @@ export class PrepRushScene extends Phaser.Scene {
   private extraMs = 0;
   /** Real milliseconds of slow motion still to go (Quick Cut juice). */
   private slowLeftMs = 0;
+  /** The belt and juice colours the player switched on (Quick Cut only; empty = the plain look). */
+  private look: QuickLook = {};
   private playedMs = 0;
   private sinceSpawn = 0;
   private sinceStats = 0;
@@ -190,9 +193,9 @@ export class PrepRushScene extends Phaser.Scene {
     const bh = this.beltH();
     const x0 = this.beltStart() - 14;
     const x1 = this.beltEnd() + 14;
-    g.fillStyle(0x2f2a26, 1);
+    g.fillStyle(this.look.belt ?? 0x2f2a26, 1);
     g.fillRoundedRect(x0, y - bh / 2, x1 - x0, bh, bh / 2);
-    g.lineStyle(2, 0x524a43, 1);
+    g.lineStyle(2, this.look.slat ?? 0x524a43, 1);
     const gap = 26;
     for (let x = x0 + bh / 2 + (this.slatOffset % gap); x < x1 - bh / 2; x += gap)
       g.lineBetween(x, y - bh / 2 + 5, x, y + bh / 2 - 5);
@@ -240,8 +243,10 @@ export class PrepRushScene extends Phaser.Scene {
 
   // ── run lifecycle ─────────────────────────────────────────────────────
   /** A fresh run (also Replay): every item, half and number back to the start. */
-  private start(cfg?: { mode?: RushMode }): void {
+  private start(cfg?: { mode?: RushMode; look?: QuickLook }): void {
     this.mode = cfg?.mode === "quick" ? "quick" : "rush";
+    // Collection cosmetics (collection/collection.ts): only Quick Cut wears them.
+    this.look = this.mode === "quick" ? (cfg?.look ?? {}) : {};
     for (const it of this.items) {
       this.tweens.killTweensOf(it.img);
       it.img.destroy();
@@ -479,7 +484,15 @@ export class PrepRushScene extends Phaser.Scene {
     if ((clean || this.mode === "quick") && !this.reduced()) {
       for (let i = 0; i < dots; i++) {
         const a = (i / dots) * Math.PI * 2;
-        const dot = this.add.circle(it.x, this.beltY(), 2.4, 0xd8a03d, 1).setDepth(7);
+        const dot = this.add
+          .circle(
+            it.x,
+            this.beltY(),
+            this.mode === "quick" ? 3.2 : 2.4,
+            this.look.dot ?? 0xd8a03d,
+            1,
+          )
+          .setDepth(7);
         this.tweens.add({
           targets: dot,
           x: it.x + Math.cos(a) * it.r * 0.9,

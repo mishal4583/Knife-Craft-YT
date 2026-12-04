@@ -24,6 +24,8 @@ import { isMiniGameScreen } from "@/game/business/miniGames";
 import { isRequiredNow, type RequiredPlayId } from "@/game/business/requiredPlays";
 import type { PlayedRound } from "@/game/business/firstPlayReward";
 import type { GameAdsApi } from "@/game/ads/gameAds";
+import { collectionOf, quickLookOf, type CollectionItem } from "@/game/collection/collection";
+import { CollectionBook } from "@/components/kc/collection/CollectionBook";
 import { FESTIVAL_EVENTS } from "@/game/festival/events";
 import { Kitchen, OrderBoard, BottomNav } from "@/components/kc/Kitchen";
 import { Shop } from "@/components/kc/Shop";
@@ -275,6 +277,8 @@ export function ScreensRouter({
   carParkTowAd,
   requiredGamePlayed,
   quickCutDone,
+  openChest,
+  equipCollection,
   gameAds,
   cleanerCleans,
   collectAchievement,
@@ -382,6 +386,9 @@ export function ScreensRouter({
   requiredGamePlayed: (id: RequiredPlayId, round?: PlayedRound) => void;
   /** Quick Cut finished with this many stars (App: Reputation for 3, once a game day). */
   quickCutDone: (stars: number) => void;
+  /** Quick Cut's chest and the Collection Book (collection/collection.ts): cosmetic only. */
+  openChest: () => CollectionItem | null;
+  equipCollection: (kind: "splash" | "belt", id: string | null) => void;
   /** The map's Cleaner finished a real restroom job (App: cleanTask by the Cleaner). */
   cleanerCleans: (job: TaskKind) => void;
   /** Achievements: collect one earned reward (progression/achievements.ts). */
@@ -841,8 +848,15 @@ export function ScreensRouter({
                     mode={screen === "quick-cut" ? "quick" : "rush"}
                     ads={gameAds}
                     onQuickDone={quickCutDone}
+                    look={quickLookOf(save)}
+                    chests={collectionOf(save).chests}
+                    onOpenChest={openChest}
+                    onBook={() => routeGo("collection")}
                   />
                 </Suspense>
+              ) : null}
+              {screen === "collection" ? (
+                <CollectionBook go={routeGo} save={save} onEquip={equipCollection} />
               ) : null}
               {screen === "endless" ? (
                 <EndlessService go={routeGo} save={save} onStartEndless={onStartEndless} />

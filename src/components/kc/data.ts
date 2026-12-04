@@ -73,6 +73,7 @@ export type ScreenId =
   // Phase 3 (B): Endless Prep Rush, the conveyor challenge (prepRush.ts) —
   // its own screen, no save state and no money.
   | "prep-rush"
+  | "collection"
   // Quick Cut (YouTube build, config/youtubeOpening.ts): the same belt as Prep Rush, 30 s, no intro and no fail.
   | "quick-cut"
   | "shop"

@@ -1,0 +1,203 @@
+/**
+ * COLLECTION (YouTube build, developer 2026-12-04, plan section 6: "chests ... just cosmetics only"). A 3-star Quick Cut run earns a chest, once a game day;
+ * opening one reveals a NEW cosmetic: a juice splash colour or a belt theme (both change how Quick Cut looks) or a cast card (a character and their
+ * absurd order, see cast.ts). Never money, stock, Reputation or any advantage: no ledger entry, no ad, and no `economy-v2-final-qa` figure moves.
+ *
+ * Save: the optional nested `business.collection` (no top-level field). An old save has none and reads as empty. Chests are not random: the next
+ * item is picked by a small seeded rule from how many chests were opened, so a replay of a save gives the same items, and a chest never repeats an
+ * item (it is only earned while something is still missing).
+ */
+import type { SaveData } from "../SaveManager";
+import { playDayOf } from "../business/playDay";
+import { CAST } from "./cast";
+
+export type CollectionKind = "splash" | "belt" | "card";
+
+export type CollectionItem = {
+  id: string;
+  kind: CollectionKind;
+  name: string;
+  /** splash: the juice dots' colour. belt: the belt, its slats and the page behind it. card: a cast id. */
+  look?: { dot?: number; belt?: number; slat?: number; bgTop?: string; bgBottom?: string };
+  cast?: string;
+};
+
+const SPLASHES: CollectionItem[] = [
+  { id: "splash-tomato", kind: "splash", name: "Tomato splash", look: { dot: 0xd9442b } },
+  { id: "splash-lime", kind: "splash", name: "Lime splash", look: { dot: 0x8cc63f } },
+  { id: "splash-berry", kind: "splash", name: "Berry splash", look: { dot: 0x8a3fa0 } },
+  { id: "splash-sun", kind: "splash", name: "Sunny splash", look: { dot: 0xf2b632 } },
+  { id: "splash-rose", kind: "splash", name: "Rose splash", look: { dot: 0xf06fa0 } },
+];
+
+const BELTS: CollectionItem[] = [
+  {
+    id: "belt-copper",
+    kind: "belt",
+    name: "Copper belt",
+    look: { belt: 0x7a4a2b, slat: 0xa86a3f, bgTop: "#f6dfc0", bgBottom: "#e9c28f" },
+  },
+  {
+    id: "belt-mint",
+    kind: "belt",
+    name: "Mint belt",
+    look: { belt: 0x2d5a4f, slat: 0x4f8a79, bgTop: "#e3f1e4", bgBottom: "#bfdcc6" },
+  },
+  {
+    id: "belt-berry",
+    kind: "belt",
+    name: "Berry belt",
+    look: { belt: 0x58305e, slat: 0x86508e, bgTop: "#f1e0f0", bgBottom: "#d7b5d6" },
+  },
+  {
+    id: "belt-midnight",
+    kind: "belt",
+    name: "Midnight belt",
+    look: { belt: 0x1d2538, slat: 0x39466a, bgTop: "#dfe3f0", bgBottom: "#b3bad4" },
+  },
+];
+
+const CARDS: CollectionItem[] = CAST.map((c) => ({
+  id: `card-${c.id}`,
+  kind: "card" as const,
+  name: c.name,
+  cast: c.id,
+}));
+
+/** Every collectible, in the order the book shows them. */
+export const COLLECTION_ITEMS: readonly CollectionItem[] = [...SPLASHES, ...BELTS, ...CARDS];
+
+/** At most this many unopened chests are kept (a stash, not a pile). */
+export const CHESTS_KEPT = 3;
+
+export type CollectionState = {
+  v: 1;
+  /** Item ids owned, in the order they were found. */
+  owned: string[];
+  /** Unopened chests. */
+  chests: number;
+  /** Chests opened so far (the seed of the next pick). */
+  opened: number;
+  /** The game day a chest was last earned on: one a day. */
+  earnedDay: number;
+  /** What is switched on: one splash and one belt (absent = Quick Cut's own plain look). */
+  equipped: { splash?: string; belt?: string };
+};
+
+export const emptyCollection = (): CollectionState => ({
+  v: 1,
+  owned: [],
+  chests: 0,
+  opened: 0,
+  earnedDay: 0,
+  equipped: {},
+});
+
+const whole = (v: unknown): number => Math.max(0, Math.floor(Number(v) || 0));
+const known = (id: unknown): id is string =>
+  typeof id === "string" && COLLECTION_ITEMS.some((i) => i.id === id);
+
+/** The save's collection, read defensively (an old or odd save gives an empty or a cleaned one). */
+export function collectionOf(save: SaveData): CollectionState {
+  const c = save.business.collection;
+  if (!c) return emptyCollection();
+  const owned = Array.isArray(c.owned) ? [...new Set(c.owned.filter(known))] : [];
+  const pick = (id: unknown, kind: CollectionKind): string | undefined =>
+    known(id) && owned.includes(id) && COLLECTION_ITEMS.find((i) => i.id === id)?.kind === kind
+      ? id
+      : undefined;
+  const splash = pick(c.equipped?.splash, "splash");
+  const belt = pick(c.equipped?.belt, "belt");
+  return {
+    v: 1,
+    owned,
+    chests: Math.min(CHESTS_KEPT, whole(c.chests)),
+    opened: whole(c.opened),
+    earnedDay: whole(c.earnedDay),
+    equipped: { ...(splash ? { splash } : {}), ...(belt ? { belt } : {}) },
+  };
+}
+
+const withCollection = (save: SaveData, c: CollectionState): SaveData => ({
+  ...save,
+  business: { ...save.business, collection: c },
+});
+
+export const itemOf = (id: string): CollectionItem | undefined =>
+  COLLECTION_ITEMS.find((i) => i.id === id);
+
+/** What is still missing. */
+export const missingItems = (c: CollectionState): CollectionItem[] =>
+  COLLECTION_ITEMS.filter((i) => !c.owned.includes(i.id));
+
+/** A 3-star Quick Cut run: one chest a game day, while something is still missing and the stash has room. */
+export function withChestEarned(save: SaveData): SaveData {
+  const c = collectionOf(save);
+  const day = playDayOf(save);
+  if (c.earnedDay === day || c.chests >= CHESTS_KEPT || missingItems(c).length === 0) return save;
+  return withCollection(save, { ...c, chests: c.chests + 1, earnedDay: day });
+}
+
+/** The small seeded generator behind the picks (mulberry32 on the chest count), so a chest is never a coin toss that differs between devices. */
+function seeded(seed: number): number {
+  let t = (seed + 0x6d2b79f5) | 0;
+  t = Math.imul(t ^ (t >>> 15), t | 1);
+  t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+  return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+}
+
+/** The item the next chest holds (never one already owned), or null when there is nothing left or no chest. */
+export function nextChestItem(save: SaveData): CollectionItem | null {
+  const c = collectionOf(save);
+  const left = missingItems(c);
+  if (c.chests <= 0 || left.length === 0) return null;
+  return left[Math.floor(seeded(c.opened * 7919 + c.owned.length) * left.length)] ?? null;
+}
+
+/** Opens a chest: its item is owned, a splash or belt is switched on when none is, and the chest is used up. */
+export function withChestOpened(save: SaveData): { save: SaveData; item: CollectionItem | null } {
+  const item = nextChestItem(save);
+  if (!item) return { save, item: null };
+  const c = collectionOf(save);
+  const equipped = { ...c.equipped };
+  if (item.kind === "splash" && !equipped.splash) equipped.splash = item.id;
+  if (item.kind === "belt" && !equipped.belt) equipped.belt = item.id;
+  return {
+    save: withCollection(save, {
+      ...c,
+      owned: [...c.owned, item.id],
+      chests: c.chests - 1,
+      opened: c.opened + 1,
+      equipped,
+    }),
+    item,
+  };
+}
+
+/** Switches a splash or belt on (or back to the plain look with `null`). Only what is owned. */
+export function withEquipped(save: SaveData, kind: "splash" | "belt", id: string | null): SaveData {
+  const c = collectionOf(save);
+  const equipped = { ...c.equipped };
+  if (id === null) delete equipped[kind];
+  else {
+    const item = itemOf(id);
+    if (!item || item.kind !== kind || !c.owned.includes(id)) return save;
+    equipped[kind] = id;
+  }
+  return withCollection(save, { ...c, equipped });
+}
+
+/** How Quick Cut looks for this save (plain colours when nothing is switched on). */
+export type QuickLook = {
+  dot?: number;
+  belt?: number;
+  slat?: number;
+  bgTop?: string;
+  bgBottom?: string;
+};
+export function quickLookOf(save: SaveData): QuickLook {
+  const c = collectionOf(save);
+  const splash = c.equipped.splash ? itemOf(c.equipped.splash)?.look : undefined;
+  const belt = c.equipped.belt ? itemOf(c.equipped.belt)?.look : undefined;
+  return { ...(splash ?? {}), ...(belt ?? {}) };
+}

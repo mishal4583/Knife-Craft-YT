@@ -1109,8 +1109,7 @@ export function OrderBoard({
                     : `ongoing earnings · up to ${formatUsd(ENDLESS_DAILY_COIN_CAP).replace(/\.00$/, "")}/day`}
               </span>
             </button>
-            {/* Quick Cut (YouTube build only, developer 2026-12-04): 30 seconds on the same belt, no intro, no fail, no money.
-                Plain art first: no rewards or ads until the developer has played it on a phone. */}
+            {/* Quick Cut (YouTube build only, developer 2026-12-04): 30 seconds on the same belt, no intro, no fail, no money (Reputation for 3 stars, a cosmetic chest). */}
             {YOUTUBE_OPENING ? (
               <button
                 type="button"
@@ -1125,6 +1124,24 @@ export function OrderBoard({
                   </span>
                   <span className="block font-hand text-[13px] text-walnut/60">
                     30 seconds · swipe the belt · no fail
+                  </span>
+                </span>
+              </button>
+            ) : null}
+            {YOUTUBE_OPENING ? (
+              <button
+                type="button"
+                onClick={() => go("collection")}
+                data-testid="collection-tile"
+                className="press col-span-2 flex items-center gap-3 rounded-[16px] border border-gold/40 bg-gold/10 px-3 py-2.5 text-left"
+              >
+                <span className="text-[20px]">📖</span>
+                <span className="min-w-0">
+                  <span className="block font-display text-[13.5px] font-black text-walnut-dark">
+                    Collection
+                  </span>
+                  <span className="block font-hand text-[13px] text-walnut/60">
+                    chests, splashes and silly guests
                   </span>
                 </span>
               </button>

@@ -9,6 +9,12 @@ import {
 import { cityRanking } from "@/game/restaurant/cityRanking";
 import { musicVolumeOf } from "@/game/AudioManager";
 import { ReputationNews } from "@/components/kc/ReputationNews";
+import {
+  withChestEarned,
+  withChestOpened,
+  withEquipped,
+  type CollectionItem,
+} from "@/game/collection/collection";
 import { withFreePlayWin, type FreePlayGame } from "@/game/restaurant/playHype";
 import { applyFestivalResult, NO_REWARD } from "@/game/festival/rewards";
 import {
@@ -2461,7 +2467,26 @@ export function App() {
   function quickCutDone(stars: number) {
     const current = saveRef.current;
     if (!RESTAURANT_MODE || !current) return;
-    const next = withGameReputation(current, "quick-cut", stars);
+    const known = withGameReputation(current, "quick-cut", stars);
+    // A 3-star run also earns a cosmetic chest, once a game day (collection/collection.ts). Never money.
+    const next = stars >= 3 ? withChestEarned(known) : known;
+    if (next !== current) persist(next);
+  }
+
+  /** Opens one of Quick Cut's chests: a cosmetic is added to the Collection (collection/collection.ts). No money, no ledger. */
+  function openChest(): CollectionItem | null {
+    const current = saveRef.current;
+    if (!current) return null;
+    const { save: next, item } = withChestOpened(current);
+    if (item) persist(next);
+    return item;
+  }
+
+  /** The Collection Book: wear a splash or belt, or take it off. */
+  function equipCollection(kind: "splash" | "belt", id: string | null) {
+    const current = saveRef.current;
+    if (!current) return;
+    const next = withEquipped(current, kind, id);
     if (next !== current) persist(next);
   }
 
@@ -5926,6 +5951,8 @@ export function App() {
                   carParkTowAd={watchCarParkTowAd}
                   requiredGamePlayed={requiredGamePlayed}
                   quickCutDone={quickCutDone}
+                  openChest={openChest}
+                  equipCollection={equipCollection}
                   gameAds={gameAds}
                   cleanerCleans={cleanerCleans}
                   rushAdAvailable={rewardedAdsAvailable()}

@@ -17,6 +17,8 @@ import { IconButton } from "../common/Buttons";
 import { KButton, Panel } from "../common/primitives";
 import type { ScreenId } from "../data";
 import { NO_GAME_ADS, type GameAdsApi } from "@/game/ads/gameAds";
+import type { CollectionItem, QuickLook } from "@/game/collection/collection";
+import { CAST } from "@/game/collection/cast";
 
 type Phase = "intro" | "playing" | "results";
 
@@ -36,6 +38,10 @@ export function PrepRush({
   mode = "rush",
   ads = NO_GAME_ADS,
   onQuickDone,
+  look,
+  chests = 0,
+  onOpenChest,
+  onBook,
 }: {
   go: (s: ScreenId) => void;
   mode?: RushMode;
@@ -43,9 +49,17 @@ export function PrepRush({
   ads?: GameAdsApi;
   /** Quick Cut finished with this many stars (the app decides what that is worth). */
   onQuickDone?: (stars: number) => void;
+  /** Collection cosmetics switched on (collection/collection.ts), and the chest stash: a 3-star run earns one, opening it reveals a cosmetic. No money. */
+  look?: QuickLook;
+  chests?: number;
+  onOpenChest?: () => CollectionItem | null;
+  onBook?: () => void;
 }) {
   const quick = mode === "quick";
   const [bridge] = useState(() => new PrepRushBridge());
+  // the subscription below is made once; it calls whatever the app handed over last
+  const onQuickDoneRef = useRef(onQuickDone);
+  onQuickDoneRef.current = onQuickDone;
   const containerRef = useRef<HTMLDivElement>(null);
   // Quick Cut (YouTube build): no intro card, the first tap cuts; a run starts as soon as the scene is ready.
   const [phase, setPhase] = useState<Phase>(quick ? "playing" : "intro");
@@ -89,7 +103,7 @@ export function PrepRush({
           const isNew = event.payload.stats.score > quickBest;
           if (isNew) quickBest = event.payload.stats.score;
           setResult({ stats: event.payload.stats, best: quickBest, isNew });
-          onQuickDone?.(quickCutStars(event.payload.stats));
+          onQuickDoneRef.current?.(quickCutStars(event.payload.stats));
         } else
           setResult({ stats: event.payload.stats, ...recordRushScore(event.payload.stats.score) });
         setPhase("results");
@@ -107,6 +121,7 @@ export function PrepRush({
 
   // Quick Cut's rewarded "+10 seconds": the same run goes on (score and combo kept). Granted only when the platform says the ad was rewarded; with no ad the
   // button is not shown, and a refused ad just says so: "Cut again" is always there.
+  const [revealed, setRevealed] = useState<CollectionItem | null>(null);
   const [adBusy, setAdBusy] = useState(false);
   const [adNote, setAdNote] = useState("");
   async function extraSeconds() {
@@ -128,6 +143,7 @@ export function PrepRush({
 
   function startRun() {
     setAdNote("");
+    setRevealed(null);
     PauseManager.resume();
     setResult(null);
     setStats(EMPTY_STATS);
@@ -137,7 +153,7 @@ export function PrepRush({
     setMsLeft(durationOf(mode));
     setPhase("playing");
     AudioManager.playSfx("tap");
-    bridge.start(mode);
+    bridge.start(mode, look);
   }
 
   // Quick Cut begins on its own: the scene queues the start until it is ready.
@@ -158,6 +174,11 @@ export function PrepRush({
   return (
     <div
       className="relative h-full w-full overflow-hidden bg-[linear-gradient(180deg,#f3e3c4,#e6cc9f)]"
+      style={
+        quick && look?.bgTop && look.bgBottom
+          ? { background: `linear-gradient(180deg, ${look.bgTop}, ${look.bgBottom})` }
+          : undefined
+      }
       data-testid={quick ? "quick-cut" : "prep-rush"}
       data-phase={phase}
     >
@@ -331,7 +352,31 @@ export function PrepRush({
                 🔥 best ×{result.stats.bestCombo}
               </span>
             </div>
+            {quick && revealed ? (
+              <div
+                className="mt-3 rounded-2xl bg-ivory/80 px-3 py-2 font-ui text-[13px] font-bold text-walnut-dark"
+                data-testid="chest-reveal"
+              >
+                <p className="text-[11px] font-extrabold uppercase tracking-[0.14em] text-copper">
+                  New!
+                </p>
+                <p className="text-[16px] font-black">{revealedTitle(revealed)}</p>
+                <p className="font-hand text-[15px] font-normal text-walnut/75">
+                  {revealedLine(revealed)}
+                </p>
+              </div>
+            ) : null}
             <div className="mt-4 space-y-2">
+              {quick && chests > 0 && onOpenChest ? (
+                <KButton
+                  full
+                  variant="sage"
+                  onClick={() => setRevealed(onOpenChest())}
+                  data-testid="chest-open"
+                >
+                  {`🎁 Open a chest${chests > 1 ? ` · ${chests}` : ""}`}
+                </KButton>
+              ) : null}
               {quick && ads.offer("quick_cut_extra") ? (
                 <KButton
                   full
@@ -356,6 +401,11 @@ export function PrepRush({
               >
                 {quick ? "Cut again" : "Replay"}
               </KButton>
+              {quick && onBook ? (
+                <KButton full variant="ghost" onClick={onBook} data-testid="quick-book">
+                  📖 Collection
+                </KButton>
+              ) : null}
               <KButton
                 full
                 variant="ghost"
@@ -377,3 +427,14 @@ export function PrepRush({
     </div>
   );
 }
+
+const KIND_TITLE = { splash: "Juice splash", belt: "Belt theme", card: "Guest card" } as const;
+const castOf = (item: CollectionItem) => CAST.find((c) => c.id === item.cast);
+/** The reveal's headline: the cast member's emoji and name for a card, the item's name otherwise. */
+const revealedTitle = (item: CollectionItem): string =>
+  item.kind === "card" ? `${castOf(item)?.emoji ?? "🃏"} ${item.name}` : item.name;
+/** The reveal's second line: what the character says, or what the cosmetic is. */
+const revealedLine = (item: CollectionItem): string =>
+  item.kind === "card"
+    ? `“${castOf(item)?.line ?? ""}” Order: ${castOf(item)?.order ?? ""}.`
+    : `${KIND_TITLE[item.kind]}: now in your Collection.`;

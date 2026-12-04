@@ -1,6 +1,7 @@
 import Phaser from "phaser";
 import { PauseManager } from "./PauseManager";
 import type { RushMode } from "./prepRush";
+import type { QuickLook } from "./collection/collection";
 import { PrepRushScene, RUSH_CMD, RUSH_EVT, type RushStatsPayload } from "./scenes/PrepRushScene";
 
 export type PrepRushEvent =
@@ -25,6 +26,7 @@ export class PrepRushBridge {
   private ready = false;
   private pendingStart = false;
   private pendingMode: RushMode = "rush";
+  private pendingLook: QuickLook | undefined;
   private teardownScheduled = false;
 
   mount(container: HTMLDivElement): void {
@@ -40,7 +42,7 @@ export class PrepRushBridge {
       this.ready = true;
       if (this.pendingStart) {
         this.pendingStart = false;
-        this.bus.emit(RUSH_CMD.START, { mode: this.pendingMode });
+        this.bus.emit(RUSH_CMD.START, { mode: this.pendingMode, look: this.pendingLook });
       }
       this.publish({ type: "READY" });
     });
@@ -86,13 +88,14 @@ export class PrepRushBridge {
   }
 
   /** A fresh run — also Replay. Queued until the scene is ready. */
-  start(mode: RushMode = "rush"): void {
+  start(mode: RushMode = "rush", look?: QuickLook): void {
     if (!this.ready) {
       this.pendingStart = true;
       this.pendingMode = mode;
+      this.pendingLook = look;
       return;
     }
-    this.bus.emit(RUSH_CMD.START, { mode });
+    this.bus.emit(RUSH_CMD.START, { mode, look });
   }
 
   /** Quick Cut: goes on for `ms` more (the rewarded "extra 10 seconds"); only after the run has ended. */
