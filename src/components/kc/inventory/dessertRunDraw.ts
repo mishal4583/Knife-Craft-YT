@@ -489,8 +489,14 @@ export function drawFrame(
   x: number,
   feetY: number,
   size: number,
+  flip = false,
 ) {
   const sx = FRAME * f.col;
+  if (flip) {
+    ctx.save();
+    ctx.translate(2 * x, 0);
+    ctx.scale(-1, 1);
+  }
   ctx.drawImage(
     f.sheet,
     sx,
@@ -502,7 +508,14 @@ export function drawFrame(
     size,
     size,
   );
+  if (flip) ctx.restore();
 }
+
+/** Which way a runner faces: the walking frames look right, so one going left is mirrored (a tiny sideways move keeps the last look: right). */
+export const runnerFacesLeft = (run: { x: number; path: { x: number }[] | null; i: number }) => {
+  const to = run.path?.[run.i];
+  return !!to && to.x < run.x - 1.5;
+};
 
 /** The guests are drawn 95 px tall (105 before), with the bottom of the picture on the table. */
 export const GUEST_SIZE = 95;
@@ -519,6 +532,20 @@ export function runnerSize(x: number, y: number): number {
 }
 /** A runner's feet stand this far under the path point it walks on, so they stay on its cell (a cube is 13.5 px). */
 export const FEET = 4;
+/** The golden chair at the CART's place: 66 x 88 (the picture is 3:4), its seat on the cart's old spot. */
+export const CHAIR_W = 66;
+export const CHAIR_H = 88;
+export const CHAIR_UP = 60;
+/** The lower panel's box on the 540 x 960 stage: the gold frame (the crest sticks up above its top rim), spots in its top band, the queue in the big one. */
+export const PANEL = { x: 6, y: 642, w: 528, h: 318 } as const;
+/** The ring picture is 4:3 (two halves side by side: empty, then lit); drawn this wide on the standby band. */
+export const RING_W = 92;
+export const RING_H = 69;
+/** Where a runner's cube rides on the empty tray, as shares of the frame's size (measured on the Codex frames by scripts/make-dessert-night-assets.py). */
+export const TRAY_DX = 0.1;
+export const TRAY_UP = 0.52;
+/** The part of a standing frame shown in a lane tile: the waiter's head and chest. */
+export const TILE_CROP = { x: 44, y: 24, w: 104, h: 84 } as const;
 /** The runners on the move, the farthest (highest on screen) first, so a nearer one is drawn in front. */
 export function movingSpots(state: RunState): number[] {
   return state.spots
@@ -594,8 +621,7 @@ export function drawRun(ctx: CanvasRenderingContext2D, state: RunState, view: Dr
     ctx.drawImage(img.plate, PLATE.x - d / 2, PLATE.y - d / 2, d, d);
   } else drawPlainPlate(ctx, PLATE.x, PLATE.y, PLATE.r);
   // the aisle
-  if (img?.aisle) ctx.drawImage(img.aisle, AISLE.x, AISLE.y, AISLE.w, AISLE.h);
-  else {
+  if (!img?.backdrop) {
     ctx.fillStyle = "#c9a06a";
     ctx.fillRect(AISLE.x, AISLE.y, AISLE.w, AISLE.h);
     ctx.fillStyle = "rgba(0,0,0,.18)";
@@ -603,7 +629,7 @@ export function drawRun(ctx: CanvasRenderingContext2D, state: RunState, view: Dr
     ctx.fillRect(AISLE.x + AISLE.w - 5, AISLE.y, 5, AISLE.h);
   }
   // the counter under the spots and the queue
-  if (img?.counter) ctx.drawImage(img.counter, 0, STAGE.h - 320, STAGE.w, 320);
+  if (img?.counter) ctx.drawImage(img.counter, PANEL.x, PANEL.y, PANEL.w, PANEL.h);
   else {
     ctx.fillStyle = "rgba(40,22,10,.35)";
     ctx.fillRect(0, 660, STAGE.w, STAGE.h - 660);
@@ -694,8 +720,9 @@ export function drawRun(ctx: CanvasRenderingContext2D, state: RunState, view: Dr
       }
     }
   });
-  // the serving cart
-  if (img?.cart) ctx.drawImage(img.cart, CART.x - 42, CART.y - 26, 84, 84);
+  // the golden chair between the tables (the night cafe's middle; it was a serving cart)
+  if (img?.chair)
+    ctx.drawImage(img.chair, CART.x - CHAIR_W / 2, CART.y - CHAIR_UP, CHAIR_W, CHAIR_H);
   else {
     ctx.fillStyle = "#6e4a2b";
     rr(ctx, CART.x - 28, CART.y - 5, 56, 36, 8);
@@ -732,14 +759,15 @@ export function drawRun(ctx: CanvasRenderingContext2D, state: RunState, view: Dr
       : frameOf(art, "run", spot.k, spot.hex, 2 + step, 0);
     const size = runnerSize(run.x, run.y);
     if (f) {
-      drawFrame(ctx, f, run.x, run.y + FEET, size);
-      // the cube rides ON the tray: in the carrying frames the tray is held at the chest, 0.58 of the picture's height above the feet and a hair right of the middle
+      const left = runnerFacesLeft(run);
+      drawFrame(ctx, f, run.x, run.y + FEET, size, left);
+      // the cube rides ON the tray, which the waiter holds out in front of him (TRAY_DX of the picture's size ahead of the middle, TRAY_UP above the feet)
       if (carrying) {
-        const c = size * 0.194;
+        const c = size * 0.19;
         drawCube(
           ctx,
-          run.x + size * 0.035 - c / 2,
-          run.y + FEET - size * 0.58 - c * 0.71,
+          run.x + (left ? -1 : 1) * size * TRAY_DX - c / 2,
+          run.y + FEET - size * TRAY_UP - c * 0.85,
           c,
           hexOfK(run.carry),
         );
@@ -783,10 +811,10 @@ export function drawRun(ctx: CanvasRenderingContext2D, state: RunState, view: Dr
         0,
         half,
         img.spot.naturalHeight,
-        c.x - 52,
-        c.y - 44,
-        104,
-        104,
+        c.x - RING_W / 2,
+        c.y - RING_H / 2,
+        RING_W,
+        RING_H,
       );
     } else {
       ctx.fillStyle = spot ? "rgba(255,248,232,.16)" : "rgba(0,0,0,.2)";
@@ -805,25 +833,36 @@ export function drawRun(ctx: CanvasRenderingContext2D, state: RunState, view: Dr
       const pose = spot.done ? 2 : waiting ? 1 : 0;
       const f = frameOf(art, "stand", spot.k, spot.hex, pose);
       const bow = spot.done ? Math.sin(Math.min(1, spot.done / 0.5) * Math.PI) * 3 : 0;
-      if (f) drawFrame(ctx, f, c.x, c.y + 16 + bow, 82);
+      if (f) drawFrame(ctx, f, c.x, c.y + 4 + bow, 74);
       else {
         ctx.globalAlpha = waiting ? 0.6 : 1;
         drawPlainWaiter(ctx, c.x, c.y - 4 + bow, 56, spot.hex, null);
         ctx.globalAlpha = 1;
       }
     }
-    ctx.fillStyle = "#fffaf0";
-    ctx.beginPath();
-    ctx.arc(c.x + 30, c.y + 28, 17, 0, 7);
-    ctx.fill();
-    ctx.strokeStyle = spot.hex;
-    ctx.lineWidth = 3.5;
-    ctx.stroke();
-    ctx.fillStyle = "#2a1f16";
-    ctx.font = `800 18px ${FONT}`;
+    const bx = c.x + 31;
+    const by = c.y + 22;
+    if (img?.["spot-badge"]) {
+      ctx.drawImage(img["spot-badge"], bx - 17, by - 17, 34, 34);
+      ctx.fillStyle = "#fff";
+      ctx.strokeStyle = "rgba(0,60,55,.85)";
+    } else {
+      ctx.fillStyle = "#fffaf0";
+      ctx.beginPath();
+      ctx.arc(bx, by, 17, 0, 7);
+      ctx.fill();
+      ctx.strokeStyle = spot.hex;
+      ctx.lineWidth = 3.5;
+      ctx.stroke();
+      ctx.fillStyle = "#2a1f16";
+      ctx.strokeStyle = "transparent";
+    }
+    ctx.lineWidth = 3;
+    ctx.font = `800 17px ${FONT}`;
     ctx.textAlign = "center";
-    ctx.fillText(String(Math.max(0, spot.n)), c.x + 30, c.y + 35);
-    if (waiting) drawWaitingTag(ctx, c.x, c.y - 38, spot.hex, 1.05);
+    ctx.strokeText(String(Math.max(0, spot.n)), bx, by + 6);
+    ctx.fillText(String(Math.max(0, spot.n)), bx, by + 6);
+    if (waiting) drawWaitingTag(ctx, c.x, c.y - 44, spot.hex, 1.05);
   }
 
   // ---- the queue
@@ -842,7 +881,7 @@ export function drawRun(ctx: CanvasRenderingContext2D, state: RunState, view: Dr
       const sh = r === 0 ? view.shake.find((s) => s.lane === l) : undefined;
       const dx = sh ? Math.sin(sh.t * 60) * 5 * (1 - sh.t / 0.4) : 0;
       const front = r === 0;
-      ctx.globalAlpha = front ? 1 : 0.6;
+      ctx.globalAlpha = front ? 1 : 0.8;
       ctx.fillStyle = shade(w.hex, -0.3);
       rr(ctx, q.x + dx, q.y + 3, q.w, q.h, 14);
       ctx.fill();
@@ -855,6 +894,13 @@ export function drawRun(ctx: CanvasRenderingContext2D, state: RunState, view: Dr
         drawBoardGrid(ctx, q.x + dx, q.y, q.w, q.h - 3);
         ctx.restore();
       }
+      if (img?.["lane-gloss"]) {
+        ctx.save();
+        rr(ctx, q.x + dx, q.y, q.w, q.h - 3, 14);
+        ctx.clip();
+        ctx.drawImage(img["lane-gloss"], q.x + dx, q.y, q.w, q.h - 3);
+        ctx.restore();
+      }
       if (front && view.hoverLane === l) {
         ctx.strokeStyle = "#fff";
         ctx.lineWidth = 4;
@@ -863,11 +909,21 @@ export function drawRun(ctx: CanvasRenderingContext2D, state: RunState, view: Dr
       const f = frameOf(art, "stand", w.k, w.hex, 0);
       if (f) {
         // the waiter's head and chest, cropped into the tile
-        const sc = (front ? 66 : 40) / 105;
+        const sc = (front ? 66 : 40) / TILE_CROP.h;
         ctx.save();
         rr(ctx, q.x + dx + 2, q.y, q.w - 4, q.h - 3, 14);
         ctx.clip();
-        ctx.drawImage(f.sheet, 30, 0, 132, 105, q.x + dx + 6, q.y + 2, 132 * sc, 105 * sc);
+        ctx.drawImage(
+          f.sheet,
+          TILE_CROP.x,
+          TILE_CROP.y,
+          TILE_CROP.w,
+          TILE_CROP.h,
+          q.x + dx + 6,
+          q.y + 2,
+          TILE_CROP.w * sc,
+          TILE_CROP.h * sc,
+        );
         ctx.restore();
       } else
         drawPlainWaiter(
@@ -890,13 +946,28 @@ export function drawRun(ctx: CanvasRenderingContext2D, state: RunState, view: Dr
     }
     if (lane.length > QUEUE.rows) {
       const q = tileRect(l, QUEUE.rows - 1, lanes);
-      ctx.fillStyle = "#fff";
-      ctx.strokeStyle = "rgba(0,0,0,.55)";
-      ctx.lineWidth = 3;
-      ctx.font = `800 13px ${FONT}`;
-      ctx.textAlign = "left";
-      ctx.strokeText(`+${lane.length - QUEUE.rows}`, q.x + 6, q.y + q.h + 15);
-      ctx.fillText(`+${lane.length - QUEUE.rows}`, q.x + 6, q.y + q.h + 15);
+      const more = `+${lane.length - QUEUE.rows}`;
+      if (img?.["star-pill"]) {
+        // a dark gold-rimmed pill with a star, hung on the bottom edge of the column's last tile
+        const px = q.x + 4;
+        const py = q.y + q.h - 8;
+        ctx.drawImage(img["star-pill"], px, py, 56, 18);
+        ctx.fillStyle = "#ffd25a";
+        ctx.font = `800 11px ${FONT}`;
+        ctx.textAlign = "center";
+        ctx.fillText("★", px + 12, py + 13.5);
+        ctx.fillStyle = "#fff";
+        ctx.font = `800 12px ${FONT}`;
+        ctx.fillText(more, px + 36, py + 13.5);
+      } else {
+        ctx.fillStyle = "#fff";
+        ctx.strokeStyle = "rgba(0,0,0,.55)";
+        ctx.lineWidth = 3;
+        ctx.font = `800 13px ${FONT}`;
+        ctx.textAlign = "left";
+        ctx.strokeText(more, q.x + 6, q.y + q.h + 15);
+        ctx.fillText(more, q.x + 6, q.y + q.h + 15);
+      }
     }
   }
   const hintAt = view.hintOn && state.phase === "play" ? hintLane(state) : -1;

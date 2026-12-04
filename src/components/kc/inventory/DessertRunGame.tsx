@@ -27,6 +27,12 @@ import { PortraitOnly } from "@/components/kc/game/PortraitOnly";
 import { useLandscape } from "@/components/kc/game/layoutMode";
 import { landscapeGameArt } from "@/game/landscapeArt";
 
+/** A round button or the header pill painted by the night cafe's pictures. */
+const skin = (name: string) => ({
+  backgroundImage: `url(${artUrl(name)})`,
+  backgroundSize: "100% 100%",
+  backgroundRepeat: "no-repeat",
+});
 const SPEEDS = [1, 2, 4] as const;
 const NOTICE_MS = 1400;
 const SHAKE_S = 0.4;
@@ -309,15 +315,6 @@ export function DessertRunGame({
           aspectRatio: `${stage.w} / ${stage.h}`,
         }}
       >
-        {wide ? (
-          // the room's counter, in the board's coordinates (the bottom 36 of 540) but as wide as the window: wood, with a light top edge
-          <div
-            aria-hidden="true"
-            data-testid="dr-counter"
-            className="pointer-events-none absolute bottom-0 h-[6.67%] bg-[linear-gradient(#c27a38,#a35f26_12%,#6e3c16)] shadow-[inset_0_2px_0_rgba(255,225,160,.55)]"
-            style={{ left: "-100cqw", right: "-100cqw" }}
-          />
-        ) : null}
         <canvas
           ref={canvasRef}
           data-testid="dr-canvas"
@@ -339,7 +336,8 @@ export function DessertRunGame({
             onClick={onExit}
             aria-label="Back"
             data-testid="dr-back"
-            className="pointer-events-auto grid h-12 w-12 shrink-0 place-items-center rounded-full border-2 border-[#d7a95c] bg-[#fff8e8] text-xl font-black shadow-md"
+            className="pointer-events-auto grid h-12 w-12 shrink-0 place-items-center text-xl font-black text-[#ffe7b0] drop-shadow-[0_1px_1px_rgba(0,0,0,.6)]"
+            style={skin("btn-round-brown")}
           >
             ←
           </button>
@@ -348,12 +346,20 @@ export function DessertRunGame({
             onClick={() => setPicking(true)}
             aria-label={`Dessert ${pick.ladderLevel} of 50. Choose a dessert`}
             data-testid="dr-choose"
-            className={`pointer-events-auto flex min-h-12 min-w-0 items-center gap-1 border border-[#d7a95c] bg-[#fff8e8] text-left shadow-md ${wide ? "w-[40%] max-w-[420px] flex-none rounded-full px-5 py-1" : "flex-1 rounded-2xl px-3 py-1 max-[379px]:px-2"}`}
+            className={`pointer-events-auto flex min-h-12 min-w-0 items-center gap-1 text-left drop-shadow-md ${wide ? "w-[40%] max-w-[420px] flex-none py-1 pl-4 pr-14" : "flex-1 py-1 pl-3 pr-10 max-[379px]:pl-2 max-[379px]:pr-9"}`}
+            style={skin("header-pill")}
           >
+            <img
+              src={artUrl("header-cupcake")}
+              alt=""
+              aria-hidden="true"
+              draggable={false}
+              className="h-7 w-7 shrink-0 max-[359px]:hidden"
+            />
             <span className="block min-w-0 flex-1">
               {/* a narrow phone has room for the dessert's name and the count only (a bug found 2026-11-26: the label wrapped to three lines over the plate and the name and count were cut off) */}
               <p className="truncate text-[11px] font-black uppercase tracking-[.16em] text-[#a56a31] max-[399px]:tracking-[.06em] max-[359px]:hidden">
-                🍰 Dessert Run
+                Dessert Run
               </p>
               {/* the count goes to its own line when it does not fit beside the name: neither is ever cut off */}
               <p
@@ -367,15 +373,12 @@ export function DessertRunGame({
                   {state?.dessert.short}
                 </span>
                 <span
-                  className="shrink-0 text-[12px] font-bold text-[#a56a31]"
+                  className="shrink-0 text-[12px] font-bold text-[#c8321f]"
                   data-testid="dr-count"
                 >
                   {delivered}/{total}
                 </span>
               </p>
-            </span>
-            <span aria-hidden="true" className="shrink-0 text-base font-black text-[#a56a31]">
-              ▾
             </span>
           </button>
           {/* the mock-up's header: back and the name on the left, speed, tip and pause on the right */}
@@ -385,7 +388,8 @@ export function DessertRunGame({
             onClick={() => setSpeed(SPEEDS[(SPEEDS.indexOf(speed) + 1) % SPEEDS.length]!)}
             aria-label={`Speed ${speed} times. Tap to change`}
             data-testid="dr-speed"
-            className="pointer-events-auto grid h-12 min-w-12 shrink-0 place-items-center rounded-full border-2 border-[#d7a95c] bg-[#fff8e8] px-2 text-sm font-black shadow-md"
+            className="pointer-events-auto grid h-12 min-w-12 shrink-0 place-items-center px-2 text-sm font-black text-[#4a2a14]"
+            style={skin("btn-round-cream")}
           >
             ×{speed}
           </button>
@@ -404,7 +408,8 @@ export function DessertRunGame({
             onClick={() => setPaused((p) => !p)}
             aria-label={paused ? "Resume" : "Pause"}
             data-testid="dr-pause"
-            className="pointer-events-auto grid h-12 w-12 shrink-0 place-items-center rounded-full border-2 border-[#d7a95c] bg-[#fff8e8] text-xl font-black shadow-md"
+            className="pointer-events-auto grid h-12 w-12 shrink-0 place-items-center text-xl font-black text-[#4a2a14]"
+            style={skin("btn-round-cream")}
           >
             {paused ? "▶" : "Ⅱ"}
           </button>

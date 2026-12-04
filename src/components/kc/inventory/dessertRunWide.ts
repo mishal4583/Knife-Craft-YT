@@ -37,6 +37,13 @@ import {
   numberInk,
   type DrawView,
   drawWaitingTag,
+  runnerFacesLeft,
+  TRAY_DX,
+  TRAY_UP,
+  TILE_CROP,
+  CHAIR_W,
+  CHAIR_H,
+  CHAIR_UP,
 } from "./dessertRunDraw";
 
 /**
@@ -80,7 +87,7 @@ const CAB = { x: 491, y: 91, w: 442, h: 397 } as const;
 const SHELF = { x: 500, y: 100, w: 424, h: 142 } as const;
 const BOX = { x: 500, y: 254, w: 424, h: 226 } as const;
 /** The first standby spot is the nearest to the plate. */
-export const spotAt = (i: number) => ({ x: 548 + i * 80, y: 198 });
+export const spotAt = (i: number) => ({ x: 548 + i * 80, y: 190 });
 
 const GRID_X = 512;
 const GRID_W = 400;
@@ -116,13 +123,21 @@ function runnerAt(state: RunState, si: number) {
     const f = Math.min(1, Math.hypot(run.x - c.x, run.y - c.y) / total);
     const from = spotAt(si);
     const to = { x: mapX(first.x), y: mapY(first.y) };
-    return { x: from.x + (to.x - from.x) * f, y: from.y + (to.y - from.y) * f };
+    return {
+      x: from.x + (to.x - from.x) * f,
+      y: from.y + (to.y - from.y) * f,
+      left: to.x < from.x - 1.5,
+    };
   }
-  return { x: mapX(run.x), y: mapY(run.y) };
+  return { x: mapX(run.x), y: mapY(run.y), left: runnerFacesLeft(run) };
 }
 
 /** The wooden cabinet and the bench along the bottom, painted in code over the room picture. */
-function drawCabinet(ctx: CanvasRenderingContext2D) {
+function drawCabinet(ctx: CanvasRenderingContext2D, panel?: HTMLImageElement) {
+  if (panel) {
+    ctx.drawImage(panel, CAB.x, CAB.y, CAB.w, CAB.h);
+    return;
+  }
   // (the counter along the bottom of the room is the screen's own full-width strip behind the canvas, so it never stops at the board's edge)
   // the cabinet: a gold-rimmed wooden frame
   ctx.save();
@@ -173,7 +188,11 @@ export function drawRunWide(ctx: CanvasRenderingContext2D, state: RunState, view
   const hexOfK = (k: number) => RUN_PALETTE[keys[k]!];
   ctx.clearRect(0, 0, RUN_WIDE.w, RUN_WIDE.h);
 
-  drawCabinet(ctx);
+  // the floor's corner props (flowers at the left, cakes at the right), behind the tables and the panel
+  if (img?.["corner-left"]) ctx.drawImage(img["corner-left"], -8, RUN_WIDE.h - 96, 100, 100);
+  if (img?.["corner-right"])
+    ctx.drawImage(img["corner-right"], RUN_WIDE.w - 96, RUN_WIDE.h - 96, 100, 100);
+  drawCabinet(ctx, img?.["panel-wide"]);
 
   // ---- the plate (upright), the aisle and the dessert
   const px = mapX(PLATE.x);
@@ -187,9 +206,7 @@ export function drawRunWide(ctx: CanvasRenderingContext2D, state: RunState, view
     const d = (pr * 2) / 0.96;
     ctx.drawImage(img.plate, px - d / 2, py - d / 2, d, d);
   } else drawPlainPlate(ctx, px, py, pr);
-  if (img?.aisle)
-    ctx.drawImage(img.aisle, mapX(AISLE.x), mapY(AISLE.y), AISLE.w * SCALE, AISLE.h * SCALE);
-  else {
+  if (!img?.backdrop) {
     ctx.fillStyle = "#c9a06a";
     ctx.fillRect(mapX(AISLE.x), mapY(AISLE.y), AISLE.w * SCALE, AISLE.h * SCALE);
   }
@@ -286,8 +303,14 @@ export function drawRunWide(ctx: CanvasRenderingContext2D, state: RunState, view
   // ---- the serving cart, between the tables
   const cartX = mapX(CART.x);
   const cartY = mapY(CART.y);
-  if (img?.cart)
-    ctx.drawImage(img.cart, cartX - 42 * SCALE, cartY - 26 * SCALE, 84 * SCALE, 84 * SCALE);
+  if (img?.chair)
+    ctx.drawImage(
+      img.chair,
+      cartX - (CHAIR_W / 2) * SCALE,
+      cartY - CHAIR_UP * SCALE,
+      CHAIR_W * SCALE,
+      CHAIR_H * SCALE,
+    );
   else {
     ctx.fillStyle = "#6e4a2b";
     rr(ctx, cartX - 22, cartY - 4, 44, 30, 8);
@@ -306,13 +329,14 @@ export function drawRunWide(ctx: CanvasRenderingContext2D, state: RunState, view
       ? frameOf(art, "run", spot.k, spot.hex, step, 1)
       : frameOf(art, "run", spot.k, spot.hex, 2 + step, 0);
     if (f) {
-      drawFrame(ctx, f, at.x, at.y + feet, runSize);
+      const left = at.left;
+      drawFrame(ctx, f, at.x, at.y + feet, runSize, left);
       if (carrying) {
-        const c = runSize * 0.194;
+        const c = runSize * 0.19;
         drawCube(
           ctx,
-          at.x + runSize * 0.035 - c / 2,
-          at.y + feet - runSize * 0.58 - c * 0.71,
+          at.x + (left ? -1 : 1) * runSize * TRAY_DX - c / 2,
+          at.y + feet - runSize * TRAY_UP - c * 0.85,
           c,
           hexOfK(spot.run.carry),
         );
@@ -349,10 +373,10 @@ export function drawRunWide(ctx: CanvasRenderingContext2D, state: RunState, view
         0,
         half,
         img.spot.naturalHeight,
-        c.x - 38,
-        c.y - 30,
-        76,
-        76,
+        c.x - 37,
+        c.y - 28,
+        74,
+        55.5,
       );
     } else {
       ctx.fillStyle = spot ? "rgba(255,248,232,.16)" : "rgba(0,0,0,.2)";
@@ -370,25 +394,36 @@ export function drawRunWide(ctx: CanvasRenderingContext2D, state: RunState, view
       const pose = spot.done ? 2 : waiting ? 1 : 0;
       const f = frameOf(art, "stand", spot.k, spot.hex, pose);
       const bow = spot.done ? Math.sin(Math.min(1, spot.done / 0.5) * Math.PI) * 3 : 0;
-      if (f) drawFrame(ctx, f, c.x, c.y + 10 + bow, 82);
+      if (f) drawFrame(ctx, f, c.x, c.y + 2 + bow, 70);
       else {
         ctx.globalAlpha = waiting ? 0.6 : 1;
         drawPlainWaiter(ctx, c.x, c.y - 4 + bow, 48, spot.hex, null);
         ctx.globalAlpha = 1;
       }
     }
-    ctx.fillStyle = "#fffaf0";
-    ctx.beginPath();
-    ctx.arc(c.x + 22, c.y + 34, 14, 0, 7);
-    ctx.fill();
-    ctx.strokeStyle = spot.hex;
-    ctx.lineWidth = 3;
-    ctx.stroke();
-    ctx.fillStyle = "#2a1f16";
-    ctx.font = `800 15px ${FONT}`;
+    const bx = c.x + 25;
+    const by = c.y + 19;
+    if (img?.["spot-badge"]) {
+      ctx.drawImage(img["spot-badge"], bx - 14, by - 14, 28, 28);
+      ctx.fillStyle = "#fff";
+      ctx.strokeStyle = "rgba(0,60,55,.85)";
+    } else {
+      ctx.fillStyle = "#fffaf0";
+      ctx.beginPath();
+      ctx.arc(bx, by, 14, 0, 7);
+      ctx.fill();
+      ctx.strokeStyle = spot.hex;
+      ctx.lineWidth = 3;
+      ctx.stroke();
+      ctx.fillStyle = "#2a1f16";
+      ctx.strokeStyle = "transparent";
+    }
+    ctx.lineWidth = 2.5;
+    ctx.font = `800 14px ${FONT}`;
     ctx.textAlign = "center";
-    ctx.fillText(String(Math.max(0, spot.n)), c.x + 22, c.y + 39);
-    if (waiting) drawWaitingTag(ctx, c.x, c.y + 61, spot.hex);
+    ctx.strokeText(String(Math.max(0, spot.n)), bx, by + 5);
+    ctx.fillText(String(Math.max(0, spot.n)), bx, by + 5);
+    if (waiting) drawWaitingTag(ctx, c.x, c.y + 50, spot.hex);
   }
 
   // ---- the queue: one COLUMN a lane, the front waiter on top, "+N" under a column with more waiters than the three shown
@@ -401,7 +436,7 @@ export function drawRunWide(ctx: CanvasRenderingContext2D, state: RunState, view
       const sh = r === 0 ? view.shake.find((s) => s.lane === l) : undefined;
       const dx = sh ? Math.sin(sh.t * 60) * 4 * (1 - sh.t / 0.4) : 0;
       const front = r === 0;
-      ctx.globalAlpha = front ? 1 : 0.66;
+      ctx.globalAlpha = front ? 1 : 0.8;
       ctx.fillStyle = shade(w.hex, -0.3);
       rr(ctx, q.x + dx, q.y + 3, q.w, q.h, 12);
       ctx.fill();
@@ -414,6 +449,13 @@ export function drawRunWide(ctx: CanvasRenderingContext2D, state: RunState, view
         drawBoardGrid(ctx, q.x + dx, q.y, q.w, q.h - 3);
         ctx.restore();
       }
+      if (img?.["lane-gloss"]) {
+        ctx.save();
+        rr(ctx, q.x + dx, q.y, q.w, q.h - 3, 12);
+        ctx.clip();
+        ctx.drawImage(img["lane-gloss"], q.x + dx, q.y, q.w, q.h - 3);
+        ctx.restore();
+      }
       if (front && view.hoverLane === l) {
         ctx.strokeStyle = "#fff";
         ctx.lineWidth = 3.5;
@@ -422,11 +464,21 @@ export function drawRunWide(ctx: CanvasRenderingContext2D, state: RunState, view
       const f = frameOf(art, "stand", w.k, w.hex, 0);
       if (f) {
         // the waiter's head and chest, cropped into the tile (narrower on a narrow column)
-        const sc = Math.min((q.h - 6) / 105, (q.w * 0.6) / 132);
+        const sc = Math.min((q.h - 6) / TILE_CROP.h, (q.w * 0.6) / TILE_CROP.w);
         ctx.save();
         rr(ctx, q.x + dx + 2, q.y, q.w - 4, q.h - 3, 12);
         ctx.clip();
-        ctx.drawImage(f.sheet, 30, 0, 132, 105, q.x + dx + 3, q.y + 2, 132 * sc, 105 * sc);
+        ctx.drawImage(
+          f.sheet,
+          TILE_CROP.x,
+          TILE_CROP.y,
+          TILE_CROP.w,
+          TILE_CROP.h,
+          q.x + dx + 3,
+          q.y + 2,
+          TILE_CROP.w * sc,
+          TILE_CROP.h * sc,
+        );
         ctx.restore();
       } else
         drawPlainWaiter(
@@ -451,13 +503,29 @@ export function drawRunWide(ctx: CanvasRenderingContext2D, state: RunState, view
     }
     if (lane.length > QUEUE.rows) {
       const q = tileRectWide(l, QUEUE.rows - 1, lanes);
-      ctx.fillStyle = "#fff4d9";
-      ctx.strokeStyle = "rgba(0,0,0,.55)";
-      ctx.lineWidth = 3;
-      ctx.font = `800 15px ${FONT}`;
-      ctx.textAlign = "center";
-      ctx.strokeText(`+${lane.length - QUEUE.rows}`, q.x + q.w / 2, q.y + q.h + 17);
-      ctx.fillText(`+${lane.length - QUEUE.rows}`, q.x + q.w / 2, q.y + q.h + 17);
+      const more = `+${lane.length - QUEUE.rows}`;
+      if (img?.["star-pill"]) {
+        // a dark gold-rimmed pill with a star under the column
+        const pw = Math.min(66, q.w);
+        const px = q.x + (q.w - pw) / 2;
+        const py = q.y + q.h + 3;
+        ctx.drawImage(img["star-pill"], px, py, pw, pw * 0.3125);
+        ctx.fillStyle = "#ffd25a";
+        ctx.font = `800 12px ${FONT}`;
+        ctx.textAlign = "center";
+        ctx.fillText("★", px + pw * 0.24, py + 15.5);
+        ctx.fillStyle = "#fff";
+        ctx.font = `800 14px ${FONT}`;
+        ctx.fillText(more, px + pw * 0.62, py + 15.5);
+      } else {
+        ctx.fillStyle = "#fff4d9";
+        ctx.strokeStyle = "rgba(0,0,0,.55)";
+        ctx.lineWidth = 3;
+        ctx.font = `800 15px ${FONT}`;
+        ctx.textAlign = "center";
+        ctx.strokeText(more, q.x + q.w / 2, q.y + q.h + 17);
+        ctx.fillText(more, q.x + q.w / 2, q.y + q.h + 17);
+      }
     }
   }
   const hintAt = view.hintOn && state.phase === "play" ? hintLane(state) : -1;

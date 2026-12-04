@@ -919,6 +919,72 @@ try {
     );
   }
 
+  // ---- M the night cafe's pictures (developer 2026-12-05, scripts/make-dessert-night-assets.py)
+  {
+    /** A WebP file's width and height, from its header. */
+    const size = (file: string) => {
+      const b = readFileSync(file);
+      const kind = b.toString("latin1", 12, 16);
+      if (kind === "VP8X") return [1 + b.readUIntLE(24, 3), 1 + b.readUIntLE(27, 3)];
+      if (kind === "VP8L") {
+        const bits = b.readUInt32LE(21);
+        return [1 + (bits & 0x3fff), 1 + ((bits >> 14) & 0x3fff)];
+      }
+      return [b.readUInt16LE(26) & 0x3fff, b.readUInt16LE(28) & 0x3fff];
+    };
+    const dir = "public/business/dessertrun/";
+    const expect: [string, number, number, number][] = [
+      ["backdrop", 810, 1440, 140],
+      ["plate", 768, 768, 140],
+      ["table", 720, 360, 70],
+      ["guest-plate", 384, 192, 40],
+      ["chair", 288, 384, 60],
+      ["spot", 768, 288, 80],
+      ["spot-badge", 96, 96, 10],
+      ["star-pill", 288, 90, 12],
+      ["lane-gloss", 480, 94, 30],
+      ["counter", 1056, 612, 70],
+      ["panel-wide", 900, 750, 90],
+      ["header-pill", 1100, 200, 40],
+      ["header-cupcake", 128, 128, 15],
+      ["btn-round-brown", 192, 192, 20],
+      ["btn-round-cream", 192, 192, 20],
+      ["corner-left", 480, 480, 70],
+      ["corner-right", 480, 480, 70],
+      ["waiter-stand", 768, 192, 120],
+      ["waiter-run", 768, 384, 200],
+      ["waiter-b-stand", 768, 192, 120],
+      ["waiter-b-run", 768, 384, 200],
+    ];
+    let total = 0;
+    for (const [name, w, h, kb] of expect) {
+      const file = `${dir}${name}.webp`;
+      assert.ok(existsSync(file), `${name} exists`);
+      assert.deepEqual(size(file), [w, h], `${name} is ${w} x ${h}`);
+      const bytes = statSync(file).size;
+      assert.ok(bytes <= kb * 1024, `${name} is at most ${kb} KB`);
+      total += bytes;
+    }
+    assert.ok(total <= 1.6 * 1024 * 1024, "the night cafe's pictures are under 1.6 MB together");
+    // every name the screen loads is a file (the aisle and the cart are gone)
+    const names = readFileSync("src/components/kc/inventory/dessertRunArt.ts", "utf8");
+    for (const [, name] of names.matchAll(/^ {2}"([a-z-]+)",$/gm))
+      assert.ok(existsSync(`${dir}${name}.webp`), `${name}.webp is there`);
+    assert.ok(!/"cart"|"aisle"/.test(names), "the old cart and aisle pictures are not loaded");
+    // the waiters' VEST is on the magenta key the game recolours, the plate is built so its sand well is the circle the cubes are clipped to, a runner going left is mirrored
+    const maker = readFileSync("scripts/make-dessert-night-assets.py", "utf8");
+    assert.ok(
+      maker.includes("WELL = 175 / 218 * 0.96"),
+      "the plate is built so its well is WELL_R",
+    );
+    assert.ok(maker.includes("def key_vest"), "the waiter's vest is keyed to magenta");
+    const draw = readFileSync("src/components/kc/inventory/dessertRunDraw.ts", "utf8");
+    assert.ok(draw.includes("runnerFacesLeft"), "a runner going left is mirrored");
+    console.log(
+      "PASS M the night cafe's pictures: names, sizes, weight, the plate well and the waiter key",
+    );
+  }
+
   console.log("\nDESSERT RUN QA: ALL PASS");
 } finally {
   await vite.close();
