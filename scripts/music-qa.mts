@@ -12,6 +12,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { AUDIO_FILES } from "../src/game/audio/audioFiles.ts";
+import { COMBO_HIT_FILES } from "../src/game/audio/comboHitFiles.ts";
 
 const ROOT = path.resolve(import.meta.dirname, "..");
 const read = (p: string) => fs.readFileSync(path.join(ROOT, p), "utf8");
@@ -31,7 +32,8 @@ console.log("C. The recorded files");
     .readdirSync(dir)
     .filter((f) => f.endsWith(".mp3"))
     .sort();
-  const listed = Object.values(AUDIO_FILES)
+  // RULE CHANGE (developer 2026-12-04, YouTube build): Quick Cut's pre-rendered pitched hits (scripts/make-combo-hits.py) are listed in comboHitFiles.ts, beside the generated list.
+  const listed = [...Object.values(AUDIO_FILES), ...Object.values(COMBO_HIT_FILES)]
     .map((v) => path.basename(v.file))
     .sort();
   assert(

@@ -420,15 +420,14 @@ export const ASSISTANT_BEATS: readonly AssistantBeat[] = [
     when: (save) => completed(save) === 1,
   },
   {
-    // YouTube build only (developer 2026-12-04, Quick Cut): after the first service Paige offers the 30-second cutting game once. "Later" keeps it for the next
-    // level while it still applies; it is never required, never blocks the Kitchen, and moves no money (quick-cut-qa).
+    // YouTube build only (developer 2026-12-04, Quick Cut): after the first service Paige offers the 30-second cutting game, in the levels right after it (completed 1 to 4). No "Later"
+    // (assistant-qa / rival-chefs-qa I2 keep Later for the rival messages): it is a tip, never required, never blocks the Kitchen (the Kitchen tile stays), no money (quick-cut-qa).
     id: "quick-cut-offer",
     lines: [
       { text: "Want a quick warm-up? Cut fruit for 30 seconds!", pose: "tip" },
       { text: "No fails, no cost. Just have fun!", pose: "cheer" },
     ],
     go: "quick-cut",
-    later: true,
     priority: 60,
     when: (save) => YOUTUBE_OPENING && completed(save) >= 1 && completed(save) <= 4,
   },

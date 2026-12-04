@@ -189,8 +189,8 @@ console.log("W. Wiring");
   assert(
     beat.includes("YOUTUBE_OPENING && completed(save) >= 1") &&
       beat.includes('go: "quick-cut"') &&
-      beat.includes("later: true"),
-    "W7: Paige offers it once after the first service (YouTube build only), with Later, never required",
+      !beat.slice(0, beat.indexOf("when:")).includes("later:"),
+    "W7: Paige offers it after the first service (YouTube build only), as a tip with no Later, never required",
   );
 }
 

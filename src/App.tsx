@@ -4068,12 +4068,13 @@ export function App() {
     // Only after a first completion with no story card to read; the next level opens through the
     // normal door (closing time, then the Pre-Service Check) once the completion is saved.
     const levels = getLevels();
-    const next = levels[levels.findIndex((l) => l.id === level.id) + 1];
     // The YouTube opening (config/youtubeOpening.ts): after the FIRST service the game does not roll on to Level 2 by itself (its "Play this first" gate used to
     // open over the celebration and Paige); the player lands on the Kitchen, where one card at a time leads them to the Market, the hires and Level 2.
     const firstOfYouTube = RESTAURANT_MODE && YOUTUBE_OPENING && level.id === LEVELS[0]!.id;
-    rollOnRef.current =
-      done.first && !done.story && next && !firstOfYouTube ? { from: level.id, to: next.id } : null;
+    const next = firstOfYouTube
+      ? undefined
+      : levels[levels.findIndex((l) => l.id === level.id) + 1];
+    rollOnRef.current = done.first && !done.story && next ? { from: level.id, to: next.id } : null;
   }
 
   /**
