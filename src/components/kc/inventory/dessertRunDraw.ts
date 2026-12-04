@@ -18,7 +18,16 @@ import {
   spotCenter,
   type RunState,
 } from "@/game/business/dessertRun";
-import { GRID, RUN_PALETTE } from "@/game/business/dessertGallery";
+import { BOARD_SAND, GRID, RUN_PALETTE } from "@/game/business/dessertGallery";
+
+const SAND_HEXES = new Set([
+  RUN_PALETTE.sand1,
+  RUN_PALETTE.sand2,
+  RUN_PALETTE.sand3,
+  RUN_PALETTE.sand4,
+]);
+/** True for the colour of a board waiter (one of the four sand shades). */
+export const isSandHex = (hex: string): boolean => SAND_HEXES.has(hex as never);
 import { FRAME, dessertPicture, waiterSheet, type RunArt } from "./dessertRunArt";
 
 /**
@@ -95,6 +104,12 @@ export function drawWaitingTag(
   ctx.fillStyle = hex;
   rr(ctx, cx0, y - cube / 2, cube, cube - 1.5, 3.5 * size);
   ctx.fill();
+  if (isSandHex(hex)) {
+    ctx.save();
+    ctx.clip();
+    drawBoardGrid(ctx, cx0, y - cube / 2, cube, cube - 1.5, 4.5 * size);
+    ctx.restore();
+  }
   ctx.strokeStyle = "rgba(255,255,255,.85)";
   ctx.lineWidth = 1.5;
   ctx.stroke();
@@ -164,6 +179,74 @@ export function tileSprite(hex: string, w: number, h: number): HTMLCanvasElement
   return c;
 }
 
+const boardCache = new Map<string, HTMLCanvasElement>();
+/**
+ * One BOARD tile (developer 2026-12-05, the sand palette): the flat sand tile, a thin light edge at the top and left, the shadow tile's colour at the bottom and right, and the
+ * fine grid line between tiles, exactly as the reference plate. Blitted 1:1 like every tile, so neighbours still meet edge to edge.
+ */
+export function boardSprite(w: number, h: number): HTMLCanvasElement {
+  const key = `${w}|${h}`;
+  let c = boardCache.get(key);
+  if (c) return c;
+  c = document.createElement("canvas");
+  c.width = w;
+  c.height = h;
+  const g = c.getContext("2d")!;
+  g.fillStyle = BOARD_SAND.tile;
+  g.fillRect(0, 0, w, h);
+  const t = Math.max(1, Math.round(h * 0.06));
+  const l = Math.max(1, Math.round(w * 0.06));
+  g.fillStyle = BOARD_SAND.light;
+  g.fillRect(0, 0, w, t);
+  g.fillRect(0, t, l, h - t);
+  g.fillStyle = BOARD_SAND.shadow;
+  g.fillRect(l, h - t, w - l, t);
+  g.fillRect(w - l, t, l, h - 2 * t);
+  g.fillStyle = BOARD_SAND.line;
+  g.fillRect(0, h - 1, w, 1);
+  g.fillRect(w - 1, 0, 1, h);
+  boardCache.set(key, c);
+  return c;
+}
+
+/**
+ * The board's fine grid laid over a board waiter's pill (and its waiting tag): the same thin sand lines as the plate's tiles, so a board waiter reads as "the plate" in any shade and
+ * can never be taken for a cream or tan dessert waiter (developer 2026-12-05, the sand board). Draws inside the box `x, y, w, h`, clipped by the caller's current path.
+ */
+export function drawBoardGrid(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  step = 9,
+) {
+  ctx.save();
+  ctx.strokeStyle = BOARD_SAND.line;
+  ctx.globalAlpha *= 0.85;
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  for (let gx = x + step; gx < x + w; gx += step) {
+    ctx.moveTo(Math.round(gx) + 0.5, y);
+    ctx.lineTo(Math.round(gx) + 0.5, y + h);
+  }
+  for (let gy = y + step; gy < y + h; gy += step) {
+    ctx.moveTo(x, Math.round(gy) + 0.5);
+    ctx.lineTo(x + w, Math.round(gy) + 0.5);
+  }
+  ctx.stroke();
+  ctx.restore();
+}
+
+/** The ink of a number written on a colour: dark brown on a light colour (sand, yellow), white on the rest. */
+export function numberInk(hex: string): { fill: string; stroke: string } {
+  const n = parseInt(hex.slice(1), 16);
+  const lum = (0.299 * ((n >> 16) & 255) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255)) / 255;
+  return lum > 0.72
+    ? { fill: "#5a3318", stroke: "rgba(255,255,255,.7)" }
+    : { fill: "#fff", stroke: "rgba(0,0,0,.45)" };
+}
+
 /** The dessert picture's pixels a cube (448 x 448 for the 28 x 28 board). */
 const PICTURE_CUBE = 16;
 
@@ -229,7 +312,11 @@ export function drawMosaic(
       const w = px(col + 1) - x;
       const h = py(row + 1) - y;
       // group 1 is the board (dessertGallery.ts); the others show the picture
-      if (!picture || group === 1) {
+      if (group === 1) {
+        g.drawImage(boardSprite(w, h), x, y);
+        continue;
+      }
+      if (!picture) {
         g.drawImage(tileSprite(cellHex(state, i), w, h), x, y);
         continue;
       }
@@ -762,6 +849,12 @@ export function drawRun(ctx: CanvasRenderingContext2D, state: RunState, view: Dr
       ctx.fillStyle = w.hex;
       rr(ctx, q.x + dx, q.y, q.w, q.h - 3, 14);
       ctx.fill();
+      if (isSandHex(w.hex)) {
+        ctx.save();
+        ctx.clip();
+        drawBoardGrid(ctx, q.x + dx, q.y, q.w, q.h - 3);
+        ctx.restore();
+      }
       if (front && view.hoverLane === l) {
         ctx.strokeStyle = "#fff";
         ctx.lineWidth = 4;
@@ -785,8 +878,9 @@ export function drawRun(ctx: CanvasRenderingContext2D, state: RunState, view: Dr
           shade(w.hex, -0.2),
           null,
         );
-      ctx.fillStyle = "#fff";
-      ctx.strokeStyle = "rgba(0,0,0,.45)";
+      const ink = numberInk(w.hex);
+      ctx.fillStyle = ink.fill;
+      ctx.strokeStyle = ink.stroke;
       ctx.lineWidth = 4;
       ctx.font = `800 ${front ? 26 : 20}px ${FONT}`;
       ctx.textAlign = "right";

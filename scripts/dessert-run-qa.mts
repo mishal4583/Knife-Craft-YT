@@ -152,8 +152,11 @@ try {
       "both the upright and the wide board draw the picture's cubes",
     );
     assert.ok(
-      drawSrc.includes("if (!picture || group === 1) {"),
-      "without its picture a dessert is drawn in its flat tones (and the board always is)",
+      // RULE CHANGED (developer 2026-12-05, the sand board): the board is always its own sand tile (boardSprite); without its picture the dessert is in its flat tones
+      drawSrc.includes("if (group === 1) {") &&
+        drawSrc.includes("boardSprite(w, h)") &&
+        drawSrc.includes("if (!picture) {"),
+      "without its picture a dessert is drawn in its flat tones (and the board always is, in sand)",
     );
     console.log(
       `PASS B2 pictures: 50 reference pictures, ${Math.round(total / 1024)} KB, drawn on both boards with a flat fallback`,
@@ -203,13 +206,36 @@ try {
           if (a === 1 || b === 1) closestBoard = Math.min(closestBoard, gap);
           else closest = Math.min(closest, gap);
           assert.ok(
-            gap >= (a === 1 || b === 1 ? 30 : 22),
+            // RULE CHANGED (developer 2026-12-05, the sand board): a board waiter is a sand shade (the one furthest from this dessert's colours) AND wears the plate's fine grid,
+            // so it is told apart by pattern as well as colour; its colour gap is 17 (it was 30 when the board was a cyan, mint or lilac that no dessert uses)
+            gap >= (a === 1 || b === 1 ? 17 : 22),
             `${id}: waiters ${d.keys[a]} and ${d.keys[b]} look alike (${gap.toFixed(1)})`,
           );
         }
     }
     const drawText = readFileSync("src/components/kc/inventory/dessertRunDraw.ts", "utf8");
     assert.ok(!drawText.includes("boardCheck"), "no board tile is ever drawn under a dessert cube");
+    // the sand board (developer 2026-12-05): its tiles use the developer's palette, and a board waiter carries the plate's grid on both boards
+    const wideText = readFileSync("src/components/kc/inventory/dessertRunWide.ts", "utf8");
+    assert.ok(
+      gallery.BOARD_SAND.tile === "#F3D9B5" &&
+        gallery.BOARD_SAND.light === "#FFF0D5" &&
+        gallery.BOARD_SAND.shadow === "#DDBB91" &&
+        gallery.BOARD_SAND.line === "#CDA77C",
+      "the board's tile, light edge, shadow tile and grid line are the developer's sand palette",
+    );
+    assert.ok(
+      drawText.includes("drawBoardGrid(ctx, q.x + dx") &&
+        wideText.includes("drawBoardGrid(ctx, q.x + dx"),
+      "a board waiter's pill carries the plate's grid on the upright and the wide board",
+    );
+    const cyanBoards = (DESSERT_LADDER as string[]).filter(
+      (id) => !String(DESSERTS[id].keys[1]).startsWith("sand"),
+    );
+    assert.ok(
+      cyanBoards.length === 0,
+      `every board is sand, none sky, mint, lilac or pale blue (${cyanBoards.join(",")})`,
+    );
     assert.ok(
       drawText.includes(
         "g.drawImage(tileSprite(cellHex(state, i), w, h), x, y);\n      g.drawImage(",

@@ -21,6 +21,12 @@ export const GRID = 28;
 /** The outline and the boards; every dessert's own flat tones come from `LADDER_TONES`. Each board is a check of its two tones. */
 export const RUN_PALETTE = {
   outline: "#3B1E0E",
+  // THE BOARD IS SAND (developer 2026-12-05: "I didn't like the cyan type background colours ... replace it with the colour in the image"): every dessert's board is
+  // sand1 (the tile) and sand2 (the shadow tile, also the colour of the waiters that fetch the board). The pale-blue, sky, mint, lilac and other families below are no longer used by a board.
+  sand1: "#F3D9B5",
+  sand2: "#DDBB91",
+  sand3: "#C9A27A",
+  sand4: "#B98A56",
   plate1: "#EEF5FB",
   plate2: "#DCEAF6",
   sky1: "#8EE3FF",
@@ -152,15 +158,65 @@ export const inWell = (x: number, y: number) =>
     Math.max(Math.abs(y + 0.5 - GRID / 2) - 0.5, 0),
   ) < WELL_CELLS;
 
+/** The board's look (the developer's palette, 2026-12-05): the tile, its light edge, its shadow tile and the fine grid line between tiles. */
+export const BOARD_SAND = {
+  tile: "#F3D9B5",
+  light: "#FFF0D5",
+  shadow: "#DDBB91",
+  line: "#CDA77C",
+} as const;
+
 /** The two-cube check of the reference's plate. */
 export const boardCheck = (x: number, y: number) => ((x >> 1) + (y >> 1)) % 2;
 const TONE_CHARS = "0123456789abcdefghijklmnopqrstuvwxyz";
 
+const SAND_SHADES = ["sand1", "sand2", "sand3", "sand4"] as const;
+const hexLab = (hex: string): [number, number, number] => {
+  const [r, g, b] = [1, 3, 5].map((k) => {
+    const c = parseInt(hex.slice(k, k + 2), 16) / 255;
+    return c > 0.04045 ? ((c + 0.055) / 1.055) ** 2.4 : c / 12.92;
+  }) as [number, number, number];
+  const f = (v: number) => (v > 0.008856 ? Math.cbrt(v) : 7.787 * v + 16 / 116);
+  const x = f((0.4124564 * r + 0.3575761 * g + 0.1804375 * b) / 0.95047);
+  const y = f(0.2126729 * r + 0.715152 * g + 0.072175 * b);
+  const z = f((0.0193339 * r + 0.119192 * g + 0.9503041 * b) / 1.08883);
+  return [116 * y - 16, 500 * (x - y), 200 * (y - z)];
+};
+/** How far two palette colours look apart (CIE Lab distance, the one `dessert-run-qa` uses). */
+export const colourGap = (a: string, b: string): number => {
+  const p = hexLab(a);
+  const q = hexLab(b);
+  return Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]);
+};
+/** The sand shade (of four) whose nearest dessert colour, or the outline, is furthest away. */
+function bestSand(reps: readonly RunColorKey[]): (typeof SAND_SHADES)[number] {
+  let best: (typeof SAND_SHADES)[number] = "sand1";
+  let bestGap = -1;
+  for (const shade of SAND_SHADES) {
+    const gap = Math.min(
+      colourGap(RUN_PALETTE[shade], RUN_PALETTE.outline),
+      ...reps.map((k) => colourGap(RUN_PALETTE[shade], RUN_PALETTE[k])),
+    );
+    if (gap > bestGap + 1e-9) {
+      best = shade;
+      bestGap = gap;
+    }
+  }
+  return best;
+}
+
 function dessert(id: DessertId, tier: DessertTier): Dessert {
   const art = LADDER_ART[id];
   if (!art) throw new Error(`dessert ${id} has no picture`);
-  const board = [`${art.board}1`, `${art.board}2`] as RunColorKey[];
-  const keys: RunColorKey[] = ["outline", board[1]!, ...(art.reps as readonly RunColorKey[])];
+  // every board is sand now (the picture's own `art.board` family is ignored). The board's WAITERS wear the sand shade that stays furthest from every colour of this dessert
+  // (some desserts are cream and tan themselves), and carry the board's fine grid so they read as "the plate's tiles" whatever their shade (drawBoardGrid).
+  const sandKey = bestSand(art.reps as readonly RunColorKey[]);
+  const board: RunColorKey[] = [
+    "sand1",
+    "sand2",
+    ...(sandKey === "sand1" || sandKey === "sand2" ? [] : [sandKey]),
+  ];
+  const keys: RunColorKey[] = ["outline", sandKey, ...(art.reps as readonly RunColorKey[])];
   const toneNames: RunColorKey[][] = [
     ["outline"],
     board,

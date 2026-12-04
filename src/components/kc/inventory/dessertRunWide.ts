@@ -31,7 +31,10 @@ import {
   plateLayout,
   rr,
   shade,
+  drawBoardGrid,
   drawMosaic,
+  isSandHex,
+  numberInk,
   type DrawView,
   drawWaitingTag,
 } from "./dessertRunDraw";
@@ -405,6 +408,12 @@ export function drawRunWide(ctx: CanvasRenderingContext2D, state: RunState, view
       ctx.fillStyle = w.hex;
       rr(ctx, q.x + dx, q.y, q.w, q.h - 3, 12);
       ctx.fill();
+      if (isSandHex(w.hex)) {
+        ctx.save();
+        ctx.clip();
+        drawBoardGrid(ctx, q.x + dx, q.y, q.w, q.h - 3);
+        ctx.restore();
+      }
       if (front && view.hoverLane === l) {
         ctx.strokeStyle = "#fff";
         ctx.lineWidth = 3.5;
@@ -428,8 +437,9 @@ export function drawRunWide(ctx: CanvasRenderingContext2D, state: RunState, view
           shade(w.hex, -0.2),
           null,
         );
-      ctx.fillStyle = "#fff";
-      ctx.strokeStyle = "rgba(0,0,0,.45)";
+      const ink = numberInk(w.hex);
+      ctx.fillStyle = ink.fill;
+      ctx.strokeStyle = ink.stroke;
       ctx.lineWidth = 3.5;
       const fsz = Math.min(front ? 27 : 21, q.w * 0.3);
       ctx.font = `800 ${fsz}px ${FONT}`;
