@@ -317,9 +317,12 @@ const waitForBridge = (page) =>
 
 /** Brand-new player: empty storage, reload (the intro will play). */
 export async function freshPlayer(page) {
-  await page.goto(GAME_URL, { waitUntil: "domcontentloaded" });
+  // The page that is leaving may still write its save as it unloads, and the game reads storage as soon as it loads. So: leave the game first, clear storage from a
+  // static file of the same origin (no game code runs there), then load the game: it finds nothing, as a first-time player does.
+  await page.goto("about:blank");
+  await page.goto(new URL("favicon.ico", GAME_URL).href, { waitUntil: "domcontentloaded" });
   await page.evaluate(() => localStorage.clear());
-  await page.reload({ waitUntil: "networkidle0" });
+  await page.goto(GAME_URL, { waitUntil: "networkidle0" });
 }
 
 /** Loads the game with `save` in Bridge storage. */
