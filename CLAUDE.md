@@ -10,7 +10,7 @@ status line in HANDOFF; this file changes only when a RULE changes.
 THIS FOLDER (`Knife Craft YT`, branch `youtube-mediacube`) is the **YouTube Playables build, published through Mediacube**. The Playgama build is the
 original `D:\WORKS\GAMES\Knife Craft` folder and is kept AS IS: never copy this folder's platform files over it. Mediacube = YouTube Playables only;
 Playgama = every other platform with `excludedPlatforms: ["YOUTUBE"]` (only ONE publisher may list the game on YouTube: Google rejects substantially
-identical Playables). This folder has NO git remote: never add one or push without the developer asking (a push to `main` deploys GitHub Pages).
+identical Playables). Remote (developer 2026-12-04): `origin` = `https://github.com/mishal4583/Knife-Craft-YT.git` (public; local branch `youtube-mediacube` is pushed as its `main`). Push only when the developer asks; a push to `main` runs `.github/workflows/deploy.yml` and deploys GitHub Pages (needs Settings > Pages > Source: GitHub Actions). Never push this folder to the Playgama repo `mishal4583/Knife-Craft`.
 - **Platform:** `index.html` loads the YouTube SDK (`https://www.youtube.com/game_api/v1`) first; there is NO Playgama Bridge. `src/game/youtubeBridge.ts`
   (the only file that touches `ytgame`) presents `ytgame` to `PlayablesSDK.ts` as the Bridge it already speaks, installed first thing in `main.tsx`;
   outside Playables (no `ytgame`, or `IN_PLAYABLES_ENV` false) nothing is installed and the game plays on localStorage. §2's Playgama-Bridge rules
