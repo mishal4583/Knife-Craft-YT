@@ -32,7 +32,7 @@ export function ShopItemArt({
       )}
       data-testid="shop-item-art"
     >
-      {children ? <div className="absolute right-1.5 top-1.5 z-10">{children}</div> : null}
+      {children ? <div className="absolute right-[13px] top-[13px] z-10">{children}</div> : null}
       {crate ? (
         <>
           <span className="shop-stage__pile" aria-hidden>
