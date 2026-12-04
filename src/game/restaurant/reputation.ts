@@ -59,7 +59,8 @@ export type ReputationGame =
   | "sauce"
   | "car-park"
   | "dessert-run"
-  | "kitchen-dispatch";
+  | "kitchen-dispatch"
+  | "quick-cut";
 
 export type ReputationState = {
   v: 1;

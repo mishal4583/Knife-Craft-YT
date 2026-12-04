@@ -5,7 +5,9 @@ import { AudioManager } from "@/game/AudioManager";
 import {
   EMPTY_STATS,
   PREP_RUSH,
+  QUICK_CUT,
   durationOf,
+  quickCutStars,
   recordRushScore,
   rushSessionBest,
   type RushMode,
@@ -14,6 +16,7 @@ import {
 import { IconButton } from "../common/Buttons";
 import { KButton, Panel } from "../common/primitives";
 import type { ScreenId } from "../data";
+import { NO_GAME_ADS, type GameAdsApi } from "@/game/ads/gameAds";
 
 type Phase = "intro" | "playing" | "results";
 
@@ -28,7 +31,19 @@ let quickBest = 0;
  * the same rule as Preparation's pause menu) and tears the game down.
  * No save, no money: only this session's best score (prepRush.ts).
  */
-export function PrepRush({ go, mode = "rush" }: { go: (s: ScreenId) => void; mode?: RushMode }) {
+export function PrepRush({
+  go,
+  mode = "rush",
+  ads = NO_GAME_ADS,
+  onQuickDone,
+}: {
+  go: (s: ScreenId) => void;
+  mode?: RushMode;
+  /** Quick Cut's optional "+10 seconds" ad (ads/gameAds.ts: a daily cap, no money, works with no ad). */
+  ads?: GameAdsApi;
+  /** Quick Cut finished with this many stars (the app decides what that is worth). */
+  onQuickDone?: (stars: number) => void;
+}) {
   const quick = mode === "quick";
   const [bridge] = useState(() => new PrepRushBridge());
   const containerRef = useRef<HTMLDivElement>(null);
@@ -74,6 +89,7 @@ export function PrepRush({ go, mode = "rush" }: { go: (s: ScreenId) => void; mod
           const isNew = event.payload.stats.score > quickBest;
           if (isNew) quickBest = event.payload.stats.score;
           setResult({ stats: event.payload.stats, best: quickBest, isNew });
+          onQuickDone?.(quickCutStars(event.payload.stats));
         } else
           setResult({ stats: event.payload.stats, ...recordRushScore(event.payload.stats.score) });
         setPhase("results");
@@ -89,7 +105,29 @@ export function PrepRush({ go, mode = "rush" }: { go: (s: ScreenId) => void; mod
     };
   }, [bridge, quick]);
 
+  // Quick Cut's rewarded "+10 seconds": the same run goes on (score and combo kept). Granted only when the platform says the ad was rewarded; with no ad the
+  // button is not shown, and a refused ad just says so: "Cut again" is always there.
+  const [adBusy, setAdBusy] = useState(false);
+  const [adNote, setAdNote] = useState("");
+  async function extraSeconds() {
+    if (adBusy) return;
+    setAdBusy(true);
+    setAdNote("");
+    try {
+      const answer = await ads.watch("quick_cut_extra");
+      if (answer === "ok") {
+        setResult(null);
+        setMsLeft(QUICK_CUT.EXTRA_MS);
+        setPhase("playing");
+        bridge.extend(QUICK_CUT.EXTRA_MS);
+      } else setAdNote("No ad right now. Cut again!");
+    } finally {
+      setAdBusy(false);
+    }
+  }
+
   function startRun() {
+    setAdNote("");
     PauseManager.resume();
     setResult(null);
     setStats(EMPTY_STATS);
@@ -267,6 +305,16 @@ export function PrepRush({ go, mode = "rush" }: { go: (s: ScreenId) => void; mod
             <p className="font-hand text-[15px] text-walnut/65" data-testid="rush-best">
               {result.isNew ? "🏆 New best this session!" : `Best this session: ${result.best}`}
             </p>
+            {quick ? (
+              <p
+                className="mt-1 text-[22px] leading-none"
+                data-testid="quick-stars"
+                aria-label={`${quickCutStars(result.stats)} of 3 stars`}
+              >
+                {"⭐".repeat(quickCutStars(result.stats))}
+                {"☆".repeat(3 - quickCutStars(result.stats))}
+              </p>
+            ) : null}
             <div className="mt-3 grid grid-cols-2 gap-1.5 font-ui text-[12.5px] font-bold text-walnut/80">
               <span className="rounded-xl bg-ivory/70 py-1.5">
                 🥗 {result.stats.prepared} prepared
@@ -284,6 +332,22 @@ export function PrepRush({ go, mode = "rush" }: { go: (s: ScreenId) => void; mod
               </span>
             </div>
             <div className="mt-4 space-y-2">
+              {quick && ads.offer("quick_cut_extra") ? (
+                <KButton
+                  full
+                  adRep
+                  disabled={adBusy}
+                  onClick={() => void extraSeconds()}
+                  data-testid="quick-extra"
+                >
+                  {adBusy ? "Waiting for the ad…" : "📺 Watch · +10 seconds"}
+                </KButton>
+              ) : null}
+              {adNote ? (
+                <p className="font-hand text-[15px] text-walnut/70" data-testid="quick-ad-note">
+                  {adNote}
+                </p>
+              ) : null}
               <KButton
                 full
                 size="lg"

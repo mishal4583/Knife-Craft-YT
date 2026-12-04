@@ -88,6 +88,16 @@ console.log("A. The ways to earn, each with its limit");
       withGameReputation(s, "sauce", 2) === s,
     "A2: a three-star round: 10, once a game day for each game; two stars add nothing",
   );
+  // YouTube build (developer 2026-12-04): Quick Cut's 3-star run is one more game on the same limit (10, once a game day; a repeat adds nothing).
+  const quick = withGameReputation(s, "quick-cut", 3);
+  assert(
+    points(quick) === 10 &&
+      withGameReputation(quick, "quick-cut", 3) === quick &&
+      withGameReputation(s, "quick-cut", 2) === s &&
+      points(withGameReputation(nextDay, "quick-cut", 3)) === 20 && // (nextDay already holds the sauce game's 10)
+      points(withGameReputation(game, "quick-cut", 3)) === 20,
+    "A2b: Quick Cut (YouTube build): a 3-star run gives 10, once a game day, on its own limit",
+  );
   const fest = withFestivalReputation(s, {
     eventId: "burger",
     stage: 1,

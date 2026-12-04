@@ -3,7 +3,7 @@
 //   Q2 swiping across the belt cuts (score goes up) and a perfect streak shows;
 //   Q3 doing NOTHING never ends the run early (no fail: misses only reset the combo, no hearts);
 //   Q4 it ends by itself after 30 s on a "Nice cutting!" card; Cut again restarts in one tap from 0 on a full clock;
-//   Q5 leaving returns to the Kitchen and the save is exactly as it was (no money, no progress);
+//   Q5 leaving returns to the Kitchen and money, ledger and progress are exactly as they were (only Reputation and the ad count may change);
 //   Q6 ?quickCut opens it straight away; fits at 320x568; no page errors.
 import { launch, boot, seedSave, readSave, sleep, shot } from "./harness.mjs";
 
@@ -60,6 +60,16 @@ const swipe = async (fx) => {
 await page.setViewport({ width: 430, height: 900 });
 await boot(page, save);
 const saveBefore = JSON.stringify(await readSave(page));
+// Quick Cut may give Reputation (3 stars, once a game day); it must never move money, the ledger or progress.
+const sameButReputation = (before, after) => {
+  const strip = (j) => {
+    const o = JSON.parse(j);
+    delete o.business?.reputation;
+    delete o.business?.gameAds;
+    return JSON.stringify(o);
+  };
+  return strip(before) === strip(after);
+};
 
 // Q1: the tile
 await page.evaluate(() => document.querySelector('[data-nav="kitchen"]')?.click());
@@ -104,6 +114,31 @@ check(
   res,
 );
 await shot(page, "quickcut-results");
+// Q4c: the stars, and the optional +10 seconds ad (the stand-in answers `true`): the SAME run goes on with its score, then ends again.
+const stars = await page.evaluate(
+  () => document.querySelector('[data-testid="quick-stars"]')?.textContent ?? null,
+);
+const scoreEnd = Number(
+  await page.evaluate(() => document.querySelector('[data-testid="rush-final-score"]').textContent),
+);
+check("Q4c the result shows its stars", /^[⭐☆]{3}$/.test(stars ?? ""), { stars });
+const hasExtra = await page.evaluate(() => !!document.querySelector('[data-testid="quick-extra"]'));
+await page.evaluate(() => document.querySelector('[data-testid="quick-extra"]')?.click());
+await sleep(900);
+const h4c = await hud();
+check(
+  "Q4d '+10 seconds' goes on with the same score and about 10 s left",
+  hasExtra && h4c.phase === "playing" && h4c.score >= scoreEnd && h4c.time > 5 && h4c.time <= 10,
+  { hasExtra, scoreEnd, h4c },
+);
+const adLog = await page.evaluate(() => window.__yt?.ads ?? []);
+check(
+  "Q4e the ad was asked for with its own placement",
+  adLog.includes("r:quick_cut_extra"),
+  adLog,
+);
+await page.waitForSelector('[data-testid="rush-results"]', { timeout: 25000 });
+await sleep(300);
 await page.evaluate(() => document.querySelector('[data-testid="quick-again"]')?.click());
 await sleep(500);
 const h4 = await hud();
@@ -128,8 +163,8 @@ const back = await page.evaluate(() => ({
 }));
 const saveAfter = JSON.stringify(await readSave(page));
 check(
-  "Q5 Back returns to the Kitchen; the save is exactly as it was (no money, no progress)",
-  !back.quick && saveAfter === saveBefore,
+  "Q5 Back returns to the Kitchen; money, ledger and progress are exactly as they were (only Reputation and the ad count may change)",
+  !back.quick && sameButReputation(saveBefore, saveAfter),
   { back },
 );
 

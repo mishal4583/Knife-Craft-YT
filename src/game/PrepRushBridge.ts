@@ -95,6 +95,11 @@ export class PrepRushBridge {
     this.bus.emit(RUSH_CMD.START, { mode });
   }
 
+  /** Quick Cut: goes on for `ms` more (the rewarded "extra 10 seconds"); only after the run has ended. */
+  extend(ms: number): void {
+    if (this.ready) this.bus.emit(RUSH_CMD.EXTEND, ms);
+  }
+
   /** Ends a run in progress without results (leaving the screen mid-run). */
   stop(): void {
     this.pendingStart = false;

@@ -25,7 +25,8 @@ export type GameAdSpot =
   | "car_park_continue"
   | "car_park_pass"
   | "van_time"
-  | "van_pass";
+  | "van_pass"
+  | "quick_cut_extra";
 
 /** How many of each a player may watch in a day. A festival has three stages to pass. */
 export const GAME_AD_CAP: Readonly<Record<GameAdSpot, number>> = {
@@ -35,6 +36,8 @@ export const GAME_AD_CAP: Readonly<Record<GameAdSpot, number>> = {
   car_park_pass: 1,
   van_time: 3,
   van_pass: 1,
+  /** Quick Cut's "+10 seconds" (YouTube build, developer 2026-12-04): a run can be extended a few times a day, never needed. */
+  quick_cut_extra: 3,
 };
 
 /** Failed tries before a PASS is offered: the game is tried for real first. */

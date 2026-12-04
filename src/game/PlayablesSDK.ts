@@ -136,6 +136,8 @@ export const AD_PLACEMENT = {
   carParkPass: "car_park_pass",
   vanTime: "van_time",
   vanPass: "van_pass",
+  /** Rewarded, YouTube build (developer 2026-12-04, Quick Cut): "+10 seconds" on a finished run; optional, a daily cap, no money. */
+  quickCutExtra: "quick_cut_extra",
 } as const;
 export type InterstitialPlacement =
   typeof AD_PLACEMENT.levelCompleted | typeof AD_PLACEMENT.businessDayEnd;
@@ -165,7 +167,8 @@ export type RewardedPlacement =
   | typeof AD_PLACEMENT.carParkContinue
   | typeof AD_PLACEMENT.carParkPass
   | typeof AD_PLACEMENT.vanTime
-  | typeof AD_PLACEMENT.vanPass;
+  | typeof AD_PLACEMENT.vanPass
+  | typeof AD_PLACEMENT.quickCutExtra;
 /** The defaults (also the config's placementFallback values). */
 export const INTERSTITIAL_PLACEMENT: InterstitialPlacement = AD_PLACEMENT.levelCompleted;
 export const REWARDED_PLACEMENT: RewardedPlacement = AD_PLACEMENT.replayBonus;

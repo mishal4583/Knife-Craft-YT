@@ -26,7 +26,7 @@ import {
 
 /** Scene → bridge events and bridge → scene commands (the bus in the registry, like the Preparation scene's). */
 export const RUSH_EVT = { READY: "rush:ready", STATS: "rush:stats", ENDED: "rush:ended" } as const;
-export const RUSH_CMD = { START: "rush:start", STOP: "rush:stop" } as const;
+export const RUSH_CMD = { START: "rush:start", STOP: "rush:stop", EXTEND: "rush:extend" } as const;
 export type RushStatsPayload = { stats: RushStats; msLeft: number; onBelt: number };
 
 type Item = {
@@ -75,6 +75,8 @@ export class PrepRushScene extends Phaser.Scene {
   private stats: RushStats = EMPTY_STATS;
   private running = false;
   private mode: RushMode = "rush";
+  /** Seconds added by the rewarded ad (Quick Cut only), in ms. */
+  private extraMs = 0;
   private playedMs = 0;
   private sinceSpawn = 0;
   private sinceStats = 0;
@@ -113,6 +115,7 @@ export class PrepRushScene extends Phaser.Scene {
     this.events.once(Phaser.Scenes.Events.DESTROY, () => this.unsubscribePause?.());
     this.bus.on(RUSH_CMD.START, this.start, this);
     this.bus.on(RUSH_CMD.STOP, () => this.end(false));
+    this.bus.on(RUSH_CMD.EXTEND, this.extend, this);
     this.layout();
     this.bus.emit(RUSH_EVT.READY);
   }
@@ -243,10 +246,20 @@ export class PrepRushScene extends Phaser.Scene {
     this.items = [];
     this.stats = EMPTY_STATS;
     this.playedMs = 0;
+    this.extraMs = 0;
     this.sinceSpawn = intervalAt(0, this.mode) * 0.6;
     this.sinceStats = 0;
     this.next = rushSequence();
     this.swipe = null;
+    this.running = true;
+    this.emitStats();
+  }
+
+  /** Quick Cut's rewarded "extra seconds": the ended run goes on with the same score and combo, on a fresh belt. */
+  private extend(ms: number): void {
+    if (this.running || this.mode !== "quick" || !(ms > 0)) return;
+    this.extraMs += ms;
+    this.sinceSpawn = intervalAt(this.playedMs, this.mode) * 0.6;
     this.running = true;
     this.emitStats();
   }
@@ -295,7 +308,7 @@ export class PrepRushScene extends Phaser.Scene {
       this.sinceStats = 0;
       this.emitStats();
     }
-    if (rushOver(this.playedMs, this.stats, this.mode)) this.end(true);
+    if (rushOver(this.playedMs - this.extraMs, this.stats, this.mode)) this.end(true);
   }
 
   private spawn(): void {
@@ -324,7 +337,7 @@ export class PrepRushScene extends Phaser.Scene {
   private emitStats(): void {
     this.bus.emit(RUSH_EVT.STATS, {
       stats: this.stats,
-      msLeft: Math.max(0, durationOf(this.mode) - this.playedMs),
+      msLeft: Math.max(0, durationOf(this.mode) + this.extraMs - this.playedMs),
       onBelt: this.items.filter((i) => i.state === "belt").length,
     } satisfies RushStatsPayload);
   }

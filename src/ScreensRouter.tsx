@@ -274,6 +274,7 @@ export function ScreensRouter({
   carParkAction,
   carParkTowAd,
   requiredGamePlayed,
+  quickCutDone,
   gameAds,
   cleanerCleans,
   collectAchievement,
@@ -379,6 +380,8 @@ export function ScreensRouter({
   gameAds: GameAdsApi;
   /** A finished round of a game that must be played once (business/requiredPlays.ts). */
   requiredGamePlayed: (id: RequiredPlayId, round?: PlayedRound) => void;
+  /** Quick Cut finished with this many stars (App: Reputation for 3, once a game day). */
+  quickCutDone: (stars: number) => void;
   /** The map's Cleaner finished a real restroom job (App: cleanTask by the Cleaner). */
   cleanerCleans: (job: TaskKind) => void;
   /** Achievements: collect one earned reward (progression/achievements.ts). */
@@ -836,6 +839,8 @@ export function ScreensRouter({
                     key={screen}
                     go={routeGo}
                     mode={screen === "quick-cut" ? "quick" : "rush"}
+                    ads={gameAds}
+                    onQuickDone={quickCutDone}
                   />
                 </Suspense>
               ) : null}

@@ -171,7 +171,8 @@ export function makeYouTubeBridge(yt: YtGame): NonNullable<Window["bridge"]> {
       isRewardedSupported: true,
       showInterstitial: (): void => {
         emit(EVENT.INTERSTITIAL_STATE_CHANGED, "loading");
-        yt.ads.requestInterstitialAd().then(
+        // The ads API is for paid / partner games, and Premium viewers and some regions get none: a missing function or a refusal is a plain "failed", never an error.
+        askYouTube(() => yt.ads.requestInterstitialAd()).then(
           () => {
             emit(EVENT.INTERSTITIAL_STATE_CHANGED, "opened");
             emit(EVENT.INTERSTITIAL_STATE_CHANGED, "closed");
@@ -181,7 +182,7 @@ export function makeYouTubeBridge(yt: YtGame): NonNullable<Window["bridge"]> {
       },
       showRewarded: (placement?: string): void => {
         emit(EVENT.REWARDED_STATE_CHANGED, "loading");
-        yt.ads.requestRewardedAd(placement || "reward").then(
+        askYouTube(() => yt.ads.requestRewardedAd(placement || "reward")).then(
           (earned) => {
             if (earned) emit(EVENT.REWARDED_STATE_CHANGED, "rewarded");
             emit(EVENT.REWARDED_STATE_CHANGED, "closed");
@@ -194,6 +195,15 @@ export function makeYouTubeBridge(yt: YtGame): NonNullable<Window["bridge"]> {
     },
   };
   return bridge as unknown as NonNullable<Window["bridge"]>;
+}
+
+/** Runs one SDK call so that a missing function or a synchronous throw becomes a rejected promise (the game then reads it as "no ad"). */
+function askYouTube<T>(call: () => Promise<T>): Promise<T> {
+  try {
+    return call();
+  } catch (error) {
+    return Promise.reject(error);
+  }
 }
 
 /** Tells YouTube's game-health log about uncaught errors (the SDK takes no details; it is rate-limited on its side, and capped here too). */

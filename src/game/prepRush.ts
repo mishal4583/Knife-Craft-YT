@@ -81,7 +81,15 @@ export const QUICK_CUT = {
   SPEED_MAX: 0.3,
   INTERVAL_START_MS: 1100,
   INTERVAL_MIN_MS: 700,
+  /** The rewarded ad's "extra 10 seconds" (developer 2026-12-04): one run may be extended this much, once per ad. */
+  EXTRA_MS: 10_000,
+  /** Prepared pieces for 2 and for 3 stars (a miss only resets the combo, so this is a cutting count, never a penalty). */
+  STARS_AT: [8, 12] as const,
 } as const;
+
+/** Quick Cut's stars from a finished run: 1 for taking part, 2 and 3 by how many pieces were cut (the 3-star round gives Reputation, once a game day). */
+export const quickCutStars = (s: RushStats): 1 | 2 | 3 =>
+  s.prepared >= QUICK_CUT.STARS_AT[1] ? 3 : s.prepared >= QUICK_CUT.STARS_AT[0] ? 2 : 1;
 
 /** "rush": Endless Prep Rush as before. "quick": Quick Cut. */
 export type RushMode = "rush" | "quick";

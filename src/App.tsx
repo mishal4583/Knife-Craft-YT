@@ -2457,6 +2457,14 @@ export function App() {
     watch: watchGameAd,
   };
 
+  /** Quick Cut (YouTube build) finished with `stars`: the 3-star round makes the restaurant better known, once a game day (reputation.ts). No money. */
+  function quickCutDone(stars: number) {
+    const current = saveRef.current;
+    if (!RESTAURANT_MODE || !current) return;
+    const next = withGameReputation(current, "quick-cut", stars);
+    if (next !== current) persist(next);
+  }
+
   /** The player finished a round of a game that must be played once (business/requiredPlays.ts: its first practice round pays Hype). No money. */
   function requiredGamePlayed(id: RequiredPlayId, round?: PlayedRound) {
     const current = saveRef.current;
@@ -5917,6 +5925,7 @@ export function App() {
                   carParkAction={carParkAction}
                   carParkTowAd={watchCarParkTowAd}
                   requiredGamePlayed={requiredGamePlayed}
+                  quickCutDone={quickCutDone}
                   gameAds={gameAds}
                   cleanerCleans={cleanerCleans}
                   rushAdAvailable={rewardedAdsAvailable()}

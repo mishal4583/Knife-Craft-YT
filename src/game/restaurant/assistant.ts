@@ -25,6 +25,7 @@ import { flowSteps } from "../business/deliveryFlow";
 import { STOCKROOM_FIRST_LEVEL } from "../business/stockroomSort";
 import { SAUCE_FIRST_LEVEL, SAUCE_REQUIRED_FROM } from "../business/sauceStation";
 import { marketPlanFor } from "./marketPlan";
+import { YOUTUBE_OPENING } from "../config/youtubeOpening";
 import {
   EARLY_TWO_MACHINES_BY_LEVEL,
   SECOND_FLOOR_RESERVE_CENTS,
@@ -417,6 +418,19 @@ export const ASSISTANT_BEATS: readonly AssistantBeat[] = [
     tone: "success",
     priority: 80,
     when: (save) => completed(save) === 1,
+  },
+  {
+    // YouTube build only (developer 2026-12-04, Quick Cut): after the first service Paige offers the 30-second cutting game once. "Later" keeps it for the next
+    // level while it still applies; it is never required, never blocks the Kitchen, and moves no money (quick-cut-qa).
+    id: "quick-cut-offer",
+    lines: [
+      { text: "Want a quick warm-up? Cut fruit for 30 seconds!", pose: "tip" },
+      { text: "No fails, no cost. Just have fun!", pose: "cheer" },
+    ],
+    go: "quick-cut",
+    later: true,
+    priority: 60,
+    when: (save) => YOUTUBE_OPENING && completed(save) >= 1 && completed(save) <= 4,
   },
   {
     // Level 2 on: the next service needs food the fridge does not have.

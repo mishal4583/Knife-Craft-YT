@@ -3,7 +3,7 @@
  * Quick Cut is a mode of Prep Rush (one belt, one scoring rule, no second cutting engine): 30 s, starts at once, never ends on misses.
  *
  *  R  Rules: 30 s; a miss only resets the combo (no miss limit); Prep Rush itself is unchanged.
- *  P  Production rules: plain art, no rewards, ads, Reputation, money or save (the developer has not played it on a phone yet).
+ *  P  Rewards (developer 2026-12-04): Reputation only (3 stars, once a game day), one optional +10 seconds ad; no money, no ledger.
  *  W  Wiring: YouTube build only; its own screen; a test hook; a one-tap restart; no intro card.
  *
  * Run: npx tsx scripts/quick-cut-qa.mts
@@ -15,6 +15,7 @@ import {
   QUICK_CUT,
   durationOf,
   intervalAt,
+  quickCutStars,
   rushOver,
   rushSequence,
   scoreCut,
@@ -77,7 +78,9 @@ console.log("R. Rules");
   );
 }
 
-console.log("P. Production rules (no rewards or ads until the developer has played it)");
+console.log(
+  "P. Rewards (RULE CHANGE, developer 2026-12-04 'do all the tasks': Reputation and one ad are in, through the app only)",
+);
 {
   const files = [
     "src/components/kc/prepRush/PrepRush.tsx",
@@ -85,7 +88,7 @@ console.log("P. Production rules (no rewards or ads until the developer has play
     "src/game/PrepRushBridge.ts",
     "src/game/prepRush.ts",
   ].map((f) => [f, read(f)] as const);
-  // Comments may say "credits no money"; only code counts.
+  // Comments may say "no money"; only code counts.
   const code = (t: string) => t.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
   const bad = files.filter(([, t]) =>
     /SaveManager|economyLedger|appendLedgerEntry|requestRewardedAd|watchRewarded|withGameReputation|notePraise|\bcredits\b/.test(
@@ -94,12 +97,44 @@ console.log("P. Production rules (no rewards or ads until the developer has play
   );
   assert(
     bad.length === 0,
-    "P1: no save, ledger, money, ad or Reputation in the belt game (Prep Rush or Quick Cut)",
+    "P1: the belt game itself never touches the save, ledger, money, Reputation or the ad API (the app does, through props)",
     bad.map(([f]) => f),
   );
+  const comp = code(read("src/components/kc/prepRush/PrepRush.tsx"));
   assert(
-    !/AD_PLACEMENT|rewarded/i.test(read("src/components/kc/prepRush/PrepRush.tsx")),
-    "P2: no ad offer on its screens",
+    comp.includes('ads.watch("quick_cut_extra")') &&
+      comp.includes('ads.offer("quick_cut_extra")') &&
+      /adRep/.test(comp) &&
+      !/AD_PLACEMENT/.test(comp),
+    "P2: the only ad is the optional +10 seconds, asked through the app's game-ad API (offer / watch), with the +Reputation badge",
+  );
+  assert(
+    /quick_cut_extra: 3/.test(read("src/game/ads/gameAds.ts")) &&
+      read("src/game/PlayablesSDK.ts").includes('quickCutExtra: "quick_cut_extra"'),
+    "P3: a daily cap of 3 and its own placement id",
+  );
+  const app = read("src/App.tsx");
+  const at = app.indexOf("function quickCutDone");
+  const fn = at >= 0 ? app.slice(at, at + 480) : "";
+  assert(
+    fn.includes('withGameReputation(current, "quick-cut", stars)') &&
+      !/credits|appendLedger/.test(code(fn)),
+    "P4: Quick Cut's only reward is Reputation (3 stars, once a game day); no money, no ledger",
+  );
+  const st = (prepared: number) => quickCutStars({ ...EMPTY_STATS, prepared });
+  assert(
+    st(0) === 1 &&
+      st(QUICK_CUT.STARS_AT[0] - 1) === 1 &&
+      st(QUICK_CUT.STARS_AT[0]) === 2 &&
+      st(QUICK_CUT.STARS_AT[1]) === 3,
+    "P5: 1 star for taking part, 2 and 3 for cutting 8 and 12 pieces",
+  );
+  const scene = read("src/game/scenes/PrepRushScene.ts");
+  assert(
+    QUICK_CUT.EXTRA_MS === 10_000 &&
+      scene.includes('this.mode !== "quick"') &&
+      scene.includes("rushOver(this.playedMs - this.extraMs"),
+    "P6: the extra is 10 s, Quick Cut only, and goes on with the same score and combo",
   );
 }
 
@@ -141,6 +176,18 @@ console.log("W. Wiring");
   assert(
     !/MAX_MISSES/.test(comp.slice(comp.indexOf("quick ? null"), comp.indexOf("quick ? null") + 30)),
     "W6: no hearts in Quick Cut (no fail)",
+  );
+}
+
+{
+  const beats = read("src/game/restaurant/assistant.ts");
+  const i = beats.indexOf('id: "quick-cut-offer"');
+  const beat = i >= 0 ? beats.slice(i, i + 700) : "";
+  assert(
+    beat.includes("YOUTUBE_OPENING && completed(save) >= 1") &&
+      beat.includes('go: "quick-cut"') &&
+      beat.includes("later: true"),
+    "W7: Paige offers it once after the first service (YouTube build only), with Later, never required",
   );
 }
 

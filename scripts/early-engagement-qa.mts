@@ -288,11 +288,15 @@ console.log("E. The mini-games' ads");
 {
   const now = new Date(2026, 10, 28, 12);
   const tomorrow = new Date(2026, 10, 29, 12);
-  const spots = Object.keys(GAME_AD_CAP) as GameAdSpot[];
+  // RULE CHANGE (developer 2026-12-04, YouTube build): Quick Cut adds a seventh spot, `quick_cut_extra`, which exists only in this folder (YouTube has no Bridge
+  // placement config); the six Playgama-era offers are still each in the app and the Bridge config.
+  const spots = (Object.keys(GAME_AD_CAP) as GameAdSpot[]).filter((s) => s !== "quick_cut_extra");
   const config = read("config/playgama-bridge-config.json");
   const placements = Object.values(AD_PLACEMENT) as string[];
   assert(
-    spots.length === 6 && spots.every((s) => placements.includes(s) && config.includes(`"${s}"`)),
+    spots.length === 6 &&
+      placements.includes("quick_cut_extra") &&
+      spots.every((s) => placements.includes(s) && config.includes(`"${s}"`)),
     "E1: six offers, each its own placement in the app and the Bridge config",
   );
   let used = at(13);
