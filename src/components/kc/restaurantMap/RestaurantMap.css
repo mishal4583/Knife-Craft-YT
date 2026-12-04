@@ -1915,7 +1915,7 @@
   height: 100%;
 }
 
-/* Player-editable restaurant sign above the front entrance. */
+/* The player's restaurant sign (picked in Settings) above the front entrance. */
 .restaurant-nameboard-wrap {
   position: absolute;
   z-index: 16;
@@ -1959,7 +1959,7 @@
     0 1px 2px #160b04,
     0 0 3px rgba(255, 190, 73, 0.2);
   white-space: nowrap;
-  cursor: pointer;
+  cursor: default;
 }
 
 .restaurant-nameboard::before {
@@ -2001,34 +2001,6 @@
   stroke-linecap: round;
   stroke-linejoin: round;
   filter: drop-shadow(0 1px 1px #000);
-}
-
-.restaurant-nameboard:hover,
-.restaurant-nameboard:focus-visible {
-  border-color: #fff0c4;
-  filter: brightness(1.12);
-  outline: 1px solid rgba(255, 224, 154, 0.72);
-  outline-offset: 1px;
-}
-
-.restaurant-nameboard.is-editing {
-  width: 100%;
-  max-width: 100%;
-  padding: 2px 9px;
-  cursor: text;
-}
-
-.restaurant-nameboard input {
-  width: 100%;
-  min-width: 0;
-  border: 0;
-  outline: 0;
-  background: transparent;
-  color: inherit;
-  font: inherit;
-  letter-spacing: inherit;
-  text-align: center;
-  text-shadow: inherit;
 }
 
 /* Atmospheric Lighting FX */

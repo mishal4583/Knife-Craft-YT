@@ -19,6 +19,7 @@ import {
   LeagueCard,
   PrestigeCard,
 } from "./CityRanking";
+import { PlayerLeaderboard } from "./PlayerLeaderboard";
 import {
   Art,
   GlossBar,
@@ -129,6 +130,7 @@ export function RestaurantProgress({ go, save }: { go: (s: ScreenId) => void; sa
               <PrestigeCard save={save} />
               <LeagueCard save={save} />
               <CityLeaderboard save={save} />
+              <PlayerLeaderboard save={save} />
               <StandingCard save={save} p={p} />
               <NumbersCard save={save} />
               <NextGoal p={p} />

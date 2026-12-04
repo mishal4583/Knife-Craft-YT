@@ -27,6 +27,7 @@ import {
   CRATE_FIRST_LEVEL,
   FREEZE_SECONDS,
   brickAtCell,
+  canExit,
   crateStars,
   cratesLeft,
   dragBrick,
@@ -64,6 +65,8 @@ import { useLandscape } from "@/components/kc/game/layoutMode";
 import { landscapeGameArt } from "@/game/landscapeArt";
 
 type Phase = "play" | "won" | "lost";
+/** A quiet spell (ms) after which one crate that can leave right now glows, with its door. */
+const HINT_IDLE_MS = 9000;
 const NOTICE_MS = 1700;
 const WIN_DELAY_MS = 650;
 
@@ -159,6 +162,17 @@ export function KitchenDispatchGame({
   // rewarded offers (ads/gameAds.ts): one "+45 seconds" a board; a pass only after two time-outs while the van must be emptied
   const [extended, setExtended] = useState(false);
   const [passed, setPassed] = useState(false);
+  /**
+   * The first-time how-to card, shown while the van is still a required play (bug report 2026-12-03: a player did not know how it works and played the same
+   * level over and over). The clock waits while it is open. The (i) beside the slip keeps the same words.
+   */
+  const [guide, setGuide] = useState(required);
+  /** This win was the one the restaurant was waiting for: the card says what comes next. */
+  const [firstWin, setFirstWin] = useState(false);
+  /** The idle hint: after a quiet spell one crate that can leave right now glows with its door. Free, and never a wrong move: every board is built so. */
+  const lastActRef = useRef(0);
+  const hintIdRef = useRef<string | null>(null);
+  const sayRef = useRef<(text: string) => void>(() => undefined);
   const requiredRef = useRef(required);
   requiredRef.current = required;
   const playedRef = useRef(onPlayed);
@@ -235,6 +249,8 @@ export function KitchenDispatchGame({
 
   const setRoundBoth = useCallback((next: CrateRound) => {
     roundRef.current = next;
+    lastActRef.current = performance.now();
+    hintIdRef.current = null;
     setRound(next);
   }, []);
   const setPhaseBoth = useCallback((next: Phase) => {
@@ -250,6 +266,7 @@ export function KitchenDispatchGame({
     window.clearTimeout(noticeTimer.current);
     noticeTimer.current = window.setTimeout(() => setNotice(""), NOTICE_MS);
   }, []);
+  sayRef.current = say;
 
   // a new board, or the same one again
   useEffect(() => {
@@ -266,6 +283,9 @@ export function KitchenDispatchGame({
     setArmedState(null);
     pausedRef.current = heldRef.current || PauseManager.isPaused();
     setExtended(false);
+    setFirstWin(false);
+    lastActRef.current = performance.now();
+    hintIdRef.current = null;
     const seconds = Math.round(initial.seconds * (1 + 0.25 * Math.min(4, lostRef.current)));
     timeRef.current = seconds;
     setRoundBoth({ ...initial, seconds });
@@ -286,8 +306,12 @@ export function KitchenDispatchGame({
   const away = usePaused();
   useEffect(() => {
     heldRef.current = held;
-    pausedRef.current = paused || held || picking || slipOpen || away;
-  }, [paused, held, picking, slipOpen, away]);
+    pausedRef.current = paused || held || picking || slipOpen || away || guide;
+  }, [paused, held, picking, slipOpen, away, guide]);
+  // the hint's quiet spell starts when the how-to card is put away
+  useEffect(() => {
+    lastActRef.current = performance.now();
+  }, [guide]);
 
   // the draw loop and the clock
   useEffect(() => {
@@ -362,11 +386,29 @@ export function KitchenDispatchGame({
         const v = vis.get(b.id);
         if (v && (v.x !== b.x || v.y !== b.y)) settling = true;
       }
+      // the idle hint: after a quiet spell, a crate that can leave right now (never a wrong move) glows with its door
+      {
+        const rd = roundRef.current;
+        const quiet = now - lastActRef.current > HINT_IDLE_MS;
+        if (
+          phaseRef.current === "play" &&
+          !pausedRef.current &&
+          quiet &&
+          rd.board.bricks.length > 0
+        ) {
+          if (!rd.board.bricks.some((k) => k.id === hintIdRef.current)) {
+            const pick = rd.board.bricks.find((k) => canExit(rd.board, k)) ?? null;
+            hintIdRef.current = pick?.id ?? null;
+            if (pick) sayRef.current("💡 This crate can go out right now");
+          }
+        } else if (hintIdRef.current !== null) hintIdRef.current = null;
+      }
       const still =
         !settling &&
         leavingRef.current.length === 0 &&
         dragIdRef.current === null &&
         armedRef.current === null &&
+        hintIdRef.current === null &&
         lastBoard === roundRef.current.board &&
         now - lastDraw < 250;
       if (still) {
@@ -383,6 +425,7 @@ export function KitchenDispatchGame({
         vis,
         dragId: dragIdRef.current,
         armed: armedRef.current,
+        hintId: hintIdRef.current,
         layout,
       });
       raf = requestAnimationFrame(loop);
@@ -407,6 +450,8 @@ export function KitchenDispatchGame({
         if (phaseRef.current === "play" && roundCleared(roundRef.current)) {
           setPhaseBoth("won");
           AudioManager.playSfx("gameWin");
+          // read before the save moves on: was this the round the restaurant was waiting for?
+          if (requiredRef.current) setFirstWin(true);
           playedRef.current?.();
           wonRef.current?.(
             crateStars(Math.ceil(timeRef.current), Math.max(1, roundRef.current.seconds)),
@@ -428,6 +473,8 @@ export function KitchenDispatchGame({
 
   const onDown = (e: React.PointerEvent<HTMLCanvasElement>) => {
     if (phaseRef.current !== "play" || pausedRef.current || dragRef.current) return;
+    lastActRef.current = performance.now();
+    hintIdRef.current = null;
     const p = stagePoint(e);
     const round = roundRef.current;
     const { cx, cy, fx, fy } = cellAt(round.board, p.x, p.y, layout);
@@ -971,6 +1018,21 @@ export function KitchenDispatchGame({
                     : `${cratesLeft(round)} crates were left. Same counter, one tap away.`}
                 </p>
               ) : null}
+              {phase === "won" && firstWin ? (
+                <p
+                  className="mt-2 rounded-xl bg-[#e3efd0] p-2 text-sm font-bold text-[#3b5a2c]"
+                  data-testid="kd-first-win"
+                >
+                  That counts! Level {level} is ready: leave the van, then open the Kitchen and tap
+                  &quot;Open for service&quot;.
+                </p>
+              ) : phase === "won" &&
+                playLevel === openUpTo &&
+                openUpTo < VAN_LEVELS[VAN_LEVELS.length - 1]! ? (
+                <p className="mt-2 text-xs font-bold text-[#7a5a3a]" data-testid="kd-more-levels">
+                  More van levels open as you finish restaurant levels in the Kitchen.
+                </p>
+              ) : null}
               {phase === "lost" && !passed ? (
                 <>
                   {extended || !keepGoingDue(lostRef.current) ? null : (
@@ -1010,6 +1072,16 @@ export function KitchenDispatchGame({
                     Resume
                   </button>
                 ) : null}
+                {phase === "won" && firstWin ? (
+                  <button
+                    type="button"
+                    onClick={onExit}
+                    data-testid="kd-done"
+                    className="min-h-12 rounded-2xl bg-[#557b47] p-3 font-bold text-white"
+                  >
+                    Done: leave the van
+                  </button>
+                ) : null}
                 {phase === "won" ? (
                   <button
                     type="button"
@@ -1018,7 +1090,7 @@ export function KitchenDispatchGame({
                       setAttempt(0);
                     }}
                     data-testid="kd-next"
-                    className="min-h-12 rounded-2xl bg-[#557b47] p-3 font-bold text-white"
+                    className={`min-h-12 rounded-2xl p-3 font-bold ${firstWin ? "border border-[#cfb58a]" : "bg-[#557b47] text-white"}`}
                   >
                     Next dispatch
                   </button>
@@ -1055,6 +1127,46 @@ export function KitchenDispatchGame({
           </div>
         ) : null}
       </div>
+      {guide ? (
+        <div
+          className="absolute inset-0 z-[60] flex overflow-y-auto overscroll-contain bg-black/75 p-5"
+          data-testid="kd-guide"
+        >
+          <div className="m-auto w-full max-w-[340px] rounded-3xl border-4 border-[#b8873f] bg-[#f7edd7] p-4 text-center text-[#492b19] land:max-w-[640px] land:p-3">
+            <p className="text-[40px]" aria-hidden="true">
+              🚚
+            </p>
+            <p className="text-[22px] font-black">Unload the van</p>
+            <ol className="mt-2 grid gap-2 text-left text-[14px] font-bold land:grid-cols-2 land:gap-1.5">
+              {[
+                ["📦", "The van's crates sit on the counter."],
+                ["👆", "Drag a crate. Other crates and dark blocks stop it."],
+                ["🚪", "Push it to the door with the same picture."],
+                ["⏱️", "Empty the van before the clock ends."],
+                ["💡", "Stuck? Undo is free, and a crate that can leave glows."],
+              ].map(([icon, text]) => (
+                <li key={icon} className="flex items-center gap-2.5 rounded-xl bg-white/50 p-2">
+                  <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-[#b8873f]/20 text-[20px]">
+                    {icon}
+                  </span>
+                  <span>{text}</span>
+                </li>
+              ))}
+            </ol>
+            <p className="mt-2 text-[12px] font-bold text-[#7a5a3a]">
+              The clock starts after Got it.
+            </p>
+            <button
+              type="button"
+              onClick={() => setGuide(false)}
+              data-testid="kd-guide-ok"
+              className="mt-3 min-h-12 w-full rounded-2xl bg-[#557b47] p-3 font-bold text-white"
+            >
+              Got it
+            </button>
+          </div>
+        </div>
+      ) : null}
       {slipOpen ? (
         <DeliverySlip
           doors={round.board.gates.flatMap((g) => {

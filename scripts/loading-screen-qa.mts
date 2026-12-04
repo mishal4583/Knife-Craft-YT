@@ -133,8 +133,8 @@ console.log("B. index.html");
     "B6: the 'tap for music' hint (browsers keep a page silent until the first tap) sits on the bar's plank, hidden until the app asks for it",
   );
   assert(
-    !/https?:\/\/(?!bridge\.playgama\.com)/.test(html.replace(/<meta[^>]*>/g, "")),
-    "B7: no external address was added to index.html",
+    !/https?:\/\/(?!www\.youtube\.com\/game_api\/v1)/.test(html.replace(/<meta[^>]*>/g, "")),
+    "B7: no external address was added to index.html (RULE CHANGE 2026-12-04, YouTube build: the one allowed address is the Playables SDK, not the Playgama Bridge)",
   );
 }
 
@@ -203,10 +203,10 @@ console.log("D. The wiring");
     "D6: a throw while the save is applied clears the screen; 'tap for music' only shows for a player who has sound and music on",
   );
   assert(
-    /armBootFailsafe\(\);\s*startPlatform\(\)/.test(main) &&
+    /armBootFailsafe\(\);[\s\S]{0,200}installYouTubeBridge\(\);\s*startPlatform\(\)/.test(main) &&
       /STILL LOADING… TAP TO RELOAD/.test(read("index.html")) &&
       /25000/.test(read("index.html")),
-    "D7: the failsafe is armed before the platform starts, and index.html has its own 25 s watchdog (a tap reloads) for the case where the game's code never arrives",
+    "D7: the failsafe is armed before the platform starts (RULE CHANGE 2026-12-04, YouTube build: the YouTube adapter is installed between them), and index.html has its own 25 s watchdog (a tap reloads) for the case where the game's code never arrives",
   );
   const harness = read("tools/e2e/harness.mjs");
   assert(

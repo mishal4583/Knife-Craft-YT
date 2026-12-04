@@ -1,3 +1,4 @@
+import { useEscapeClose } from "./common/useEscapeClose";
 import { RIVAL_CHEFS, chefCallName, rivalChefOf } from "@/game/restaurant/rivalChefs";
 import { rivalPortraitPath } from "@/game/chefArt";
 import type { Dare, DareId } from "@/game/restaurant/skillChallenges";
@@ -51,6 +52,7 @@ export function DarePopup({
   onDecline: () => void;
   onClose: () => void;
 }) {
+  useEscapeClose(onClose);
   // ALWAYS a painted chef (bug report 2026-11-29: "the dare screen uses cartoonish chef photo": before the city ranking's news there was no rival
   // yet, and a large chef emoji stood in)
   const chef = (rivalId ? rivalChefOf(rivalId) : undefined) ?? RIVAL_CHEFS[0]!;

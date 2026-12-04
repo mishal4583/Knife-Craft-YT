@@ -136,6 +136,10 @@ const strip = (s) => {
   const c = structuredClone(s);
   delete c.business.stockroomSort;
   delete c.business.secondFloor;
+  // RULE CHANGE (developer 2026-11-29, City Reputation and skill badges; the test was written before them): a round of three stars now earns Reputation and a
+  // badge tier, and the first save settles the badges. Neither moves money or stock (credits, supplies, inventory and the ledger are still compared).
+  delete c.business.reputation;
+  delete c.business.badges;
   return JSON.stringify(c);
 };
 

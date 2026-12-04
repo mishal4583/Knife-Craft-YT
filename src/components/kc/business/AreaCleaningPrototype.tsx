@@ -1,3 +1,4 @@
+import { useEscapeClose } from "../common/useEscapeClose";
 import { useEffect, useMemo, useRef, useState, type PointerEvent } from "react";
 import { createPortal } from "react-dom";
 import type { CleanArea, TaskKind } from "@/game/restaurant/cleanliness";
@@ -216,6 +217,7 @@ export function AreaCleaningPrototype({
   onClose: () => void;
   onComplete: () => void;
 }) {
+  useEscapeClose(onClose);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const fxCanvasRef = useRef<HTMLCanvasElement>(null);
   const cursorRef = useRef<HTMLSpanElement>(null);

@@ -1,3 +1,4 @@
+import { useEscapeClose } from "../common/useEscapeClose";
 import { createPortal } from "react-dom";
 import { cn } from "@/lib/utils";
 import { ASSISTANT_NAME } from "@/game/restaurant/assistant";
@@ -29,6 +30,7 @@ export function PaigeNotebook({
   onGo: (task: PaigeTask) => void;
   onClose: () => void;
 }) {
+  useEscapeClose(onClose);
   const { done, todo } = paigeChecklist(save);
   const art = useNotebookArt();
   const wide = useLandscape();

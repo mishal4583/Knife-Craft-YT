@@ -1,3 +1,4 @@
+import { useEscapeClose } from "../../common/useEscapeClose";
 import { cn } from "@/lib/utils";
 import { SupplyIcon } from "../../common/SupplyIcon";
 import { SLOT_X, type KindView, type StripView } from "@/game/restaurant/sinkQueue";
@@ -102,6 +103,7 @@ export function SinkQueueSheet({
   views: readonly KindView[];
   onClose: () => void;
 }) {
+  useEscapeClose(onClose);
   return (
     <div className="absolute inset-0 z-30" data-testid="wash-up-sheet">
       <button

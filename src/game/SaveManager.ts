@@ -18,7 +18,16 @@ import {
   LEGACY_ECONOMY_STATE,
   type EconomyState,
 } from "./economy/economyState";
-import { loadCloudSave, platformReady, saveCloudBackup, saveCloudSave } from "./PlayablesSDK";
+import {
+  loadCloudSave,
+  onPlatformResume,
+  onPlatformStorageChange,
+  platformInitFailed,
+  platformReady,
+  saveCloudBackup,
+  saveCloudSave,
+  sendAnalyticsEvent,
+} from "./PlayablesSDK";
 import { DEFAULT_LEVEL_PROGRESS, type LevelProgress } from "./levels/LevelManager";
 import { migrateCampaignProgress } from "./levels/campaignMigration";
 import { DEFAULT_SUPPLIER_ID } from "./economy/supplierDefinitions";
@@ -153,6 +162,8 @@ export type SaveData = {
     restaurantName?: string;
     /** `autoService` (optional, developer 2026-10-30): the hired Prep Cook runs the service on its own — absent = off (restaurant/prepCookAuto.ts). */
     autoService?: boolean;
+    /** `haptics` (optional, YouTube build 2026-12-04): vibration on or off — absent = on (haptics.ts). */
+    haptics?: boolean;
   };
   /**
    * Level Engine progression (Phase 4 — design doc §15). Added as a field
@@ -342,8 +353,81 @@ async function keepBackup(raw: string | null): Promise<void> {
   }
 }
 
+/**
+ * DURABILITY (bug report 2026-12-02, "Hire Paige came again", "Server and Cashier needed on Day 11", "I bought three days of food twice"): progress came back as
+ * an OLDER state on the phone. Bridge 2.5 (1 December) throttles cloud writes and lets the cloud win after a login, a failed `set` used to be ignored, and one
+ * failed `initialize()` used to send a whole session to a different store. So now: a failed write is tried again (and again in the background), every write is
+ * READ BACK a moment later and rewritten when the store holds something older, and the game checks again when it returns to the foreground or the platform
+ * says its storage changed. The numbers are exported only so the QA can shorten them.
+ */
+export const SAVE_TIMING = {
+  writeRetryMs: [400, 1200, 3000] as number[],
+  verifyAfterMs: 1500,
+  backgroundRetryMs: 5000,
+  maxBackgroundTries: 12,
+  maxRepairs: 2,
+};
+
+/** A bounded word for a storage failure (analytics values stay few; no message or text leaves the game). */
+function reasonOf(error: unknown): string {
+  const text = `${(error as { code?: unknown } | null)?.code ?? ""} ${(error as Error | null)?.message ?? ""}`;
+  if (/quota/i.test(text)) return "quota";
+  if (/time ?out|timed out/i.test(text)) return "timeout";
+  if (/network|offline|fetch|connection/i.test(text)) return "network";
+  return "other";
+}
+
+function sameJsonValue(x: unknown, y: unknown): boolean {
+  if (x === y) return true;
+  if (typeof x !== "object" || typeof y !== "object" || x === null || y === null) return false;
+  if (Array.isArray(x) !== Array.isArray(y)) return false;
+  const kx = Object.keys(x as object);
+  if (kx.length !== Object.keys(y as object).length) return false;
+  return kx.every((k) =>
+    sameJsonValue((x as Record<string, unknown>)[k], (y as Record<string, unknown>)[k]),
+  );
+}
+
+/** Do two save strings hold the same data (key order and Bridge's own re-formatting never matter)? */
+function sameSave(stored: string | null, wanted: string): boolean {
+  if (stored === null) return false;
+  if (stored === wanted) return true;
+  try {
+    return sameJsonValue(JSON.parse(stored), JSON.parse(wanted));
+  } catch {
+    return false;
+  }
+}
+
+/** How far a stored save has got: levels finished, then restaurant days. A stored save AHEAD of this session's is never overwritten by a repair. */
+function progressOf(raw: string): [number, number] {
+  try {
+    const s = JSON.parse(raw) as Partial<SaveData> | null;
+    const done = s?.levelProgress?.completedLevelIds;
+    const day = (s?.business as { restaurantDay?: { day?: unknown } } | undefined)?.restaurantDay
+      ?.day;
+    return [Array.isArray(done) ? done.length : 0, Math.floor(Number(day)) || 0];
+  } catch {
+    return [0, 0];
+  }
+}
+
 class SaveManagerImpl {
   private cache: SaveData | null = null;
+  /** The newest state the game handed over, and the newest one that really reached storage. */
+  private latest: string | null = null;
+  private lastWritten: string | null = null;
+  private verifyTimer: ReturnType<typeof setTimeout> | null = null;
+  private retryTimer: ReturnType<typeof setTimeout> | null = null;
+  private repairs = 0;
+  private backgroundTries = 0;
+  private failureReported = false;
+  private newerReported = false;
+  /**
+   * This session loaded from plain localStorage because Bridge could not start (after its retries). Such a copy is never pushed into the cloud later
+   * (it would replace the player's real save with an older fork), and the cloud is never read mid-session.
+   */
+  private forkedLocal = false;
   /** The cloud save could not be read at all (not "empty"): writing now would replace a real save with a new game. */
   private readFailed = false;
 
@@ -362,6 +446,10 @@ class SaveManagerImpl {
       // Still unreadable after three tries: this session plays on defaults in memory, but NOTHING is written over the real save (see save()).
       this.readFailed = read.failed;
     } else if (typeof localStorage !== "undefined") {
+      // Bridge exists but never started (even after its retries): this session is a local fork, kept apart from the cloud save.
+      this.forkedLocal = platformInitFailed();
+      if (this.forkedLocal)
+        console.warn("The platform could not start: playing from a local copy.");
       raw = localStorage.getItem(STORAGE_KEY);
     }
 
@@ -464,7 +552,13 @@ class SaveManagerImpl {
       );
       return;
     }
-    const serialized = JSON.stringify(data);
+    // a genuinely new state of the game: the repair budget starts again
+    this.repairs = 0;
+    return this.enqueue(JSON.stringify(data));
+  }
+
+  private enqueue(serialized: string): Promise<void> {
+    this.latest = serialized;
     return new Promise<void>((resolve, reject) => {
       const waiter = { resolve, reject };
       if (!this.writing) this.startWrite(serialized, [waiter]);
@@ -493,13 +587,126 @@ class SaveManagerImpl {
   }
 
   private async writeNow(serialized: string): Promise<void> {
-    if (await platformReady()) {
-      await saveCloudSave(serialized);
-      return;
+    const bridge = this.forkedLocal ? null : await platformReady();
+    if (bridge) {
+      let failure: unknown = null;
+      for (let i = 0; i <= SAVE_TIMING.writeRetryMs.length; i++) {
+        try {
+          await saveCloudSave(serialized);
+          this.onWritten(serialized);
+          return;
+        } catch (error) {
+          failure = error;
+          if (i < SAVE_TIMING.writeRetryMs.length)
+            await new Promise((r) => setTimeout(r, SAVE_TIMING.writeRetryMs[i]));
+        }
+      }
+      this.onWriteFailed(serialized, failure);
+      throw failure;
     }
     if (typeof localStorage !== "undefined") {
       localStorage.setItem(STORAGE_KEY, serialized);
     }
+  }
+
+  /** A write reached storage: it is read back a moment later, and a failure episode (if any) is over. */
+  private onWritten(serialized: string): void {
+    this.lastWritten = serialized;
+    this.failureReported = false;
+    this.backgroundTries = 0;
+    if (this.retryTimer) {
+      clearTimeout(this.retryTimer);
+      this.retryTimer = null;
+    }
+    this.scheduleVerify();
+  }
+
+  /** Every try failed: said once (no message, no save content), and tried again in the background while the page stays open. */
+  private onWriteFailed(serialized: string, error: unknown): void {
+    if (!this.failureReported) {
+      this.failureReported = true;
+      sendAnalyticsEvent("save_write_failed", {
+        reason: reasonOf(error),
+        bytes: serialized.length,
+      });
+    }
+    console.warn("The save could not be written yet; it will be tried again.", error);
+    this.scheduleBackgroundRetry();
+  }
+
+  private scheduleBackgroundRetry(): void {
+    if (this.retryTimer || this.backgroundTries >= SAVE_TIMING.maxBackgroundTries) return;
+    this.retryTimer = setTimeout(() => {
+      this.retryTimer = null;
+      this.backgroundTries++;
+      const newest = this.latest;
+      if (newest && !this.writing) void this.enqueue(newest).catch(() => {});
+      else this.scheduleBackgroundRetry();
+    }, SAVE_TIMING.backgroundRetryMs);
+  }
+
+  private scheduleVerify(): void {
+    if (this.verifyTimer) clearTimeout(this.verifyTimer);
+    this.verifyTimer = setTimeout(() => {
+      this.verifyTimer = null;
+      void this.verifyNow().catch(() => undefined);
+    }, SAVE_TIMING.verifyAfterMs);
+  }
+
+  /**
+   * Reads the stored save back and compares it with the newest one written. Older (or missing) in storage: it is written again, at most `maxRepairs` times
+   * for one state. Further along in storage (another device, or a login): never overwritten here, only reported. Called a moment after every write, when
+   * the game returns to the foreground and when the platform's storage changes.
+   */
+  async verifyNow(): Promise<"ok" | "repaired" | "failed" | "ahead" | "skipped"> {
+    const want = this.lastWritten;
+    if (!want || this.forkedLocal || this.readFailed) return "skipped";
+    if (this.writing || this.queued) {
+      this.scheduleVerify();
+      return "skipped";
+    }
+    if (!(await platformReady())) return "skipped";
+    let stored: string | null;
+    try {
+      stored = await loadCloudSave();
+    } catch {
+      return "skipped";
+    }
+    // a newer save began while reading: its own check follows
+    if (this.lastWritten !== want || this.writing || this.queued) return "skipped";
+    if (sameSave(stored, want)) {
+      this.repairs = 0;
+      return "ok";
+    }
+    if (stored !== null) {
+      const there = progressOf(stored);
+      const here = progressOf(want);
+      if (there[0] > here[0] || (there[0] === here[0] && there[1] > here[1])) {
+        if (!this.newerReported) {
+          this.newerReported = true;
+          sendAnalyticsEvent("save_storage_ahead", {
+            levels_stored: there[0],
+            levels_here: here[0],
+          });
+        }
+        return "ahead";
+      }
+    }
+    if (this.repairs >= SAVE_TIMING.maxRepairs) {
+      if (!this.failureReported) {
+        this.failureReported = true;
+        sendAnalyticsEvent("save_repair_failed", { bytes: want.length });
+      }
+      return "failed";
+    }
+    this.repairs++;
+    sendAnalyticsEvent("save_repaired", {
+      found: stored === null ? "empty" : "older",
+      attempt: this.repairs,
+      bytes: want.length,
+    });
+    await this.enqueue(want).catch(() => {});
+    return "repaired";
   }
 
   /**
@@ -535,3 +742,7 @@ class SaveManagerImpl {
 
 /** Single shared instance — import this, never instantiate the class yourself. */
 export const SaveManager = new SaveManagerImpl();
+
+// Back in the foreground, or the platform's storage changed (a login): the stored save is checked against the one just written.
+onPlatformResume(() => void SaveManager.verifyNow().catch(() => undefined));
+onPlatformStorageChange(() => void SaveManager.verifyNow().catch(() => undefined));

@@ -533,6 +533,7 @@ function CleanerOffer({ dayCleaner, credits }: { dayCleaner: DayCleanerOffer; cr
               void dayCleaner
                 .onAd()
                 .then(say)
+                .catch(() => undefined)
                 .finally(() => setBusy(false));
             }}
           >

@@ -119,13 +119,19 @@ export async function launch({ nameCard = false } = {}) {
     });
   // Offline runs (2026-11-07: the Playgama CDN was unreachable and every test timed out waiting for the Bridge): with KC_OFFLINE_BRIDGE=1 the
   // CDN script is answered by a small local stand-in (storage in localStorage, no ads), so the game boots without the network.
-  if (process.env.KC_OFFLINE_BRIDGE) {
+  if (process.env.KC_OFFLINE_BRIDGE || process.env.KC_YOUTUBE_STANDIN) {
     const STUB = `window.bridge={EVENT_NAME:{PAUSE_STATE_CHANGED:"pause",AUDIO_STATE_CHANGED:"audio",INTERSTITIAL_STATE_CHANGED:"interstitial",REWARDED_STATE_CHANGED:"rewarded"},initialize:()=>Promise.resolve(),platform:{language:"en",isAudioEnabled:true,on(){},sendMessage(){}},storage:{get:(k)=>Promise.resolve(k.map((x)=>localStorage.getItem("stub:"+x))),set:(k,v)=>{k.forEach((x,i)=>localStorage.setItem("stub:"+x,v[i]));return Promise.resolve();}},advertisement:{isInterstitialSupported:false,isRewardedSupported:false,on(){},off(){},showInterstitial(){},showRewarded(){}},analytics:{send:()=>Promise.resolve()}};`;
+    // YouTube / Mediacube fork (2026-12-04): KC_YOUTUBE_STANDIN=1 answers the Playables SDK script with a stand-in `ytgame` that records its calls in
+    // window.__yt (log, saved sizes, ads, scores) and keeps its save in localStorage ("__yt_store"); a save seeded under "knifecraft_save" is handed
+    // to the game through loadData the first time, so the seeded tests still start from their state.
+    const YT_STUB = `(function(){var L=[];var Y=window.__yt={log:L,saved:[],loadedBeforeSave:true,ads:[],scores:[]};var K="__yt_store",loaded=false;window.ytgame={IN_PLAYABLES_ENV:true,SDK_VERSION:"stand-in",game:{firstFrameReady:function(){L.push("firstFrameReady")},gameReady:function(){L.push("gameReady")},loadData:function(){return new Promise(function(res){setTimeout(function(){loaded=true;L.push("loadData");var s=localStorage.getItem(K);if(!s){var seed=localStorage.getItem("knifecraft_save");s=seed?JSON.stringify({knifecraft_save:seed}):""}res(s)},30)})},saveData:function(d){if(!loaded){Y.loadedBeforeSave=false;return Promise.reject(new Error("saveData before loadData"))}Y.saved.push(d.length);localStorage.setItem(K,d);return Promise.resolve()}},system:{isAudioEnabled:function(){return true},onAudioEnabledChange:function(){},onPause:function(){},onResume:function(){},getLanguage:function(){return Promise.resolve("en")}},ads:{requestInterstitialAd:function(){Y.ads.push("i");return Promise.resolve()},requestRewardedAd:function(id){Y.ads.push("r:"+id);return Promise.resolve(true)}},engagement:{sendScore:function(s){Y.scores.push(s.value);return Promise.resolve()}},health:{logError:function(){L.push("logError")},logWarning:function(){L.push("logWarning")}}}})();`;
     await page.setRequestInterception(true);
     page.on("request", (r) =>
-      /bridge\.playgama\.com/.test(r.url())
-        ? r.respond({ status: 200, contentType: "application/javascript", body: STUB })
-        : r.continue(),
+      /www\.youtube\.com\/game_api/.test(r.url()) && process.env.KC_YOUTUBE_STANDIN
+        ? r.respond({ status: 200, contentType: "application/javascript", body: YT_STUB })
+        : /bridge\.playgama\.com/.test(r.url()) && process.env.KC_OFFLINE_BRIDGE
+          ? r.respond({ status: 200, contentType: "application/javascript", body: STUB })
+          : r.continue(),
     );
   }
   // The real loading screen swallows taps while it is up (index.html); the tests click as soon as a button exists, so it is made transparent to taps here.
@@ -299,10 +305,15 @@ export async function passNameCard(page) {
   await new Promise((r) => setTimeout(r, 600));
 }
 
+// YouTube stand-in (2026-12-04): its saveData refuses to run before loadData (YouTube's rule), so a test that seeds a save waits for the game's load first.
 const waitForBridge = (page) =>
-  page.waitForFunction(() => !!window.bridge && document.body.innerText.length > 20, {
-    timeout: 30000,
-  });
+  page.waitForFunction(
+    () =>
+      !!window.bridge &&
+      document.body.innerText.length > 20 &&
+      (!window.__yt || window.__yt.log.includes("loadData")),
+    { timeout: 30000 },
+  );
 
 /** Brand-new player: empty storage, reload (the intro will play). */
 export async function freshPlayer(page) {
@@ -706,6 +717,27 @@ export async function sweepCash(page) {
  */
 export async function startFirstLevel(page) {
   await freshPlayer(page);
+  // YouTube opening (2026-12-04, config/youtubeOpening.ts): no intro; the name card, then straight into Level 1's cutting (its food is
+  // bought for the player, no hire prompts). launch() answers the card ("Keep ...") by itself, so the cutting may already be up.
+  // A build made with VITE_YT_OPENING=0 keeps the longer opening below.
+  const cutting = () => /·\s*(?:\d+\/\d+\s+[a-z-]+|\d+% peeled)/i.test(document.body.innerText);
+  await page.waitForFunction(
+    (src) =>
+      !!document.querySelector('[aria-label="Skip intro"]') ||
+      !!document.querySelector('[data-testid="restaurant-name-card"]') ||
+      new Function("return (" + src + ")()")(),
+    { timeout: 30000 },
+    cutting.toString(),
+  );
+  if (!(await page.$('[aria-label="Skip intro"]'))) {
+    await passNameCard(page);
+    await page.waitForFunction(
+      (src) => new Function("return (" + src + ")()")(),
+      { timeout: 30000 },
+      cutting.toString(),
+    );
+    return;
+  }
   await page.waitForFunction(() => !!document.querySelector('[aria-label="Skip intro"]'), {
     timeout: 30000,
   });

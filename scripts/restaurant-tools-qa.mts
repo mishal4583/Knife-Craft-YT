@@ -265,7 +265,7 @@ console.log("W. Wiring");
     !/giveGrandmasTools/.test(app) &&
       /AD_PLACEMENT\.serviceTools/.test(app) &&
       AD_PLACEMENT.serviceTools === "service_tools" &&
-      /"service_tools"/.test(read("public/playgama-bridge-config.json")),
+      /"service_tools"/.test(read("config/playgama-bridge-config.json")),
     "W2: App gives no tools; the tools ad has its own placement (in the config too)",
   );
   assert(
@@ -278,3 +278,4 @@ console.log("W. Wiring");
 
 console.log(failures ? `KITCHEN TOOLS QA: ${failures} FAILURE(S)` : "KITCHEN TOOLS QA: ALL PASS");
 process.exit(failures ? 1 : 0);
+// RULE CHANGE (YouTube / Mediacube fork, 2026-12-04): the Playgama Bridge config moved from public/ to config/ because it does not ship in the YouTube build. The assertions that read it are unchanged.

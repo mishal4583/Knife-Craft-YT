@@ -1,3 +1,4 @@
+import { applyHapticSettings } from "@/game/haptics";
 import { BadgeNews } from "@/components/kc/badges/BadgeNews";
 import {
   settleBadges,
@@ -11,6 +12,7 @@ import { ReputationNews } from "@/components/kc/ReputationNews";
 import { withFreePlayWin, type FreePlayGame } from "@/game/restaurant/playHype";
 import { applyFestivalResult, NO_REWARD } from "@/game/festival/rewards";
 import {
+  REPUTATION,
   withAdReputation,
   withGameReputation,
   withServiceReputation,
@@ -97,7 +99,7 @@ import {
 } from "@/game/levels/LevelManager";
 import { LEVELS } from "@/game/levels/levelDefinitions";
 import { payChapterOf } from "@/game/levels/levelMastery";
-import { collectAchievement, collectable } from "@/game/progression/achievements";
+import { DARE_TITLES, collectAchievement, collectable } from "@/game/progression/achievements";
 import type { SecondFloorAction } from "@/components/kc/restaurantMap/SecondFloorView";
 import {
   addFloodBonus,
@@ -147,7 +149,6 @@ import { StoryOverlay, type StoryEndReason } from "@/components/kc/story/StoryOv
 import { CinematicIntro } from "@/components/kc/story/CinematicIntro";
 import { RestaurantNameCard } from "@/components/kc/RestaurantNameCard";
 import {
-  LEGACY_RESTAURANT_NAME_KEY,
   needsRestaurantName,
   restaurantNameOf,
   withRestaurantName,
@@ -228,6 +229,7 @@ import {
 } from "@/game/restaurant/shiftRecognition";
 import {
   celebrationFor,
+  dareCelebration,
   leagueCelebration,
   type Celebration,
 } from "@/game/restaurant/celebrations";
@@ -266,7 +268,7 @@ import {
   type GameAdSpot,
   type GameAdsApi,
 } from "@/game/ads/gameAds";
-import { freePlayFirstLevel } from "@/game/business/miniGames";
+import { MINI_GAMES, freePlayFirstLevel, isMiniGameScreen } from "@/game/business/miniGames";
 import { FESTIVAL_FIRST_LEVEL } from "@/game/festival/events";
 import { lifetimeOrdersOf, withFestivalBaseline } from "@/game/festival/state";
 import { staffHireFrom } from "@/game/restaurant/staffRequirements";
@@ -276,6 +278,8 @@ import { chestAt, chestCelebration } from "@/game/restaurant/milestoneChests";
 import { CelebrationCard } from "@/components/kc/common/CelebrationCard";
 import { recordEndlessDayStars, starsForDay } from "@/game/restaurant/restaurantStanding";
 import { RESTAURANT_MODE } from "@/game/config/restaurantMode";
+import { YOUTUBE_OPENING } from "@/game/config/youtubeOpening";
+import { marketPlanFor } from "@/game/restaurant/marketPlan";
 import {
   cleanlinessRoomImageUrl,
   kitchenMapArtStage,
@@ -877,6 +881,13 @@ export function App() {
   // the existing plate counter and reinterprets it; it never advances
   // progression itself."
   const [showIntro, setShowIntro] = useState(false);
+  /**
+   * The YouTube opening (config/youtubeOpening.ts): after the restaurant is named, "buy" = the first order's food is bought from the
+   * opening cash (the Market's "Buy all"), "start" = Level 1's cutting begins at once. Idle at every other time.
+   */
+  const [openingPhase, setOpeningPhase] = useState<"idle" | "buy" | "start">("idle");
+  /** Set for the one onSelectLevel call that starts the YouTube opening: Level 1 begins without its Pre-Service Check sheet. */
+  const openingSkipCheckRef = useRef(false);
   /** Level 1's kitchen, laid under the intro so its outro dissolves into it (W4). */
   const [introPlate, setIntroPlate] = useState(false);
   const [storyEvent, setStoryEvent] = useState<StoryFlushResult>(null);
@@ -984,6 +995,8 @@ export function App() {
   const [paigeNotebook, setPaigeNotebook] = useState(false);
   // A moment worth feeling (game/restaurant/celebrations.ts): the ranking climbed, popularity rose, a spotless run.
   const [celebration, setCelebration] = useState<Celebration | null>(null);
+  /** The titles of dares won and not yet told on their own card (developer 2026-12-03): a dare's card waits behind any other card and the level notice. */
+  const [dareCards, setDareCards] = useState<string[]>([]);
   // A tip is on screen: the daily gift and welcome back wait for it (developer 2026-11-16: they used to open over it and make it show again).
   const [paigeOpen, setPaigeOpen] = useState(false);
   // Paige's praise for a perfect mini-game round (restaurant/miniGamePraise.ts): held until the player is back on a home screen, then said once.
@@ -1045,6 +1058,7 @@ export function App() {
         AudioManager.setUserSoundEnabled(loaded.settings.sound);
         AudioManager.setUserMusicEnabled(loaded.settings.music !== false);
         AudioManager.setUserMusicVolume(musicVolumeOf(loaded.settings));
+        applyHapticSettings(loaded.settings);
         // Phase 12C — only a genuinely untouched, never-played save (the
         // exact DEFAULT_LEVEL_PROGRESS shape) auto-opens Preparation on
         // Level 1, matching a first-ever launch. Any save that has
@@ -1065,6 +1079,13 @@ export function App() {
         // Test hook, as the other mini-games have: ?carPark opens the Car Park straight away.
         if (typeof location !== "undefined" && /[?&]carPark\b/.test(location.search))
           setScreen("car-park");
+        // Test hook (YouTube build): ?quickCut opens Quick Cut straight away, so it can be tried on a phone.
+        if (
+          YOUTUBE_OPENING &&
+          typeof location !== "undefined" &&
+          /[?&]quickCut\b/.test(location.search)
+        )
+          setScreen("quick-cut");
         // Dessert Run (was Plating Belt) stays isolated behind a developer preview until its
         // real-phone gameplay gate is approved: ?dessertRun=18.
         const dessertRunPreview =
@@ -1097,7 +1118,8 @@ export function App() {
         // behavior, not a special case invented here.
         const previewing = dessertRunPreview || kitchenDispatchPreview || festivalPreviewAsked;
         if (!previewing && shouldRunIntro(synced)) {
-          if (isFreshSave) setShowIntro(true);
+          // The YouTube build has no story intro (config/youtubeOpening.ts): the player names the restaurant and cuts.
+          if (isFreshSave && !(RESTAURANT_MODE && YOUTUBE_OPENING)) setShowIntro(true);
           else synced = markIntroDone(synced);
         }
         // Economy V2.5 — a milestone reached but not yet claimed (e.g. the
@@ -1117,7 +1139,7 @@ export function App() {
         synced = loadGrant.save;
         if (loadGrant.granted.length > 0)
           setMilestoneNoticeQueue([milestoneNoticeFor(loadGrant.granted)]);
-        if (synced !== loaded) void SaveManager.save(synced);
+        if (synced !== loaded) void SaveManager.save(synced).catch(() => undefined);
         // Rewards already waiting at load are shown by the tab's badge, not a banner.
         for (const x of collectable(synced)) announcedRef.current.add(x.id);
         // (Paige's jobs of the day are noted from the start; they are written with the next save)
@@ -1251,6 +1273,16 @@ export function App() {
         `🔒 ${s === "dessert-run" ? "Dessert Run" : "Unload the Van"} opens ${unlockText(restaurantLevelOf(saveRef.current.levelProgress)).when(freePlayFrom)}`,
       );
       return;
+    }
+    // EVERY mini-game opens at its own level, from whatever button, tip or link points at it (bug report 2026-12-03: at Level 3, after Check the delivery, a
+    // "Fridge Sort" button opened an empty screen; Fridge Sort opens at Level 5). The Mini-games registry says when each is open (business/miniGames.ts).
+    if (RESTAURANT_MODE && saveRef.current && isMiniGameScreen(s)) {
+      const here = restaurantLevelOf(saveRef.current.levelProgress);
+      const entry = MINI_GAMES.find((g) => g.screen === s);
+      if (entry && !entry.open(saveRef.current, here)) {
+        setLockNotice(`🔒 ${entry.name} opens ${unlockText(here).when(entry.firstLevel)}`);
+        return;
+      }
     }
     // The Festival Competition opens at its level, from the Kitchen's Mini-games sheet (developer 2026-11-27).
     if (
@@ -1427,9 +1459,14 @@ export function App() {
     saveWrittenRef.current = true;
     saveRef.current = rewarded;
     setSave(rewarded);
-    void SaveManager.save(rewarded);
+    // a write that keeps failing is retried and said by SaveManager itself (durability, bug report 2026-12-02); here it is only not left unhandled
+    void SaveManager.save(rewarded).catch(() => undefined);
     // The save is written: now (and only now) what its plate earned is told.
-    if (dareWon) dareWinsRef.current = [...dareWinsRef.current, dareWon.title];
+    if (dareWon) {
+      dareWinsRef.current = [...dareWinsRef.current, dareWon.title];
+      const wonTitle = dareWon.title;
+      setDareCards((cards) => [...cards, wonTitle]);
+    }
     for (const k of beatenKinds) sendAnalyticsEvent("record_broken", { kind: k });
     if (dareWon) sendAnalyticsEvent("dare_completed", { id: dareWon.id });
     for (const id of queuedDares) sendAnalyticsEvent("dare_completed", { id });
@@ -2439,6 +2476,14 @@ export function App() {
     if (!save) return;
     const next = withRestaurantName(save, name);
     if (next !== save) persist(next);
+    // The YouTube opening: a brand-new player goes straight from the name into the first cut (config/youtubeOpening.ts).
+    if (
+      RESTAURANT_MODE &&
+      YOUTUBE_OPENING &&
+      needsRestaurantName(save) &&
+      save.levelProgress.completedLevelIds.length === 0
+    )
+      setOpeningPhase("buy");
   }
 
   /** Settings: the unit weighed ingredients are shown and sold in (business/measure.ts). */
@@ -2456,9 +2501,14 @@ export function App() {
     });
   }
 
-  function toggleSetting(key: "sound" | "music" | "reducedMotion") {
+  function toggleSetting(key: "sound" | "music" | "reducedMotion" | "haptics") {
     if (!save) return;
-    const settings = { ...save.settings, [key]: !save.settings[key] };
+    // Vibration reads as ON when the key is absent, so its flip is not a plain negation.
+    const settings =
+      key === "haptics"
+        ? { ...save.settings, haptics: save.settings.haptics === false }
+        : { ...save.settings, [key]: !save.settings[key] };
+    applyHapticSettings(settings);
     if (key === "sound") AudioManager.setUserSoundEnabled(settings.sound);
     if (key === "music") AudioManager.setUserMusicEnabled(settings.music);
     persist({ ...save, settings });
@@ -3139,7 +3189,7 @@ export function App() {
           return;
         }
       }
-      if (pending && servicePlanNeedsSheet(pending)) {
+      if (pending && servicePlanNeedsSheet(pending) && !openingSkipCheckRef.current) {
         if (pending.progress !== base.levelProgress || base !== save)
           persist({ ...base, levelProgress: pending.progress });
         setServiceCheckLevelId(levelId);
@@ -3441,6 +3491,7 @@ export function App() {
   /** Chef Pride (Phase 3b): a daily dare was won (the card at the end of the service says so; measured). */
   function noteDareWin(dare: Dare) {
     dareWinsRef.current = [...dareWinsRef.current, dare.title];
+    setDareCards((cards) => [...cards, dare.title]);
     // (audit Batch 5) the event is queued and sent by persist() once the save that holds the win is written; a refused save drops it
     dareEventsRef.current = [...dareEventsRef.current, dare.id];
   }
@@ -4796,6 +4847,35 @@ export function App() {
     return () => cancelAnimationFrame(raf);
   }, [showIntro]);
 
+  // No intro in the YouTube build: the naming card is the first thing a new player can touch, so the game is ready then.
+  const namingCardShown =
+    RESTAURANT_MODE && !!save && save.story.introDone && !showIntro && needsRestaurantName(save);
+  useEffect(() => {
+    if (!namingCardShown) return;
+    const raf = requestAnimationFrame(() => requestAnimationFrame(() => gameReady()));
+    return () => cancelAnimationFrame(raf);
+  }, [namingCardShown]);
+
+  // The YouTube opening (config/youtubeOpening.ts): food for the first order, then Level 1's cutting. Each step runs on the latest save.
+  useEffect(() => {
+    if (openingPhase === "idle" || !save) return;
+    if (openingPhase === "buy") {
+      const plan = marketPlanFor(save, 1);
+      if (plan.rows.length > 0)
+        purchaseIngredients(
+          plan.rows.map((row) => ({ ingredientId: row.ingredientId, quantity: row.buyUnits })),
+        );
+      setOpeningPhase("start");
+      return;
+    }
+    setOpeningPhase("idle");
+    openingSkipCheckRef.current = true;
+    onSelectLevel(LEVELS[0]!.id);
+    openingSkipCheckRef.current = false;
+    // Runs on the phase and the save only: the two functions it calls are re-made every render and always read the latest save.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [openingPhase, save]);
+
   // ── Sound (W3, developer 2026-10-12): the music's mood and the game-world
   // sounds, all from state App already has (no new event bus). ──
   const closingShown =
@@ -4812,7 +4892,10 @@ export function App() {
         ? "off"
         : closingShown
           ? "night"
-          : screen === "gameplay" || screen === "prep-rush" || screen === "festival"
+          : screen === "gameplay" ||
+              screen === "prep-rush" ||
+              screen === "quick-cut" ||
+              screen === "festival"
             ? "cutting" // (the festival is a rush: the livelier loop, developer 2026-11-29)
             : "kitchen";
   useEffect(() => AudioManager.setMusicMood(musicMood), [musicMood]);
@@ -5060,7 +5143,11 @@ export function App() {
   const isBatchGroup = sessionMode === "batch-group";
   // The Server / Cashier still to hire, offered inside the service (restaurant/serviceHire.ts).
   const servicePrompts =
-    RESTAURANT_MODE && isCampaignService && save
+    RESTAURANT_MODE &&
+    isCampaignService &&
+    save &&
+    // The YouTube opening's first service has no hire prompts: the cook carries the plate; the hires come with Level 2's check.
+    !(YOUTUBE_OPENING && save.levelProgress.completedLevelIds.length === 0)
       ? serviceHirePrompts(save, restaurantLevelOf(save.levelProgress))
       : {};
   // Beginner coaching (coaching.ts) runs only in a campaign level being
@@ -5323,18 +5410,9 @@ export function App() {
       : false;
 
   // Name the restaurant once (developer 2026-10-17): after the intro, before Level 1 starts;
-  // an existing save is asked on its next launch. The map's old nameboard kept a name in
-  // plain localStorage — offered as the starting text, never written.
+  // an existing save is asked on its next launch. PICKED from a list, never typed (YouTube build).
   const askRestaurantName =
     RESTAURANT_MODE && save.story.introDone && !showIntro && needsRestaurantName(save);
-  let legacyRestaurantName = "";
-  if (askRestaurantName) {
-    try {
-      legacyRestaurantName = window.localStorage.getItem(LEGACY_RESTAURANT_NAME_KEY) ?? "";
-    } catch {
-      legacyRestaurantName = "";
-    }
-  }
 
   // Grandma points at a section that just opened (firstLevels.ts SECTION_POINTER):
   // on the Kitchen only, when nothing else is on screen.
@@ -5362,6 +5440,20 @@ export function App() {
 
   // The Restaurant Guide: one "what to do next, and why" card over the Kitchen, at a calm
   // moment, once per level (restaurant/restaurantGuide.ts).
+  // A dare won gets its own card (what it paid: Reputation and a step on the badge ladder), shown after any other card (developer 2026-12-03).
+  const dareCard: Celebration | null =
+    RESTAURANT_MODE && save && dareCards.length > 0
+      ? dareCelebration({
+          title: dareCards[0]!,
+          reputation: REPUTATION.DARE,
+          daresWon: chefRecordOf(save).daresWon,
+          nextBadgeAt:
+            Object.keys(DARE_TITLES)
+              .map(Number)
+              .sort((a, b) => a - b)
+              .find((t) => t > chefRecordOf(save).daresWon) ?? null,
+        })
+      : null;
   const guideAtLevel = save ? restaurantLevelOf(save.levelProgress) : 0;
   const guideStep =
     RESTAURANT_MODE &&
@@ -5986,9 +6078,7 @@ export function App() {
         </p>
       ) : null}
       {showIntro ? <CinematicIntro onDone={completeIntro} /> : null}
-      {askRestaurantName ? (
-        <RestaurantNameCard initial={legacyRestaurantName} onSave={setRestaurantName} />
-      ) : null}
+      {askRestaurantName ? <RestaurantNameCard initial="" onSave={setRestaurantName} /> : null}
       {storyEvent?.kind === "finale" ? (
         <StoryOverlay sequence={FINALE} onDone={finishFinale} />
       ) : null}
@@ -6216,8 +6306,13 @@ export function App() {
           onClimb={setCelebration}
         />
       ) : null}
-      {celebration && !levelRewardNotice && !storyEvent && screen !== "gameplay" ? (
-        <CelebrationCard celebration={celebration} onClose={() => setCelebration(null)} />
+      {(celebration ?? dareCard) && !levelRewardNotice && !storyEvent && screen !== "gameplay" ? (
+        <CelebrationCard
+          celebration={(celebration ?? dareCard)!}
+          onClose={() =>
+            celebration ? setCelebration(null) : setDareCards((cards) => cards.slice(1))
+          }
+        />
       ) : null}
       {RESTAURANT_MODE && save ? (
         <AssistantHost

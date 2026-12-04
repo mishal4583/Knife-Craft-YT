@@ -5,8 +5,10 @@ import { AudioManager } from "@/game/AudioManager";
 import {
   EMPTY_STATS,
   PREP_RUSH,
+  durationOf,
   recordRushScore,
   rushSessionBest,
+  type RushMode,
   type RushStats,
 } from "@/game/prepRush";
 import { IconButton } from "../common/Buttons";
@@ -14,6 +16,9 @@ import { KButton, Panel } from "../common/primitives";
 import type { ScreenId } from "../data";
 
 type Phase = "intro" | "playing" | "results";
+
+/** Quick Cut's best of this browser session (memory only, like Prep Rush's). */
+let quickBest = 0;
 
 /**
  * PREP_RUSH screen — Phase 3 (B). Intro → run → results, with Replay and
@@ -23,12 +28,18 @@ type Phase = "intro" | "playing" | "results";
  * the same rule as Preparation's pause menu) and tears the game down.
  * No save, no money: only this session's best score (prepRush.ts).
  */
-export function PrepRush({ go }: { go: (s: ScreenId) => void }) {
+export function PrepRush({ go, mode = "rush" }: { go: (s: ScreenId) => void; mode?: RushMode }) {
+  const quick = mode === "quick";
   const [bridge] = useState(() => new PrepRushBridge());
   const containerRef = useRef<HTMLDivElement>(null);
-  const [phase, setPhase] = useState<Phase>("intro");
+  // Quick Cut (YouTube build): no intro card, the first tap cuts; a run starts as soon as the scene is ready.
+  const [phase, setPhase] = useState<Phase>(quick ? "playing" : "intro");
   const [stats, setStats] = useState<RushStats>(EMPTY_STATS);
-  const [msLeft, setMsLeft] = useState<number>(PREP_RUSH.DURATION_MS);
+  /** Consecutive perfect (clean) cuts, read from the stats the scene sends after every cut. */
+  const [streak, setStreak] = useState(0);
+  const [bestStreak, setBestStreak] = useState(0);
+  const lastStats = useRef<RushStats>(EMPTY_STATS);
+  const [msLeft, setMsLeft] = useState<number>(durationOf(mode));
   const [paused, setPaused] = useState(false);
   const [result, setResult] = useState<{ stats: RushStats; best: number; isNew: boolean } | null>(
     null,
@@ -40,12 +51,31 @@ export function PrepRush({ go }: { go: (s: ScreenId) => void }) {
     bridge.mount(el);
     const unsubscribe = bridge.subscribe((event: PrepRushEvent) => {
       if (event.type === "STATS") {
-        setStats(event.payload.stats);
+        const was = lastStats.current;
+        const now = event.payload.stats;
+        lastStats.current = now;
+        const cuts = now.prepared - was.prepared;
+        if (now.prepared < was.prepared)
+          setStreak(0); // a fresh run
+        else if (now.missed > was.missed || (cuts > 0 && now.clean - was.clean < cuts))
+          setStreak(0);
+        else if (cuts > 0)
+          setStreak((s) => {
+            const next = s + cuts;
+            setBestStreak((b) => Math.max(b, next));
+            return next;
+          });
+        setStats(now);
         setMsLeft(event.payload.msLeft);
       } else if (event.type === "ENDED") {
         setStats(event.payload.stats);
         setMsLeft(0);
-        setResult({ stats: event.payload.stats, ...recordRushScore(event.payload.stats.score) });
+        if (quick) {
+          const isNew = event.payload.stats.score > quickBest;
+          if (isNew) quickBest = event.payload.stats.score;
+          setResult({ stats: event.payload.stats, best: quickBest, isNew });
+        } else
+          setResult({ stats: event.payload.stats, ...recordRushScore(event.payload.stats.score) });
         setPhase("results");
       }
     });
@@ -57,22 +87,31 @@ export function PrepRush({ go }: { go: (s: ScreenId) => void }) {
       PauseManager.resume();
       bridge.destroy();
     };
-  }, [bridge]);
+  }, [bridge, quick]);
 
   function startRun() {
     PauseManager.resume();
     setResult(null);
     setStats(EMPTY_STATS);
-    setMsLeft(PREP_RUSH.DURATION_MS);
+    lastStats.current = EMPTY_STATS;
+    setStreak(0);
+    setBestStreak(0);
+    setMsLeft(durationOf(mode));
     setPhase("playing");
     AudioManager.playSfx("tap");
-    bridge.start();
+    bridge.start(mode);
   }
+
+  // Quick Cut begins on its own: the scene queues the start until it is ready.
+  useEffect(() => {
+    if (quick) startRun();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   function exit() {
     bridge.stop();
     PauseManager.resume();
-    go("board");
+    go(quick ? "kitchen" : "board");
   }
 
   const seconds = Math.ceil(msLeft / 1000);
@@ -81,7 +120,7 @@ export function PrepRush({ go }: { go: (s: ScreenId) => void }) {
   return (
     <div
       className="relative h-full w-full overflow-hidden bg-[linear-gradient(180deg,#f3e3c4,#e6cc9f)]"
-      data-testid="prep-rush"
+      data-testid={quick ? "quick-cut" : "prep-rush"}
       data-phase={phase}
     >
       <div
@@ -105,14 +144,24 @@ export function PrepRush({ go }: { go: (s: ScreenId) => void }) {
           >
             ⏱ {seconds}s
           </span>
-          <span
-            className="rounded-full bg-ivory/85 px-2.5 py-1 shadow-soft"
-            data-testid="rush-misses"
-            aria-label={`${missesLeft} misses left`}
-          >
-            {"❤️".repeat(Math.max(0, missesLeft))}
-            {"🤍".repeat(Math.min(PREP_RUSH.MAX_MISSES, stats.missed))}
-          </span>
+          {quick ? null : (
+            <span
+              className="rounded-full bg-ivory/85 px-2.5 py-1 shadow-soft"
+              data-testid="rush-misses"
+              aria-label={`${missesLeft} misses left`}
+            >
+              {"❤️".repeat(Math.max(0, missesLeft))}
+              {"🤍".repeat(Math.min(PREP_RUSH.MAX_MISSES, stats.missed))}
+            </span>
+          )}
+          {quick && streak >= 2 ? (
+            <span
+              className="rounded-full bg-sage/90 px-2.5 py-1 text-walnut-dark shadow-soft"
+              data-testid="quick-streak"
+            >
+              ✨ {streak} perfect
+            </span>
+          ) : null}
           {stats.combo >= 2 ? (
             <span
               className="rounded-full bg-gold/90 px-2.5 py-1 text-walnut-dark shadow-soft"
@@ -185,10 +234,10 @@ export function PrepRush({ go }: { go: (s: ScreenId) => void }) {
                 Resume
               </KButton>
               <KButton full variant="cream" onClick={startRun}>
-                Restart Rush
+                {quick ? "Restart" : "Restart Rush"}
               </KButton>
               <KButton full variant="ghost" onClick={exit}>
-                Back to Orders
+                {quick ? "Back to the kitchen" : "Back to Orders"}
               </KButton>
             </div>
           </Panel>
@@ -203,7 +252,11 @@ export function PrepRush({ go }: { go: (s: ScreenId) => void }) {
             data-testid="rush-results"
           >
             <p className="font-display text-[22px] font-black text-walnut-dark">
-              {result.stats.missed >= PREP_RUSH.MAX_MISSES ? "Belt overflow!" : "Time's up!"}
+              {quick
+                ? "Nice cutting!"
+                : result.stats.missed >= PREP_RUSH.MAX_MISSES
+                  ? "Belt overflow!"
+                  : "Time's up!"}
             </p>
             <p
               className="mt-1 font-display text-[40px] font-black leading-none text-copper"
@@ -219,17 +272,33 @@ export function PrepRush({ go }: { go: (s: ScreenId) => void }) {
                 🥗 {result.stats.prepared} prepared
               </span>
               <span className="rounded-xl bg-ivory/70 py-1.5">✨ {result.stats.clean} clean</span>
-              <span className="rounded-xl bg-ivory/70 py-1.5">🗑️ {result.stats.missed} missed</span>
+              {quick ? (
+                <span className="rounded-xl bg-ivory/70 py-1.5">✨ best {bestStreak} perfect</span>
+              ) : (
+                <span className="rounded-xl bg-ivory/70 py-1.5">
+                  🗑️ {result.stats.missed} missed
+                </span>
+              )}
               <span className="rounded-xl bg-ivory/70 py-1.5">
                 🔥 best ×{result.stats.bestCombo}
               </span>
             </div>
             <div className="mt-4 space-y-2">
-              <KButton full size="lg" onClick={startRun}>
-                Replay
+              <KButton
+                full
+                size="lg"
+                onClick={startRun}
+                data-testid={quick ? "quick-again" : "rush-replay"}
+              >
+                {quick ? "Cut again" : "Replay"}
               </KButton>
-              <KButton full variant="ghost" onClick={exit}>
-                Back to Orders
+              <KButton
+                full
+                variant="ghost"
+                onClick={exit}
+                data-testid={quick ? "quick-back" : "rush-back"}
+              >
+                {quick ? "Back to the kitchen" : "Back to Orders"}
               </KButton>
             </div>
           </Panel>

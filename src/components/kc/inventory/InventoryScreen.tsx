@@ -1,3 +1,4 @@
+import { useEscapeClose } from "../common/useEscapeClose";
 import { RESTAURANT_MODE } from "@/game/config/restaurantMode";
 import { useUnlockText } from "../navLevel";
 import { kitchenMapArtStage } from "@/game/kitchen/kitchenMapArt";
@@ -416,6 +417,7 @@ function DetailSheet({
   /** Restaurant build, before the menu opens: its level. */
   menuOpensAt?: number | null;
 }) {
+  useEscapeClose(onClose);
   const u = useUnlockText();
   return (
     <div className="absolute inset-x-0 top-0 bottom-[78px] z-40 flex flex-col justify-end">

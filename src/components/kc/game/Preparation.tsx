@@ -1,4 +1,5 @@
 import type { AfterServeChip } from "@/game/restaurant/afterServe";
+import { REPUTATION } from "@/game/restaurant/reputation";
 import { useEffect, useRef, useState } from "react";
 import { paidLevelReward } from "@/game/levels/levelRewards";
 import { GameBridge, type GameBridgeEvent } from "@/game/GameBridge";
@@ -923,8 +924,15 @@ export function Preparation({
             ...(preparedBy === "prep-cook" ? { byCook: true } : {}),
             ...(orderChaos.current ? { chaos: true } : {}),
           });
-          if (dare)
-            lines.push({ id: "pride-dare", text: `⚔ ${dare}`, good: /^Dare won/.test(dare) });
+          if (dare) {
+            // a dare won says what it pays (developer 2026-12-03: the reward was never named)
+            const won = /^Dare won/.test(dare);
+            lines.push({
+              id: "pride-dare",
+              text: `⚔ ${dare}${won ? ` +${REPUTATION.DARE} Reputation` : ""}`,
+              good: won,
+            });
+          }
           const near = nearMiss(overall);
           if (near) lines.push({ id: "pride-near", text: near, good: false });
           setPrideLines(lines);

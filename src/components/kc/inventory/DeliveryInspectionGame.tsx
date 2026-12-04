@@ -6,7 +6,7 @@ import { PointerHand } from "@/components/kc/common/PointerHand";
 import { IngredientIcon } from "@/components/kc/common/IngredientIcon";
 import { InfoTip } from "@/components/kc/common/InfoTip";
 import type { SaveData } from "@/game/SaveManager";
-import { piecesWaiting } from "@/game/business/fridgeSort";
+import { unpackOffered } from "@/game/business/deliveryFlow";
 import { loadMask, pickItem } from "./inspectionHit";
 import {
   CRATE_H,
@@ -1001,7 +1001,7 @@ function Round({
                   Next inspection · {pendingInspections(save, level)}
                 </SortButton>
               ) : null}
-              {piecesWaiting(save) > 0 && pendingInspections(save, level) === 0 ? (
+              {unpackOffered(save, level) ? (
                 <SortButton onClick={onUnpack} testId="insp-unpack">
                   Fridge Sort
                 </SortButton>

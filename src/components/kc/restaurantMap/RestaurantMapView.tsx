@@ -5,11 +5,7 @@ import { useLandscape } from '@/components/kc/game/layoutMode';
 import { WIDE_NAMEBOARD, useBoxSize, wideCashTables, wideFit, wideZones } from './restaurantMapWide';
 import { MapEdgeFill } from './MapEdgeFill';
 import { wideOf } from '@/game/restaurant/guestWalk';
-import {
-  DEFAULT_RESTAURANT_NAME,
-  RESTAURANT_NAME_MAX,
-  cleanRestaurantName,
-} from '@/game/restaurant/restaurantName';
+import { DEFAULT_RESTAURANT_NAME } from '@/game/restaurant/restaurantName';
 import type {
   RestaurantMapProps,
   HotspotZoneConfig
@@ -38,7 +34,6 @@ export const RestaurantMap: React.FC<RestaurantMapProps> = ({
   stage,
   fridgeTier = 'basic',
   restaurantName: restaurantNameProp,
-  onRestaurantNameChange,
   reducedMotion = false,
   staffOnMap,
   dishIds,
@@ -57,8 +52,6 @@ export const RestaurantMap: React.FC<RestaurantMapProps> = ({
   const [panOffset, setPanOffset] = useState<{ x: number; y: number }>({ x: 0, y: 0 });
   const [isDragging, setIsDragging] = useState<boolean>(false);
   const [restaurantName, setRestaurantName] = useState(DEFAULT_RESTAURANT_NAME);
-  const [restaurantNameDraft, setRestaurantNameDraft] = useState(DEFAULT_RESTAURANT_NAME);
-  const [isEditingRestaurantName, setIsEditingRestaurantName] = useState(false);
   const dragStartRef = useRef<{ x: number; y: number }>({ x: 0, y: 0 });
   const containerRef = useRef<HTMLDivElement>(null);
   const viewportRef = useRef<HTMLDivElement>(null);
@@ -79,18 +72,6 @@ export const RestaurantMap: React.FC<RestaurantMapProps> = ({
   useEffect(() => {
     setRestaurantName(restaurantNameProp || DEFAULT_RESTAURANT_NAME);
   }, [restaurantNameProp]);
-
-  const startEditingRestaurantName = () => {
-    setRestaurantNameDraft(restaurantName);
-    setIsEditingRestaurantName(true);
-  };
-
-  const saveRestaurantName = () => {
-    const nextName = cleanRestaurantName(restaurantNameDraft) || DEFAULT_RESTAURANT_NAME;
-    setRestaurantName(nextName);
-    setIsEditingRestaurantName(false);
-    onRestaurantNameChange?.(nextName);
-  };
 
   // Show a temporary locked toast
   const showLockedNotice = useCallback((text: string) => {
@@ -271,39 +252,17 @@ export const RestaurantMap: React.FC<RestaurantMapProps> = ({
             className="restaurant-nameboard-wrap"
             style={wide ? { left: `${WIDE_NAMEBOARD[stageId].x}%`, top: `${WIDE_NAMEBOARD[stageId].y}%`, width: `${WIDE_NAMEBOARD[stageId].w}%`, height: `${WIDE_NAMEBOARD[stageId].h}%` } : undefined}
           >
-            {isEditingRestaurantName ? (
-              <form
-                className="restaurant-nameboard is-editing"
-                aria-label="Set restaurant name"
-                onSubmit={(event) => { event.preventDefault(); saveRestaurantName(); }}
-                onClick={(event) => event.stopPropagation()}
-                onBlur={(event) => {
-                  if (!event.currentTarget.contains(event.relatedTarget as Node | null)) saveRestaurantName();
-                }}
-                onPointerDown={(event) => event.stopPropagation()}
-              >
-                <input
-                  autoFocus
-                  aria-label="Restaurant name"
-                  maxLength={RESTAURANT_NAME_MAX}
-                  value={restaurantNameDraft}
-                  onChange={(event) => setRestaurantNameDraft(event.target.value)}
-                />
-              </form>
-            ) : (
-              <button
-                type="button"
-                className="restaurant-nameboard"
-                aria-label={`Restaurant name: ${restaurantName}. Click to edit.`}
-                title="Click to set your restaurant name"
-                onPointerDown={(event) => event.stopPropagation()}
-                onClick={(event) => { event.stopPropagation(); startEditingRestaurantName(); }}
-              >
-                <svg className="nameboard-cutlery" viewBox="0 0 14 18" aria-hidden="true"><path d="M2 1v5M4 1v5M6 1v5M2 6v2c0 1.5 1 2.5 2 2.5V17M11 1c-1 3-2 5-2 7h2v9" /></svg>
-                <span>{restaurantName}</span>
-                <svg className="nameboard-cutlery" viewBox="0 0 14 18" aria-hidden="true"><path d="M2 1v5M4 1v5M6 1v5M2 6v2c0 1.5 1 2.5 2 2.5V17M11 1c-1 3-2 5-2 7h2v9" /></svg>
-              </button>
-            )}
+            {/* Display only: the name is picked from a list in Settings (YouTube Playables: no typed names). */}
+            <div
+              className="restaurant-nameboard"
+              role="img"
+              aria-label={`Restaurant name: ${restaurantName}`}
+              onPointerDown={(event) => event.stopPropagation()}
+            >
+              <svg className="nameboard-cutlery" viewBox="0 0 14 18" aria-hidden="true"><path d="M2 1v5M4 1v5M6 1v5M2 6v2c0 1.5 1 2.5 2 2.5V17M11 1c-1 3-2 5-2 7h2v9" /></svg>
+              <span>{restaurantName}</span>
+              <svg className="nameboard-cutlery" viewBox="0 0 14 18" aria-hidden="true"><path d="M2 1v5M4 1v5M6 1v5M2 6v2c0 1.5 1 2.5 2 2.5V17M11 1c-1 3-2 5-2 7h2v9" /></svg>
+            </div>
           </div>
 
           {/* The room names, printed on the blank signboards of the wide picture (the painting has no words). */}

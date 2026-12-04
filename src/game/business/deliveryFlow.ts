@@ -239,6 +239,14 @@ export const isRequiredStep = (save: SaveData, level: number, stepId: string): b
 export const unpackLocked = (save: SaveData, level: number): boolean =>
   pendingInspections(save, level) > 0;
 
+/**
+ * Whether a button may send the player to Fridge Sort right now (bug report 2026-12-03: at Level 3, after Check the delivery, a "Fridge Sort" button opened an
+ * empty "The fridge is tidy" screen, because food was waiting but the sorting game opens only at its own level). The game must be OPEN, there must be a
+ * crate to sort (`fridgeRound` is null below that level), and no basket may still wait for the check.
+ */
+export const unpackOffered = (save: SaveData, level: number): boolean =>
+  !!fridgeRound(save, level) && !unpackLocked(save, level);
+
 export type ServiceGate = {
   open: boolean;
   steps: FlowStep[];

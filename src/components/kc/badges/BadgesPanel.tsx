@@ -1,3 +1,4 @@
+import { useEscapeClose } from "../common/useEscapeClose";
 import { useState } from "react";
 import { createPortal } from "react-dom";
 import type { SaveData } from "@/game/SaveManager";
@@ -134,6 +135,7 @@ function BadgeDetail({
   onPin: () => void;
   onClose: () => void;
 }) {
+  useEscapeClose(onClose);
   const { badge, tier, next, locked, secret } = view;
   const reward = next === null ? 0 : tierReputation(badge, tier + 1);
   return (

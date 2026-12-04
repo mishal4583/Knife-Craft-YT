@@ -1,3 +1,4 @@
+import { useEscapeClose } from "../common/useEscapeClose";
 import {
   FAMILY_COLORS,
   cargoName,
@@ -33,6 +34,7 @@ export function DeliverySlip({
   doors: readonly CargoDoor[];
   onClose: () => void;
 }) {
+  useEscapeClose(onClose);
   // what the restaurant waits for first
   const order = { delivered: 0, needed: 1 } as const;
   const rows = [...doors].sort((a, b) => (a.tag ? order[a.tag] : 2) - (b.tag ? order[b.tag] : 2));

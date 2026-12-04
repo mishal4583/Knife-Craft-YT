@@ -79,6 +79,8 @@ export type KdView = {
   dragId: string | null;
   /** A booster waiting for a tap: the crates (Rocket) or the dark blocks (Hammer) pulse. */
   armed: "rocket" | "hammer" | null;
+  /** The idle hint (developer 2026-12-03): a crate that can leave right now pulses, and so does its door. */
+  hintId?: string | null;
   /** Where the board is (default: the 9:16 stage). The landscape board paints no room and no counter: the screen puts the room picture behind the canvas. */
   layout?: KdLayout;
 };
@@ -519,6 +521,7 @@ function drawGate(
   board: CrateBoard,
   L: KdLayout,
   g: Gate,
+  glow = 0,
 ) {
   const { cw, ch } = cellsOf(board, L);
   const horizontalSide = g.side === "left" || g.side === "right";
@@ -540,6 +543,13 @@ function drawGate(
   ctx.save();
   ctx.translate(pos.x, pos.y);
   ctx.rotate(ANGLE[g.side]); // local +x points out of the board
+  // the hint: a pulsing white ring round the door the glowing crate goes to
+  if (glow > 0) {
+    ctx.strokeStyle = `rgba(255,255,255,${0.45 + 0.5 * glow})`;
+    ctx.lineWidth = 6;
+    rr(ctx, -thick / 2 - 10, -len / 2 - 10, thick + 20, len + 20, thick * 0.6);
+    ctx.stroke();
+  }
   // a dark slot in the frame, then the glowing plate
   ctx.fillStyle = "rgba(20,10,4,.6)";
   rr(ctx, -thick / 2 - 3, -len / 2 - 3, thick + 6, len + 6, thick * 0.5);
@@ -653,7 +663,7 @@ export function drawKitchenDispatch(
       v.x,
       v.y,
       b.id === view.dragId,
-      view.armed === "rocket" ? pulse : 0,
+      view.armed === "rocket" || b.id === view.hintId ? pulse : 0,
     );
   }
   // the frame over the edges (the 9:16 stage's picture; the landscape frame is in the layer under the crates), then the gates on it
@@ -667,7 +677,9 @@ export function drawKitchenDispatch(
       ctx.stroke();
     }
   }
-  for (const g of board.gates) drawGate(ctx, art, board, L, g);
+  const hinted = view.hintId ? board.bricks.find((b) => b.id === view.hintId) : undefined;
+  for (const g of board.gates)
+    drawGate(ctx, art, board, L, g, hinted && g.color === hinted.color ? pulse : 0);
   // crates sliding out of their gates, cut off at the frame's outer edge
   ctx.save();
   ctx.beginPath();

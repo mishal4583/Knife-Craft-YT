@@ -194,8 +194,8 @@ create a second engine, and do not duplicate existing systems.
     entries, so the caps survive reloads and ledger trims. The Replay Bonus counts
     only its own entries. Screens offer bonuses through `kc/ads/adBonusApi.ts`
     (context; without a provider nothing shows).
-- Leaderboards: none yet (`sendScore` is a no-op); one needs a cabinet
-  leaderboard and a config entry, both the developer's choice.
+- Leaderboards: `sendScore` sends the Reputation where the platform has one; the player reaches it through `PlayerLeaderboard.tsx` (Restaurant Progress; popup button /
+  in-game list / nothing, by Bridge `leaderboards.type`, 2026-12-04). The cabinet has NO leaderboard and the form says `leaderboards: false` (the developer's choice to change).
 
 ---
 
@@ -1485,6 +1485,47 @@ changes reverted, rebuilt, re-run):
   pins `Date.now` to its `NOW` for section B — the cap is unchanged.)
 
 ---
+
+### Saves are durable (developer 2026-12-02, bug report from Playgama)
+
+The report: "Hire Paige" came again, the Server and Cashier were "needed" again on Day 11, three days of food were bought twice: progress came back as an OLDER state. Persistence in the game
+itself was proved sound (`tools/e2e/persistence.mjs`: Paige, the two hires and a purchase all survive a reload). Bridge 2.5.0 (1 December 2026) changed storage (cloud writes are throttled, pending
+changes kept locally, after a login the cloud wins), and the game ignored a failed `set` and let one failed `initialize()` send a session to plain localStorage. So (`SaveManager.ts`,
+`PlayablesSDK.ts`):
+
+- `platformReady()` tries Bridge start three times; a failure is remembered for 20 s only, never for good (`INIT_TIMING`).
+- A write is tried again three times (0.4 / 1.2 / 3 s); if all fail it is said ONCE (`save_write_failed`: `reason` = quota / timeout / network / other, `bytes`; no message, no save content) and
+  tried again every 5 s up to 12 times, always with the NEWEST state. The caller's promise still rejects; App only keeps it from being an unhandled rejection.
+- A moment after every write (1.5 s), when the game comes back to the foreground and when the platform says its storage changed, the stored save is READ BACK (`verifyNow`). Older or missing:
+  written again (`save_repaired`, `found`: empty / older, at most 2 times for one state; `save_repair_failed` if it never holds). Further ALONG in storage (more levels, then more restaurant days: another
+  device or a login): never overwritten by a repair, only said (`save_storage_ahead`).
+- A session that had to load from localStorage because Bridge never started is a LOCAL FORK: it never writes to the cloud and never reads it (it would replace the real save with an older one).
+- Tests: `save-durability-qa` (A-H: retry, background retry, a dropped write, a login putting an older save back, a save further along, init retry, the local fork, a load round trip),
+  `save-safety-qa`, `tools/e2e/persistence.mjs`; `playables-ads-qa` F1 counts the two new (init-only) timers.
+- NOT solved by the game, only reported: two devices or a guest and a logged-in account writing different saves (last writer wins; `save_storage_ahead` shows it). A real fix needs a choice screen.
+
+### Unload the Van: the first play, the win card and the hint (developer 2026-12-03, player report)
+
+- A required van (`required` prop = `isRequiredNow(save, level + 1, "kitchen-dispatch")`) opens with a how-to card (`kd-guide`, `kd-guide-ok`; five short lines under the 14-word copy rule); the clock waits behind it (`pausedRef`); the (i) keeps the long text.
+- The win that the restaurant was waiting for (`requiredRef` read BEFORE `onPlayed` moves the save) shows `kd-first-win` ("Level N is ready...") and a primary `kd-done` button; "Next dispatch" is only another board of the same level. A later win at the frontier (`playLevel === openUpTo`, not the last van level) shows `kd-more-levels`.
+- Van levels past the player's own open only as the restaurant reaches them (`openUpTo = max(level, 15)`); winning never opens the next van level by itself.
+- The idle hint: after `HINT_IDLE_MS` (9 s) with no move, the first crate for which `canExit(board, brick)` pulses (reusing the Rocket pulse) and its door gets a white ring (`KdView.hintId`, `drawGate(..., glow)`); a notice says so; any move clears it. Free, never a wrong move (boards are built backwards).
+- Tests: `crate-dispatch-qa` Y1 (every board of every level has such a crate), Y2, Y3; `tools/e2e/vanfirst.mjs` V1-V6 (real drags); `ui-copy-qa` W1.
+
+### A mini-game opens only when it is open (developer 2026-12-03, player screenshot)
+
+- `App.go()` looks every screen up in `MINI_GAMES` (`business/miniGames.ts`); a game whose `open(save, level)` is false is refused with a lock notice ("🔒 Fridge Sort opens in 2 services"), whatever pointed at it (`routeGo` and `leaveTo` end in `go`; the URL preview hooks set the screen directly on purpose).
+- A button that sends the player to a game asks that game's own question, never "is something waiting?": `unpackOffered(save, level)` for Fridge Sort (open + a crate + no basket unchecked). The delivery routine's steps only exist for open games (or a required practice round of an open game).
+- Fridge Sort's and Stock the shelves' empty screens say "not open yet" (closed) or "tidy" (open, nothing waiting).
+- Levels: the delivery check opens at 3, the crate waits from then, Fridge Sort opens at 5 (`FRIDGE_SORT_FIRST_LEVEL`); at Levels 3-4 food simply waits.
+- Tests: `mini-game-routes-qa` (A routine steps at every level, B `unpackOffered`, C the `go()` guard, D the card and empty screens, E the shelf), `tools/e2e/fridgeroute.mjs`. A NEW mini-game or a new "go to X" button goes in `MINI_GAMES` with its `open` rule and asks X's own question.
+
+### A dare won is told and its reward named (developer 2026-12-03, player report)
+
+- A won dare pays Reputation (`REPUTATION.DARE` = 25, derived from `chefRecord.daresWon`) and a step on the "dares won" badge ladder (`DARE_TITLES`, badge only). No money.
+- Its own card: `dareCelebration` (`restaurant/celebrations.ts`, kind `dare`, `data-celebration="dare"`). App keeps `dareCards` (titles not yet told): `persist` queues a plate dare, `noteDareWin` a service or day dare. The card is derived at render from the live save (`daresWon`, the next ladder tier) and shown only when no other card is up, no level notice or story, and the screen is not a plate; closing shows the next.
+- The Knife Report's dare line and the Kitchen's "Dare won!" row add "+25 Reputation".
+- Tests: `dare-reward-qa` (A the reward is real, B the card, C queue and display, D report and row), `tools/e2e/dares.mjs` 5a2 and 5c (a real plate wins, the card shows).
 
 ## 6. EXISTING CORE ARCHITECTURE — PRESERVE AND REUSE
 
@@ -3296,7 +3337,7 @@ build): `Knifecraft vegetables/`, `Knifecraft Phase 1 review/`, `Shop UI/`,
 - **Festival pay** (`festival/rewards.ts`; `record.paid` is a bit per stage): result card line `fest-reward`, stage card `fest-prize`.
 - **Kitchen Chaos dare** (`skillChallenges.ts`, from L11): while taken, every eligible order gets the next surprise (`ChaosContext.dare`); only surprise orders count.
 - **Music volume** (`Journal.tsx` `MusicVolume`; `settings.musicVolume`; `AudioManager.setUserMusicVolume`). No overall mute button (YouTube).
-- **Leaderboard:** `PlayablesSDK.sendScore`. Playgama's own list (Bridge SaaS) is not built: it needs the leaderboard created in the console, the public token in a `saas` block, an
+- **Leaderboard:** `PlayablesSDK.sendScore`; access by `leaderboardMode()` / `showLeaderboardPopup()` / `loadLeaderboardEntries()`, rows by `leaderboardEntries.ts` (rank, clean name, score; no photo or id), card `PlayerLeaderboard.tsx` (own row marked; "Sign in to join the board" on in_game boards where the platform has a sign-in and the player has none, only from a tap; scores wait for the platform start and a refused send is retried 3 times, `flushScore`); tests `leaderboard-qa`, `tools/e2e/leaderboard.mjs`. Playgama's own list (Bridge SaaS, `saas` config) is still not built: it needs the leaderboard created in the console, the public token in a `saas` block, an
   in-game list with a nickname filter (Playgama 4.1.12) and no photos.
 - **Tests:** `reputation-qa`, `festival-rewards-qa`, plus RULE CHANGE notes in `restaurant-city-ranking-qa`, `restaurant-prestige-qa`, `rival-chefs-qa`, `skill-challenges-qa`,
   `task-gating-qa`, `festival-save-qa`, `festival-rules-qa`, `ad-bonuses-qa`, `playables-ads-qa`, `early-engagement-qa`, `audio-qa`, `startCashGuard.mts`, e2e `game-ads.mjs`.
@@ -3312,3 +3353,28 @@ build): `Knifecraft vegetables/`, `Knifecraft Phase 1 review/`, `Shop UI/`,
   `game/progression/badgeCards.ts` builds the card (`Celebration.portrait.kind = "badge"`).
 - **Art** `python scripts/make-badge-assets.py` (source `Skill Badge Assets/`, local only). Frames and emblems keep their whole canvas: that is what aligns them.
 - **Plan and prompt:** `docs/planning/SKILL-BADGES-PLAN-2026-11-29.md`, `SKILL-BADGES-CODEX-PROMPT-2026-11-29.md`. **Tests:** `skill-badges-qa`.
+
+## YouTube fork: certification rules added 2026-12-04
+
+Source: `zabava-playables-docs.pdf` (Downloads). Status line: HANDOFF top.
+
+- **Name (Privacy 4.2):** `RESTAURANT_NAME_CHOICES` (12 names, `game/restaurant/restaurantName.ts`) picked in `RestaurantNameField` (card and Settings); `withRestaurantName` refuses anything else but keeps a name an older save already holds; the map's nameboard is display only.
+- **Esc (Design 2):** `components/kc/common/useEscapeClose.ts`, a stack, one layer per press, never `preventDefault`. A new dismissible dialog calls `useEscapeClose(close)`; a forced one does not. Guard: `youtube-ux-qa` E, `tools/e2e/escape.mjs`.
+- **Haptics (Design 2):** `game/haptics.ts` `buzz(ms)` is the only `navigator.vibrate` caller; Settings "Vibration" = `settings.haptics` (absent = on); Reduced motion also silences it. Guard: `youtube-ux-qa` H.
+- **Mute (Audio 5):** no overall mute button; Sound / Music toggles and the music volume are granular controls (allowed); `AudioManager` gates every sound on the platform's audio state. Guard: `youtube-ux-qa` M, `audio-qa`.
+- **Aspect ratios (Design 1):** `fitLayout` covers 9:32 to 32:9; `tools/e2e/aspect.mjs` (Kitchen, Market, Restaurant map, Business at 12 sizes) and `aspectgames.mjs` (cutting board, four mini-games). Puppeteer `setViewport` reloads the page when `hasTouch` changes: keep it constant inside one run.
+- **Accessibility tags:** `docs/youtube/ACCESSIBILITY-TAGS.md` (what may and may not be ticked, and why).
+
+### YouTube fork: the short opening and SDK health (2026-12-04)
+
+`game/config/youtubeOpening.ts` (`YOUTUBE_OPENING`; `VITE_YT_OPENING=0` builds the longer opening; off outside Vite). A brand-new save (`needsRestaurantName` and no level done): no intro (`isFreshSave && !(RESTAURANT_MODE && YOUTUBE_OPENING)` in App's load); the naming card is the first screen and sends `gameReady`;
+`setRestaurantName` sets `openingPhase` "buy" -> `purchaseIngredients(marketPlanFor(save, 1).rows)` (the Market's "Buy all", one `inventory-purchase` entry per line) -> "start" -> `onSelectLevel(Level 1)` with `openingSkipCheckRef` (no Pre-Service Check sheet).
+The first service passes no `hire` prompts to Preparation (the cook carries the plate, no cashier); the Server and Cashier are hired from Level 2's check as before. Level 1 is one order, so the next thing is the Kitchen with Paige's guide.
+Money: unchanged (same purchases, same $236.00 opening cash, same ledger rules). Tests: `youtube-ux-qa` O1-O6; browser `ytopening.mjs`; `harness.startFirstLevel` takes either opening.
+`youtubeBridge.ts` also reports `window` `error` -> `ytgame.health.logError()` and `unhandledrejection` -> `logWarning()` (best-effort, at most `HEALTH_REPORT_CAP` = 20 a session; skipped when the SDK has no `health`). Guard: `youtube-bridge-qa` E.
+
+### YouTube fork: Quick Cut (2026-12-04)
+
+A mode of Endless Prep Rush (`game/prepRush.ts` `QUICK_CUT`, `RushMode`, `durationOf`; `scenes/PrepRushScene.ts` takes `{ mode }` on `RUSH_CMD.START`; `PrepRushBridge.start(mode)`; `kc/prepRush/PrepRush.tsx` `mode`). Shown only when `YOUTUBE_OPENING`: a tile on the Order Board, screen `quick-cut`, test hook `?quickCut`.
+30 s; the same belt, cuts, bowl and scoring; no intro card (it starts when the scene is ready); a miss only resets the combo (no hearts, no miss limit); a perfect (clean) streak chip; results "Nice cutting!" with "Cut again" (one tap) and "Back to the kitchen"; a haptic tick per cut through `game/haptics.ts`.
+Production rules: plain art, memory-only best score, no save, ledger, money, ad or Reputation until the developer has played it on a phone. Guards: `quick-cut-qa`, `tools/e2e/quickcut.mjs`. Plan: `docs/planning/YOUTUBE-LAUNCH-CHECKLIST-2026-12-04.md` step 3.

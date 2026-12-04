@@ -239,9 +239,12 @@ const walk = (d: string) => {
 walk(src);
 const read = (f: string) => fs.readFileSync(f, "utf8");
 const bridgeUsers = files.filter((f) => /window\.bridge|\bbridge\.analytics\b/.test(read(f)));
+// RULE CHANGE 2026-12-04 (YouTube build): youtubeBridge.ts is the adapter that installs window.bridge from `ytgame`; nothing else may touch it.
 check(
-  "D1 only PlayablesSDK.ts touches window.bridge / bridge.analytics",
-  bridgeUsers.length === 1 && bridgeUsers[0].endsWith(path.join("game", "PlayablesSDK.ts")),
+  "D1 only PlayablesSDK.ts (and the YouTube adapter that installs the Bridge) touch window.bridge / bridge.analytics",
+  bridgeUsers.length === 2 &&
+    bridgeUsers.some((f) => f.endsWith(path.join("game", "PlayablesSDK.ts"))) &&
+    bridgeUsers.some((f) => f.endsWith(path.join("game", "youtubeBridge.ts"))),
   bridgeUsers.map((f) => path.relative(src, f)),
 );
 const sampler = read(path.join(src, "game/telemetry/performanceSample.ts"));

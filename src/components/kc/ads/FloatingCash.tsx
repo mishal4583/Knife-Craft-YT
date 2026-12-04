@@ -70,7 +70,7 @@ export function FloatingCash({
         setShownAt(null);
         onOpen();
       }}
-      className="press anim-pop absolute left-3 top-[44%] z-30 flex min-h-12 min-w-12 flex-col items-center"
+      className="press anim-pop absolute left-3 top-[44%] z-30 flex min-h-12 min-w-12 flex-col items-center land:left-[calc(var(--kc-rail)+12px)]"
     >
       <span className="anim-breathe grid h-14 w-14 place-items-center rounded-full border-2 border-gold bg-[radial-gradient(circle_at_35%_30%,#fff6d8,#f2cf74)] text-[30px] shadow-lift">
         💰

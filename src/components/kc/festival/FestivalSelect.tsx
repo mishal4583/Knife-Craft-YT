@@ -1,4 +1,5 @@
 import type { SaveData } from "@/game/SaveManager";
+import { AudioManager } from "@/game/AudioManager";
 import { rivalPortraitPath } from "@/game/chefArt";
 import { rivalChefOf } from "@/game/restaurant/rivalChefs";
 import { RIVALS } from "@/game/restaurant/cityRanking";
@@ -44,7 +45,10 @@ export function FestivalSelect({
       <header className="flex items-center gap-2 px-3 pb-2 pt-3">
         <button
           type="button"
-          onClick={onExit}
+          onClick={() => {
+            AudioManager.playSfx("tap");
+            onExit();
+          }}
           aria-label="Back to the Kitchen"
           data-testid="festival-back"
           className="press grid h-12 w-12 shrink-0 place-items-center rounded-full border-[3px] border-[#ffd98a] bg-[linear-gradient(#e2672f,#a63c12)] text-xl font-black text-white shadow-md"
@@ -156,7 +160,10 @@ export function FestivalSelect({
               {playable ? (
                 <button
                   type="button"
-                  onClick={() => onPlay(event)}
+                  onClick={() => {
+                    AudioManager.playSfx("tap");
+                    onPlay(event);
+                  }}
                   data-testid={`festival-play-${event.id}`}
                   className="press min-h-12 shrink-0 rounded-2xl bg-[linear-gradient(#6fb04a,#437a28)] px-4 font-ui text-[15px] font-black text-white shadow-[0_3px_0_#2f5a1a]"
                 >

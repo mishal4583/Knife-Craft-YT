@@ -328,7 +328,7 @@ function chefAchievementExtras(
   return { note: parts.join(" · "), progress: Math.min(main, second) };
 }
 
-const DARE_TITLES: Record<number, string> = {
+export const DARE_TITLES: Record<number, string> = {
   3: "Dare Taker",
   10: "Daredevil",
   30: "Fearless Chef",

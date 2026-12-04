@@ -1,7 +1,9 @@
 import { collectableTotal } from "@/game/progression/achievements";
+import { REPUTATION } from "@/game/restaurant/reputation";
 import { useUnlockText } from "./navLevel";
 import { dayClockFor, dayStripText, type DayLight } from "@/game/restaurant/dayClock";
 import { RESTAURANT_MODE } from "@/game/config/restaurantMode";
+import { YOUTUBE_OPENING } from "@/game/config/youtubeOpening";
 import { CLEANING_FROM_LEVEL } from "@/game/config/cleaningStart";
 import { cleanlinessOf } from "@/game/restaurant/cleanliness";
 import { PaintedPic } from "./ChoreTiles";
@@ -448,7 +450,7 @@ export function Kitchen({
           </div>
         )}
         {/* Phase 5 (B3): the daily gift sits under the rank, on the Kitchen's free wall. */}
-        <div className="mr-2 flex min-w-0 max-w-[calc(100%-84px)] shrink flex-col items-start gap-2 [@media(max-height:600px)]:gap-1 land:max-w-[64%] land:flex-row land:overflow-x-auto land:pb-1 land:no-scrollbar land:[&>*]:shrink-0">
+        <div className="mr-2 flex min-w-0 max-w-[calc(100%-84px)] shrink flex-col items-start gap-2 [@media(max-height:600px)]:gap-1 land:max-w-[calc(100%-300px)] land:flex-row land:flex-wrap land:content-start land:pb-1">
           {stacked ? rankButton : null}
           {onOpenDailyGift ? (
             <DailyGiftCard save={save} levelNumber={reached} onOpen={onOpenDailyGift} />
@@ -1107,6 +1109,26 @@ export function OrderBoard({
                     : `ongoing earnings · up to ${formatUsd(ENDLESS_DAILY_COIN_CAP).replace(/\.00$/, "")}/day`}
               </span>
             </button>
+            {/* Quick Cut (YouTube build only, developer 2026-12-04): 30 seconds on the same belt, no intro, no fail, no money.
+                Plain art first: no rewards or ads until the developer has played it on a phone. */}
+            {YOUTUBE_OPENING ? (
+              <button
+                type="button"
+                onClick={() => go("quick-cut")}
+                data-testid="quick-cut-tile"
+                className="press col-span-2 flex items-center gap-3 rounded-[16px] border border-sage/40 bg-sage/15 px-3 py-2.5 text-left"
+              >
+                <span className="text-[20px]">✂️</span>
+                <span className="min-w-0">
+                  <span className="block font-display text-[13.5px] font-black text-walnut-dark">
+                    Quick Cut
+                  </span>
+                  <span className="block font-hand text-[13px] text-walnut/60">
+                    30 seconds · swipe the belt · no fail
+                  </span>
+                </span>
+              </button>
+            ) : null}
             {/* Phase 3 (B): Endless Prep Rush — an optional arcade challenge on
                 its own screen, open from the start; it pays nothing and saves nothing. */}
             <button
@@ -1493,11 +1515,11 @@ export function BottomNav({ active, go }: { active: ScreenId | null; go: (s: Scr
         <div
           data-testid="section-pointer"
           data-pointer-tab={pointer.tab}
-          className="anim-up absolute inset-x-0 bottom-full h-[1200px] bg-[rgba(30,20,12,0.55)] land:inset-x-auto land:inset-y-0 land:bottom-auto land:left-full land:h-auto land:w-[2000px]"
+          className="anim-up absolute inset-x-0 bottom-full h-[1200px] bg-[rgba(30,20,12,0.55)] land:inset-x-auto land:bottom-0 land:left-full land:top-0 land:h-auto land:w-[2000px]"
         >
           {paige?.hired ? (
             // Paige is the voice once she is hired (developer 2026-11-07), as her cutout and speech bubble (2026-11-12); Grandma's paper card until then.
-            <div className="absolute inset-x-0 bottom-[56px] flex justify-center land:inset-x-auto land:bottom-0 land:left-4">
+            <div className="absolute inset-x-0 bottom-[56px] flex justify-center land:inset-x-auto land:bottom-0 land:left-4 land:w-[min(440px,calc(100vw-var(--kc-rail)-32px))]">
               <PaigeStage pose="point">
                 <p className="paige-title font-display text-walnut-dark">
                   {SECTION_POINTER[pointer.tab].title}
@@ -1766,7 +1788,7 @@ function DareRow({
             className="font-hand text-[15px] leading-snug text-olive"
             data-testid="kitchen-dare-won"
           >
-            ★ Dare won! A new one tomorrow.
+            ★ Dare won! +{REPUTATION.DARE} Reputation. A new one tomorrow.
           </p>
         ) : (
           <>

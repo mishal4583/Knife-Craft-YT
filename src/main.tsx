@@ -1,6 +1,7 @@
 import { Component, StrictMode, type ErrorInfo, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import { startPlatform } from "@/game/PlayablesSDK";
+import { installYouTubeBridge } from "@/game/youtubeBridge";
 import { isChunkLoadError, reloadFresh } from "@/lib/freshReload";
 import { armBootFailsafe, finishBoot, setBootProgress } from "@/lib/bootSplash";
 import { App } from "./App";
@@ -78,6 +79,8 @@ window.addEventListener("vite:preloadError", (event) => {
 // SDK call). `game_ready` is sent later, once the Kitchen/Preparation is interactive.
 // The failsafe first: if anything below throws, the loading screen still goes away after 20 s.
 armBootFailsafe();
+// YouTube Playables build: present `ytgame` as the platform BEFORE anything asks for it (no-op outside Playables).
+installYouTubeBridge();
 startPlatform();
 // The loading screen (index.html) is already on screen; the game's own code has arrived: the bar moves on (src/lib/bootSplash.ts).
 setBootProgress(0.3);

@@ -116,11 +116,14 @@ console.log("S. Effects");
   assert(
     // Rule changed (developer 2026-11-03): Fridge Sort added five effects (pick, place, wrong, combo, tick) after the first ten.
     // RULE CHANGE (developer 2026-11-29): three festival cooking sounds (grill, fryer, drink), from recordings already shipped.
+    // RULE CHANGE (developer 2026-12-02: "check if the festival audios are missing any audio, if yes add it"): eight more festival sounds after gameLose
+    // (the round starting, the Patience and Cook-now powers, a selected plate, a hot streak, the prize, a first champion, the rival ahead), all from recordings already shipped.
     // RULE CHANGE (developer 2026-11-22): the mini-games got their own 19 effects after the first sixteen (Unload the Van 7, Dessert Run 4, Sauce Station 6, round win / loss 2).
     names.join() ===
       "tap,coin,till,bell,plate,delivery,lightsOff,squeak,levelComplete,story,sortPick,sortPlace,sortWrong,sortCombo,sortTick,carHorn," +
         "crateGrab,crateSlide,crateOut,crateRocket,crateSmash,crateFreeze,crateUndo,runSend,runPick,runDrop,runServe," +
-        "sauceLiquid,sauceSpice,sauceJar,sauceProduce,festGrill,festFry,festPour,sauceWhisk,sauceBottle,gameWin,gameLose" &&
+        "sauceLiquid,sauceSpice,sauceJar,sauceProduce,festGrill,festFry,festPour,sauceWhisk,sauceBottle,gameWin,gameLose," +
+        "festGo,festPatience,festInstant,festSelect,festHot,festPrize,festChampion,festRivalAhead" &&
       names.every(
         (n) =>
           SFX[n].length > 0 &&
@@ -547,6 +550,50 @@ console.log("Z. Mini-game sounds");
       /onPointerUp=\{commit\}/.test(slider) &&
       !/onCommit\(next\)/.test(slider),
     "V3: a 48 px slider that is heard while it moves and saved once, when the finger lifts",
+  );
+}
+
+// The festival stall's sounds (developer 2026-12-02): every action of the round is heard, each power-up has its own sound, the prize is heard once the
+// result shows, and the stage list, pause and result buttons tap.
+{
+  const fest = read("src/components/kc/festival/FestivalGame.tsx");
+  const select = read("src/components/kc/festival/FestivalSelect.tsx");
+  const wired = (name: string) =>
+    new RegExp(String.raw`playSfx\(\s*(?:[^;]*?["']${name}["'])`).test(fest);
+  assert(
+    [
+      "festGo",
+      "festPatience",
+      "festInstant",
+      "festSelect",
+      "festHot",
+      "festPrize",
+      "festChampion",
+      "festRivalAhead",
+      "festGrill",
+      "festFry",
+      "festPour",
+      "sortCombo",
+      "crateFreeze",
+      "gameWin",
+      "gameLose",
+      "bell",
+      "coin",
+    ].every(wired),
+    "F1: every festival round event (start, arrival, serve, hot streak, cooking, each power, plate, rival, prize, champion, win, lose) is wired to a sound",
+  );
+  assert(
+    /const ui = \(fn: \(\) => void\) => \(\) => \{\s*AudioManager\.playSfx\("tap"\)/.test(fest) &&
+      (fest.match(/onClick=\{ui\(/g) ?? []).length >= 10 &&
+      !/onClick=\{onAgain\}|onClick=\{onExit\}|onClick=\{onList\}/.test(fest) &&
+      /AudioManager\.playSfx\("tap"\)/.test(select),
+    "F2: the festival's stage, pause, restart, leave and result buttons tap, and so do the festival list's Play and Back",
+  );
+  assert(
+    /reward\.hype >= 20/.test(fest) &&
+      /champion \? "festChampion" : "festPrize"/.test(fest) &&
+      /paidRef/.test(fest),
+    "F3: a won round's prize is heard once after the win sound, a first champion with a fanfare",
   );
 }
 

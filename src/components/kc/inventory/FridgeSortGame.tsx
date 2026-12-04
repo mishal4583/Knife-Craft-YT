@@ -17,6 +17,7 @@ import {
   comboMultiplier,
   expiringTokens,
   expiryDoubleActive,
+  isFridgeSortOpen,
   magnetsOf,
   fridgeSortOf,
   fridgeTierOf,
@@ -613,12 +614,25 @@ export function FridgeSortGame({
         data-testid="fridge-sort-empty"
       >
         <div>
-          <p className="font-display text-[22px] font-extrabold text-walnut-dark">
-            The fridge is tidy ✨
-          </p>
-          <p className="mt-1 font-ui text-[14px] text-walnut/70">
-            Buy food in the Market and it waits here.
-          </p>
+          {isFridgeSortOpen(playerLevel) ? (
+            <>
+              <p className="font-display text-[22px] font-extrabold text-walnut-dark">
+                The fridge is tidy ✨
+              </p>
+              <p className="mt-1 font-ui text-[14px] text-walnut/70">
+                Buy food in the Market and it waits here.
+              </p>
+            </>
+          ) : (
+            <>
+              <p className="font-display text-[22px] font-extrabold text-walnut-dark">
+                Fridge Sort is not open yet
+              </p>
+              <p className="mt-1 font-ui text-[14px] text-walnut/70">
+                It opens as your restaurant grows. Your food is safe.
+              </p>
+            </>
+          )}
           <div className="mx-auto mt-4 max-w-[240px]">
             <SortButton onClick={onExit} testId="sort-empty-back">
               Back to the fridge

@@ -387,7 +387,7 @@ await page.emulateMediaFeatures([]);
 // 9. Network and console.
 const hosts = [...new Set(net.filter((u) => /^https?:/.test(u)).map((u) => new URL(u).host))];
 check(
-  hosts.every((h) => h === new URL(URL0).host || h === "bridge.playgama.com"),
+  hosts.every((h) => h === new URL(URL0).host || h === "bridge.playgama.com" || h === "www.youtube.com"),
   "9a only the game server and the Playgama Bridge CDN are contacted",
   hosts.join(", "),
 );
@@ -405,3 +405,4 @@ console.log(
   fails ? `\nINTRO CINEMATIC E2E: ${fails} FAILURE(S)` : "\nINTRO CINEMATIC E2E: ALL PASS",
 );
 process.exit(fails ? 1 : 0);
+// RULE CHANGE (YouTube / Mediacube fork, 2026-12-04): the YouTube build's one external host is www.youtube.com (the Playables SDK).

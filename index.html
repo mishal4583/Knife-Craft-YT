@@ -22,11 +22,11 @@
     <link rel="icon" href="./favicon.ico" type="image/x-icon" />
 
     <!--
-      Playgama Bridge SDK (v2) — loaded from Playgama's CDN before the game
-      bundle; it reads ./playgama-bridge-config.json. The only external
-      resource the game loads. See src/game/PlayablesSDK.ts.
+      YouTube Playables SDK (ytgame) — loaded from Google before any game code (certification: Integration 1). The only external resource the
+      game loads. It is presented to the game as a platform by src/game/youtubeBridge.ts. This is the YouTube / Mediacube build; the other
+      build lives in the Knife Craft folder.
     -->
-    <script src="https://bridge.playgama.com/v2/stable/playgama-bridge.js"></script>
+    <script src="https://www.youtube.com/game_api/v1"></script>
     <!--
       The loading screen (developer 2026-11-18): painted by THIS file alone, before any script has arrived (a phone on a slow connection used to show a
       white page for several seconds). The small logo and the bar frame are fetched first; the big pictures follow at low priority so they never slow

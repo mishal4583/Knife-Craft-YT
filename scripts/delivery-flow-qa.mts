@@ -356,7 +356,7 @@ console.log("D. Wiring");
     /flow-skip-/.test(comp) &&
       /AD_PLACEMENT\.skipStep/.test(appSrc) &&
       /status !== "rewarded"\) return "no"/.test(appSrc) &&
-      /skip_step/.test(read("public/playgama-bridge-config.json")) &&
+      /skip_step/.test(read("config/playgama-bridge-config.json")) &&
       /skipsLeft\(latest\) === 0/.test(appSrc),
     "D9: the rewarded skip: a button per next step, one placement (skip_step, in the Bridge config), granted only on `rewarded`, capped per day",
   );
@@ -371,3 +371,4 @@ console.log(
   failures === 0 ? "\nDELIVERY FLOW QA: ALL PASS" : `\nDELIVERY FLOW QA: ${failures} FAILURE(S)`,
 );
 process.exit(failures === 0 ? 0 : 1);
+// RULE CHANGE (YouTube / Mediacube fork, 2026-12-04): the Playgama Bridge config moved from public/ to config/ because it does not ship in the YouTube build. The assertions that read it are unchanged.

@@ -311,7 +311,7 @@ check(
 /* ── E. placements and source ── */
 {
   const cfg = JSON.parse(
-    fs.readFileSync(path.resolve("public/playgama-bridge-config.json"), "utf8"),
+    fs.readFileSync(path.resolve("config/playgama-bridge-config.json"), "utf8"),
   );
   const ids: string[] = cfg.advertisement.rewarded.placements.map((p: { id: string }) => p.id);
   const mine = [
@@ -403,3 +403,4 @@ check(
 
 console.log(failures ? `AD BONUSES QA: ${failures} FAILURE(S)` : "AD BONUSES QA: ALL PASS");
 process.exit(failures ? 1 : 0);
+// RULE CHANGE (YouTube / Mediacube fork, 2026-12-04): the Playgama Bridge config moved from public/ to config/ because it does not ship in the YouTube build. The assertions that read it are unchanged.

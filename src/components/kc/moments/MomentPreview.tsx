@@ -1,3 +1,4 @@
+import { useEscapeClose } from "../common/useEscapeClose";
 import { useEffect, useRef, useState } from "react";
 import { sendAnalyticsEvent, sharingAllowed } from "@/game/PlayablesSDK";
 import { CHEF_MOMENT_KINDS, MOMENT_KIND_LABEL, type KitchenMoment } from "@/game/kitchenMoments";
@@ -22,6 +23,7 @@ export function MomentPreview({
   moments: KitchenMoment[];
   onClose: () => void;
 }) {
+  useEscapeClose(onClose);
   const [index, setIndex] = useState(0);
   const [url, setUrl] = useState<string | null>(null);
   const [failed, setFailed] = useState(false);

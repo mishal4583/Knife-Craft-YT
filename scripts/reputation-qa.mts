@@ -277,12 +277,25 @@ console.log("D. Ads give it, the Prep Cook does not");
       /\[data-ad-rep\]::after/.test(fs.readFileSync("src/styles.css", "utf8")),
     "D5: the ad buttons say the reputation they also give",
   );
+  {
+    // The badge is a flex item that takes the whole row: on a step row (not an ad) it squeezed the game's name to zero width (found 2026-12-04).
+    const gate = fs.readFileSync("src/components/kc/business/DeliveryRoutine.tsx", "utf8");
+    const stepRow = gate.slice(
+      gate.indexOf("function StepRow"),
+      gate.indexOf("function SkipButton"),
+    );
+    const skip = gate.slice(gate.indexOf("function SkipButton"));
+    assert(
+      !stepRow.includes("data-ad-rep") && skip.includes("adRep"),
+      "D6: the service gate's step rows carry no reputation badge (they are not ads); only the 'Skip with an ad' button does",
+    );
+  }
 }
 
 console.log("E. The platform's leaderboard");
 {
   const sdk = fs.readFileSync("src/game/PlayablesSDK.ts", "utf8");
-  const config = JSON.parse(fs.readFileSync("public/playgama-bridge-config.json", "utf8")) as {
+  const config = JSON.parse(fs.readFileSync("config/playgama-bridge-config.json", "utf8")) as {
     leaderboards?: { id: string; isMain?: boolean }[];
   };
   assert(
@@ -292,15 +305,18 @@ console.log("E. The platform's leaderboard");
       /LEADERBOARD_ID = "reputation"/.test(sdk),
     "E1: one main leaderboard, the same id in the config and the code",
   );
+  // RULE CHANGE (developer 2026-12-04, "prepare it for every platform"): the sending moved from `sendScore` into `flushScore`, which waits for the platform to start and retries a failure;
+  // the three properties below are the same, read from both functions.
   const fn = sdk.slice(
     sdk.indexOf("export function sendScore"),
-    sdk.indexOf("export function sendScore") + 700,
+    sdk.indexOf("/** Sends the current score again"),
   );
   assert(
     /boards\.type === "not_available"\) return;/.test(fn) &&
       /score === sentScore\) return;/.test(fn) &&
-      /catch\(failed\)/.test(fn),
-    "E2: sent only where there is a leaderboard, only when the number changes, and a failure never reaches the game",
+      /catch\(failed\)/.test(fn) &&
+      /platformReady\(\)\.then\(flushScore\)/.test(fn),
+    "E2: sent only where there is a leaderboard (after the platform started), only when the number changes, and a failure never reaches the game",
   );
   assert(
     /RESTAURANT_MODE\s*\? cityRanking\(save\)\.reputation/.test(
@@ -312,3 +328,4 @@ console.log("E. The platform's leaderboard");
 
 console.log(failures ? `REPUTATION QA: ${failures} FAILURE(S)` : "REPUTATION QA: ALL PASS");
 process.exit(failures ? 1 : 0);
+// RULE CHANGE (YouTube / Mediacube fork, 2026-12-04): the Playgama Bridge config moved from public/ to config/ because it does not ship in the YouTube build. The assertions that read it are unchanged.

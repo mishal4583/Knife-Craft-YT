@@ -349,6 +349,7 @@ function DayCleanerCard({
               void dayCleaner
                 .onAd()
                 .then(onDayCleaner)
+                .catch(() => undefined)
                 .finally(() => setAdBusy(false));
             }}
           >

@@ -547,7 +547,7 @@ Date.now = realDateNow;
     !act.decision.show && !un.decision.show,
     "E5: never while another ad is active; never without the SDK ads API",
   );
-  const cfg = JSON.parse(read("public/playgama-bridge-config.json")) as {
+  const cfg = JSON.parse(read("config/playgama-bridge-config.json")) as {
     advertisement: {
       minimumDelayBetweenInterstitial?: number;
       interstitial: { placementFallback: string; placements: Array<{ id: string }> };
@@ -630,8 +630,21 @@ Date.now = realDateNow;
   const noStarts = [
     ...c.matchAll(/const noStart = setTimeout\(\(\) => \{([\s\S]*?)\}, AD_START_TIMEOUT_MS\);/g),
   ].map((m) => m[1]!);
+  // RULE CHANGE (developer 2026-12-02, save durability): two more timers, both in the platform START (a pause between Bridge initialization tries and
+  // the rest before the next call tries again); neither is near an ad, a reward or a state. The ad timers stay exactly the three below.
+  const initTimers = (
+    c.match(
+      /setTimeout\(\(r\) ?=> ?|setTimeout\(r, INIT_TIMING|setTimeout\(\(\) => \{\s*if \(!bridgeInstance\)/g,
+    ) ?? []
+  ).length;
+  // RULE CHANGE (developer 2026-12-04, leaderboard prepared for every platform): ONE more timer, the retry of a refused score send in `flushScore` (15 s, 30 s, 45 s, at most three);
+  // it is nowhere near an ad, a reward or a state. It is counted by its own pinned pattern, so the ad timers still stay exactly the three below.
+  const scoreTimers = (c.match(/scoreRetryTimer = setTimeout\(\(\) => \{/g) ?? []).length;
   assert(
-    (c.match(/setTimeout\(/g) ?? []).length === 3 &&
+    (c.match(/setTimeout\(/g) ?? []).length === 3 + initTimers + scoreTimers &&
+      initTimers === 2 &&
+      scoreTimers === 1 &&
+      /INIT_TIMING\.cooldownMs/.test(c) &&
       !/rewarded|earned/.test(guard) &&
       /setAdBlocking\(false\)/.test(guard) &&
       noStarts.length === 2 &&
@@ -713,6 +726,9 @@ Date.now = realDateNow;
   const src = fs.readdirSync(path.resolve(ROOT, "src"), { recursive: true }) as string[];
   const fake = src
     .filter((f) => /\.(ts|tsx)$/.test(f))
+    // RULE CHANGE (YouTube / Mediacube fork, 2026-12-04): src/game/youtubeBridge.ts is the ONE file allowed to assign `window.bridge`: it is a real adapter
+    // over YouTube's own `ytgame` SDK (every ad is a real `ytgame.ads` request, checked just below), not a simulated platform.
+    .filter((f) => !/youtubeBridge\.ts$/.test(f))
     .filter((f) =>
       /window\.bridge\s*=[^=]|window\.ytgame\s*=|rewardedVideo|simulateAd|fakeAd/i.test(
         read(path.join("src", f)),
@@ -721,6 +737,13 @@ Date.now = realDateNow;
   assert(
     fake.length === 0,
     `F8: no fake SDK / simulated ad anywhere in src${fake.length ? " — " + fake.join(", ") : ""}`,
+  );
+  const yt = read("src/game/youtubeBridge.ts");
+  assert(
+    /yt\.ads\.requestRewardedAd\(/.test(yt) &&
+      /yt\.ads\.requestInterstitialAd\(/.test(yt) &&
+      !/simulateAd|fakeAd|setTimeout/.test(yt),
+    "F8b: the YouTube adapter's ads are the real ytgame.ads requests (no simulated ad, no timer standing in for one)",
   );
   assert(
     !/maybeShowInterstitial/.test(read("src/components/kc/game/Preparation.tsx")) &&
@@ -942,3 +965,4 @@ console.log(
   failures === 0 ? "\nPLAYGAMA ADS QA: ALL PASS" : `\nPLAYGAMA ADS QA: ${failures} FAILURE(S)`,
 );
 process.exit(failures === 0 ? 0 : 1);
+// RULE CHANGE (YouTube / Mediacube fork, 2026-12-04): the Playgama Bridge config moved from public/ to config/ because it does not ship in the YouTube build. The assertions that read it are unchanged.

@@ -1,3 +1,4 @@
+import { useEscapeClose } from "../common/useEscapeClose";
 import { KButton } from "../common/primitives";
 import type { GuideStep } from "@/game/restaurant/restaurantGuide";
 import { StaffPortrait } from "../business/StaffCard";
@@ -21,6 +22,7 @@ export function GuideCard({
   onLater: () => void;
   onGo: () => void;
 }) {
+  useEscapeClose(onLater);
   if (paige) {
     // Paige's voice (developer 2026-11-12: it looked like an app notification): the same cutout and speech bubble as every tip, over a blurred, dimmed
     // Kitchen. The same step, the same two buttons, the same test ids.

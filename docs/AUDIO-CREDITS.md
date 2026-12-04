@@ -77,3 +77,9 @@ site's own public high-quality preview file of each sound (`scripts/fetch-audio-
 | cheese    | cuttingMozarella.flac                      | qubodup           | https://freesound.org/people/qubodup/sounds/87507/            |
 | meat      | CUTTING MEAT WITH DULL KNIFE               | levypeck          | https://freesound.org/people/levypeck/sounds/593682/          |
 | board tap | Kitchen Cutting Board 01                   | bernhoftbret      | https://freesound.org/people/bernhoftbret/sounds/847873/      |
+
+## The festival stall's sounds (developer 2026-11-29, completed 2026-12-02)
+
+Nothing new was fetched. Every festival sound is built (`SFX` in `AudioManager.ts`) from recordings already listed above, all CC0: cooking (`festGrill`, `festFry`, `festPour`), the round starting (`festGo`),
+the Patience and Cook-now powers (`festPatience`, `festInstant`; Freeze keeps `crateFreeze`), a plate picked (`festSelect`), a streak of five (`festHot`), the prize and a first champion (`festPrize`,
+`festChampion`), the rival taking the lead (`festRivalAhead`). Not in the game: a looped sizzle, a crowd bed and festival music (they would need new CC0 recordings, each licence read on its own page first).

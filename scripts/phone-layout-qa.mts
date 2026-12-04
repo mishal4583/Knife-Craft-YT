@@ -139,8 +139,12 @@ console.log("B. Phone-landscape layouts");
   );
   const kitchen = read("src/components/kc/Kitchen.tsx");
   assert(
-    /land:overflow-x-auto[^"]*land:\[&>\*\]:shrink-0/.test(kitchen),
-    "B4: the Kitchen's row of cards swipes sideways on a short landscape screen instead of squeezing City Ranking to a sliver",
+    // RULE CHANGE (developer 2026-12-04, a Playgama screenshot: the Growing Kitchen card was cut off): the row no longer swipes sideways (a card past 64 % of the
+    // window was scrolled away); it WRAPS onto a second line and leaves 300 px for the wallet column. The intent of B4 stays: never squeeze City Ranking to a sliver.
+    /land:flex-wrap/.test(kitchen) &&
+      /land:max-w-\[calc\(100%-300px\)\]/.test(kitchen) &&
+      !/land:\[&>\*\]:shrink-0/.test(kitchen),
+    "B4: the Kitchen's row of cards wraps onto a second line on a short landscape screen instead of squeezing City Ranking to a sliver or hiding a card",
   );
 }
 

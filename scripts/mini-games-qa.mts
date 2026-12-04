@@ -400,7 +400,8 @@ console.log("G. Every clock waits for the platform's pause (deep check 2026-11-2
     ],
     [
       "inventory/KitchenDispatchGame.tsx",
-      [/pausedRef\.current = paused \|\| held \|\| picking \|\| slipOpen \|\| away;/],
+      // RULE CHANGE (developer 2026-12-03): the van's how-to card also stops the clock (`guide`); the platform's pause (`away`) still does.
+      [/pausedRef\.current = paused \|\| held \|\| picking \|\| slipOpen \|\| away \|\| guide;/],
     ],
     [
       "inventory/DessertRunGame.tsx",

@@ -1,3 +1,4 @@
+import { buzz } from "../haptics";
 import Phaser from "phaser";
 import { KNIFE_FX, type BladeTier, type CutMoment } from "../knifeFeel";
 import type { KnifeProfile, Pt } from "./knifeProfile";
@@ -151,8 +152,7 @@ export class KnifeFx {
       this.wet = this.wet.slice(-KNIFE_FX.WET_MAX);
     }
     if (m.flick) this.flick();
-    if (m.haptic > 0 && typeof navigator !== "undefined" && "vibrate" in navigator)
-      navigator.vibrate?.(m.haptic);
+    buzz(m.haptic);
   }
 
   /**

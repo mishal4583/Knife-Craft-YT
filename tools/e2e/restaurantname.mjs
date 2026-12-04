@@ -27,9 +27,13 @@ const card = () => page.$('[data-testid="restaurant-name-card"]');
 // ---------- 1. A new player ----------
 await page.setViewport({ width: 320, height: 568, deviceScaleFactor: 1 });
 await freshPlayer(page);
-await page.waitForFunction(() => !!document.querySelector('[aria-label="Skip intro"]'), {
-  timeout: 30000,
-});
+// YouTube opening (2026-12-04): there is no intro; the card is the first screen (a VITE_YT_OPENING=0 build still plays and skips it).
+await page.waitForFunction(
+  () =>
+    !!document.querySelector('[aria-label="Skip intro"]') ||
+    !!document.querySelector('[data-testid="restaurant-name-card"]'),
+  { timeout: 30000 },
+);
 await sleep(400);
 await page.evaluate(() => document.querySelector('[aria-label="Skip intro"]')?.click());
 await page.waitForSelector('[data-testid="restaurant-name-card"]', { timeout: 15000 });
@@ -38,8 +42,16 @@ const before = await page.evaluate(() => ({
   canvas: !!document.querySelector("canvas:not(.ka-film)"),
   overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
 }));
-await page.click('[data-testid="restaurant-name-form-input"]', { clickCount: 3 });
-await page.type('[data-testid="restaurant-name-form-input"]', "  Nonna's   Table ");
+// YouTube build (2026-12-04): the name is PICKED from a list, there is no text field.
+const typedFields = await page.$$eval(
+  '[data-testid="restaurant-name-card"] input, [data-testid="restaurant-name-card"] textarea',
+  (n) => n.length,
+);
+await page.evaluate(() =>
+  [...document.querySelectorAll('[data-testid="restaurant-name-form"] [role="radio"]')]
+    .find((b) => b.textContent.trim() === "Nonna's Table")
+    ?.click(),
+);
 await page.evaluate(() =>
   [...document.querySelectorAll('[data-testid="restaurant-name-form"] button')]
     .find((b) => /Open the doors/.test(b.textContent))
@@ -54,6 +66,7 @@ const after = await page.evaluate(() => ({
 check(
   "1 new player: the naming card after the intro, Level 1 waiting; the name saved cleaned; Level 1 starts",
   !before.canvas &&
+    typedFields === 0 &&
     named?.settings?.restaurantName === "Nonna's Table" &&
     named?.story?.introDone === true &&
     !after.card,
@@ -94,10 +107,15 @@ check(
 // ---------- 4. Settings → the map ----------
 await page.setViewport({ width: 390, height: 844, deviceScaleFactor: 1 });
 await page.evaluate(() => document.querySelector('[aria-label="Settings"]')?.click());
-await page.waitForSelector('[data-testid="settings-restaurant-name-input"]', { timeout: 10000 });
-const shown = await page.$eval('[data-testid="settings-restaurant-name-input"]', (i) => i.value);
-await page.click('[data-testid="settings-restaurant-name-input"]', { clickCount: 3 });
-await page.type('[data-testid="settings-restaurant-name-input"]', "Golden Ladle");
+await page.waitForSelector('[data-testid="settings-restaurant-name-picked"]', { timeout: 10000 });
+const shown = await page.$eval('[data-testid="settings-restaurant-name-picked"]', (i) =>
+  i.textContent.trim(),
+);
+await page.evaluate(() =>
+  [...document.querySelectorAll('[data-testid="settings-restaurant-name"] [role="radio"]')]
+    .find((b) => b.textContent.trim() === "Golden Ladle")
+    ?.click(),
+);
 await page.evaluate(() =>
   [...document.querySelectorAll('[data-testid="settings-restaurant-name"] button')]
     .find((b) => b.textContent.trim() === "Save name")

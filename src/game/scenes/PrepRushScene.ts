@@ -1,5 +1,6 @@
 import Phaser from "phaser";
 import { AudioManager } from "../AudioManager";
+import { buzz } from "../haptics";
 import { PauseManager } from "../PauseManager";
 import { ONION_GEOMETRY, ORANGE_GEOMETRY, POTATO_GEOMETRY, TOMATO_GEOMETRY } from "../definitions";
 import { paintTomatoTexture } from "../textures/tomatoTexture";
@@ -12,6 +13,8 @@ import {
   intervalAt,
   isCleanCut,
   rushOver,
+  durationOf,
+  type RushMode,
   rushSequence,
   segmentNear,
   scoreCut,
@@ -71,6 +74,7 @@ export class PrepRushScene extends Phaser.Scene {
   private items: Item[] = [];
   private stats: RushStats = EMPTY_STATS;
   private running = false;
+  private mode: RushMode = "rush";
   private playedMs = 0;
   private sinceSpawn = 0;
   private sinceStats = 0;
@@ -230,7 +234,8 @@ export class PrepRushScene extends Phaser.Scene {
 
   // ── run lifecycle ─────────────────────────────────────────────────────
   /** A fresh run (also Replay): every item, half and number back to the start. */
-  private start(): void {
+  private start(cfg?: { mode?: RushMode }): void {
+    this.mode = cfg?.mode === "quick" ? "quick" : "rush";
     for (const it of this.items) {
       this.tweens.killTweensOf(it.img);
       it.img.destroy();
@@ -238,7 +243,7 @@ export class PrepRushScene extends Phaser.Scene {
     this.items = [];
     this.stats = EMPTY_STATS;
     this.playedMs = 0;
-    this.sinceSpawn = intervalAt(0) * 0.6;
+    this.sinceSpawn = intervalAt(0, this.mode) * 0.6;
     this.sinceStats = 0;
     this.next = rushSequence();
     this.swipe = null;
@@ -269,7 +274,7 @@ export class PrepRushScene extends Phaser.Scene {
     if (!this.running) return;
     const dt = Math.min(delta, 100); // a long frame (tab switch) can't teleport the belt
     this.playedMs += dt;
-    const speedPx = speedAt(this.playedMs) * (this.beltEnd() - this.beltStart());
+    const speedPx = speedAt(this.playedMs, this.mode) * (this.beltEnd() - this.beltStart());
     const step = (speedPx * dt) / 1000;
     this.slatOffset += step;
     this.drawBelt();
@@ -281,7 +286,7 @@ export class PrepRushScene extends Phaser.Scene {
     }
     this.sinceSpawn += dt;
     const onBelt = this.items.filter((i) => i.state === "belt").length;
-    if (this.sinceSpawn >= intervalAt(this.playedMs) && onBelt < PREP_RUSH.MAX_ON_BELT) {
+    if (this.sinceSpawn >= intervalAt(this.playedMs, this.mode) && onBelt < PREP_RUSH.MAX_ON_BELT) {
       this.sinceSpawn = 0;
       this.spawn();
     }
@@ -290,7 +295,7 @@ export class PrepRushScene extends Phaser.Scene {
       this.sinceStats = 0;
       this.emitStats();
     }
-    if (rushOver(this.playedMs, this.stats)) this.end(true);
+    if (rushOver(this.playedMs, this.stats, this.mode)) this.end(true);
   }
 
   private spawn(): void {
@@ -319,7 +324,7 @@ export class PrepRushScene extends Phaser.Scene {
   private emitStats(): void {
     this.bus.emit(RUSH_EVT.STATS, {
       stats: this.stats,
-      msLeft: Math.max(0, PREP_RUSH.DURATION_MS - this.playedMs),
+      msLeft: Math.max(0, durationOf(this.mode) - this.playedMs),
       onBelt: this.items.filter((i) => i.state === "belt").length,
     } satisfies RushStatsPayload);
   }
@@ -338,6 +343,7 @@ export class PrepRushScene extends Phaser.Scene {
     const before = this.stats.combo;
     this.stats = scoreCut(this.stats, clean);
     AudioManager.playIngredientSlice(it.kind, clean ? 0.9 : 0.5, 90);
+    if (this.mode === "quick") buzz(clean ? 14 : 8); // Quick Cut: a tick under the finger (game/haptics.ts: off with Reduced motion or the toggle)
     if (this.stats.combo > before && this.stats.combo % PREP_RUSH.POINTS.COMBO_EVERY === 0)
       AudioManager.playComboMilestone(
         Math.min(4, this.stats.combo / PREP_RUSH.POINTS.COMBO_EVERY - 1),

@@ -1,3 +1,4 @@
+import { useEscapeClose } from "../common/useEscapeClose";
 import { useEffect, useState } from "react";
 import { cn } from "@/lib/utils";
 import { useAdBonus } from "@/components/kc/ads/adBonusApi";
@@ -29,7 +30,6 @@ function StepRow({
   const locked = !!step.lockedBy;
   return (
     <button
-      data-ad-rep=""
       type="button"
       disabled={locked}
       data-testid={`flow-step-${step.id}`}
@@ -92,6 +92,7 @@ function SkipButton({
         variant="ghost"
         className="h-12 px-2 text-[12.5px]"
         disabled={busy}
+        adRep
         data-testid={`flow-skip-${step.id}`}
         onClick={async () => {
           setBusy(true);
@@ -193,6 +194,7 @@ export function ServiceGateSheet({
   skipsLeft?: number;
   onSkip?: (stepId: string) => Promise<"ok" | "no">;
 }) {
+  useEscapeClose(onClose);
   // The last step was skipped: nothing waits any more, so the sheet goes away by itself.
   useEffect(() => {
     if (gate.open) onClose();

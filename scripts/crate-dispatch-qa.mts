@@ -1043,6 +1043,81 @@ try {
       );
     },
   );
+  // PLAYER REPORT (developer 2026-12-03, from Playgama): "I don't know how Unload the Van works, I played more than 20 rounds of level 15 and nothing is changing".
+  // The van had no first-time how-to (the other required games do), and a win only offered "Next dispatch" (another board of the SAME level), never saying that
+  // the restaurant was now waiting. So: a how-to card while the van is a required play, a win card that says what comes next, and an idle hint.
+  {
+    const { VAN_LEVELS } = await vite.ssrLoadModule("/src/game/business/miniGameLevels.ts");
+    check(
+      "Y1: on every board of every van level a crate can leave at the start, so the idle hint always has a crate to point at",
+      () => {
+        let boards = 0;
+        for (const level of VAN_LEVELS as number[]) {
+          for (let n = 0; n < 6; n++) {
+            const board = rules.crateBoardFor(level, level * 1000003 + n * 9176 + n);
+            boards += 1;
+            assert.ok(
+              board.bricks.some((b: unknown) => rules.canExit(board, b)),
+              `level ${level} board ${n} has no crate that can leave`,
+            );
+          }
+        }
+        assert.ok(boards >= 77 * 6);
+      },
+    );
+    check(
+      "Y2: the van opens with a how-to card while it is a required play; the clock waits behind it; the same words stay under the (i)",
+      () => {
+        const game = readFileSync("src/components/kc/inventory/KitchenDispatchGame.tsx", "utf8");
+        assert.ok(
+          /const \[guide, setGuide\] = useState\(required\)/.test(game),
+          "shown while required",
+        );
+        assert.ok(
+          game.includes('data-testid="kd-guide"') && game.includes('data-testid="kd-guide-ok"'),
+        );
+        assert.ok(
+          /pausedRef\.current = [^;]*\|\| guide;/.test(game),
+          "the clock waits while the card is open",
+        );
+        assert.ok(
+          game.includes("Drag a crate") && game.includes("same picture"),
+          "plain words, as the (i) says",
+        );
+      },
+    );
+    check(
+      "Y3: a win says what comes next, and a quiet spell makes a crate that can leave glow with its door",
+      () => {
+        const game = readFileSync("src/components/kc/inventory/KitchenDispatchGame.tsx", "utf8");
+        const draw = readFileSync("src/components/kc/inventory/kitchenDispatchDraw.ts", "utf8");
+        assert.ok(
+          /if \(requiredRef\.current\) setFirstWin\(true\);\s*playedRef\.current\?\.\(\);/.test(
+            game,
+          ),
+          "read before the save moves on",
+        );
+        assert.ok(
+          game.includes('data-testid="kd-first-win"') &&
+            game.includes('data-testid="kd-done"') &&
+            game.includes("Open for service"),
+        );
+        assert.ok(
+          game.includes('data-testid="kd-more-levels"'),
+          "later wins say more van levels open as the restaurant levels do",
+        );
+        assert.ok(
+          /HINT_IDLE_MS = 9000/.test(game) &&
+            /canExit\(rd\.board, k\)/.test(game) &&
+            /hintId: hintIdRef\.current/.test(game),
+        );
+        assert.ok(
+          /view\.hintId/.test(draw) && /glow > 0/.test(draw),
+          "the crate and its door pulse",
+        );
+      },
+    );
+  }
 } finally {
   await vite.close();
 }

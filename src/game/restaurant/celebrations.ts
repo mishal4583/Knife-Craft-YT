@@ -43,7 +43,8 @@ export type Celebration = {
     | "prestige"
     | "league"
     | "rush"
-    | "badge";
+    | "badge"
+    | "dare";
   emoji: string;
   title: string;
   /** The facts, one short line each. */
@@ -73,6 +74,36 @@ export type CelebrationInput = {
   /** A restaurant prestige tier reached this service (restaurant/restaurantPrestige.ts `announcePrestige`), or null. */
   prestige?: { tier: string; index?: number } | null;
 };
+
+/**
+ * A DARE WON (developer 2026-12-03, a player report: "nothing displays and no rewards are given when a dare is complete"). The win was saved and paid its
+ * Reputation (derived from `daresWon`, restaurant/reputation.ts) and a step on the "dares won" badge ladder, but the only sign was one line on the Knife Report
+ * and a news line on the end-of-service card, and the reward was never named. This card says what was won and what it paid. No money: a dare pays Reputation
+ * and badges (the Chef Pride rule), so the card never promises any.
+ */
+export function dareCelebration(input: {
+  title: string;
+  /** What a dare pays (REPUTATION.DARE). */
+  reputation: number;
+  /** Dares won, this one included. */
+  daresWon: number;
+  /** The dares-won count of the next badge on the ladder, or null at the top. */
+  nextBadgeAt: number | null;
+}): Celebration {
+  const left = input.nextBadgeAt === null ? 0 : Math.max(0, input.nextBadgeAt - input.daresWon);
+  return {
+    kind: "dare",
+    emoji: "⚔️",
+    title: "Dare won!",
+    lines: [
+      `⚔️ ${input.title}`,
+      `⭐ +${input.reputation} Reputation`,
+      `🏅 ${input.daresWon} ${input.daresWon === 1 ? "dare" : "dares"} won${left > 0 ? ` · ${left} more for the next badge` : ""}`,
+    ],
+    paige: "That's a dare down. I knew you could do it!",
+    pose: "cheer",
+  };
+}
 
 export function celebrationFor(input: CelebrationInput): Celebration | null {
   const popUp =

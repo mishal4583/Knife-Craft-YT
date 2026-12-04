@@ -342,7 +342,7 @@ console.log("W. Wiring");
   const app = read("src/App.tsx");
   const sheet = read("src/components/kc/restaurant/PreServiceCheck.tsx");
   const card = read("src/components/kc/restaurant/FridgeNeedCard.tsx");
-  const config = JSON.parse(read("public/playgama-bridge-config.json"));
+  const config = JSON.parse(read("config/playgama-bridge-config.json"));
   assert(
     !/Math\.random|RESTAURANT_MODE|window\.|localStorage|setTimeout/.test(rule),
     "W1: the rule file is pure (no Math.random, RESTAURANT_MODE, window, storage or timers)",
@@ -380,3 +380,4 @@ console.log("W. Wiring");
 
 console.log(failures ? `FRIDGE NEED QA: ${failures} FAILURE(S)` : "FRIDGE NEED QA: ALL PASS");
 process.exit(failures ? 1 : 0);
+// RULE CHANGE (YouTube / Mediacube fork, 2026-12-04): the Playgama Bridge config moved from public/ to config/ because it does not ship in the YouTube build. The assertions that read it are unchanged.

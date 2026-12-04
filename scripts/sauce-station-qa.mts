@@ -659,7 +659,7 @@ console.log(
     "K10: granted only on the `rewarded` state, with its own placement",
   );
   assert(
-    /"sauce_rounds"/.test(read("public/playgama-bridge-config.json")),
+    /"sauce_rounds"/.test(read("config/playgama-bridge-config.json")),
     "K11: the placement is listed in the Bridge config",
   );
   const game = read("src/components/kc/sauce/SauceStationGame.tsx");
@@ -1237,3 +1237,4 @@ console.log(
   failures ? `\nSAUCE STATION QA: ${failures} FAILURE(S)` : "\nSAUCE STATION QA: ALL PASS",
 );
 process.exit(failures ? 1 : 0);
+// RULE CHANGE (YouTube / Mediacube fork, 2026-12-04): the Playgama Bridge config moved from public/ to config/ because it does not ship in the YouTube build. The assertions that read it are unchanged.

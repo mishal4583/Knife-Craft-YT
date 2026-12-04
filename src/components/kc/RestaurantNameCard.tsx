@@ -4,17 +4,14 @@ import { cn } from "@/lib/utils";
 import { AudioManager } from "@/game/AudioManager";
 import {
   DEFAULT_RESTAURANT_NAME,
-  RESTAURANT_NAME_MAX,
+  RESTAURANT_NAME_CHOICES,
   cleanRestaurantName,
 } from "@/game/restaurant/restaurantName";
 
-/** A few ideas for a player who can't think of one. */
-const IDEAS = ["Nonna's Table", "The Copper Pan", "Corner Bistro", "Golden Ladle"] as const;
-
 /**
- * The restaurant's name (developer 2026-10-17): the field and its ideas. Used
- * by the one-time naming card and by Settings. `onSave` gets the cleaned name
- * (an empty field keeps the default).
+ * The restaurant's name, PICKED from a list (YouTube Playables build, developer 2026-12-04: certification
+ * Privacy 4.2 forbids asking the player to type a name). Used by the one-time naming card and by Settings.
+ * `onSave` gets the chosen name.
  */
 export function RestaurantNameField({
   initial,
@@ -27,51 +24,46 @@ export function RestaurantNameField({
   saveLabel: string;
   testId: string;
 }) {
-  const [draft, setDraft] = useState(initial);
-  const clean = cleanRestaurantName(draft);
+  const [picked, setPicked] = useState(cleanRestaurantName(initial) || DEFAULT_RESTAURANT_NAME);
   return (
-    <form
-      data-testid={testId}
-      onSubmit={(e) => {
-        e.preventDefault();
-        AudioManager.playSfx("tap");
-        onSave(clean || DEFAULT_RESTAURANT_NAME);
-      }}
-    >
-      <input
-        aria-label="Restaurant name"
-        data-testid={`${testId}-input`}
-        value={draft}
-        maxLength={RESTAURANT_NAME_MAX + 8}
-        placeholder={DEFAULT_RESTAURANT_NAME}
-        onChange={(e) => setDraft(e.target.value)}
-        className="h-12 w-full rounded-2xl border border-walnut/25 bg-ivory px-4 font-display text-[18px] font-black text-walnut-dark outline-none focus:border-copper"
-      />
-      <div className="mt-2 flex flex-wrap gap-1.5" aria-label="Name ideas">
-        {IDEAS.map((idea) => (
+    <div data-testid={testId}>
+      <p
+        className="min-h-12 rounded-2xl border border-walnut/25 bg-ivory px-4 py-2.5 text-center font-display text-[18px] font-black text-walnut-dark"
+        data-testid={`${testId}-picked`}
+        role="status"
+      >
+        {picked}
+      </p>
+      <div
+        className="mt-2 grid grid-cols-2 gap-1.5"
+        role="radiogroup"
+        aria-label="Restaurant names"
+      >
+        {RESTAURANT_NAME_CHOICES.map((choice) => (
           <button
-            key={idea}
+            key={choice}
             type="button"
-            onClick={() => setDraft(idea)}
+            role="radio"
+            aria-checked={picked === choice}
+            onClick={() => {
+              AudioManager.playSfx("tap");
+              setPicked(choice);
+            }}
             className={cn(
-              "press min-h-12 rounded-full border px-3 font-ui text-[12.5px] font-extrabold",
-              clean === idea
+              "press min-h-12 rounded-2xl border px-2 font-ui text-[12.5px] font-extrabold",
+              picked === choice
                 ? "border-copper bg-copper/15 text-walnut-dark"
                 : "border-walnut/20 bg-cream text-walnut/75",
             )}
           >
-            {idea}
+            {choice}
           </button>
         ))}
       </div>
-      <KButton
-        full
-        className="mt-3 min-h-12"
-        onClick={() => onSave(clean || DEFAULT_RESTAURANT_NAME)}
-      >
+      <KButton full className="mt-3 min-h-12" onClick={() => onSave(picked)}>
         {saveLabel}
       </KButton>
-    </form>
+    </div>
   );
 }
 
@@ -94,7 +86,7 @@ export function RestaurantNameCard({
       aria-modal="true"
       aria-label="Name your restaurant"
     >
-      <div className="anim-up paper w-full max-w-[400px] rounded-[26px] border border-walnut/20 p-5 shadow-lift">
+      <div className="anim-up paper max-h-full w-full max-w-[400px] overflow-y-auto rounded-[26px] border border-walnut/20 p-5 shadow-lift">
         <p className="text-center text-[34px]" aria-hidden>
           🍽️
         </p>
@@ -102,7 +94,7 @@ export function RestaurantNameCard({
           Name your restaurant
         </h2>
         <p className="mb-3 text-center font-hand text-[16px] text-walnut/70">
-          The sign above the door. Change it later in Settings.
+          Pick the sign above the door. Change it later in Settings.
         </p>
         <RestaurantNameField
           initial={initial}

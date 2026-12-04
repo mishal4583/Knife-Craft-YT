@@ -25,6 +25,8 @@ type Bridge = {
     AUDIO_STATE_CHANGED: string;
     INTERSTITIAL_STATE_CHANGED: string;
     REWARDED_STATE_CHANGED: string;
+    /** Bridge 2.x: the cloud store became (un)available, e.g. after a login. Absent on an older Bridge. */
+    PLATFORM_STORAGE_AVAILABILITY_CHANGED?: string;
   };
   platform: {
     id?: string;
@@ -37,10 +39,22 @@ type Bridge = {
   leaderboards?: {
     type?: string;
     setScore: (id: string, score: number) => unknown;
+    /** Only where `type` is "in_game". */
+    getEntries?: (id: string) => unknown;
+    /** Only where `type` is "native_popup". */
+    showNativePopup?: (id: string) => unknown;
+  };
+  /** Optional: the platform's sign-in (Yandex, Y8 and others need a signed-in player on their leaderboard). */
+  player?: {
+    isAuthorizationSupported?: boolean;
+    isAuthorized?: boolean;
+    id?: string | null;
+    authorize?: (options?: Record<string, unknown>) => unknown;
   };
   storage: {
     get: (keys: string[]) => Promise<Array<unknown>>;
     set: (keys: string[], values: unknown[]) => Promise<void>;
+    on?: (event: string, handler: BridgeStateHandler<boolean>) => void;
   };
   advertisement: {
     isInterstitialSupported: boolean;
@@ -160,7 +174,15 @@ let readyPromise: Promise<Bridge | null> | null = null;
 let bridgeInstance: Bridge | null = null;
 let platformLanguage = "en";
 
-/** Starts (once) and awaits Bridge initialization. Resolves null when no Bridge is present or it failed. */
+/**
+ * Bridge initialization is tried up to three times (bug report 2026-12-02: progress, hires and purchases came back as an older state). Before, ONE failed
+ * `initialize()` made the whole session "no platform": the game then read and wrote plain localStorage, a different store from the one Bridge uses, so
+ * the next session found the other, older copy. After the last try the failure is remembered only briefly (the next call tries again), never for good.
+ */
+export const INIT_TIMING = { retryMs: [700, 2000] as number[], cooldownMs: 20000 };
+let initFailed = false;
+
+/** Starts (once) and awaits Bridge initialization. Resolves null when no Bridge is present or it failed (after its retries). */
 export function platformReady(): Promise<Bridge | null> {
   if (readyPromise) return readyPromise;
   const b = typeof window !== "undefined" ? window.bridge : undefined;
@@ -168,18 +190,41 @@ export function platformReady(): Promise<Bridge | null> {
     readyPromise = Promise.resolve(null);
     return readyPromise;
   }
-  readyPromise = b
-    .initialize()
-    .then(() => {
-      bridgeInstance = b;
-      // Required step: read platform.language once after initialization. KnifeCraft
-      // ships in English only, so its text stays English for every language.
-      platformLanguage = typeof b.platform.language === "string" ? b.platform.language : "en";
-      wireLifecycle(b);
-      return b;
-    })
-    .catch(() => null);
-  return readyPromise;
+  const attempt = async (): Promise<Bridge | null> => {
+    for (let i = 0; ; i++) {
+      try {
+        await b.initialize();
+        bridgeInstance = b;
+        initFailed = false;
+        // Required step: read platform.language once after initialization. KnifeCraft
+        // ships in English only, so its text stays English for every language.
+        platformLanguage = typeof b.platform.language === "string" ? b.platform.language : "en";
+        wireLifecycle(b);
+        return b;
+      } catch {
+        if (i >= INIT_TIMING.retryMs.length) return null;
+        await new Promise((r) => setTimeout(r, INIT_TIMING.retryMs[i]));
+      }
+    }
+  };
+  const pending = attempt().then((result) => {
+    if (!result) {
+      initFailed = true;
+      // not for good: after a short rest the next call tries to start the platform again
+      readyPromise = Promise.resolve(null);
+      setTimeout(() => {
+        if (!bridgeInstance) readyPromise = null;
+      }, INIT_TIMING.cooldownMs);
+    }
+    return result;
+  });
+  readyPromise = pending;
+  return pending;
+}
+
+/** True when a Bridge exists on the page but could not be started (so any save written now would go to a different store). */
+export function platformInitFailed(): boolean {
+  return initFailed && !bridgeInstance;
 }
 
 /** Called once at boot (main.tsx). */
@@ -202,7 +247,13 @@ let gameReadySent = false;
 export function gameReady(): void {
   if (gameReadySent) return;
   gameReadySent = true;
-  void platformReady().then((b) => b?.platform.sendMessage("game_ready"));
+  void platformReady().then((b) => {
+    try {
+      b?.platform.sendMessage("game_ready");
+    } catch {
+      // a platform that cannot take the message is a silent no-op (never an uncaught error)
+    }
+  });
 }
 
 /* ── Analytics (Bridge analytics.send) ─────────────────────────────────
@@ -324,9 +375,30 @@ function wireLifecycle(b: Bridge): void {
   b.platform.on(b.EVENT_NAME.AUDIO_STATE_CHANGED, (isEnabled) => {
     audioCallbacks.forEach((cb) => cb(!!isEnabled));
   });
+  // Bridge 2.5: after a login the cloud store may answer differently; the save is checked again (SaveManager.verifyNow).
+  const storageEvent = b.EVENT_NAME.PLATFORM_STORAGE_AVAILABILITY_CHANGED;
+  if (storageEvent) {
+    try {
+      (b.storage.on ?? b.platform.on).call(
+        b.storage.on ? b.storage : b.platform,
+        storageEvent,
+        () => {
+          storageCallbacks.forEach((cb) => cb());
+        },
+      );
+    } catch {
+      // an older Bridge without the event: the resume check still covers it
+    }
+  }
   // The event only fires on later changes — apply the starting state now.
   const enabled = !!b.platform.isAudioEnabled;
   audioCallbacks.forEach((cb) => cb(enabled));
+}
+
+const storageCallbacks = new Set<() => void>();
+/** Called when the platform says its storage changed (a login, the cloud coming back). */
+export function onPlatformStorageChange(cb: () => void): void {
+  storageCallbacks.add(cb);
 }
 
 export function onPlatformPause(cb: () => void): void {
@@ -386,26 +458,132 @@ export async function saveCloudBackup(data: string): Promise<void> {
 /** The leaderboard's id in playgama-bridge-config.json (the main one: YouTube takes only that). */
 export const LEADERBOARD_ID = "reputation";
 let sentScore = -1;
+let latestScore = 0;
+let scoreRetries = 0;
+let scoreRetryTimer: ReturnType<typeof setTimeout> | null = null;
 
 /**
  * THE SCORE (developer 2026-11-29): the restaurant's total Reputation, read from the save (YouTube: the score sent must match the saved game).
- * Sent only where the platform has a leaderboard (YouTube and others show it themselves; this game draws none yet), only when the number changes,
- * and never allowed to get in the game's way: a failed send is simply tried again with the next change.
+ * Sent only where the platform has a leaderboard (YouTube and others show it themselves), only when the number changes, and never allowed to get
+ * in the game's way. Developer 2026-12-04 (prepared for every platform): a score handed over BEFORE the platform has started is no longer dropped (it waits for
+ * `platformReady`, and the newest number wins), and a failed send is tried again up to three times, 15 s, 30 s, 45 s apart, besides the next change.
  */
 export function sendScore(value: number): void {
+  const score = Math.floor(value);
+  if (!(score > 0)) return;
+  latestScore = score;
+  void platformReady().then(flushScore);
+}
+
+function flushScore(): void {
   const boards = bridgeInstance?.leaderboards;
   if (!boards?.type || boards.type === "not_available") return;
-  const score = Math.floor(value);
+  const score = latestScore;
   if (!(score > 0) || score === sentScore) return;
   sentScore = score;
   const failed = () => {
     sentScore = -1;
+    if (scoreRetryTimer !== null || scoreRetries >= 3) return;
+    scoreRetries += 1;
+    scoreRetryTimer = setTimeout(() => {
+      scoreRetryTimer = null;
+      flushScore();
+    }, 15_000 * scoreRetries);
   };
   try {
-    void Promise.resolve(boards.setScore(LEADERBOARD_ID, score)).catch(failed);
+    void Promise.resolve(boards.setScore(LEADERBOARD_ID, score))
+      .then(() => {
+        scoreRetries = 0;
+      })
+      .catch(failed);
   } catch {
     failed();
   }
+}
+
+/** Sends the current score again (after the player signs in: a platform board takes scores only from a signed-in player). */
+function resendScore(): void {
+  sentScore = -1;
+  // a signed-out player's sends may have used up the 3 retries; a fresh sign-in earns a fresh set
+  scoreRetries = 0;
+  if (scoreRetryTimer !== null) {
+    clearTimeout(scoreRetryTimer);
+    scoreRetryTimer = null;
+  }
+  flushScore();
+}
+
+/**
+ * HOW THE PLAYER REACHES THE LEADERBOARD (developer 2026-12-04, a Playgama certification run: the game sent scores but had nothing to press; Bridge leaderboards docs):
+ *   "in_game"      the game draws the board itself from `getEntries` (Yandex, Y8, a SaaS board)  -> "in_game"
+ *   "native_popup" the platform's own overlay, opened by `showNativePopup`                        -> "popup"
+ *   "native"       the platform draws it (YouTube, MSN...): the game only sends the score         -> "none"
+ *   "not_available" or an older Bridge: there is no leaderboard, so no button                      -> "none"
+ */
+export type LeaderboardMode = "none" | "popup" | "in_game";
+
+export function leaderboardMode(): LeaderboardMode {
+  const boards = bridgeInstance?.leaderboards;
+  if (boards?.type === "native_popup" && typeof boards.showNativePopup === "function")
+    return "popup";
+  if (boards?.type === "in_game" && typeof boards.getEntries === "function") return "in_game";
+  return "none";
+}
+
+/** Opens the platform's own leaderboard overlay; false when it could not (never throws). */
+export async function showLeaderboardPopup(): Promise<boolean> {
+  const boards = (await platformReady())?.leaderboards;
+  if (boards?.type !== "native_popup" || typeof boards.showNativePopup !== "function") return false;
+  try {
+    await Promise.resolve(boards.showNativePopup(LEADERBOARD_ID));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** The raw entries of the main leaderboard, or null when the platform could not answer (never throws; the caller shows a retry). */
+export async function loadLeaderboardEntries(): Promise<unknown> {
+  const boards = (await platformReady())?.leaderboards;
+  if (boards?.type !== "in_game" || typeof boards.getEntries !== "function") return null;
+  try {
+    return await Promise.resolve(boards.getEntries(LEADERBOARD_ID));
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * SIGN-IN FOR THE BOARD (developer 2026-12-04): on a platform whose board is for signed-in players (Yandex, Y8) an anonymous player cannot get on it. `canSignInForLeaderboard` is true
+ * only where the board is drawn by the game (in_game), the platform supports a sign-in and the player is not signed in. The sign-in is started ONLY from the player's own tap
+ * (Playgama 1.2.2: never at launch, never forced), a failed or cancelled one changes nothing, and after a success the score is sent again.
+ */
+export function canSignInForLeaderboard(): boolean {
+  const p = bridgeInstance?.player;
+  return (
+    leaderboardMode() === "in_game" &&
+    p?.isAuthorizationSupported === true &&
+    p.isAuthorized !== true &&
+    typeof p.authorize === "function"
+  );
+}
+
+export async function signInForLeaderboard(): Promise<boolean> {
+  const p = (await platformReady())?.player;
+  if (!p || typeof p.authorize !== "function") return false;
+  try {
+    await Promise.resolve(p.authorize());
+  } catch {
+    return false;
+  }
+  resendScore();
+  return true;
+}
+
+/** The platform's id of this player, only to mark their own row on the board (never stored, never sent anywhere). */
+export function leaderboardPlayerId(): string {
+  const id = bridgeInstance?.player?.id;
+  return typeof id === "string" || typeof id === "number" ? String(id) : "";
 }
 
 /* ── Ads ─────────────────────────────────────────────────────────────────

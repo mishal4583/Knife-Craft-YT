@@ -195,6 +195,50 @@ check(
   (await row()) === null && !(await marker()),
 );
 
+// (2026-12-03: the cuts are aimed at the scene's real guide lines, as phase2.mjs does, so a small fruit's last slice is not missed)
+/**
+ * Where a skilled player taps next: ON the scene's next open guide line (read-only, through
+ * React's fiber tree to the Phaser scene), vertical guides right to left, then the cross cuts.
+ * null for anything that isn't a guided cut (peel, smash, rings) — the solver's default.
+ */
+const aimAtNextGuide = (page) =>
+  page.evaluate(() => {
+    const root = document.getElementById("root");
+    const key = Object.keys(root).find((k) => k.startsWith("__reactContainer$"));
+    const stack = [root[key]];
+    const seen = new Set();
+    let game = null;
+    while (stack.length && !game) {
+      const f = stack.pop();
+      if (!f || seen.has(f)) continue;
+      seen.add(f);
+      for (let st = f.memoizedState; st && typeof st === "object"; st = st.next) {
+        const cur = st.memoizedState && st.memoizedState.current;
+        if (cur && cur.game && cur.game.scene && cur.game.scene.getScene) {
+          game = cur.game;
+          break;
+        }
+      }
+      if (f.child) stack.push(f.child);
+      if (f.sibling) stack.push(f.sibling);
+    }
+    const sc = game?.scene.getScene("Preparation");
+    if (!sc || sc.technique?.interactionMode !== "cut") return null;
+    const done = sc.cuts.slice(sc.stepCutsAtStart);
+    const open = (axis) => {
+      const gs = sc.guides?.[axis] ?? [];
+      const half = gs.length > 1 ? Math.abs(gs[1] - gs[0]) / 2 : 1e9;
+      return gs.filter((g) => !done.some((c) => c.axis === axis && Math.abs(c.c - g) < half));
+    };
+    const r = game.canvas.getBoundingClientRect();
+    const k = r.width / game.scale.width;
+    const v = open("v");
+    if (v.length) return { x: r.left + Math.max(...v) * k, y: r.top + sc.ingCy * k };
+    const h = open("h");
+    if (h.length) return { x: r.left + sc.ingCx * k, y: r.top + Math.max(...h) * k };
+    return null;
+  });
+
 // ---- 5. a taken run dare on a real plate ----
 // "No Mercy Prep" at 4 of 5: the next Clean plate wins it; a weaker one breaks the run. Either way the Knife Report says so.
 // (2026-11-29: it plays Level 7. Level 6's first play now brings its planned Vegetable Avalanche (developer 2026-11-28, earlySurprises.ts), after
@@ -222,6 +266,9 @@ for (let attempt = 0; attempt < 2 && !report; attempt++) {
   await click(page, /Start cooking/);
   await sleep(2500);
   const r = await playToReport(page, {
+    aim: aimAtNextGuide,
+    steady: 330,
+    geom: await geometryFromCanvas(page),
     maxMs: 120000,
     until: () => /KNIFE REPORT/i.test(document.body.innerText),
   });
@@ -240,6 +287,15 @@ check(
   !!dareLine && /(Dare won: No Mercy Prep!|Dare: the run ended at 4\. Try again\?)/.test(dareLine),
   report,
 );
+// DARE REWARD SHOWN (developer 2026-12-03, a player report: "nothing displays and no rewards are given when a dare is complete"): a win names what it pays
+check(
+  "5a2 a dare won names its reward on the Knife Report (+25 Reputation); a broken run says nothing of rewards",
+  dareLine !== null &&
+    (/^⚔ Dare won/.test(dareLine)
+      ? /\+25 Reputation/.test(dareLine)
+      : !/Reputation/.test(dareLine)),
+  dareLine,
+);
 await click(page, /^(Continue|Serve|Next)/);
 await sleep(1500);
 const s5 = await readSave(page);
@@ -253,6 +309,36 @@ check(
         (ch.daresWon ?? 0) === 0)),
   ch,
 );
+// the dare card: when the plate won, the player is told on a card of its own after the service (what was won, what it paid; never money)
+if (ch?.challenge?.state === "won") {
+  let card = null;
+  for (let i = 0; i < 12 && !card; i++) {
+    card = await page.evaluate(
+      () => document.querySelector('[data-celebration="dare"]')?.textContent ?? null,
+    );
+    if (!card) {
+      await click(
+        page,
+        /^(Continue|Serve to|Next|Close|Later|Collect|Back to Kitchen|Got it|Done|OK)/,
+      );
+      await sleep(1300);
+    }
+  }
+  await shot(page, "dares-won-card");
+  check(
+    "5c a dare won shows its own card: the dare, +25 Reputation, the count of dares won, and no money",
+    !!card &&
+      /Dare won/.test(card) &&
+      /No Mercy Prep/.test(card) &&
+      /\+25 Reputation/.test(card) &&
+      /1 dare won/.test(card) &&
+      !/\$/.test(card),
+    card,
+  );
+} else
+  console.log(
+    "SKIP 5c: this run's plate did not win the dare (the card is covered by dare-reward-qa)",
+  );
 
 // ---- 6. fits ----
 for (const [w, h] of [

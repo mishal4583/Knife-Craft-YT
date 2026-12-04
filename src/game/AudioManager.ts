@@ -505,7 +505,8 @@ class AudioManagerImpl {
                 this.track = null;
                 this.washVoice = null;
                 try {
-                  void ctx.close();
+                  // closing an already closed context rejects: never an uncaught error
+                  void Promise.resolve(ctx.close()).catch(() => undefined);
                 } catch {
                   /* already closed */
                 }
@@ -840,7 +841,17 @@ export type SfxName =
   | "sauceBottle"
   // the end of a mini-game round (Car Park, Dessert Run, Unload the Van): cleared, or lost.
   | "gameWin"
-  | "gameLose";
+  | "gameLose"
+  // The festival stall's missing sounds (developer 2026-12-02): the round starting, each of the three power-ups, a selected plate, a hot streak, the prize,
+  // a first champion, and the rival taking the lead.
+  | "festGo"
+  | "festPatience"
+  | "festInstant"
+  | "festSelect"
+  | "festHot"
+  | "festPrize"
+  | "festChampion"
+  | "festRivalAhead";
 
 /** The named sounds: short, quiet, warm (W3, developer 2026-10-12); each is recorded audio from public/audio (the notes are played from recorded voices). */
 export const SFX: Record<SfxName, readonly Part[]> = {
@@ -922,6 +933,48 @@ export const SFX: Record<SfxName, readonly Part[]> = {
     { id: "wrong", gain: 0.5 },
     { id: "bong", at: 0.12, gain: 0.45, rate: 0.7 },
   ],
+  // ── the festival stall (developer 2026-12-02): all from recordings the game already ships (CC0, docs/AUDIO-CREDITS.md), nothing new fetched ──
+  // The round starts: a rushing whoosh and three rising bell notes (the stall opens).
+  festGo: [
+    { id: "whoosh", gain: 0.35, rate: 1.1 },
+    note(784, 0.05, 0.45),
+    note(1047, 0.16, 0.5),
+    note(1568, 0.28, 0.55),
+  ],
+  // Patience: a warm, slow, calming chime. Cook now: a quick whoosh, a sizzle of bubbles and one bright note. (Freeze keeps the game's frozen-clock glass.)
+  festPatience: [note(659, 0, 0.4), note(880, 0.12, 0.4), note(1319, 0.24, 0.35)],
+  festInstant: [
+    { id: "whoosh", gain: 0.4, rate: 1.4 },
+    { id: "bubble", at: 0.06, gain: 0.35, rate: 1.65 },
+    { id: "bubble", at: 0.15, gain: 0.3, rate: 1.45 },
+    note(1976, 0.12, 0.4),
+  ],
+  // A plate picked as the one to fill.
+  festSelect: [{ id: "tap", gain: 0.22, rate: 1.25 }],
+  // A hot streak of five or more orders: the combo run, one note higher.
+  festHot: [
+    note(988, 0, 0.45),
+    note(1319, 0.07, 0.45),
+    note(1568, 0.14, 0.5),
+    note(1976, 0.21, 0.5),
+  ],
+  // The prize paid: coins pouring in and the till. A first champion: a rising fanfare.
+  festPrize: [
+    { id: "coin", gain: 0.45 },
+    { id: "coin", at: 0.1, gain: 0.45, rate: 1.15 },
+    { id: "coin", at: 0.2, gain: 0.45, rate: 1.3 },
+    { id: "till", at: 0.34, gain: 0.5 },
+  ],
+  festChampion: [
+    note(784, 0, 0.5),
+    note(988, 0.1, 0.5),
+    note(1319, 0.2, 0.5),
+    note(1568, 0.32, 0.55),
+    note(2093, 0.46, 0.55),
+    { id: "till", at: 0.5, gain: 0.45 },
+  ],
+  // The rival takes the lead: a low, short pluck.
+  festRivalAhead: [{ id: "pluck", gain: 0.35, rate: 0.75 }],
 };
 const SFX_MIN_GAP_MS = 60;
 

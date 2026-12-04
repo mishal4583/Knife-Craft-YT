@@ -62,8 +62,6 @@ export interface RestaurantMapProps {
   fridgeTier?: 'basic' | 'commercial' | 'professional';
   /** Optional restaurant name supplied by the host game's saved player data. */
   restaurantName?: string;
-  /** Called when the player edits the entrance sign. */
-  onRestaurantNameChange?: (name: string) => void;
   /** Active selected screen if any */
   currentScreen?: ScreenId;
   /** Navigation callback to open a real game route from this map zone. */

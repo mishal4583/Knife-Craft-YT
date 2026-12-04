@@ -73,6 +73,6 @@ export function maybeShowInterstitial(
     available: interstitialAdsAvailable(),
   });
   policyState = state;
-  if (decision.show) void requestInterstitialAd(placement);
+  if (decision.show) void requestInterstitialAd(placement).catch(() => undefined);
   return decision;
 }

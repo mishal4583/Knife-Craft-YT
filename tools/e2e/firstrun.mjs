@@ -231,7 +231,8 @@ try {
   );
   check(
     "H6e the last plate of Level 1 ends with the teaser for Level 2",
-    !!teaser && /Next: carrots, and peeling potatoes/.test(teaser),
+    // RULE CHANGE (developer 2026-11-28, Stock the shelves is Level 2's first step; found stale 2026-12-03): the schedule's wording is guarded by level-teaser-qa.
+    !!teaser && /Next: Stock the shelves, then peel a potato/.test(teaser),
     teaser,
   );
   await clickButton(page, /^(Next Customer|Back to Kitchen)$/);

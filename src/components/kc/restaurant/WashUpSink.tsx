@@ -1,3 +1,4 @@
+import { buzz } from "@/game/haptics";
 import { useEffect, useLayoutEffect, useRef, useState, type PointerEvent } from "react";
 import { createPortal } from "react-dom";
 import { cn } from "@/lib/utils";
@@ -220,14 +221,6 @@ const WEAR_FLOOR = 0;
 /** The sponge's speed for the wash sound: a stroke of this many scene units per pointer move is full speed. */
 function strokeSpeed(stroke: number | null): number {
   return stroke === null ? 0.35 : Math.min(1, stroke / 18);
-}
-
-function buzz(ms: number) {
-  try {
-    navigator.vibrate?.(ms);
-  } catch {
-    /* no vibration on this device */
-  }
 }
 
 /** What a finished piece earns on screen, by what it is. */

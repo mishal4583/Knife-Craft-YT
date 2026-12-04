@@ -5,6 +5,29 @@ numbers). Status / open items: the top of `docs/HANDOFF.md`. Past work:
 `docs/HISTORY.md`. A new feature gets its details in REFERENCE and a short
 status line in HANDOFF; this file changes only when a RULE changes.
 
+## YOUTUBE / MEDIACUBE FORK (developer 2026-12-04): READ THIS BEFORE §2, §3, §4
+
+THIS FOLDER (`Knife Craft YT`, branch `youtube-mediacube`) is the **YouTube Playables build, published through Mediacube**. The Playgama build is the
+original `D:\WORKS\GAMES\Knife Craft` folder and is kept AS IS: never copy this folder's platform files over it. Mediacube = YouTube Playables only;
+Playgama = every other platform with `excludedPlatforms: ["YOUTUBE"]` (only ONE publisher may list the game on YouTube: Google rejects substantially
+identical Playables). This folder has NO git remote: never add one or push without the developer asking (a push to `main` deploys GitHub Pages).
+- **Platform:** `index.html` loads the YouTube SDK (`https://www.youtube.com/game_api/v1`) first; there is NO Playgama Bridge. `src/game/youtubeBridge.ts`
+  (the only file that touches `ytgame`) presents `ytgame` to `PlayablesSDK.ts` as the Bridge it already speaks, installed first thing in `main.tsx`;
+  outside Playables (no `ytgame`, or `IN_PLAYABLES_ENV` false) nothing is installed and the game plays on localStorage. §2's Playgama-Bridge rules
+  (Bridge config, Bridge analytics, Playgama leaderboard, interstitial delay in the Bridge config) do not apply here; `config/playgama-bridge-config.json`
+  is kept only because QA suites read it (it is not in `public/`, so it never ships).
+- **Rules of this build** are YouTube's certification (docs: Downloads `zabava-playables-docs.pdf`): `npm run preflight` is `scripts/youtube-preflight.mjs`;
+  QA `youtube-bridge-qa`; browser `KC_YOUTUBE_STANDIN=1 node tools/e2e/youtube.mjs` (the harness answers the SDK script with a stand-in `ytgame`; every
+  OTHER browser test needs `KC_YOUTUBE_STANDIN=1` too, since there is no Bridge CDN script to stub).
+- **Done for YouTube (2026-12-04, details HANDOFF top):** the restaurant name is PICKED from a list, never typed (Privacy 4.2: no text field anywhere; `restaurant-name-qa` P);
+  Esc closes dialogs through `useEscapeClose` and NEVER calls preventDefault (PDF: MUST NOT); haptics go only through `game/haptics.ts` and have a Settings toggle; no overall
+  mute button (separate Sound / Music are allowed; the platform's audio state always wins); every aspect ratio 9:32 to 32:9 works through `fitLayout`. Guards: `youtube-ux-qa`,
+  `tools/e2e/escape.mjs`, `aspect.mjs`, `aspectgames.mjs`.
+- **Opening (developer 2026-12-04, `config/youtubeOpening.ts`):** a new player has no intro: name (picked) -> straight into Level 1's cutting (food bought from the opening cash by the Market's own purchase) -> serve with no hire prompts -> Level 1 ends, no other guest, Kitchen + Paige guide. Quick Cut (a front door) is for THIS build only and not built yet. English only (YouTube MUSTs only English). Guard: `youtube-ux-qa` O, `tools/e2e/ytopening.mjs`; the longer opening is a `VITE_YT_OPENING=0` build.
+- **Quick Cut (built 2026-12-04, plain art, awaiting the developer's phone test):** a mode of Prep Rush (`QUICK_CUT`), YouTube build only (`YOUTUBE_OPENING`), `?quickCut`; no rewards, ads or Reputation until they say it feels good. The ordered plan is `docs/planning/YOUTUBE-LAUNCH-CHECKLIST-2026-12-04.md`.
+- **Still to do for YouTube:** thumbnails without logos, store text, the developer's accessibility-tag choices (`docs/youtube/ACCESSIBILITY-TAGS.md`: tick only what it
+  says is safe), Mediacube's offer text read in MC Play, a real check in YouTube's test tool.
+
 ## 0. READ FIRST
 
 - The game is the developer's; their instruction overrides this file.
@@ -68,6 +91,9 @@ status line in HANDOFF; this file changes only when a RULE changes.
   - `game_ready` is sent once.
 - **Saves:** through Bridge storage, key `knifecraft_save`. Plain
   localStorage only when there is no Bridge.
+  **Durable (developer 2026-12-02; Bridge 2.5 throttles cloud writes and lets the cloud win after a login):** `SaveManager` retries every failed
+  write, reads each write back and rewrites an older stored copy (never a stored save that is further along), and Bridge start is retried; a
+  session on a local fork never writes to the cloud. Guards: `save-durability-qa`, `persistence.mjs`.
 - **Interstitials:** only at natural breaks, via
   `src/game/ads/interstitialPolicy.ts`. The game keeps NO timer or counter
   of its own (Playgama Bridge step 7, developer 2026-11-19): it asks at every
@@ -89,7 +115,14 @@ status line in HANDOFF; this file changes only when a RULE changes.
   ("keep going") offer shows from the SECOND failed try, then every other one (`keepGoingDue`; Playgama 2.2.4 "never after every failure"); a
   pass is a level skip and keeps its own rule.
 - **Leaderboard:** the score is the restaurant's total Reputation, sent by `sendScore` only where the platform has a leaderboard; one main
-  board, id `reputation` (config and `LEADERBOARD_ID`). Do not declare leaderboards in the publication form until every supporting platform works.
+  board, id `reputation` (config and `LEADERBOARD_ID`). **The player can always REACH it where the platform has one** (developer 2026-12-04, a Playgama
+  Extended Certification run was stuck: scores were sent but nothing could be pressed; `PlayerLeaderboard.tsx` on Restaurant Progress, `leaderboardMode()`):
+  `native_popup` -> a button opens the platform's overlay; `in_game` -> the game draws the top players from `getEntries` (names and scores only, no photo,
+  nicknames filtered, `leaderboardEntries.ts`); `native` / `not_available` -> NO card and no button. Never a button that does nothing. Guards:
+  `leaderboard-qa`, `tools/e2e/leaderboard.mjs`. **Prepared for every platform** (developer 2026-12-04, for the Extended Certification): a score sent before the platform has started waits for it
+  (newest wins) and a refused send is retried 3 times (15 / 30 / 45 s); on an `in_game` board where the platform has a sign-in and the player has none, the card offers
+  "Sign in to join the board", started ONLY by that tap (never at launch, never needed to play; Playgama 1.2.2) and the score is sent again after it; the player's own
+  row is marked (id compared once, never kept). Do not declare leaderboards in the publication form until every supporting platform works.
 - **Level messages:** `level_started/completed/paused/resumed` with
   `{ world, level }`; no `level_failed`.
 - **Analytics** (2026-10-18): only through `sendAnalyticsEvent`
@@ -319,7 +352,7 @@ Release zip: the CONTENTS of `dist/` →
 - **A new mini-game** (developer 2026-11-14, `docs/planning/MINIGAME-PRODUCTION-RULES-2026-11-14.md`): the core action with plain art first; no art prompts, rewards or ads until the developer has played it on a real phone and it feels good; every level solvable by construction (QA proves it); a mistake never blocks progress and a restart is one tap (Car Park, 2026-11-15: three honks end the round, "Try again" is the same lot); store text and screenshots updated in the same release.
 - **Required games** (developer 2026-11-28, `business/requiredPlays.ts`): before the first play of Level 2, 3, 5, 9, 11, 13 and 15 the player must have
   played once, in order: Stock the shelves, Check the delivery, Fridge Sort, Fridge Check (a finished round), the Burger Festival (all 3 stages won),
-  Car Park, Unload the Van (won). No ad or Prep Cook for that first play; a save already past a level is never sent back. This is the developer's exception to "never blocks
+  Car Park, Unload the Van (won). A mini-game opens only when open: `App.go()` refuses a closed one (the `MINI_GAMES` registry), and a button asks the game's own question (`unpackOffered`), never "is something waiting" (developer 2026-12-03; `mini-game-routes-qa`). Each opens with its how-to card (the van too, 2026-12-03, and its first win says what comes next). No ad or Prep Cook for that first play; a save already past a level is never sent back. This is the developer's exception to "never blocks
   progress", so each stays passable: a clock that ends the round, boards that can always be won, and the festival gets gentler after each loss
   (`festival/assist.ts`).
 - **Mini-game instructions are never a difficulty** (developer 2026-11-17, third report on the Sauce Station): at EVERY level and tier a mini-game shows WHAT to do next in plain words and what it needs (the Sauce Station lists each ingredient with its count, the step ladder and a "Pour: …" line). A harder tier is time, tolerance, speed, size or count, never a hidden recipe, rule or step. Before changing a mini-game tier, check that a first-time player at the hardest tier still sees what to do; keep a QA assertion for it (`sauce-station-qa` L9, `saucestation.mjs` S3c).

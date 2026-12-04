@@ -1,3 +1,4 @@
+import { useEscapeClose } from "./common/useEscapeClose";
 import { AudioManager, musicVolumeOf } from "@/game/AudioManager";
 import { useState } from "react";
 import { useUnlockText } from "./navLevel";
@@ -245,8 +246,9 @@ export function Settings({
     musicVolume?: number;
     reducedMotion: boolean;
     measure?: Measure;
+    haptics?: boolean;
   };
-  onToggleSetting: (key: "sound" | "music" | "reducedMotion") => void;
+  onToggleSetting: (key: "sound" | "music" | "reducedMotion" | "haptics") => void;
   onSetMusicVolume: (percent: number) => void;
   /** Restaurant build: pick lb or kg for weighed ingredients (absent in the classic build). */
   onSetMeasure?: ((measure: Measure) => void) | undefined;
@@ -257,6 +259,7 @@ export function Settings({
 }) {
   const measure: Measure = settings.measure === "kg" ? "kg" : "lb";
   const [nameSaved, setNameSaved] = useState(false);
+  useEscapeClose(() => go("kitchen"));
   return (
     <div className="relative h-full w-full overflow-hidden bg-cream">
       <div className="relative h-full overflow-y-auto no-scrollbar pb-24">
@@ -273,6 +276,11 @@ export function Settings({
               value={musicVolumeOf(settings)}
               off={settings.music === false}
               onCommit={onSetMusicVolume}
+            />
+            <Toggle
+              label="Vibration"
+              on={settings.haptics !== false && !settings.reducedMotion}
+              onToggle={() => onToggleSetting("haptics")}
             />
             <Toggle
               label="Reduced motion"

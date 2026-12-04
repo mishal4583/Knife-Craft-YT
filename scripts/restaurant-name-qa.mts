@@ -30,7 +30,9 @@ import path from "node:path";
 import { DEFAULT_SAVE, SaveManager, type SaveData } from "../src/game/SaveManager.ts";
 import {
   DEFAULT_RESTAURANT_NAME,
+  RESTAURANT_NAME_CHOICES,
   RESTAURANT_NAME_MAX,
+  isChoosableRestaurantName,
   cleanRestaurantName,
   needsRestaurantName,
   restaurantNameOf,
@@ -121,9 +123,7 @@ console.log("W. Wiring");
       app,
     ) &&
       /\{showIntro \|\| askRestaurantName \? \(/.test(app) &&
-      /<RestaurantNameCard initial=\{legacyRestaurantName\} onSave=\{setRestaurantName\} \/>/.test(
-        app,
-      ) &&
+      /<RestaurantNameCard initial="" onSave=\{setRestaurantName\} \/>/.test(app) &&
       /persist\(next\)/.test(app.slice(app.indexOf("function setRestaurantName"))),
     "W1: after the intro the naming card shows (restaurant build) and Level 1 waits under it; the name is saved through persist",
   );
@@ -133,15 +133,48 @@ console.log("W. Wiring");
     ) &&
       /data-testid="restaurant-name-setting"/.test(journal) &&
       /restaurantName=\{restaurantNameOf\(save\)\}/.test(router) &&
-      /onRestaurantNameChange=\{setRestaurantName\}/.test(router) &&
+      !/onRestaurantNameChange/.test(router) &&
       !/localStorage\.(get|set)Item/.test(map),
-    "W2: Settings and the map's nameboard change the one saved name (no plain localStorage)",
+    "W2: Settings change the one saved name; the map's nameboard only shows it (RULE CHANGE 2026-12-04, YouTube build: no typed names, so the nameboard no longer edits; no plain localStorage)",
   );
   const s = withRestaurantName(fresh(), "Corner Bistro");
   assert(
     restaurantProgress(s).restaurantName === "Corner Bistro" &&
       (ranking.match(/restaurantNameOf\(save\)/g) ?? []).length === 2,
     "W3: Progress and the City Ranking show the player's name",
+  );
+}
+
+console.log("P. Picked, never typed (YouTube Playables, certification Privacy 4.2)");
+{
+  assert(
+    RESTAURANT_NAME_CHOICES.length >= 8 &&
+      new Set(RESTAURANT_NAME_CHOICES).size === RESTAURANT_NAME_CHOICES.length &&
+      RESTAURANT_NAME_CHOICES.every(
+        (n) =>
+          n.length <= RESTAURANT_NAME_MAX &&
+          cleanRestaurantName(n) === n &&
+          isChoosableRestaurantName(n),
+      ),
+    "P1: the list has 8+ distinct names, each clean and within 24 characters",
+  );
+  const s = fresh();
+  const typed = withRestaurantName(s, "John Smith's Place");
+  const picked = withRestaurantName(s, RESTAURANT_NAME_CHOICES[3]);
+  const legacy = { ...s, settings: { ...s.settings, restaurantName: "Old Typed Name" } };
+  assert(
+    typed.settings.restaurantName === DEFAULT_RESTAURANT_NAME &&
+      !needsRestaurantName(typed) &&
+      picked.settings.restaurantName === RESTAURANT_NAME_CHOICES[3] &&
+      restaurantNameOf(legacy) === "Old Typed Name" &&
+      withRestaurantName(legacy, "Old Typed Name") === legacy,
+    "P2: a typed name is refused (the default is kept); a listed name is stored; a name an older build saved is still shown and kept",
+  );
+  const card = read("src/components/kc/RestaurantNameCard.tsx");
+  const map = read("src/components/kc/restaurantMap/RestaurantMapView.tsx");
+  assert(
+    !/<input|<textarea|<form/.test(card) && !/<input|<textarea/.test(map),
+    "P3: no text field in the naming card (also Settings' field) or the map's sign",
   );
 }
 

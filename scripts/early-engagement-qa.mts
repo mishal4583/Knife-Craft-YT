@@ -289,7 +289,7 @@ console.log("E. The mini-games' ads");
   const now = new Date(2026, 10, 28, 12);
   const tomorrow = new Date(2026, 10, 29, 12);
   const spots = Object.keys(GAME_AD_CAP) as GameAdSpot[];
-  const config = read("public/playgama-bridge-config.json");
+  const config = read("config/playgama-bridge-config.json");
   const placements = Object.values(AD_PLACEMENT) as string[];
   assert(
     spots.length === 6 && spots.every((s) => placements.includes(s) && config.includes(`"${s}"`)),
@@ -389,3 +389,4 @@ console.log("E. The mini-games' ads");
 
 console.log(failures === 0 ? "\nEARLY ENGAGEMENT QA: ALL PASS" : `\n${failures} FAILURE(S)`);
 process.exit(failures === 0 ? 0 : 1);
+// RULE CHANGE (YouTube / Mediacube fork, 2026-12-04): the Playgama Bridge config moved from public/ to config/ because it does not ship in the YouTube build. The assertions that read it are unchanged.

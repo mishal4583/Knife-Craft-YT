@@ -369,7 +369,9 @@ export function FestivalGame({
             },
           ]);
           later(() => setGhosts((g) => g.filter((x) => x.key !== key)), GHOST_MS);
-          AudioManager.playSfx(sad ? "sortWrong" : e.combo > 1 ? "sortCombo" : "coin");
+          AudioManager.playSfx(
+            sad ? "sortWrong" : e.combo >= 5 ? "festHot" : e.combo > 1 ? "sortCombo" : "coin",
+          );
         } else if (e.type === "delivered") AudioManager.playSfx("sortPlace");
         else if (e.type === "ready") AudioManager.playSfx("sortTick");
         else if (e.type === "burnt") AudioManager.playSfx("sortWrong");
@@ -379,7 +381,14 @@ export function FestivalGame({
             e.cooker === "grill" ? "festGrill" : e.cooker === "fryer" ? "festFry" : "festPour",
           );
         else if (e.type === "binned") AudioManager.playSfx("crateUndo");
-        else if (e.type === "power") AudioManager.playSfx("crateFreeze");
+        else if (e.type === "power")
+          AudioManager.playSfx(
+            e.power === "patience"
+              ? "festPatience"
+              : e.power === "instant"
+                ? "festInstant"
+                : "crateFreeze",
+          );
         else if (e.type === "hint") {
           setHint(e.text);
           setShake((n) => n + 1);
@@ -444,24 +453,43 @@ export function FestivalGame({
     if (rivalNow.slip && said.slipAt !== rivalNow.at) {
       said.slipAt = rivalNow.at;
       say(lines.slip);
+      AudioManager.playSfx("festSelect");
     } else if (rivalNow.score > view.score) {
       said.wasBehind = true;
       if (!said.ahead && view.now > 8000) {
         said.ahead = true;
         say(lines.ahead);
+        AudioManager.playSfx("festRivalAhead");
       }
     } else if (said.wasBehind && !said.passed && view.score > rivalNow.score) {
       said.passed = true;
       say(lines.passed);
+      AudioManager.playSfx("sortCombo");
     }
   }, [phase, rivalNow.at, rivalNow.score, rivalNow.slip, view.score, view.now, say, lines]);
+
+  // The prize and Hype of a won round are heard once, after the win sound (a first champion gets the fanfare).
+  const paidRef = useRef(false);
+  useEffect(() => {
+    if (phase !== "result") {
+      paidRef.current = false;
+      return;
+    }
+    if (paidRef.current || !result?.won || !reward || !(reward.prize || reward.hype)) return;
+    paidRef.current = true;
+    const champion = reward.hype >= 20;
+    later(() => AudioManager.playSfx(champion ? "festChampion" : "festPrize"), 700);
+  }, [phase, result, reward, later]);
 
   const tap = useCallback(
     (action: Action) => {
       if (stoppedRef.current) return;
+      const before = stateRef.current;
       const step = act(round, stateRef.current, action);
       stateRef.current = step.state;
       take(step.events, step.state);
+      if (!step.events.length && action.kind === "plate" && step.state.selected !== before.selected)
+        AudioManager.playSfx("festSelect");
       setView(step.state);
       if (step.state.done) finish(step.state);
     },
@@ -472,7 +500,12 @@ export function FestivalGame({
     phaseRef.current = "play";
     stoppedRef.current = held || paused;
     setPhase("play");
+    AudioManager.playSfx("festGo");
+  };
+  /** A button press, heard (the stage list, pause and result buttons were silent). */
+  const ui = (fn: () => void) => () => {
     AudioManager.playSfx("tap");
+    fn();
   };
 
   const coachAction =
@@ -955,7 +988,7 @@ export function FestivalGame({
             type="button"
             data-testid="fest-back"
             aria-label="Leave the round"
-            onClick={() => (phase === "play" ? setPaused(true) : onList())}
+            onClick={ui(() => (phase === "play" ? setPaused(true) : onList()))}
             className="fest-round-btn"
             style={at(layout.back)}
           >
@@ -991,7 +1024,7 @@ export function FestivalGame({
             type="button"
             data-testid="fest-pause"
             aria-label={paused ? "Resume" : "Pause"}
-            onClick={() => setPaused((p) => !p)}
+            onClick={ui(() => setPaused((p) => !p))}
             disabled={phase !== "play"}
             className="fest-round-btn"
             style={at(layout.pause)}
@@ -1055,7 +1088,7 @@ export function FestivalGame({
                     aria-label="The stage before"
                     data-testid="fest-stage-down"
                     disabled={stage <= 1}
-                    onClick={() => onStage(stage - 1)}
+                    onClick={ui(() => onStage(stage - 1))}
                   >
                     <Chevron />
                   </button>
@@ -1067,7 +1100,7 @@ export function FestivalGame({
                     aria-label="The next stage"
                     data-testid="fest-stage-up"
                     disabled={stage >= openStage}
-                    onClick={() => onStage(stage + 1)}
+                    onClick={ui(() => onStage(stage + 1))}
                   >
                     <Chevron right />
                   </button>
@@ -1117,7 +1150,7 @@ export function FestivalGame({
               >
                 Start
               </button>
-              <button type="button" className="fest-secondary" onClick={onList}>
+              <button type="button" className="fest-secondary" onClick={ui(onList)}>
                 All festivals
               </button>
             </div>
@@ -1132,10 +1165,10 @@ export function FestivalGame({
             <button
               type="button"
               className="fest-primary"
-              onClick={() => {
+              onClick={ui(() => {
                 setPaused(false);
                 PauseManager.resume();
-              }}
+              })}
               data-testid="fest-resume"
             >
               Resume
@@ -1143,7 +1176,7 @@ export function FestivalGame({
             <button
               type="button"
               className="fest-secondary"
-              onClick={onAgain}
+              onClick={ui(onAgain)}
               data-testid="fest-restart"
             >
               Restart
@@ -1151,7 +1184,7 @@ export function FestivalGame({
             <button
               type="button"
               className="fest-secondary"
-              onClick={onExit}
+              onClick={ui(onExit)}
               data-testid="fest-leave"
             >
               Leave
@@ -1254,7 +1287,7 @@ export function FestivalGame({
                   <button
                     type="button"
                     className="fest-primary"
-                    onClick={() => onStage(after)}
+                    onClick={ui(() => onStage(after))}
                     data-testid="fest-next"
                   >
                     Next rival
@@ -1269,7 +1302,7 @@ export function FestivalGame({
               <button
                 type="button"
                 className={result.won && after !== null ? "fest-secondary" : "fest-primary"}
-                onClick={onAgain}
+                onClick={ui(onAgain)}
                 data-testid="fest-again"
               >
                 {result.won ? "Play again" : "Try again"}
@@ -1301,7 +1334,7 @@ export function FestivalGame({
                 <button
                   type="button"
                   className="fest-secondary"
-                  onClick={onList}
+                  onClick={ui(onList)}
                   data-testid="fest-to-list"
                 >
                   All festivals
@@ -1309,7 +1342,7 @@ export function FestivalGame({
                 <button
                   type="button"
                   className="fest-secondary"
-                  onClick={onExit}
+                  onClick={ui(onExit)}
                   data-testid="fest-to-kitchen"
                 >
                   Kitchen

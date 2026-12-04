@@ -287,7 +287,9 @@ const lines = (c: ReturnType<typeof T.paigeChecklist>) => [...c.todo, ...c.done]
   const book = read("src/components/kc/assistant/PaigeNotebook.tsx");
   check(
     "F1 every save goes through the checklist, and so does the load",
-    /const rewarded = RESTAURANT_MODE \? trackPaigeTasks\(paid\) : paid;[\s\S]{0,600}SaveManager\.save\(rewarded\)/.test(
+    // RULE CHANGE (developer 2026-11-29, skill badges; found stale by the full run of 2026-12-03): a save is also settled for badges, so the checklist call sits
+    // inside `settleBadges(...)`. The rule is unchanged: every save still passes through `trackPaigeTasks` before `SaveManager.save`.
+    /const rewarded = RESTAURANT_MODE \? settleBadges\(trackPaigeTasks\(paid\)\)\.save : paid;[\s\S]{0,600}SaveManager\.save\(rewarded\)/.test(
       app,
     ) && /const opened = RESTAURANT_MODE \? trackPaigeTasks\(synced\) : synced;/.test(app),
   );

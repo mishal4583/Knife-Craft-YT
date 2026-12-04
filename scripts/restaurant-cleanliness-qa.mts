@@ -542,7 +542,7 @@ console.log("D. A Cleaner for today (developer 2026-10-17: instead of Clean ever
       /watchRewarded\(newDayCleanerRewardId\(\), AD_PLACEMENT\.dayCleaner\)/.test(app) &&
       /if \(ad\.status !== "rewarded"\)/.test(app) &&
       /dayCleaner: "day_cleaner"/.test(sdk) &&
-      /"day_cleaner"/.test(read("public/playgama-bridge-config.json")),
+      /"day_cleaner"/.test(read("config/playgama-bridge-config.json")),
     "D6: paid = the day wage with ONE ledger entry (all-or-nothing); the ad grants it only when rewarded, placement day_cleaner",
   );
   assert(
@@ -635,3 +635,4 @@ console.log(
 
 console.log(failures ? `\nCLEANLINESS QA: ${failures} FAILURE(S)` : "\nCLEANLINESS QA: ALL PASS");
 process.exit(failures ? 1 : 0);
+// RULE CHANGE (YouTube / Mediacube fork, 2026-12-04): the Playgama Bridge config moved from public/ to config/ because it does not ship in the YouTube build. The assertions that read it are unchanged.

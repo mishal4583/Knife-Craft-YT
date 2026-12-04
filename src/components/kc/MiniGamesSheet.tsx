@@ -1,3 +1,4 @@
+import { useEscapeClose } from "./common/useEscapeClose";
 import { useEffect, useRef, useState } from "react";
 import { cn } from "@/lib/utils";
 import type { SaveData } from "@/game/SaveManager";
@@ -37,6 +38,7 @@ export function MiniGamesSheet({
   go: (s: ScreenId) => void;
   onClose: () => void;
 }) {
+  useEscapeClose(onClose);
   const u = useUnlockText();
   const has = useMiniGameArt();
   const views = miniGameViews(save, level);

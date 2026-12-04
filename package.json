@@ -8,7 +8,7 @@
     "build": "vite build",
     "build:dev": "vite build --mode development",
     "preview": "vite preview",
-    "preflight": "node scripts/playables-preflight.mjs",
+    "preflight": "node scripts/youtube-preflight.mjs",
     "lint": "eslint src vite.config.ts eslint.config.js",
     "format": "prettier --write ."
   },

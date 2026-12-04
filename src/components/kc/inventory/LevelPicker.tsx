@@ -1,3 +1,4 @@
+import { useEscapeClose } from "../common/useEscapeClose";
 import { useEffect, useRef } from "react";
 
 export type PickerTile = {
@@ -33,6 +34,7 @@ export function LevelPicker({
   onPick: (id: number) => void;
   onClose: () => void;
 }) {
+  useEscapeClose(onClose);
   const currentRef = useRef<HTMLButtonElement>(null);
   useEffect(() => {
     currentRef.current?.scrollIntoView({ block: "center" });

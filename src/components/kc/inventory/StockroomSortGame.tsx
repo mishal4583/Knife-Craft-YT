@@ -5,6 +5,7 @@ import { PointerHand } from "@/components/kc/common/PointerHand";
 import type { SaveData } from "@/game/SaveManager";
 import { getSupplyItem } from "@/game/business/businessSupplies";
 import { bigDeliveryHype } from "@/game/business/fridgeSort";
+import { isStockroomOpen } from "@/game/business/stockroomSort";
 import {
   STAR_AT,
   applyMove,
@@ -35,6 +36,9 @@ import { useLandscape } from "@/components/kc/game/layoutMode";
 import { usePaused } from "@/components/kc/story/usePausableTimeout";
 import { useWindowSize } from "@/components/kc/game/useWindowSize";
 import { landscapeGameArt } from "@/game/landscapeArt";
+
+/** Where the painted counter's top edge is in the wide stockroom picture (`game-stockroom.webp`, 16:9): this fraction of the picture's height up from its bottom edge. */
+const COUNTER_FROM_BOTTOM = 0.195;
 
 /**
  * STOCKROOM SORT — the screen of the "Stock the shelves" mini-game (rules: business/stockroomSort.ts, plan: docs/planning/STOCKROOM-SORT-MINIGAME-PLAN-2026-11-06.md).
@@ -500,12 +504,25 @@ export function StockroomSortGame({
         data-testid="stockroom-sort-empty"
       >
         <div>
-          <p className="font-display text-[22px] font-extrabold text-walnut-dark">
-            The shelves are tidy ✨
-          </p>
-          <p className="mt-1 font-ui text-[14px] text-walnut/70">
-            Buy supplies in the Market and they wait here.
-          </p>
+          {isStockroomOpen(playerLevel) ? (
+            <>
+              <p className="font-display text-[22px] font-extrabold text-walnut-dark">
+                The shelves are tidy ✨
+              </p>
+              <p className="mt-1 font-ui text-[14px] text-walnut/70">
+                Buy supplies in the Market and they wait here.
+              </p>
+            </>
+          ) : (
+            <>
+              <p className="font-display text-[22px] font-extrabold text-walnut-dark">
+                Stock the shelves is not open yet
+              </p>
+              <p className="mt-1 font-ui text-[14px] text-walnut/70">
+                It opens as your restaurant grows. Your supplies are safe.
+              </p>
+            </>
+          )}
           <div className="mx-auto mt-4 max-w-[240px]">
             <SortButton onClick={onExit} testId="stockroom-empty-back">
               Back to supplies
@@ -537,8 +554,11 @@ export function StockroomSortGame({
 
   const unitCols = (() => {
     if (!wide) return 2;
-    const availW = Math.max(520, viewport.w - 620);
-    const availH = Math.max(300, viewport.h - 24);
+    const availW = Math.max(240, viewport.w - Math.min(620, Math.max(300, viewport.w * 0.45)));
+    const availH = Math.max(
+      300,
+      viewport.h - 24 - COUNTER_FROM_BOTTOM * Math.max((viewport.w * 9) / 16, viewport.h),
+    );
     let best = 2;
     let bestW = 0;
     for (let c = 2; c <= 6; c++) {
@@ -734,7 +754,7 @@ export function StockroomSortGame({
   return (
     <div
       ref={rootRef}
-      className="relative flex h-full w-full select-none flex-col overflow-hidden bg-[#1f2e22] touch-none [container-type:size] land:grid land:grid-cols-[minmax(0,1fr)_auto_minmax(0,0.7fr)] land:grid-rows-[auto_auto_1fr]"
+      className="relative flex h-full w-full select-none flex-col overflow-hidden bg-[#1f2e22] touch-none [container-type:size] land:grid land:grid-cols-[minmax(0,1fr)_auto_minmax(0,0.7fr)] land:[@media(max-height:480px)]:grid-cols-[minmax(0,1fr)_auto_minmax(0,0.2fr)] land:grid-rows-[auto_auto_1fr]"
       style={{
         backgroundImage: `url(${wide ? landscapeGameArt("stockroom") : srUrl("backdrop")})`,
         backgroundSize: "cover",
@@ -880,15 +900,22 @@ export function StockroomSortGame({
 
       {/* the shelf unit */}
       <div
-        className="mx-auto mt-1 min-h-0 w-full max-w-[460px] flex-1 overflow-y-auto px-3 pb-1 no-scrollbar land:col-start-2 land:row-span-3 land:row-start-1 land:mt-0 land:h-full land:w-[min(calc(100cqw-620px),calc(100cqh*1.7))] land:max-w-none land:py-3"
-        style={{ containerType: "size" }}
+        className="mx-auto mt-1 min-h-0 w-full max-w-[460px] flex-1 overflow-y-auto px-3 pb-1 no-scrollbar land:col-start-2 land:row-span-3 land:row-start-1 land:mt-0 land:flex land:h-full land:w-[min(calc(100cqw-clamp(300px,45cqw,620px)),calc(100cqh*1.7))] land:max-w-none land:flex-col land:justify-end land:pt-3"
+        // LANDSCAPE (developer 2026-12-04, a Playgama screenshot: the shelf floated mid-wall): the unit STANDS on the painted counter. The board's picture covers it from the bottom,
+        // so the counter's top sits COUNTER_FROM_BOTTOM of the picture's height above the bottom edge (`cq` units here are the board's own: the nearest ancestor container).
+        style={{
+          containerType: "size",
+          ...(wide
+            ? { paddingBottom: `calc(max(100cqw * 0.5625, 100cqh) * ${COUNTER_FROM_BOTTOM})` }
+            : null),
+        }}
       >
         {/* The whole unit fits the height it has (developer 2026-11-13: boards grew to six rows): its width follows the room, so a tall
             board gets a little narrower instead of scrolling, but never under 290 px (a piece stays about 47 px wide: a very small phone scrolls). The unit is its top (0.12 of its width), the rows (0.23 each) and the plinth (0.1). */}
         <div
           className="mx-auto"
           style={{
-            width: `min(100%, max(${wide ? 520 : shortUnit ? 272 : 290}px, calc((100cqh - ${shortUnit ? 2 : 12}px) / ${unitRatio.toFixed(3)})))`,
+            width: `min(100%, max(${wide ? 200 : shortUnit ? 272 : 290}px, calc((100cqh - ${shortUnit ? 2 : 12}px) / ${unitRatio.toFixed(3)})))`,
           }}
           data-testid="stock-unit"
         >

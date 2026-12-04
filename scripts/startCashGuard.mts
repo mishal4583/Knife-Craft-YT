@@ -17,6 +17,11 @@
  *     Reputation record, and a save without one gets, once, the credit that keeps its rank under the new rival totals (`withLegacyReputation`). It
  *     adds the nested `business.reputation` only (no top-level field, no money); guarded by reputation-qa.
  *  6. the optional `settings.musicVolume` number (developer 2026-11-29, the music slider; guarded by audio-qa: absent = 100).
+ *  7. RULE CHANGE (developer 2026-12-02, "fix all this memory or progress saving issues properly"; a Playgama player report): the save is DURABLE. Failed writes are
+ *     retried (and again in the background), every write is read back and an older stored copy is rewritten (never a stored save that is further along), the Bridge
+ *     start is retried, and a session that had to load from localStorage never writes to the cloud (`SAVE_TIMING`, `verifyNow`, `forkedLocal`, the resume and storage
+ *     change checks). It adds NO field, type or migration and changes no save content; guarded by save-durability-qa A-H and tools/e2e/persistence.mjs. Its blocks
+ *     are cut out below (`withoutDurability`); the rest of the file is still compared line by line.
  * Returns every other changed line (empty = the guard holds).
  */
 import { execSync } from "node:child_process";
@@ -25,6 +30,33 @@ import path from "node:path";
 
 const ALLOWED =
   /^\s*(\/\*\*|\*\/|\*( .*)?|\/\/.*)$|^\s*autoService\?: boolean;$|^\s*\/\*\* `autoService` \(optional, developer 2026-10-30\).*\*\/$|^\s*credits: (0|STARTING_CASH|dollars\((10|1240)\)),$|^import \{ STARTING_CASH \} from "\.\/config\/startingTeam";$|^\s*\/\*\* \$1,240\.00 starting balance|^import \{ loadCloudSave, platformReady(, saveCloudBackup)?, saveCloudSave \} from "\.\/PlayablesSDK";$|^\s*$|^\s*\/\*\* `sound` and `reducedMotion` .*\*\/$|^\s*\/\*\* The cloud save could not be read at all .*\*\/$|^\s*private readFailed = false;$|^\s*const read = await readCloudWithRetry\(\);$|^\s*raw = read\.raw;$|^\s*this\.readFailed = read\.failed;$|^\s*raw = await loadCloudSave\(\)\.catch\(\(\) => null\);$|^\s*\} catch( \(error\))? \{$|^\s*credits: Math\.max\(0, Math\.round\(Number\(partial\.credits\) \|\| 0\)\),$|^\s*console\.error\("The saved game could not be read; a copy was kept\.", error\);$|^\s*await keepBackup\(raw\);$|^import \{ emptyReputation \} from "\.\/restaurant\/reputation";$|^import \{ withLegacyReputation \} from "\.\/restaurant\/cityRanking";$|^\s*reputation: emptyReputation\(\),$|^\s*musicVolume\?: number;$|^\s*this\.cache = (migrated|partial\.business\?\.reputation \? migrated : withLegacyReputation\(migrated\));$/;
+
+/**
+ * The durability blocks (rule 7): the PlayablesSDK import, the helper block above the class, the class's own durability fields, the local-fork lines in `load()` and the two
+ * registrations at the end. Compared by save-durability-qa, not line by line. A file without them (an older base) passes through unchanged.
+ */
+function withoutDurability(text: string): string {
+  text = text.replace(/import \{[^}]*\} from "\.\/PlayablesSDK";\n/, "");
+  const cutBetween = (from: string, to: string, keepTo: boolean) => {
+    const a = text.indexOf(from);
+    const b = a >= 0 ? text.indexOf(to, a) : -1;
+    if (a >= 0 && b > a) text = text.slice(0, a) + text.slice(keepTo ? b : b + to.length);
+  };
+  cutBetween("/**\n * DURABILITY (bug report 2026-12-02", "class SaveManagerImpl {", true);
+  cutBetween(
+    "  /** The newest state the game handed over",
+    "  private forkedLocal = false;\n",
+    false,
+  );
+  cutBetween(
+    "      // Bridge exists but never started",
+    "      raw = localStorage.getItem(STORAGE_KEY);",
+    true,
+  );
+  const tail = text.indexOf("// Back in the foreground, or the platform's storage changed");
+  if (tail >= 0) text = text.slice(0, tail);
+  return text;
+}
 
 /** The write path (old `save()` or the new queue) is compared by its own QA, not line by line. */
 function withoutWritePath(text: string): string {
@@ -54,7 +86,8 @@ function withoutReadSafety(text: string): string {
 
 export function saveManagerChangesBeyondStartCash(base: string, root: string): string[] {
   const file = "src/game/SaveManager.ts";
-  const norm = (t: string) => withoutWritePath(t.replace(/\r\n/g, "\n")).split("\n");
+  const norm = (t: string) =>
+    withoutWritePath(withoutDurability(t.replace(/\r\n/g, "\n"))).split("\n");
   const was = norm(
     execSync(`git show ${base}:${file}`, { cwd: root, encoding: "utf8", maxBuffer: 1 << 26 }),
   );

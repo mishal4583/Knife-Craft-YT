@@ -1,0 +1,165 @@
+/**
+ * YOUTUBE UX QA (developer 2026-12-04): the certification rules this fork added on top of the Playgama build.
+ *  E  Esc closes dialogs (Design 2): one hook, a stack, NO preventDefault on Esc, wired into the dismissible dialogs
+ *  H  Haptics (Design 2): the ONE `navigator.vibrate` caller is haptics.ts; Settings has a Vibration toggle; it follows the setting
+ *  M  Mute (Audio 5): no overall mute button; the platform's audio state is read and wins
+ *  P  Privacy 4.2: no text field asks for a name (see restaurant-name-qa P)
+ * Run: npx tsx scripts/youtube-ux-qa.mts
+ */
+import fs from "node:fs";
+import path from "node:path";
+import { applyHapticSettings, buzz, hapticsEnabled } from "../src/game/haptics.ts";
+
+let failures = 0;
+function assert(cond: unknown, msg: string, detail?: unknown) {
+  console.log(`  ${cond ? "ok " : "FAIL"} ${msg}`);
+  if (!cond) {
+    failures++;
+    if (detail !== undefined) console.log("       ", JSON.stringify(detail));
+  }
+}
+const root = path.resolve(import.meta.dirname, "..");
+const read = (p: string) => fs.readFileSync(path.join(root, p), "utf8");
+function walk(dir: string, out: string[] = []): string[] {
+  for (const f of fs.readdirSync(path.join(root, dir), { withFileTypes: true })) {
+    const rel = `${dir}/${f.name}`;
+    if (f.isDirectory()) walk(rel, out);
+    else if (/\.(ts|tsx)$/.test(f.name)) out.push(rel);
+  }
+  return out;
+}
+const src = walk("src");
+
+console.log("E. Esc closes dialogs");
+{
+  const hook = read("src/components/kc/common/useEscapeClose.ts");
+  assert(
+    !/preventDefault/.test(hook.replace(/\/\*[^]*?\*\/|\/\/.*$/gm, "")),
+    "E1: the hook never calls preventDefault on Esc (Playables Design 2: MUST NOT)",
+  );
+  assert(
+    /stack\[stack\.length - 1\]/.test(hook) && /e\.repeat/.test(hook),
+    "E2: only the newest dialog reacts and a held key does not repeat",
+  );
+  const users = src.filter(
+    (f) => /useEscapeClose\(/.test(read(f)) && !f.endsWith("useEscapeClose.ts"),
+  );
+  assert(users.length >= 12, `E3: ${users.length} dialogs and sheets use it (12+ expected)`, users);
+  const outside = src.filter(
+    (f) => /["']Escape["']/.test(read(f)) && !/useEscapeClose|InfoTip/.test(f),
+  );
+  assert(outside.length === 0, "E4: no other file handles Esc on its own", outside);
+}
+
+console.log("H. Haptics");
+{
+  const callers = src.filter(
+    (f) => /navigator\.vibrate|\.vibrate\?\.\(/.test(read(f)) && !f.endsWith("haptics.ts"),
+  );
+  assert(callers.length === 0, "H1: navigator.vibrate is called only from haptics.ts", callers);
+  const calls: number[] = [];
+  Object.defineProperty(globalThis, "navigator", {
+    value: { vibrate: (ms: number) => void calls.push(ms) },
+    configurable: true,
+  });
+  applyHapticSettings({});
+  buzz(8);
+  applyHapticSettings({ haptics: false });
+  buzz(8);
+  applyHapticSettings({ haptics: true, reducedMotion: true });
+  buzz(8);
+  applyHapticSettings({ haptics: true, reducedMotion: false });
+  buzz(0);
+  buzz(3);
+  assert(
+    calls.join() === "8,3" && hapticsEnabled(),
+    "H2: on by default; off with the Vibration toggle or Reduced motion; a zero buzz does nothing",
+    calls,
+  );
+  assert(
+    /label="Vibration"/.test(read("src/components/kc/Journal.tsx")) &&
+      /haptics\?: boolean/.test(read("src/game/SaveManager.ts")),
+    "H3: Settings has a Vibration toggle stored as an optional settings key",
+  );
+  assert(
+    /applyHapticSettings\(loaded\.settings\)/.test(read("src/App.tsx")),
+    "H4: the saved setting is applied when the save loads",
+  );
+}
+
+console.log("M. Mute");
+{
+  const ui = src
+    .filter((f) => f.endsWith(".tsx"))
+    .map((f) => read(f))
+    .join("\n");
+  assert(
+    !/aria-label="(Mute|Unmute|Sound off|Sound on)"|data-testid="(mute|sound-toggle)/i.test(ui),
+    "M1: no overall mute button in the game's UI",
+  );
+  const audio = read("src/game/AudioManager.ts");
+  assert(
+    /onAudioEnabledChange\(/.test(audio) && /platformEnabled && !PauseManager/.test(audio),
+    "M2: the platform's audio state gates every sound, whatever the game's own toggles say",
+  );
+  assert(
+    /isAudioEnabled/.test(read("src/game/youtubeBridge.ts")) &&
+      /onAudioEnabledChange/.test(read("src/game/youtubeBridge.ts")),
+    "M3: the adapter reads ytgame.system.isAudioEnabled and onAudioEnabledChange",
+  );
+}
+
+console.log("P. Privacy 4.2");
+{
+  const fields = src
+    .filter((f) => /<input|<textarea/.test(read(f)) && !f.includes("components/ui/"))
+    .map((f) => ({ f, t: [...read(f).matchAll(/<input[^>]*type="([a-z]+)"/g)].map((m) => m[1]) }));
+  const typed = fields.filter((x) => x.t.length === 0 || x.t.some((t) => t === "text"));
+  assert(
+    typed.length === 0,
+    "P1: no text field anywhere in the game (the only <input> is the music range)",
+    typed,
+  );
+}
+
+console.log("O. The short opening (developer 2026-12-04, config/youtubeOpening.ts)");
+{
+  const flag = read("src/game/config/youtubeOpening.ts");
+  const app = read("src/App.tsx");
+  assert(
+    /VITE_YT_OPENING !== "0"/.test(flag) && /typeof import\.meta\.env !== "undefined"/.test(flag),
+    "O1: ON in every build, off only for VITE_YT_OPENING=0 (and outside Vite, so the pure suites are untouched)",
+  );
+  assert(
+    /isFreshSave && !\(RESTAURANT_MODE && YOUTUBE_OPENING\)\) setShowIntro\(true\)/.test(app),
+    "O2: a brand-new player gets no story intro in this build",
+  );
+  assert(
+    /setOpeningPhase\("buy"\)/.test(app) &&
+      /marketPlanFor\(save, 1\)/.test(app) &&
+      /purchaseIngredients\(\s*plan\.rows\.map/.test(app) &&
+      /needsRestaurantName\(save\) &&\s*save\.levelProgress\.completedLevelIds\.length === 0/.test(
+        app,
+      ),
+    "O3: naming a brand-new restaurant buys Level 1's food through the Market's own purchase (one ledger entry per line), only before any level is done",
+  );
+  assert(
+    /openingSkipCheckRef\.current = true;\s*onSelectLevel\(LEVELS\[0\]!\.id\)/.test(app) &&
+      /servicePlanNeedsSheet\(pending\) && !openingSkipCheckRef\.current/.test(app),
+    "O4: Level 1 then starts at once, without its Pre-Service Check sheet",
+  );
+  assert(
+    /!\(YOUTUBE_OPENING && save\.levelProgress\.completedLevelIds\.length === 0\)\s*\?\s*serviceHirePrompts/.test(
+      app,
+    ),
+    "O5: no Server / Cashier hire prompt in the first service (the hires come with Level 2's check)",
+  );
+  const at = app.indexOf("const namingCardShown");
+  assert(
+    at > 0 && /gameReady\(\)/.test(app.slice(at, at + 500)),
+    "O6: with no intro the platform is told the game is ready when the naming card is interactive",
+  );
+}
+
+console.log(failures ? `\nYOUTUBE UX QA: ${failures} FAILURE(S)` : "\nYOUTUBE UX QA: ALL PASS");
+process.exit(failures ? 1 : 0);

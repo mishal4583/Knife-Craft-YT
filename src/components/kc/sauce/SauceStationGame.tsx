@@ -2119,10 +2119,13 @@ function RoundsAdButton({
         onClick={() => {
           if (state === "busy") return;
           setState("busy");
-          void onWatch().then((r) => {
-            setState(r === "ok" ? "idle" : "no");
-            if (r === "ok") onGranted?.();
-          });
+          void onWatch()
+            .then((r) => {
+              setState(r === "ok" ? "idle" : "no");
+              if (r === "ok") onGranted?.();
+            })
+            // a watch that fails must never leave the button on "Ad playing…"
+            .catch(() => setState("no"));
         }}
       >
         {state === "busy" ? "Ad playing…" : `▶ Watch an ad · ${SAUCE_AD_ROUNDS} more rounds today`}

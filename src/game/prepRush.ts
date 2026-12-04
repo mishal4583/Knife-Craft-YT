@@ -69,15 +69,43 @@ export const EMPTY_STATS: RushStats = {
   bestCombo: 0,
 };
 
+/**
+ * QUICK CUT (YouTube build, developer 2026-12-04; growth research 7.2): the same belt, cuts, bowl and scoring as Prep Rush in a no-reading,
+ * no-fail form: it starts at once (no intro card), runs QUICK_CUT.DURATION_MS, and a missed ingredient only resets the combo (there is no
+ * miss limit and no hearts). Ingredients come a little faster so the first cut pays at once. Like Prep Rush it reads and writes no save
+ * state and moves no money, Reputation or progress (production rules: no rewards or ads until the developer has played it on a phone).
+ */
+export const QUICK_CUT = {
+  DURATION_MS: 30_000,
+  SPEED_START: 0.2,
+  SPEED_MAX: 0.3,
+  INTERVAL_START_MS: 1100,
+  INTERVAL_MIN_MS: 700,
+} as const;
+
+/** "rush": Endless Prep Rush as before. "quick": Quick Cut. */
+export type RushMode = "rush" | "quick";
+
+/** How long a run of this mode lasts. */
+export const durationOf = (mode: RushMode = "rush"): number =>
+  mode === "quick" ? QUICK_CUT.DURATION_MS : PREP_RUSH.DURATION_MS;
+
 const level = (ms: number) => Math.floor(Math.max(0, ms) / PREP_RUSH.STEP_MS);
 
 /** Belt speed (belt-lengths per second) after `ms` of play. */
-export function speedAt(ms: number): number {
+export function speedAt(ms: number, mode: RushMode = "rush"): number {
+  if (mode === "quick")
+    return Math.min(QUICK_CUT.SPEED_MAX, QUICK_CUT.SPEED_START + PREP_RUSH.SPEED_STEP * level(ms));
   return Math.min(PREP_RUSH.SPEED_MAX, PREP_RUSH.SPEED_START + PREP_RUSH.SPEED_STEP * level(ms));
 }
 
 /** Time to the next ingredient after `ms` of play. */
-export function intervalAt(ms: number): number {
+export function intervalAt(ms: number, mode: RushMode = "rush"): number {
+  if (mode === "quick")
+    return Math.max(
+      QUICK_CUT.INTERVAL_MIN_MS,
+      QUICK_CUT.INTERVAL_START_MS - PREP_RUSH.INTERVAL_STEP_MS * level(ms),
+    );
   return Math.max(
     PREP_RUSH.INTERVAL_MIN_MS,
     PREP_RUSH.INTERVAL_START_MS - PREP_RUSH.INTERVAL_STEP_MS * level(ms),
@@ -129,7 +157,8 @@ export function scoreMiss(s: RushStats): RushStats {
 }
 
 /** The session is over: out of time or out of misses. */
-export function rushOver(playedMs: number, s: RushStats): boolean {
+export function rushOver(playedMs: number, s: RushStats, mode: RushMode = "rush"): boolean {
+  if (mode === "quick") return playedMs >= QUICK_CUT.DURATION_MS; // never out of misses: a miss only resets the combo
   return playedMs >= PREP_RUSH.DURATION_MS || s.missed >= PREP_RUSH.MAX_MISSES;
 }
 

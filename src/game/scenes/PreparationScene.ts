@@ -1,3 +1,4 @@
+import { buzz } from "../haptics";
 import Phaser from "phaser";
 import {
   knifeTapCadence,
@@ -3625,7 +3626,7 @@ export class PreparationScene extends Phaser.Scene {
           c.streak += r.cleared;
           c.lastClearAt = now;
           this.spawnSparkle(c.x + Phaser.Math.Between(-12, 12), c.y);
-          if (typeof navigator !== "undefined" && "vibrate" in navigator) navigator.vibrate?.(8);
+          buzz(8);
         }
         const progress = cleanProgress();
         // A tint creeps into the cloth as it picks the mess up.
@@ -4593,7 +4594,7 @@ export class PreparationScene extends Phaser.Scene {
       }
       if (now - this.lastPeelBuzzAt >= PEEL.BUZZ_EVERY_MS) {
         this.lastPeelBuzzAt = now;
-        if (typeof navigator !== "undefined" && "vibrate" in navigator) navigator.vibrate?.(3);
+        buzz(3);
       }
       // HUD feedback only (read-only): how far the skin is towards done.
       this.bus.emit(EVT.PEEL_PROGRESS, {

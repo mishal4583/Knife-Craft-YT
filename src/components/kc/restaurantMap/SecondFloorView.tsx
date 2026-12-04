@@ -6,6 +6,7 @@
  * down. The money rules live in game/restaurant/secondFloor.ts — this view
  * only shows them and calls `onAction`.
  */
+import { useEscapeClose } from "../common/useEscapeClose";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { AudioManager } from "@/game/AudioManager";
 import { useUnlockText } from "../navLevel";
@@ -236,6 +237,7 @@ export function SecondFloorView({
     return () => window.clearInterval(t);
   }, []);
   const [open, setOpen] = useState<ZoneId | null>(null);
+  useEscapeClose(() => setOpen(null), !!open && open !== "stairs");
   const [note, setNote] = useState<string | null>(null);
   const adBonus = useAdBonus();
 
