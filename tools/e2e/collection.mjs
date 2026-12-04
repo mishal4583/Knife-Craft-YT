@@ -54,6 +54,25 @@ check(
   { hasChest, reveal, col: mid.business.collection },
 );
 
+// L1b the result card (stars, reveal, five buttons) stays inside the window at phone and landscape sizes
+for (const [w, h] of [
+  [320, 568],
+  [360, 640],
+  [1920, 540],
+  [844, 390],
+]) {
+  await page.setViewport({ width: w, height: h });
+  await sleep(500);
+  const r = await page.evaluate(() => {
+    const c = document.querySelector('[data-testid="rush-results"]')?.getBoundingClientRect();
+    return c
+      ? { top: Math.round(c.top), bottom: Math.round(c.bottom), h: window.innerHeight }
+      : null;
+  });
+  check(`L1b the result card fits at ${w}x${h}`, !!r && r.top >= -1 && r.bottom <= r.h + 1, r);
+}
+await page.setViewport({ width: 430, height: 900 });
+await sleep(300);
 await page.evaluate(() => document.querySelector('[data-testid="quick-book"]')?.click());
 await page.waitForSelector('[data-testid="collection-book"]', { timeout: 10000 });
 await sleep(300);

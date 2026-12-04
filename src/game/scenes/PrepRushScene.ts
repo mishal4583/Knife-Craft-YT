@@ -12,6 +12,10 @@ import {
   EMPTY_STATS,
   PREP_RUSH,
   QUICK_JUICE,
+  QUICK_CHAOS,
+  CHAOS_NAMES,
+  chaosAt,
+  type ChaosKind,
   intervalAt,
   isCleanCut,
   rushOver,
@@ -38,6 +42,9 @@ type Item = {
   r: number;
   /** "belt" until it is scored — exactly once — as cut or missed; "free" when back in the pool. */
   state: "belt" | "done" | "free";
+  /** Quick Cut chaos: a golden ingredient (extra points) and a giant one's size. */
+  golden?: boolean;
+  scale?: number;
 };
 
 const GEOMETRY: Record<RushKind, { RX_FRAC: number; RY_FRAC: number }> = {
@@ -81,6 +88,10 @@ export class PrepRushScene extends Phaser.Scene {
   private extraMs = 0;
   /** Real milliseconds of slow motion still to go (Quick Cut juice). */
   private slowLeftMs = 0;
+  /** The chaos moment whose banner was shown and whose golden ingredient was queued (-1 = none yet). */
+  private chaosShown = -1;
+  private goldenNext = false;
+  private banner: Phaser.GameObjects.Text | null = null;
   /** The belt and juice colours the player switched on (Quick Cut only; empty = the plain look). */
   private look: QuickLook = {};
   private playedMs = 0;
@@ -256,6 +267,10 @@ export class PrepRushScene extends Phaser.Scene {
     this.playedMs = 0;
     this.extraMs = 0;
     this.slowLeftMs = 0;
+    this.chaosShown = -1;
+    this.goldenNext = false;
+    this.banner?.destroy();
+    this.banner = null;
     this.tweens.timeScale = 1;
     this.sinceSpawn = intervalAt(0, this.mode) * 0.6;
     this.sinceStats = 0;
@@ -305,7 +320,11 @@ export class PrepRushScene extends Phaser.Scene {
     }
     const dt = Math.min(delta, 100) * (slow ? QUICK_JUICE.SLOW_FACTOR : 1); // a long frame (tab switch) can't teleport the belt
     this.playedMs += dt;
-    const speedPx = speedAt(this.playedMs, this.mode) * (this.beltEnd() - this.beltStart());
+    const chaos = this.mode === "quick" ? chaosAt(this.playedMs) : null;
+    this.noteChaos(chaos);
+    const doubled = chaos?.kind === "double" ? QUICK_CHAOS.DOUBLE_SPEED : 1;
+    const speedPx =
+      speedAt(this.playedMs, this.mode) * doubled * (this.beltEnd() - this.beltStart());
     const step = (speedPx * dt) / 1000;
     this.slatOffset += step;
     this.drawBelt();
@@ -317,7 +336,10 @@ export class PrepRushScene extends Phaser.Scene {
     }
     this.sinceSpawn += dt;
     const onBelt = this.items.filter((i) => i.state === "belt").length;
-    if (this.sinceSpawn >= intervalAt(this.playedMs, this.mode) && onBelt < PREP_RUSH.MAX_ON_BELT) {
+    const gap =
+      intervalAt(this.playedMs, this.mode) *
+      (chaos?.kind === "storm" ? QUICK_CHAOS.STORM_INTERVAL : 1);
+    if (this.sinceSpawn >= gap && onBelt < PREP_RUSH.MAX_ON_BELT) {
       this.sinceSpawn = 0;
       this.spawn();
     }
@@ -329,9 +351,48 @@ export class PrepRushScene extends Phaser.Scene {
     if (rushOver(this.playedMs - this.extraMs, this.stats, this.mode)) this.end(true);
   }
 
+  /** A golden ingredient is tinted gold; every other one is drawn as it is. */
+  private tint(it: Item): void {
+    if (it.golden) it.img.setTint(0xffd24a);
+    else it.img.clearTint();
+  }
+
+  /** A new chaos moment: say what it is (a short banner) and, for the golden one, queue a golden ingredient. */
+  private noteChaos(chaos: { index: number; kind: ChaosKind } | null): void {
+    if (!chaos || chaos.index === this.chaosShown) return;
+    this.chaosShown = chaos.index;
+    if (chaos.kind === "golden") this.goldenNext = true;
+    this.banner?.destroy();
+    const banner = this.add
+      .text(this.w / 2, this.h * 0.2, CHAOS_NAMES[chaos.kind], {
+        fontFamily: "Fraunces, serif",
+        fontSize: `${Math.round(Math.max(22, this.u * 0.1))}px`,
+        fontStyle: "900",
+        color: "#7a3f12",
+      })
+      .setOrigin(0.5)
+      .setDepth(25);
+    this.banner = banner;
+    this.tweens.add({
+      targets: banner,
+      alpha: 0,
+      y: banner.y - (this.reduced() ? 0 : 24),
+      delay: 1100,
+      duration: 500,
+      onComplete: () => {
+        banner.destroy();
+        if (this.banner === banner) this.banner = null;
+      },
+    });
+  }
+
   private spawn(): void {
     const kind = this.next();
-    const r = this.radiusOf(kind);
+    const chaos = this.mode === "quick" ? chaosAt(this.playedMs) : null;
+    const big = chaos?.kind === "giant" ? QUICK_CHAOS.GIANT_SCALE : 1;
+    const golden = this.goldenNext;
+    this.goldenNext = false;
+    const r = this.radiusOf(kind) * big;
     const x = this.beltStart() - r;
     const free = this.items.find((i) => i.state === "free");
     if (free) {
@@ -339,17 +400,22 @@ export class PrepRushScene extends Phaser.Scene {
       free.r = r;
       free.x = x;
       free.state = "belt";
+      free.golden = golden;
+      free.scale = big;
       free.img
         .setTexture(`rush-${kind}`)
         .setPosition(x, this.beltY())
         .setAlpha(1)
-        .setScale(1)
+        .setScale(big)
         .setAngle(0)
         .setVisible(true);
+      this.tint(free);
       return;
     }
-    const img = this.add.image(x, this.beltY(), `rush-${kind}`).setDepth(5);
-    this.items.push({ img, kind, x, r, state: "belt" });
+    const img = this.add.image(x, this.beltY(), `rush-${kind}`).setDepth(5).setScale(big);
+    const item: Item = { img, kind, x, r, state: "belt", golden, scale: big };
+    this.items.push(item);
+    this.tint(item);
   }
 
   private emitStats(): void {
@@ -372,7 +438,8 @@ export class PrepRushScene extends Phaser.Scene {
     if (it.state !== "belt") return;
     it.state = "done";
     const before = this.stats.combo;
-    this.stats = scoreCut(this.stats, clean);
+    this.stats = scoreCut(this.stats, clean, it.golden ? QUICK_CHAOS.GOLDEN_BONUS : 0);
+    if (it.golden) AudioManager.playPerfectThunk();
     AudioManager.playIngredientSlice(it.kind, clean ? 0.9 : 0.5, 90);
     if (this.mode === "quick") {
       // Quick Cut sound: the combo hit climbs one note a cut (recorded files, pre-pitched offline), a clean cut adds the deeper thunk.
@@ -445,7 +512,12 @@ export class PrepRushScene extends Phaser.Scene {
     const nx = Math.cos(rot);
     const ny = Math.sin(rot);
     [0, 1].forEach((side) => {
-      const half = this.add.image(it.x, this.beltY(), key).setDepth(6).setRotation(rot);
+      const half = this.add
+        .image(it.x, this.beltY(), key)
+        .setDepth(6)
+        .setRotation(rot)
+        .setScale(it.scale ?? 1);
+      if (it.golden) half.setTint(0xffd24a);
       half.setCrop(side === 0 ? 0 : tw / 2, 0, tw / 2, th);
       const dir = side === 0 ? -1 : 1;
       if (this.reduced()) {

@@ -304,10 +304,10 @@ export function PrepRush({
       ) : null}
 
       {phase === "results" && result ? (
-        <div className="absolute inset-0 z-30 grid place-items-center bg-walnut-dark/35 px-4 backdrop-blur-[2px]">
+        <div className="absolute inset-0 z-30 grid place-items-center overflow-hidden bg-walnut-dark/35 px-4 py-2 backdrop-blur-[2px]">
           <Panel
             tone="cream"
-            className="anim-pop w-full max-w-[340px] p-5 text-center"
+            className="anim-pop max-h-full w-full max-w-[340px] overflow-y-auto p-4 text-center"
             data-testid="rush-results"
           >
             <p className="font-display text-[22px] font-black text-walnut-dark">

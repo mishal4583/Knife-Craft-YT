@@ -17,6 +17,8 @@ import {
   intervalAt,
   quickCutStars,
   QUICK_JUICE,
+  QUICK_CHAOS,
+  chaosAt,
   rushOver,
   rushSequence,
   scoreCut,
@@ -251,6 +253,56 @@ console.log("J. Cut feel (juice) and its sounds (developer 2026-12-04, plan sect
       scene.slice(scene.indexOf("private fallingHalf"), scene.indexOf("/** Back to the pool")),
     ),
     "J7: the falling pieces are looks only (no score, stats or end-of-run code in them)",
+  );
+}
+
+console.log("X. Chaos moments (developer 2026-12-04, plan section 8)");
+{
+  assert(
+    chaosAt(0) === null &&
+      chaosAt(QUICK_CHAOS.FIRST_MS - 1) === null &&
+      chaosAt(QUICK_CHAOS.FIRST_MS)?.index === 0 &&
+      chaosAt(QUICK_CHAOS.FIRST_MS + QUICK_CHAOS.LAST_MS - 1)?.index === 0 &&
+      chaosAt(QUICK_CHAOS.FIRST_MS + QUICK_CHAOS.LAST_MS) === null,
+    "X1: the first moment starts at 8 s and lasts 10 s; there is a pause before the next",
+  );
+  const a = Array.from(
+    { length: 40 },
+    (_, i) => chaosAt(QUICK_CHAOS.FIRST_MS + i * QUICK_CHAOS.EVERY_MS)?.kind,
+  );
+  const b = Array.from(
+    { length: 40 },
+    (_, i) => chaosAt(QUICK_CHAOS.FIRST_MS + i * QUICK_CHAOS.EVERY_MS + 500)?.kind,
+  );
+  assert(
+    a.join() === b.join() && new Set(a).size === 4,
+    "X2: the kind is a seeded pick (the same moment is always the same kind) and all four kinds come up",
+    [...new Set(a)],
+  );
+  const base = scoreCut(EMPTY_STATS, true);
+  const gold = scoreCut(EMPTY_STATS, true, QUICK_CHAOS.GOLDEN_BONUS);
+  assert(
+    gold.score === base.score + QUICK_CHAOS.GOLDEN_BONUS &&
+      gold.prepared === base.prepared &&
+      gold.combo === base.combo &&
+      scoreCut(EMPTY_STATS, true, 0).score === base.score,
+    "X3: the golden ingredient only adds points; nothing else about the cut changes",
+  );
+  const src = read("src/game/prepRush.ts");
+  const chaosCode = src.slice(
+    src.indexOf("export const QUICK_CHAOS"),
+    src.indexOf('/** "rush": Endless Prep Rush'),
+  );
+  assert(
+    !/Math\.random/.test(chaosCode) &&
+      !/credits|ledger|reputation/i.test(chaosCode.replace(/\/\*[\s\S]*?\*\//g, "")),
+    "X4: seeded, never Math.random; the chaos code has no money, ledger or Reputation",
+  );
+  const scene = read("src/game/scenes/PrepRushScene.ts");
+  assert(
+    /this\.mode === "quick" \? chaosAt\(this\.playedMs\) : null/.test(scene) &&
+      (scene.match(/chaosAt\(this\.playedMs\)/g) ?? []).length === 2,
+    "X5: only Quick Cut has chaos moments; Prep Rush's belt is untouched",
   );
 }
 

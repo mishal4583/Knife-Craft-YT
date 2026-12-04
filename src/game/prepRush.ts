@@ -104,6 +104,47 @@ export const QUICK_JUICE = {
   HOP: 0.9,
 } as const;
 
+/**
+ * QUICK CUT CHAOS (developer 2026-12-04, plan section 8: "fruit storm, double speed, giant knife, a golden fruit: 10 seconds, seeded generator, score of the
+ * mini-mode only, no effect on pay"). One ten-second moment every EVERY_MS from FIRST_MS, picked by a seeded rule (never Math.random), so a run is the same
+ * every time. Storm: ingredients come twice as fast. Double: the belt runs 1.6x. Giant: ingredients are half as big again (a bigger target: easier).
+ * Golden: one golden ingredient is worth GOLDEN_BONUS extra points. They change the belt and the score of this mini-mode only; no money, no pay, no stock.
+ */
+export const QUICK_CHAOS = {
+  FIRST_MS: 8_000,
+  EVERY_MS: 12_000,
+  LAST_MS: 10_000,
+  STORM_INTERVAL: 0.5,
+  DOUBLE_SPEED: 1.6,
+  GIANT_SCALE: 1.5,
+  GOLDEN_BONUS: 40,
+} as const;
+export type ChaosKind = "storm" | "double" | "giant" | "golden";
+export const CHAOS_KINDS: readonly ChaosKind[] = ["storm", "double", "giant", "golden"];
+export const CHAOS_NAMES: Record<ChaosKind, string> = {
+  storm: "Fruit storm!",
+  double: "Double speed!",
+  giant: "Giant fruit!",
+  golden: "Golden fruit!",
+};
+
+/** A tiny seeded pick (mulberry32 on the moment's number): the same moment is always the same kind. */
+function chaosPick(n: number): number {
+  let t = (n * 2654435761 + 0x6d2b79f5) | 0;
+  t = Math.imul(t ^ (t >>> 15), t | 1);
+  t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+  return ((t ^ (t >>> 14)) >>> 0) % CHAOS_KINDS.length;
+}
+
+/** The chaos moment on at `ms` of a Quick Cut run (index, kind and when it began), or null between moments. */
+export function chaosAt(ms: number): { index: number; kind: ChaosKind; startMs: number } | null {
+  if (ms < QUICK_CHAOS.FIRST_MS) return null;
+  const index = Math.floor((ms - QUICK_CHAOS.FIRST_MS) / QUICK_CHAOS.EVERY_MS);
+  const startMs = QUICK_CHAOS.FIRST_MS + index * QUICK_CHAOS.EVERY_MS;
+  if (ms >= startMs + QUICK_CHAOS.LAST_MS) return null;
+  return { index, kind: CHAOS_KINDS[chaosPick(index)]!, startMs };
+}
+
 /** "rush": Endless Prep Rush as before. "quick": Quick Cut. */
 export type RushMode = "rush" | "quick";
 
@@ -158,12 +199,13 @@ export function rushSequence(seed: number = PREP_RUSH.SEED): () => RushKind {
   };
 }
 
-/** A cut: one ingredient prepared (clean or not). */
-export function scoreCut(s: RushStats, clean: boolean): RushStats {
+/** A cut: one ingredient prepared (clean or not). `bonus`: extra points (Quick Cut's golden ingredient). */
+export function scoreCut(s: RushStats, clean: boolean, extra = 0): RushStats {
   const combo = s.combo + 1;
   const bonus = combo % PREP_RUSH.POINTS.COMBO_EVERY === 0 ? PREP_RUSH.POINTS.COMBO_BONUS : 0;
   return {
-    score: s.score + PREP_RUSH.POINTS.PREPARED + (clean ? PREP_RUSH.POINTS.CLEAN : 0) + bonus,
+    score:
+      s.score + PREP_RUSH.POINTS.PREPARED + (clean ? PREP_RUSH.POINTS.CLEAN : 0) + bonus + extra,
     prepared: s.prepared + 1,
     clean: s.clean + (clean ? 1 : 0),
     missed: s.missed,
