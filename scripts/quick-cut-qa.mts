@@ -16,6 +16,7 @@ import {
   durationOf,
   intervalAt,
   quickCutStars,
+  QUICK_JUICE,
   rushOver,
   rushSequence,
   scoreCut,
@@ -188,6 +189,68 @@ console.log("W. Wiring");
       beat.includes('go: "quick-cut"') &&
       beat.includes("later: true"),
     "W7: Paige offers it once after the first service (YouTube build only), with Later, never required",
+  );
+}
+
+console.log("J. Cut feel (juice) and its sounds (developer 2026-12-04, plan section 5)");
+{
+  const scene = read("src/game/scenes/PrepRushScene.ts");
+  const audioMgr = read("src/game/AudioManager.ts");
+  const hits = read("src/game/audio/comboHitFiles.ts");
+  const files = Array.from({ length: 8 }, (_, i) => `public/audio/combo-hit-${i + 1}.mp3`).concat(
+    "public/audio/perfect-thunk.mp3",
+  );
+  assert(
+    files.every(
+      (f) => fs.existsSync(f) && fs.statSync(f).size > 500 && fs.statSync(f).size < 20_000,
+    ) && (hits.match(/file: "audio\//g) ?? []).length === 9,
+    "J1: eight pitched combo hits and the perfect thunk exist as small recorded files, all listed",
+  );
+  assert(
+    read("scripts/make-combo-hits.py").includes("asetrate") &&
+      !/oscillator|createOscillator|sine/i.test(
+        read("scripts/make-combo-hits.py").replace(/^\s*#.*$/gm, ""),
+      ) &&
+      read("docs/AUDIO-CREDITS.md").includes("Quick Cut's pitched hits"),
+    "J2: made offline from shipped recordings by changing only their speed (no synthesis), with a credit line",
+  );
+  assert(
+    /playComboHit\(this\.stats\.combo\)/.test(scene) &&
+      /if \(clean\) AudioManager\.playPerfectThunk\(\)/.test(scene) &&
+      /this\.mode === "quick"/.test(
+        scene.slice(scene.indexOf("playComboHit") - 200, scene.indexOf("playComboHit")),
+      ),
+    "J3: Quick Cut's cuts play the climbing hit and, when clean, the thunk (Quick Cut only)",
+  );
+  assert(
+    /playComboHit\(streak: number\)[\s\S]{0,260}if \(!this\.enabled\) return;/.test(audioMgr) &&
+      /Math\.max\(1, Math\.min\(8,/.test(audioMgr),
+    "J4: the hits follow the platform's audio state (enabled) and stop on the top note after eight",
+  );
+  const reducedGuard = scene.slice(
+    scene.indexOf("private milestoneBeat"),
+    scene.indexOf("private miss"),
+  );
+  assert(
+    /if \(this\.reduced\(\)\) return;/.test(reducedGuard) &&
+      /if \(this\.reduced\(\)\) \{\s*this\.tweens\.add\(\{\s*targets: half,\s*alpha: 0,/.test(
+        scene,
+      ),
+    "J5: Reduced motion turns off the slow motion, the flash and the flying pieces (the pieces just fade)",
+  );
+  assert(
+    /fallingHalf\(/.test(scene) &&
+      /Bounce\.Out/.test(scene) &&
+      /slowLeftMs/.test(scene) &&
+      QUICK_JUICE.SLOW_FACTOR < 1 &&
+      QUICK_JUICE.SLOW_MS <= 400,
+    "J6: pieces hop, fall, bounce and roll; combo milestones dip into brief slow motion with a flash",
+  );
+  assert(
+    !/score|stats|rushOver/.test(
+      scene.slice(scene.indexOf("private fallingHalf"), scene.indexOf("/** Back to the pool")),
+    ),
+    "J7: the falling pieces are looks only (no score, stats or end-of-run code in them)",
   );
 }
 

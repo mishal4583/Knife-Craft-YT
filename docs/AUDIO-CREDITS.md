@@ -83,3 +83,9 @@ site's own public high-quality preview file of each sound (`scripts/fetch-audio-
 Nothing new was fetched. Every festival sound is built (`SFX` in `AudioManager.ts`) from recordings already listed above, all CC0: cooking (`festGrill`, `festFry`, `festPour`), the round starting (`festGo`),
 the Patience and Cook-now powers (`festPatience`, `festInstant`; Freeze keeps `crateFreeze`), a plate picked (`festSelect`), a streak of five (`festHot`), the prize and a first champion (`festPrize`,
 `festChampion`), the rival taking the lead (`festRivalAhead`). Not in the game: a looped sizzle, a crowd bed and festival music (they would need new CC0 recordings, each licence read on its own page first).
+
+## Quick Cut's pitched hits (YouTube build, developer 2026-12-04)
+
+Nothing new was fetched. `scripts/make-combo-hits.py` re-pitches two recordings already listed above, offline, with ffmpeg (only the playback speed changes, then it is encoded to mp3):
+`combo-hit-1` to `combo-hit-8` are the CC0 plucked-string recording behind `pluck.mp3` moved up a major scale (0, 2, 4, 5, 7, 9, 11, 12 semitones), and `perfect-thunk` is the CC0
+knife-on-board recording behind `thud.mp3` five semitones lower. Their list is `src/game/audio/comboHitFiles.ts` (generated). No sound is made in code (`audio-qa` Y1).

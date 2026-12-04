@@ -91,6 +91,19 @@ export const QUICK_CUT = {
 export const quickCutStars = (s: RushStats): 1 | 2 | 3 =>
   s.prepared >= QUICK_CUT.STARS_AT[1] ? 3 : s.prepared >= QUICK_CUT.STARS_AT[0] ? 2 : 1;
 
+/** Quick Cut's "juice" (developer 2026-12-04, plan section 5): how long and how slow the milestone beat is, and how the pieces fall. Looks only: no score reads it. */
+export const QUICK_JUICE = {
+  SLOW_MS: 260,
+  SLOW_FACTOR: 0.3,
+  FLASH_ALPHA: 0.35,
+  FLASH_MS: 160,
+  /** Juice dots per cut (a clean cut makes more). */
+  DOTS: 6,
+  DOTS_CLEAN: 10,
+  /** How far a half hops up before it falls, in ingredient radii. */
+  HOP: 0.9,
+} as const;
+
 /** "rush": Endless Prep Rush as before. "quick": Quick Cut. */
 export type RushMode = "rush" | "quick";
 

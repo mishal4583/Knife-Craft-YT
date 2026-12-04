@@ -17,7 +17,15 @@ import { isAdActive, isAudioEnabled, onAdActiveChange, onAudioEnabledChange } fr
 import { PauseManager } from "./PauseManager";
 import { INGREDIENTS, PLATING, type IngredientId } from "./definitions";
 import { CUT_FAMILY, CUT_FILES, STROKE_FAMILIES } from "./audio/cutSounds";
-import { AUDIO_FILES, type AudioId } from "./audio/audioFiles";
+import { AUDIO_FILES, type AudioId as BaseAudioId } from "./audio/audioFiles";
+import { COMBO_HIT_FILES } from "./audio/comboHitFiles";
+
+/** Every recording: the generated list plus Quick Cut's pre-rendered pitched hits (scripts/make-combo-hits.py). */
+const FILES: Record<
+  BaseAudioId | keyof typeof COMBO_HIT_FILES,
+  { file: string; seconds: number; rootHz?: number; loop?: boolean }
+> = { ...AUDIO_FILES, ...COMBO_HIT_FILES };
+type AudioId = keyof typeof FILES;
 
 type AudioContextCtor = typeof AudioContext;
 
@@ -211,7 +219,7 @@ class AudioManagerImpl {
     if (pending) return pending;
     const ctx = this.ctx;
     if (!ctx || typeof fetch !== "function") return Promise.resolve(null);
-    const url = `${baseUrl()}${AUDIO_FILES[id].file}`;
+    const url = `${baseUrl()}${FILES[id].file}`;
     const job = fetch(url)
       .then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(`${r.status}`))))
       .then(
@@ -242,7 +250,7 @@ class AudioManagerImpl {
   private preloadEffects(): void {
     if (this.preloaded) return;
     this.preloaded = true;
-    for (const id of Object.keys(AUDIO_FILES) as AudioId[]) {
+    for (const id of Object.keys(FILES) as AudioId[]) {
       if (id.startsWith("music-") || id.startsWith("wash-")) continue;
       void this.load(id);
     }
@@ -308,14 +316,14 @@ class AudioManagerImpl {
       let best: AudioId = MELODIC_VOICES[0];
       let bestDist = Infinity;
       for (const v of MELODIC_VOICES) {
-        const root = (AUDIO_FILES[v] as { rootHz?: number }).rootHz ?? 1000;
+        const root = FILES[v].rootHz ?? 1000;
         const d = Math.abs(Math.log2(p.hz / root));
         if (d < bestDist) {
           bestDist = d;
           best = v;
         }
       }
-      const root = (AUDIO_FILES[best] as { rootHz?: number }).rootHz ?? 1000;
+      const root = FILES[best].rootHz ?? 1000;
       this.play(best, { gain: p.gain, rate: p.hz / root, at: p.at });
     }
   }
@@ -764,6 +772,25 @@ class AudioManagerImpl {
     const step = Math.max(0, Math.min(4, Math.floor(index)));
     const root = 523 * Math.pow(2, step / 12); // up one semitone per milestone, 4 max
     this.playParts([note(root, 0, 0.45), note(root * 1.5, 0.07, 0.45)]);
+  }
+
+  /**
+   * Quick Cut (YouTube build): the pitch-rising combo hit. `streak` is the run of clean cuts so far (1, 2, 3 ...); the hit climbs one step of a major
+   * scale per cut and stays on the top note after eight. Each step is its own pre-rendered recording (scripts/make-combo-hits.py), never a sound
+   * made in code. The platform's mute decides whether it is heard, like every sound.
+   */
+  playComboHit(streak: number): void {
+    if (!this.enabled) return;
+    if (!this.ensureContext()) return;
+    const step = Math.max(1, Math.min(8, Math.floor(streak)));
+    this.play(`combo-hit-${step}` as AudioId, { gain: 0.4 });
+  }
+
+  /** Quick Cut: the deeper thunk of a perfect (clean) cut: a real knife-on-board recording, slowed to a lower pitch offline. */
+  playPerfectThunk(): void {
+    if (!this.enabled) return;
+    if (!this.ensureContext()) return;
+    this.play("perfect-thunk", { gain: 0.5 });
   }
 
   /** The knife's "shing" (knifeFeel.ts, developer 2026-10-24): steel ringing after the ingredient's last cut, a recorded blade ring. Quiet, under the chord. */

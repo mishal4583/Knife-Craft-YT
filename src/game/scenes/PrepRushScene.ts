@@ -10,6 +10,7 @@ import { paintPotatoTexture } from "../textures/potatoTexture";
 import {
   EMPTY_STATS,
   PREP_RUSH,
+  QUICK_JUICE,
   intervalAt,
   isCleanCut,
   rushOver,
@@ -77,6 +78,8 @@ export class PrepRushScene extends Phaser.Scene {
   private mode: RushMode = "rush";
   /** Seconds added by the rewarded ad (Quick Cut only), in ms. */
   private extraMs = 0;
+  /** Real milliseconds of slow motion still to go (Quick Cut juice). */
+  private slowLeftMs = 0;
   private playedMs = 0;
   private sinceSpawn = 0;
   private sinceStats = 0;
@@ -247,6 +250,8 @@ export class PrepRushScene extends Phaser.Scene {
     this.stats = EMPTY_STATS;
     this.playedMs = 0;
     this.extraMs = 0;
+    this.slowLeftMs = 0;
+    this.tweens.timeScale = 1;
     this.sinceSpawn = intervalAt(0, this.mode) * 0.6;
     this.sinceStats = 0;
     this.next = rushSequence();
@@ -268,6 +273,8 @@ export class PrepRushScene extends Phaser.Scene {
   private end(natural: boolean): void {
     if (!this.running) return;
     this.running = false;
+    this.slowLeftMs = 0;
+    this.tweens.timeScale = 1;
     for (const it of this.items) {
       this.tweens.killTweensOf(it.img);
       it.img.destroy();
@@ -285,7 +292,13 @@ export class PrepRushScene extends Phaser.Scene {
 
   override update(_time: number, delta: number): void {
     if (!this.running) return;
-    const dt = Math.min(delta, 100); // a long frame (tab switch) can't teleport the belt
+    // Quick Cut's slow-motion beat (a combo milestone): the belt and the pieces run slow for a moment, in real time, then come back.
+    const slow = this.slowLeftMs > 0;
+    if (slow) {
+      this.slowLeftMs = Math.max(0, this.slowLeftMs - delta);
+      if (this.slowLeftMs === 0) this.tweens.timeScale = 1;
+    }
+    const dt = Math.min(delta, 100) * (slow ? QUICK_JUICE.SLOW_FACTOR : 1); // a long frame (tab switch) can't teleport the belt
     this.playedMs += dt;
     const speedPx = speedAt(this.playedMs, this.mode) * (this.beltEnd() - this.beltStart());
     const step = (speedPx * dt) / 1000;
@@ -356,13 +369,45 @@ export class PrepRushScene extends Phaser.Scene {
     const before = this.stats.combo;
     this.stats = scoreCut(this.stats, clean);
     AudioManager.playIngredientSlice(it.kind, clean ? 0.9 : 0.5, 90);
+    if (this.mode === "quick") {
+      // Quick Cut sound: the combo hit climbs one note a cut (recorded files, pre-pitched offline), a clean cut adds the deeper thunk.
+      AudioManager.playComboHit(this.stats.combo);
+      if (clean) AudioManager.playPerfectThunk();
+    }
     if (this.mode === "quick") buzz(clean ? 14 : 8); // Quick Cut: a tick under the finger (game/haptics.ts: off with Reduced motion or the toggle)
-    if (this.stats.combo > before && this.stats.combo % PREP_RUSH.POINTS.COMBO_EVERY === 0)
+    if (this.stats.combo > before && this.stats.combo % PREP_RUSH.POINTS.COMBO_EVERY === 0) {
       AudioManager.playComboMilestone(
         Math.min(4, this.stats.combo / PREP_RUSH.POINTS.COMBO_EVERY - 1),
       );
+      if (this.mode === "quick") this.milestoneBeat();
+    }
     this.splitIntoBowl(it, angle, clean);
     this.emitStats();
+  }
+
+  /** Quick Cut juice: a short slow-motion dip and a soft white flash (the freeze-frame) on every combo milestone. Skipped with Reduced motion. */
+  private milestoneBeat(): void {
+    if (this.reduced()) return;
+    this.slowLeftMs = QUICK_JUICE.SLOW_MS;
+    this.tweens.timeScale = QUICK_JUICE.SLOW_FACTOR;
+    const flash = this.add
+      .rectangle(
+        0,
+        0,
+        this.scale.width * 2,
+        this.scale.height * 2,
+        0xffffff,
+        QUICK_JUICE.FLASH_ALPHA,
+      )
+      .setOrigin(0, 0)
+      .setDepth(20);
+    // the flash fades on the real clock: tweens run slow while the beat lasts, so it is timed against that
+    this.tweens.add({
+      targets: flash,
+      alpha: 0,
+      duration: QUICK_JUICE.FLASH_MS * QUICK_JUICE.SLOW_FACTOR,
+      onComplete: () => flash.destroy(),
+    });
   }
 
   private miss(it: Item): void {
@@ -407,6 +452,10 @@ export class PrepRushScene extends Phaser.Scene {
         });
         return;
       }
+      if (this.mode === "quick") {
+        this.fallingHalf(half, it, dir, nx, ny, rot);
+        return;
+      }
       this.tweens.add({
         targets: half,
         x: { from: it.x, to: bowl.x + dir * it.r * 0.5 },
@@ -426,9 +475,10 @@ export class PrepRushScene extends Phaser.Scene {
           }),
       });
     });
-    if (clean && !this.reduced()) {
-      for (let i = 0; i < 5; i++) {
-        const a = (i / 5) * Math.PI * 2;
+    const dots = this.mode === "quick" ? (clean ? QUICK_JUICE.DOTS_CLEAN : QUICK_JUICE.DOTS) : 5;
+    if ((clean || this.mode === "quick") && !this.reduced()) {
+      for (let i = 0; i < dots; i++) {
+        const a = (i / dots) * Math.PI * 2;
         const dot = this.add.circle(it.x, this.beltY(), 2.4, 0xd8a03d, 1).setDepth(7);
         this.tweens.add({
           targets: dot,
@@ -441,6 +491,54 @@ export class PrepRushScene extends Phaser.Scene {
       }
     }
     this.release(it);
+  }
+
+  /**
+   * Quick Cut juice: a half hops up and away from the cut, falls, bounces once on the board and rolls on a little before it fades. A few tweens per half
+   * (the halves are one-off images, destroyed at the end), so the frame rate holds on a mid phone.
+   */
+  private fallingHalf(
+    half: Phaser.GameObjects.Image,
+    it: Item,
+    dir: number,
+    nx: number,
+    ny: number,
+    rot: number,
+  ): void {
+    const x0 = it.x + nx * dir * 6;
+    const y0 = this.beltY() + ny * dir * 6;
+    const hop = it.r * QUICK_JUICE.HOP;
+    const floorY = this.beltY() + it.r * 1.6;
+    const drift = dir * it.r * 0.9;
+    half.setPosition(x0, y0);
+    this.tweens.add({
+      targets: half,
+      x: x0 + drift * 1.6,
+      rotation: rot + dir * 2.4,
+      duration: 700,
+      ease: Phaser.Math.Easing.Quadratic.Out,
+    });
+    this.tweens.add({
+      targets: half,
+      y: y0 - hop,
+      duration: 180,
+      ease: Phaser.Math.Easing.Quadratic.Out,
+      onComplete: () =>
+        this.tweens.add({
+          targets: half,
+          y: floorY,
+          duration: 520,
+          ease: Phaser.Math.Easing.Bounce.Out,
+          onComplete: () =>
+            this.tweens.add({
+              targets: half,
+              alpha: 0,
+              x: half.x + drift * 0.5,
+              duration: 260,
+              onComplete: () => half.destroy(),
+            }),
+        }),
+    });
   }
 
   /** Back to the pool, hidden until the next spawn. */
