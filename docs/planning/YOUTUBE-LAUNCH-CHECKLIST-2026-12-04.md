@@ -51,7 +51,7 @@ Mark `[x]` when done, `[~]` when partly done. A step starts only when the one be
 ## 7. The original cast and absurd orders
 - [x] 7.1 (`game/collection/cast.ts`, six characters, `collection-qa` K) Write the cast (pizza-slice knight, jealous toaster, onion judge and more): original, a few words per line, advertiser-friendly, no word that reads as another feature (`task-gating-qa`, `ui-copy-qa`).
 - [x] 7.2 (as flavour text on each card; "slice a cloud" still waits) Absurd orders as flavour text over real recipes first ("a salad for a dragon"). "Slice a cloud" needs a new recipe, so it waits.
-- [x] 7.3 (written: `docs/planning/CAST-ART-PROMPTS-2026-12-04.md`; making the art is Codex's, YOURS to run) Codex art prompts for the cast and chests (the largest cost); integrate through the existing painted-art workflow; landscape and portrait pictures.
+- [x] 7.3 (written, the art made by Codex and INTEGRATED 2026-12-04: `scripts/make-collection-assets.py`, `collection-qa` A) Codex art prompts for the cast and chests (the largest cost); integrate through the existing painted-art workflow; landscape and portrait pictures.
 
 ## 8. Chaos events and giant moments (last, optional)
 - [x] 8.1 (`QUICK_CHAOS`, `chaosAt`; golden fruit +40 points; `quick-cut-qa` X) Fruit storm, double speed, giant knife, a golden fruit: 10 seconds, seeded generator, score of the mini-mode only, no effect on pay.

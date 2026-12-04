@@ -51,3 +51,6 @@ Dare Popup Assets/
 
 # the Skill Badges art as generated (built into public/badges by scripts/make-badge-assets.py)
 Skill Badge Assets/
+
+# Collection / chest / cast art (Codex PNGs, local only; the small WebP built from it by scripts/make-collection-assets.py is committed)
+Collection Assets/

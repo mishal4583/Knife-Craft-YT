@@ -18,7 +18,9 @@ import { KButton, Panel } from "../common/primitives";
 import type { ScreenId } from "../data";
 import { NO_GAME_ADS, type GameAdsApi } from "@/game/ads/gameAds";
 import type { CollectionItem, QuickLook } from "@/game/collection/collection";
+import { collectionArt, itemArt } from "@/game/collection/art";
 import { CAST } from "@/game/collection/cast";
+import { CardPicture } from "../collection/CardPicture";
 
 type Phase = "intro" | "playing" | "results";
 
@@ -328,12 +330,24 @@ export function PrepRush({
             </p>
             {quick ? (
               <p
-                className="mt-1 text-[22px] leading-none"
+                className="mt-1 leading-none"
                 data-testid="quick-stars"
+                data-stars={quickCutStars(result.stats)}
+                role="img"
                 aria-label={`${quickCutStars(result.stats)} of 3 stars`}
               >
-                {"⭐".repeat(quickCutStars(result.stats))}
-                {"☆".repeat(3 - quickCutStars(result.stats))}
+                {[0, 1, 2].map((i) => (
+                  <img
+                    key={i}
+                    src={collectionArt(
+                      i < quickCutStars(result.stats) ? "star-full" : "star-empty",
+                    )}
+                    alt=""
+                    width={96}
+                    height={96}
+                    className="mx-0.5 inline-block h-9 w-9 align-middle"
+                  />
+                ))}
               </p>
             ) : null}
             <div className="mt-3 grid grid-cols-2 gap-1.5 font-ui text-[12.5px] font-bold text-walnut-dark">
@@ -354,16 +368,68 @@ export function PrepRush({
             </div>
             {quick && revealed ? (
               <div
-                className="mt-3 rounded-2xl bg-ivory/80 px-3 py-2 font-ui text-[13px] font-bold text-walnut-dark"
+                className="mt-3 flex items-center gap-3 rounded-2xl bg-ivory/80 px-3 py-2 text-left font-ui text-[13px] font-bold text-walnut-dark"
                 data-testid="chest-reveal"
               >
-                <p className="text-[11px] font-extrabold uppercase tracking-[0.14em] text-walnut-dark">
-                  New!
-                </p>
-                <p className="text-[16px] font-black">{revealedTitle(revealed)}</p>
-                <p className="font-hand text-[15px] font-normal text-walnut-dark">
-                  {revealedLine(revealed)}
-                </p>
+                <div className="relative h-[92px] w-[92px] shrink-0">
+                  <img
+                    src={collectionArt("chest-glow")}
+                    alt=""
+                    width={256}
+                    height={256}
+                    className="kc-chest-glow absolute inset-0 h-full w-full"
+                  />
+                  <img
+                    src={collectionArt("chest-open")}
+                    alt=""
+                    width={256}
+                    height={256}
+                    className="kc-chest-pop absolute inset-0 h-full w-full"
+                  />
+                </div>
+                <div className="min-w-0 flex-1">
+                  <p className="relative inline-block">
+                    <img
+                      src={collectionArt("new-ribbon")}
+                      alt=""
+                      width={192}
+                      height={72}
+                      className="block h-7 w-auto"
+                    />
+                    <span className="absolute inset-0 flex items-center justify-center pb-0.5 text-[11px] font-black uppercase tracking-[0.12em] text-walnut-dark">
+                      New!
+                    </span>
+                  </p>
+                  <p className="mt-0.5 text-[16px] font-black">{revealedTitle(revealed)}</p>
+                  <p className="font-hand text-[15px] font-normal text-walnut-dark">
+                    {revealedLine(revealed)}
+                  </p>
+                  {revealed.kind === "splash" ? (
+                    <img
+                      src={itemArt(revealed.id)}
+                      alt=""
+                      width={128}
+                      height={128}
+                      className="mt-1 h-11 w-11"
+                    />
+                  ) : null}
+                  {revealed.kind === "belt" ? (
+                    <img
+                      src={itemArt(revealed.id)}
+                      alt=""
+                      width={600}
+                      height={150}
+                      className="mt-1 h-auto w-full max-w-[200px]"
+                    />
+                  ) : null}
+                  {revealed.kind === "card" && revealed.cast ? (
+                    <CardPicture
+                      castId={revealed.cast}
+                      name={revealed.name}
+                      className="mt-1 w-[116px] landx:w-[190px]"
+                    />
+                  ) : null}
+                </div>
               </div>
             ) : null}
             <div className="mt-4 space-y-2">
@@ -374,7 +440,14 @@ export function PrepRush({
                   onClick={() => setRevealed(onOpenChest())}
                   data-testid="chest-open"
                 >
-                  {`🎁 Open a chest${chests > 1 ? ` · ${chests}` : ""}`}
+                  <img
+                    src={collectionArt("chest-badge")}
+                    alt=""
+                    width={96}
+                    height={96}
+                    className="mr-1.5 inline-block h-6 w-6 align-middle"
+                  />
+                  <span>{`Open a chest${chests > 1 ? ` · ${chests}` : ""}`}</span>
                 </KButton>
               ) : null}
               {quick && ads.offer("quick_cut_extra") ? (
@@ -403,7 +476,14 @@ export function PrepRush({
               </KButton>
               {quick && onBook ? (
                 <KButton full variant="ghost" onClick={onBook} data-testid="quick-book">
-                  📖 Collection
+                  <img
+                    src={collectionArt("tile-collection")}
+                    alt=""
+                    width={96}
+                    height={96}
+                    className="mr-1.5 inline-block h-6 w-6 align-middle"
+                  />
+                  <span>Collection</span>
                 </KButton>
               ) : null}
               <KButton
@@ -431,8 +511,7 @@ export function PrepRush({
 const KIND_TITLE = { splash: "Juice splash", belt: "Belt theme", card: "Guest card" } as const;
 const castOf = (item: CollectionItem) => CAST.find((c) => c.id === item.cast);
 /** The reveal's headline: the cast member's emoji and name for a card, the item's name otherwise. */
-const revealedTitle = (item: CollectionItem): string =>
-  item.kind === "card" ? `${castOf(item)?.emoji ?? "🃏"} ${item.name}` : item.name;
+const revealedTitle = (item: CollectionItem): string => item.name;
 /** The reveal's second line: what the character says, or what the cosmetic is. */
 const revealedLine = (item: CollectionItem): string =>
   item.kind === "card"

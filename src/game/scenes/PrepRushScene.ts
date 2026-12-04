@@ -3,6 +3,7 @@ import { AudioManager } from "../AudioManager";
 import { buzz } from "../haptics";
 import { PauseManager } from "../PauseManager";
 import { ONION_GEOMETRY, ORANGE_GEOMETRY, POTATO_GEOMETRY, TOMATO_GEOMETRY } from "../definitions";
+import { CHAOS_ICON_FILES } from "../collection/art";
 import type { QuickLook } from "../collection/collection";
 import { paintTomatoTexture } from "../textures/tomatoTexture";
 import { paintOnionTexture } from "../textures/onionTexture";
@@ -13,6 +14,7 @@ import {
   PREP_RUSH,
   QUICK_JUICE,
   QUICK_CHAOS,
+  CHAOS_KINDS,
   CHAOS_NAMES,
   chaosAt,
   type ChaosKind,
@@ -45,6 +47,8 @@ type Item = {
   /** Quick Cut chaos: a golden ingredient (extra points) and a giant one's size. */
   golden?: boolean;
   scale?: number;
+  /** The golden ingredient's sparkle (collection art), made on first use. */
+  spark?: Phaser.GameObjects.Image;
 };
 
 const GEOMETRY: Record<RushKind, { RX_FRAC: number; RY_FRAC: number }> = {
@@ -91,7 +95,7 @@ export class PrepRushScene extends Phaser.Scene {
   /** The chaos moment whose banner was shown and whose golden ingredient was queued (-1 = none yet). */
   private chaosShown = -1;
   private goldenNext = false;
-  private banner: Phaser.GameObjects.Text | null = null;
+  private banner: Phaser.GameObjects.Container | null = null;
   /** The belt and juice colours the player switched on (Quick Cut only; empty = the plain look). */
   private look: QuickLook = {};
   private playedMs = 0;
@@ -108,6 +112,15 @@ export class PrepRushScene extends Phaser.Scene {
 
   constructor() {
     super("PrepRush");
+  }
+
+  /** The Collection's small pictures for the chaos moments (public/collection, made by scripts/make-collection-assets.py). */
+  preload(): void {
+    const base = (import.meta as unknown as { env?: { BASE_URL?: string } }).env?.BASE_URL ?? "./";
+    this.load.setPath(`${base}collection/`);
+    for (const kind of CHAOS_KINDS)
+      this.load.image(`kc-chaos-${kind}`, `${CHAOS_ICON_FILES[kind]}.webp`);
+    this.load.image("kc-golden-sparkle", "golden-sparkle.webp");
   }
 
   create(): void {
@@ -261,6 +274,7 @@ export class PrepRushScene extends Phaser.Scene {
     for (const it of this.items) {
       this.tweens.killTweensOf(it.img);
       it.img.destroy();
+      it.spark?.destroy();
     }
     this.items = [];
     this.stats = EMPTY_STATS;
@@ -298,6 +312,7 @@ export class PrepRushScene extends Phaser.Scene {
     for (const it of this.items) {
       this.tweens.killTweensOf(it.img);
       it.img.destroy();
+      it.spark?.destroy();
     }
     this.items = [];
     if (natural) {
@@ -329,9 +344,16 @@ export class PrepRushScene extends Phaser.Scene {
     this.slatOffset += step;
     this.drawBelt();
     for (const it of this.items) {
-      if (it.state !== "belt") continue;
+      if (it.state !== "belt") {
+        it.spark?.setVisible(false);
+        continue;
+      }
       it.x += step;
       it.img.setX(it.x);
+      if (it.spark?.visible) {
+        it.spark.setPosition(it.x, it.img.y);
+        if (!this.reduced()) it.spark.setAngle(it.spark.angle + dt * 0.06);
+      }
       if (it.x - it.r > this.beltEnd()) this.miss(it);
     }
     this.sinceSpawn += dt;
@@ -353,8 +375,18 @@ export class PrepRushScene extends Phaser.Scene {
 
   /** A golden ingredient is tinted gold; every other one is drawn as it is. */
   private tint(it: Item): void {
-    if (it.golden) it.img.setTint(0xffd24a);
-    else it.img.clearTint();
+    if (it.golden) {
+      it.img.setTint(0xffd24a);
+      // the sparkle picture lies over the golden ingredient and turns slowly (still when Reduced motion is on)
+      if (this.textures.exists("kc-golden-sparkle")) {
+        const size = it.r * 2.6;
+        it.spark ??= this.add.image(it.x, it.img.y, "kc-golden-sparkle").setDepth(6);
+        it.spark.setDisplaySize(size, size).setPosition(it.x, it.img.y).setVisible(true);
+      }
+    } else {
+      it.img.clearTint();
+      it.spark?.setVisible(false);
+    }
   }
 
   /** A new chaos moment: say what it is (a short banner) and, for the golden one, queue a golden ingredient. */
@@ -363,15 +395,26 @@ export class PrepRushScene extends Phaser.Scene {
     this.chaosShown = chaos.index;
     if (chaos.kind === "golden") this.goldenNext = true;
     this.banner?.destroy();
-    const banner = this.add
-      .text(this.w / 2, this.h * 0.2, CHAOS_NAMES[chaos.kind], {
+    const size = Math.round(Math.max(22, this.u * 0.1));
+    const label = this.add
+      .text(0, 0, CHAOS_NAMES[chaos.kind], {
         fontFamily: "Fraunces, serif",
-        fontSize: `${Math.round(Math.max(22, this.u * 0.1))}px`,
+        fontSize: `${size}px`,
         fontStyle: "900",
         color: "#7a3f12",
       })
-      .setOrigin(0.5)
-      .setDepth(25);
+      .setOrigin(0.5);
+    const parts: Phaser.GameObjects.GameObject[] = [label];
+    const iconKey = `kc-chaos-${chaos.kind}`;
+    if (this.textures.exists(iconKey)) {
+      // the moment's own little picture sits before its name
+      const icon = this.add
+        .image(-(label.width / 2) - size * 0.75, 0, iconKey)
+        .setDisplaySize(size * 1.5, size * 1.5);
+      parts.push(icon);
+      label.setX(size * 0.75);
+    }
+    const banner = this.add.container(this.w / 2, this.h * 0.2, parts).setDepth(25);
     this.banner = banner;
     this.tweens.add({
       targets: banner,
@@ -631,6 +674,7 @@ export class PrepRushScene extends Phaser.Scene {
     it.state = "free";
     this.tweens.killTweensOf(it.img);
     it.img.setVisible(false);
+    it.spark?.setVisible(false);
   }
 
   // ── input: one swipe (or tap) cuts what it crosses ───────────────────

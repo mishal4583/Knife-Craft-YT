@@ -4,6 +4,7 @@ import { useUnlockText } from "./navLevel";
 import { dayClockFor, dayStripText, type DayLight } from "@/game/restaurant/dayClock";
 import { RESTAURANT_MODE } from "@/game/config/restaurantMode";
 import { YOUTUBE_OPENING } from "@/game/config/youtubeOpening";
+import { collectionArt } from "@/game/collection/art";
 import { CLEANING_FROM_LEVEL } from "@/game/config/cleaningStart";
 import { cleanlinessOf } from "@/game/restaurant/cleanliness";
 import { PaintedPic } from "./ChoreTiles";
@@ -1117,12 +1118,18 @@ export function OrderBoard({
                 data-testid="quick-cut-tile"
                 className="press col-span-2 flex items-center gap-3 rounded-[16px] border border-sage/40 bg-sage/15 px-3 py-2.5 text-left"
               >
-                <span className="text-[20px]">✂️</span>
+                <img
+                  src={collectionArt("tile-quickcut")}
+                  alt=""
+                  width={96}
+                  height={96}
+                  className="h-10 w-10 shrink-0"
+                />
                 <span className="min-w-0">
                   <span className="block font-display text-[13.5px] font-black text-walnut-dark">
                     Quick Cut
                   </span>
-                  <span className="block font-hand text-[13px] text-walnut/60">
+                  <span className="block font-hand text-[13px] text-walnut-dark">
                     30 seconds · swipe the belt · no fail
                   </span>
                 </span>
@@ -1135,12 +1142,18 @@ export function OrderBoard({
                 data-testid="collection-tile"
                 className="press col-span-2 flex items-center gap-3 rounded-[16px] border border-gold/40 bg-gold/10 px-3 py-2.5 text-left"
               >
-                <span className="text-[20px]">📖</span>
+                <img
+                  src={collectionArt("tile-collection")}
+                  alt=""
+                  width={96}
+                  height={96}
+                  className="h-10 w-10 shrink-0"
+                />
                 <span className="min-w-0">
                   <span className="block font-display text-[13.5px] font-black text-walnut-dark">
                     Collection
                   </span>
-                  <span className="block font-hand text-[13px] text-walnut/60">
+                  <span className="block font-hand text-[13px] text-walnut-dark">
                     chests, splashes and silly guests
                   </span>
                 </span>

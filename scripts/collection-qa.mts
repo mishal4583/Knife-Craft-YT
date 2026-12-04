@@ -6,11 +6,14 @@
  *  M  No money: no credits, ledger, Reputation or stock moves through any of it
  *  S  Save: an optional nested key, an old save reads empty, a damaged one is cleaned
  *  K  The cast: original, short, ad-safe, no word that reads as another feature
+ *  A  The art (Codex pictures built by scripts/make-collection-assets.py): every picture the code names exists, small, WebP, used
  *
  * Run: npx tsx scripts/collection-qa.mts
  */
 import fs from "node:fs";
+import path from "node:path";
 import { DEFAULT_SAVE, type SaveData } from "../src/game/SaveManager";
+import { CHAOS_ICON_FILES } from "../src/game/collection/art";
 import { CAST } from "../src/game/collection/cast";
 import {
   CHESTS_KEPT,
@@ -237,6 +240,63 @@ console.log("K. The cast");
       book.includes("onEquip") &&
       !/credits|ledger|price|\$/.test(book.replace(/\$\{/g, "")),
     "K5: the book only shows cards and switches splashes and belts; it has no price or money",
+  );
+}
+
+console.log("A. The art");
+{
+  const dir = "public/collection";
+  const have = new Set(fs.existsSync(dir) ? fs.readdirSync(dir) : []);
+  const need = [
+    ...CAST.flatMap((c) => [`card-${c.id}.webp`, `card-${c.id}-wide.webp`]),
+    "card-locked.webp",
+    "card-locked-wide.webp",
+    "chest-closed.webp",
+    "chest-open.webp",
+    "chest-glow.webp",
+    "chest-badge.webp",
+    ...COLLECTION_ITEMS.filter((i) => i.kind !== "card").map((i) => `${i.id}.webp`),
+    ...Object.values(CHAOS_ICON_FILES).map((f) => `${f}.webp`),
+    "golden-sparkle.webp",
+    "star-full.webp",
+    "star-empty.webp",
+    "new-ribbon.webp",
+    "tile-quickcut.webp",
+    "tile-collection.webp",
+    "book-header.webp",
+    "book-header-portrait.webp",
+  ];
+  const missing = need.filter((f) => !have.has(f));
+  assert(missing.length === 0, "A1: every picture the code names is in public/collection", missing);
+  const unused = [...have].filter((f) => !need.includes(f));
+  assert(
+    unused.length === 0,
+    "A2: nothing in public/collection is unused (it only adds weight)",
+    unused,
+  );
+  const total = [...have].reduce((n, f) => n + fs.statSync(path.join(dir, f)).size, 0);
+  assert(
+    total < 1.5 * 1024 * 1024,
+    "A3: the whole collection art stays under 1.5 MB",
+    Math.round(total / 1024),
+  );
+  assert(
+    [...have].every((f) => f.endsWith(".webp") && fs.statSync(path.join(dir, f)).size < 80 * 1024),
+    "A4: every picture is a WebP under 80 KB (no Codex PNG in the build)",
+  );
+  const code = [
+    "src/components/kc/collection/CollectionBook.tsx",
+    "src/components/kc/prepRush/PrepRush.tsx",
+  ]
+    .map(read)
+    .join("\n");
+  const left = (code.match(/🎁|📖|"⭐"\.repeat|"☆"\.repeat/g) ?? []).length;
+  assert(left === 0, "A5: the stars, the chest and the book are pictures now, not emoji", left);
+  const kitchen = read("src/components/kc/Kitchen.tsx");
+  assert(
+    kitchen.includes('collectionArt("tile-quickcut")') &&
+      kitchen.includes('collectionArt("tile-collection")'),
+    "A6: the Kitchen's Quick Cut and Collection tiles wear their pictures",
   );
 }
 

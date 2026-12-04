@@ -1,3 +1,4 @@
+import { collectionArt, itemArt } from "@/game/collection/art";
 import { CAST } from "@/game/collection/cast";
 import {
   COLLECTION_ITEMS,
@@ -9,17 +10,13 @@ import type { SaveData } from "@/game/SaveManager";
 import { IconButton } from "../common/Buttons";
 import { KButton, Panel } from "../common/primitives";
 import type { ScreenId } from "../data";
+import { CardPicture } from "./CardPicture";
 
 const SECTIONS: readonly { kind: CollectionKind; title: string; hint: string }[] = [
   { kind: "splash", title: "Juice splashes", hint: "Tap one to wear it in Quick Cut" },
   { kind: "belt", title: "Belt themes", hint: "Tap one to wear it in Quick Cut" },
   { kind: "card", title: "Guest cards", hint: "Silly guests and their orders" },
 ];
-
-const swatch = (item: CollectionItem): string => {
-  const hex = (n: number | undefined) => `#${(n ?? 0).toString(16).padStart(6, "0")}`;
-  return item.kind === "splash" ? hex(item.look?.dot) : hex(item.look?.belt);
-};
 
 /**
  * COLLECTION BOOK (YouTube build, developer 2026-12-04). What Quick Cut's chests have given: juice splashes and belt themes (tap to wear or take off) and guest
@@ -47,19 +44,47 @@ export function CollectionBook({
           <IconButton label="Back" onClick={() => go("kitchen")}>
             ‹
           </IconButton>
-          <div className="min-w-0 flex-1">
-            <h1 className="font-display text-[22px] font-black leading-tight text-walnut-dark">
+          <div className="flex-1" />
+          <Panel
+            tone="cream"
+            className="flex items-center gap-1.5 px-2.5 py-1 text-[13px] font-extrabold text-walnut-dark"
+          >
+            <img
+              src={collectionArt("chest-badge")}
+              alt=""
+              width={96}
+              height={96}
+              className="h-6 w-6"
+            />
+            <span aria-label="Chests waiting">{c.chests}</span>
+          </Panel>
+        </div>
+        <div className="relative mt-1" data-testid="collection-header">
+          <img
+            src={collectionArt("book-header-portrait")}
+            alt=""
+            width={800}
+            height={311}
+            className="block h-auto w-full landx:hidden"
+          />
+          <img
+            src={collectionArt("book-header")}
+            alt=""
+            loading="lazy"
+            width={1200}
+            height={270}
+            className="hidden h-auto w-full landx:block"
+          />
+          <div className="absolute inset-x-[16%] inset-y-[24%] flex flex-col items-center justify-center text-center">
+            <h1 className="font-display text-[24px] font-black leading-tight text-walnut-dark">
               Collection
             </h1>
-            <p className="font-hand text-[15px] text-walnut-dark" data-testid="collection-count">
+            <p className="font-hand text-[16px] text-walnut-dark" data-testid="collection-count">
               {c.owned.length} of {total} found
             </p>
           </div>
-          <Panel tone="cream" className="px-2.5 py-1 text-[13px] font-extrabold text-walnut-dark">
-            {`🎁 ${c.chests}`}
-          </Panel>
         </div>
-        <p className="mt-1 font-ui text-[12.5px] font-bold text-walnut-dark">
+        <p className="mt-1 text-center font-ui text-[12.5px] font-bold text-walnut-dark">
           A 3-star Quick Cut earns a chest, once a day.
         </p>
         <KButton
@@ -77,7 +102,7 @@ export function CollectionBook({
               {section.title}
             </h2>
             <p className="font-ui text-[12px] font-bold text-walnut-dark">{section.hint}</p>
-            <div className="mt-2 grid grid-cols-2 gap-2 landx:grid-cols-3">
+            <div className="mt-2 grid grid-cols-2 gap-2 landx:grid-cols-3" data-kind={section.kind}>
               {COLLECTION_ITEMS.filter((i) => i.kind === section.kind).map((item) => {
                 const owned = c.owned.includes(item.id);
                 const on = c.equipped.splash === item.id || c.equipped.belt === item.id;
@@ -93,7 +118,7 @@ export function CollectionBook({
                     data-testid={`collection-item-${item.id}`}
                     data-owned={owned ? "1" : "0"}
                     data-on={on ? "1" : "0"}
-                    className={`min-h-[64px] rounded-2xl border-2 px-2.5 py-2 text-left font-ui ${
+                    className={`min-h-[64px] rounded-2xl border-2 px-2 py-2 text-left font-ui ${
                       owned
                         ? on
                           ? "border-copper bg-ivory shadow-soft"
@@ -101,28 +126,46 @@ export function CollectionBook({
                         : "border-dashed border-walnut/40 bg-ivory/60"
                     }`}
                   >
-                    {owned ? (
+                    {item.kind === "card" ? (
+                      <>
+                        <CardPicture
+                          castId={owned && cast ? cast.id : null}
+                          {...(owned && cast ? { name: cast.name } : {})}
+                        />
+                        <span className="mt-1 block font-hand text-[14px] leading-snug text-walnut-dark">
+                          {owned && cast
+                            ? `“${cast.line}” Order: ${cast.order}.`
+                            : "❔ Not found yet"}
+                        </span>
+                      </>
+                    ) : owned ? (
                       <>
                         <span className="flex items-center gap-2 text-[14px] font-extrabold text-walnut-dark">
-                          {item.kind === "card" ? (
-                            <span className="text-[22px]">{cast?.emoji}</span>
-                          ) : (
-                            <span
-                              className="inline-block h-5 w-5 rounded-full border border-walnut/30"
-                              style={{ background: swatch(item) }}
+                          {item.kind === "splash" ? (
+                            <img
+                              src={itemArt(item.id)}
+                              alt=""
+                              loading="lazy"
+                              width={128}
+                              height={128}
+                              className="h-9 w-9 shrink-0"
                             />
-                          )}
+                          ) : null}
                           {item.name}
                         </span>
-                        {cast ? (
-                          <span className="mt-0.5 block font-hand text-[14px] leading-snug text-walnut-dark">
-                            {`“${cast.line}” Order: ${cast.order}.`}
-                          </span>
-                        ) : (
-                          <span className="mt-0.5 block text-[11.5px] font-bold text-walnut-dark">
-                            {on ? "Wearing it · tap to take off" : "Tap to wear"}
-                          </span>
-                        )}
+                        {item.kind === "belt" ? (
+                          <img
+                            src={itemArt(item.id)}
+                            alt=""
+                            loading="lazy"
+                            width={600}
+                            height={150}
+                            className="mt-1 block h-auto w-full"
+                          />
+                        ) : null}
+                        <span className="mt-0.5 block text-[11.5px] font-bold text-walnut-dark">
+                          {on ? "Wearing it · tap to take off" : "Tap to wear"}
+                        </span>
                       </>
                     ) : (
                       <span className="text-[14px] font-extrabold text-walnut-dark">

@@ -259,6 +259,46 @@ html.kc-reduced-motion .kc-nod {
     animation: none;
   }
 }
+/* Quick Cut's chest (YouTube build): the opened chest pops in and its light rises behind it; the new find slides up after it. */
+@keyframes kc-chest-pop {
+  0% {
+    opacity: 0;
+    transform: scale(0.6) translateY(8px);
+  }
+  60% {
+    opacity: 1;
+    transform: scale(1.08) translateY(0);
+  }
+  100% {
+    transform: scale(1) translateY(0);
+  }
+}
+@keyframes kc-chest-glow {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.8);
+  }
+  to {
+    opacity: 0.95;
+    transform: translateY(0) scale(1);
+  }
+}
+.kc-chest-pop {
+  animation: kc-chest-pop 460ms ease-out both;
+}
+.kc-chest-glow {
+  animation: kc-chest-glow 700ms ease-out 120ms both;
+}
+html.kc-reduced-motion .kc-chest-pop,
+html.kc-reduced-motion .kc-chest-glow {
+  animation: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .kc-chest-pop,
+  .kc-chest-glow {
+    animation: none;
+  }
+}
 /* Phase 5 (A): the light sweeping across a restoration reveal's wipe. */
 @keyframes kc-reveal-sweep {
   from {

@@ -62,7 +62,5 @@ For the little badge beside the "Fruit storm!" style banner (the words are drawn
 ## Checklist for Codex (count)
 Cards 12 + frame 2 + locked 2 = 16 · Chest 4 · Belts 4 · Splashes 5 · Chaos 5 · UI 7 (tiles 2, stars 2, ribbon 1, headers 2) = **41 pictures**. Send them in this order so the most visible come first: chest, cards, frame, belts, splashes, stars, locked, tiles, chaos, headers, ribbon.
 
-## After the pictures exist (for me)
-Convert to webp (cards <= 70 KB, others <= 40 KB, total < 1.5 MB) with a script like `make-badge-assets.py`, put them in `public/collection/`, then:
-`CollectionBook.tsx` (cards, locked card, swatches become the splash/belt pictures, header), the chest reveal and "Open a chest" button in `PrepRush.tsx` (chest pictures, `new-ribbon`), the result stars (`star-*`),
-the Kitchen tiles in `Kitchen.tsx`, and `PrepRushScene.ts` (chaos icons, `golden-sparkle` over a golden ingredient). Then run `collection-qa`, `quick-cut-qa`, `tools/e2e/collection.mjs`, `contrast.mjs`, `aspectgames.mjs`, `preflight` and check the size report.
+## Status: INTEGRATED (2026-12-04)
+All 41 pictures were made and are built into the game. Sources live in `Collection Assets/` (local, gitignored); `python scripts/make-collection-assets.py` turns them into 39 small WebP files in `public/collection/` (907 KB; the two frames are used to compose the 12 guest cards). Guard: `collection-qa` section A. Where each is used: REFERENCE "Quick Cut rewards, juice, chaos and the Collection".

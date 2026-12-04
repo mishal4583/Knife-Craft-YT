@@ -116,12 +116,19 @@ check(
 await shot(page, "quickcut-results");
 // Q4c: the stars, and the optional +10 seconds ad (the stand-in answers `true`): the SAME run goes on with its score, then ends again.
 const stars = await page.evaluate(
-  () => document.querySelector('[data-testid="quick-stars"]')?.textContent ?? null,
+  () => document.querySelector('[data-testid="quick-stars"]')?.dataset.stars ?? null,
 );
 const scoreEnd = Number(
   await page.evaluate(() => document.querySelector('[data-testid="rush-final-score"]').textContent),
 );
-check("Q4c the result shows its stars", /^[⭐☆]{3}$/.test(stars ?? ""), { stars });
+// RULE CHANGE (2026-12-04, the Codex art is in): the stars are pictures now (3 <img>), the count is in data-stars
+const starImgs = await page.evaluate(
+  () => document.querySelectorAll('[data-testid="quick-stars"] img').length,
+);
+check("Q4c the result shows its stars", /^[0-3]$/.test(stars ?? "") && starImgs === 3, {
+  stars,
+  starImgs,
+});
 const hasExtra = await page.evaluate(() => !!document.querySelector('[data-testid="quick-extra"]'));
 await page.evaluate(() => document.querySelector('[data-testid="quick-extra"]')?.click());
 await sleep(900);
