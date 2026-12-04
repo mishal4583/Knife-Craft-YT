@@ -32,3 +32,11 @@ So: when in doubt, do NOT tick it. Source of the 24 tags: Microsoft's archived "
 ## Work that would earn more tags (not planned)
 Large-text option (Large Text), a colour-independent status audit (Color Alternatives), an effects volume (Multiple Volume Controls needs an
 overall control YouTube discourages), keyboard play (a big job: the cutting board is a swipe).
+
+
+## Re-check with the new screens (2026-12-04, Quick Cut, Collection Book, chaos moments)
+- Motion controls: still none (no devicemotion, deviceorientation or gyro in `src`; preflight and the grep above). Playable without Motion Controls stays safe.
+- Touch only and Mouse only: Quick Cut is a swipe or a tap, the chest, the book and the "+10 seconds" button are plain buttons; nothing needs a key, a hover or a right click. Still to be passed by a person.
+- Flashes: the slow-motion beat's white flash is 35 % strong, 160 ms, at most once per 5 clean cuts (never more than 3 a second) and is off with Reduced motion (`quick-cut-qa` J5). No new strobing.
+- Contrast: `tools/e2e/contrast.mjs` measures the drawn pixels (WCAG AA 4.5:1, 3:1 for large text) on Quick Cut and the Collection Book: PASS after the 2026-12-04 fixes. It does not make Clear Text or Large Text claimable (texts are still 11 to 15 px).
+- No tag changes: the three safe tags stay the only ones to tick, and only after the manual pass.

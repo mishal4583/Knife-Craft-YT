@@ -323,7 +323,7 @@ export function PrepRush({
             >
               {result.stats.score}
             </p>
-            <p className="font-hand text-[15px] text-walnut/65" data-testid="rush-best">
+            <p className="font-hand text-[15px] text-walnut-dark" data-testid="rush-best">
               {result.isNew ? "🏆 New best this session!" : `Best this session: ${result.best}`}
             </p>
             {quick ? (
@@ -336,7 +336,7 @@ export function PrepRush({
                 {"☆".repeat(3 - quickCutStars(result.stats))}
               </p>
             ) : null}
-            <div className="mt-3 grid grid-cols-2 gap-1.5 font-ui text-[12.5px] font-bold text-walnut/80">
+            <div className="mt-3 grid grid-cols-2 gap-1.5 font-ui text-[12.5px] font-bold text-walnut-dark">
               <span className="rounded-xl bg-ivory/70 py-1.5">
                 🥗 {result.stats.prepared} prepared
               </span>
@@ -357,11 +357,11 @@ export function PrepRush({
                 className="mt-3 rounded-2xl bg-ivory/80 px-3 py-2 font-ui text-[13px] font-bold text-walnut-dark"
                 data-testid="chest-reveal"
               >
-                <p className="text-[11px] font-extrabold uppercase tracking-[0.14em] text-copper">
+                <p className="text-[11px] font-extrabold uppercase tracking-[0.14em] text-walnut-dark">
                   New!
                 </p>
                 <p className="text-[16px] font-black">{revealedTitle(revealed)}</p>
-                <p className="font-hand text-[15px] font-normal text-walnut/75">
+                <p className="font-hand text-[15px] font-normal text-walnut-dark">
                   {revealedLine(revealed)}
                 </p>
               </div>
@@ -389,7 +389,7 @@ export function PrepRush({
                 </KButton>
               ) : null}
               {adNote ? (
-                <p className="font-hand text-[15px] text-walnut/70" data-testid="quick-ad-note">
+                <p className="font-hand text-[15px] text-walnut-dark" data-testid="quick-ad-note">
                   {adNote}
                 </p>
               ) : null}
