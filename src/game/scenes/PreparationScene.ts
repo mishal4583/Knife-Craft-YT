@@ -1,4 +1,6 @@
 import { buzz } from "../haptics";
+import { feelCalm } from "../config/cutFeel";
+import { feelCut, feelFrame, feelHudHide, feelHudShow } from "../feelLab";
 import Phaser from "phaser";
 import {
   knifeTapCadence,
@@ -1265,8 +1267,15 @@ export class PreparationScene extends Phaser.Scene {
     // `this.scene` plugin and aborted before any other listener (React's
     // own included) ran. Both listeners call the same idempotent
     // unsubscribe fn, so whichever fires first is enough.
-    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.unsubscribePause?.());
-    this.events.once(Phaser.Scenes.Events.DESTROY, () => this.unsubscribePause?.());
+    feelHudShow(); // the feel lab's panel (only with ?feelHud)
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      this.unsubscribePause?.();
+      feelHudHide();
+    });
+    this.events.once(Phaser.Scenes.Events.DESTROY, () => {
+      this.unsubscribePause?.();
+      feelHudHide();
+    });
 
     this.bus.emit(EVT.SCENE_READY);
   }
@@ -5675,6 +5684,7 @@ export class PreparationScene extends Phaser.Scene {
       combo,
     };
     this.bus.emit(EVT.CUT_COMPLETED, payload);
+    feelCut(perfect, combo);
 
     if (perfect) this.playPerfectSlice(cutPoint.x, cutPoint.y);
 
@@ -6248,6 +6258,8 @@ export class PreparationScene extends Phaser.Scene {
    * affects cutting, grading or progression.
    */
   private reducedMotion(): boolean {
+    // The calm cut-feel level (config/cutFeel.ts) is the quiet cutting Reduced motion already gives.
+    if (feelCalm()) return true;
     return (
       typeof document !== "undefined" &&
       document.documentElement.classList.contains("kc-reduced-motion")
@@ -6965,6 +6977,7 @@ export class PreparationScene extends Phaser.Scene {
 
   override update(_time: number, delta: number): void {
     if (this.paused) return;
+    feelFrame(delta);
     if (this.pieceJobs.length) this.runPieceJobs(PIECE_PAINT_BUDGET_MS);
     // Phase 2 (A2): a wipe the browser never finished (focus lost, the
     // touch cancelled) is let go, so the cloth can't stay stuck to nothing.

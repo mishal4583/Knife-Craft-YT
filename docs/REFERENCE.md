@@ -3380,6 +3380,11 @@ A mode of Endless Prep Rush (`game/prepRush.ts` `QUICK_CUT`, `RushMode`, `durati
 30 s; the same belt, cuts, bowl and scoring; no intro card (it starts when the scene is ready); a miss only resets the combo (no hearts, no miss limit); a perfect (clean) streak chip; results "Nice cutting!" with "Cut again" (one tap) and "Back to the kitchen"; a haptic tick per cut through `game/haptics.ts`.
 Production rules: plain art, memory-only best score, no save, ledger, money, ad or Reputation until the developer has played it on a phone. Guards: `quick-cut-qa`, `tools/e2e/quickcut.mjs`. Plan: `docs/planning/YOUTUBE-LAUNCH-CHECKLIST-2026-12-04.md` step 3.
 
+### YouTube fork: cut feel levels and the feel lab (2026-12-06)
+
+The normal cutting has four feel levels (`config/cutFeel.ts`): 0 calm, 1 juicy (as before the plan), 2 spicy (default), 3 unhinged. Presentation only: no cut, grade, pay, Reputation, ledger or save field reads it. `feelAtLeast(n)` gates each later effect; calm is read by `PreparationScene.reducedMotion()` as Reduced motion. `?feel=0..3` (or a name) starts at a level; the level lives in memory.
+The lab (`game/feelLab.ts`, `?feelHud` only): a 48 px chip opens a panel on the cutting screen that switches the level live and shows fps, p95 frame ms, cuts, perfect %, cuts a minute, best combo and the heap per level; `window.__feel.report()` returns the rows. Guards: `cut-feel-qa` (levels, memory, presentation-only source scan, scene wiring, report), browser `feellab.mjs` (6). Plan: `docs/planning/CUTTING-FEEL-BRAINROT-PLAN-2026-12-06.md`.
+
 ### YouTube fork: Quick Cut rewards, juice, chaos and the Collection (2026-12-04, developer "do all the tasks")
 
 RULE CHANGE of the Quick Cut production rules ("no rewards or ads until the phone test"): the developer said to do the whole checklist, so these are built; the phone test is still the developer's to do.

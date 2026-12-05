@@ -107,8 +107,10 @@ let carried = 0;
 let carriedPicture = 0;
 let guestSeen = 0;
 let guestBox = null;
-for (let i = 0; i < 40; i++) {
-  await sleep(150);
+let lastReacting = null;
+// Sampled every 60 ms (it was 150 ms, and the 'reacting' beat, a second or less, was sometimes skipped between two samples on a busy machine).
+for (let i = 0; i < 100; i++) {
+  await sleep(60);
   const f = await page.evaluate(() => {
     const floor = document.querySelector('[data-testid="service-floor"]');
     if (!floor) return null;
@@ -138,6 +140,8 @@ for (let i = 0; i < 40; i++) {
     carried++;
     if (f.pic) carriedPicture++;
   }
+  if (f.state === "reacting" || f.state === "seated")
+    lastReacting = { i, state: f.state, guests: f.guests }; // kept for a failing 3d: what the floor held when the figure was too small to count
   if (
     (f.state === "reacting" || f.state === "seated") &&
     f.guests.some((g) => g.w > 20 && g.h > 20)
@@ -145,9 +149,10 @@ for (let i = 0; i < 40; i++) {
     guestSeen++;
     guestBox = f.guests;
   }
-  if (i === 6 || i === 24) await shot(page, `ytopening-floor-${i}`);
+  // No screenshot inside this loop: one takes about a second, and the guest's 'reacting' beat lasts 900 ms, so a shot taken at the wrong moment made 3d skip it (the flake of 2026-12-05/06).
   if (/guest has eaten/i.test(await flat(page))) break;
 }
+await shot(page, "ytopening-floor");
 check(
   "3c the waiter carries the menu dish's own picture in his hands while walking",
   carried > 0 && carriedPicture === carried,
@@ -162,6 +167,7 @@ check(
   {
     guestSeen,
     guestBox,
+    lastReacting,
   },
 );
 // the guest eats; then the bill is due and nobody is at the till: the Cashier is asked for
