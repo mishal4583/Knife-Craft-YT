@@ -118,7 +118,11 @@ for (let i = 0; i < 40; i++) {
     );
     const hand = carry.find((e) => e.getBoundingClientRect().width > 4);
     const pic = hand?.querySelector("img.sf-plate-img");
-    const guests = [...floor.querySelectorAll(".sf-person.sf-pose-sit .guest-sprite")].map((e) => {
+    const guests = [
+      ...floor.querySelectorAll(
+        ".sf-person.sf-pose-sit .guest-sprite, .sf-person.sf-pose-sit svg.guest-sitting-pose",
+      ),
+    ].map((e) => {
       const r = e.getBoundingClientRect();
       return {
         w: Math.round(r.width),

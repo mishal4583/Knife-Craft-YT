@@ -27,6 +27,13 @@ function probe(id: string, sheet: SheetName) {
     waiting.forEach((f) => f());
   };
   img.src = url;
+  // A sheet that neither loads nor fails (a stalled link) is treated as failed after 10 s, so the figure the screen shows is the puppet, never nothing; a late onload still wins.
+  window.setTimeout(() => {
+    if (status.get(url) === "loading") {
+      status.set(url, "fail");
+      waiting.forEach((f) => f());
+    }
+  }, 10000);
 }
 
 /** The loading state of `id`'s sheet (starts the load the first time it is asked). */

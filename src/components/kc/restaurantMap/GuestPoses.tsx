@@ -7,7 +7,7 @@ import { usePeopleSheets } from "./peopleSheets";
  * The small walking / sitting people drawn in the dining-room views (ServiceFloor, DiningCashView). Shared by those and the old map
  * puppets. A `look` (peopleLooks.ts) draws the painted character: a front walk cycle (or, with `face`, the four directions switched
  * by the walk's own keyframes) and a seated pose, with the same `guest-walking-pose` / `guest-sitting-pose` classes as the old SVG puppet
- * so the caller's CSS shows and hides them as before. No look, or a sheet that fails to load: the SVG puppet (outfit and hair), as
+ * so the caller's CSS shows and hides them as before. No look, or a sheet that fails to load or is still loading: the SVG puppet (outfit and hair), as
  * before. The poses are shown or hidden by the caller's CSS.
  */
 export function GuestPoses({
@@ -24,8 +24,9 @@ export function GuestPoses({
 }) {
   const info = look ? PEOPLE_LOOKS[look] : undefined;
   const status = usePeopleSheets(info ? [info.id] : [], "a");
-  if (!info || status(info.id) === "fail") return <SvgPoses outfit={outfit} hair={hair} />;
-  if (status(info.id) === "loading") return null;
+  // A figure is ALWAYS on the floor (developer 2026-12-05, "the NPC is not visible"): while the painted sheet is still loading (or never loads on a slow link) the old
+  // SVG puppet stands in, and the painted person replaces it when the sheet arrives. It used to draw nothing while loading, leaving an empty chair.
+  if (!info || status(info.id) !== "ok") return <SvgPoses outfit={outfit} hair={hair} />;
   const dirs = [
     { d: "down", row: 0, flip: false },
     { d: "up", row: 1, flip: false },

@@ -41,7 +41,7 @@ import {
   withRequiredPlayed,
 } from "../src/game/business/requiredPlays.ts";
 import { flowSteps } from "../src/game/business/deliveryFlow.ts";
-import { practiceShelf } from "../src/game/business/stockroomSort.ts";
+import { addToSupplyCrate, practiceShelf } from "../src/game/business/stockroomSort.ts";
 import { withFirstPlay, firstRoundLine } from "../src/game/business/firstPlayReward.ts";
 import { HYPE_BY_STARS } from "../src/game/business/fridgeSort.ts";
 import { secondFloorOf } from "../src/game/restaurant/secondFloor.ts";
@@ -209,13 +209,22 @@ console.log("C. Stock the shelves at Level 2");
 {
   const two = at(2);
   const step = flowSteps(two, 2).find((s) => s.id === "shelves");
+  // RULE CHANGE (developer 2026-12-05, "the game is asking to sort the shelves without even purchasing anything"): the first play is still before Level 2, but it is REQUIRED only
+  // while supplies are waiting on the crate; with nothing bought it is not asked for (the practice shelf stays, below, as a free optional round).
   assert(
     REQUIRED_PLAYS[0]!.id === "stockroom" &&
       REQUIRED_PLAYS[0]!.beforeLevel === 2 &&
-      step?.required === true &&
-      step.practice === true,
-    "C1: required before Level 2, with nothing bought",
+      step?.required !== true,
+    "C1: with nothing bought Level 2 does not require Stock the shelves",
     step,
+  );
+  const bought = flowSteps(addToSupplyCrate(two, [{ id: "tongs", packs: 2 }], 2), 2).find(
+    (s) => s.id === "shelves",
+  );
+  assert(
+    bought?.required === true,
+    "C1b: with supplies bought and waiting on the crate it is required before Level 2",
+    bought,
   );
   const before = JSON.stringify(two);
   const shelf = practiceShelf(two, 2);

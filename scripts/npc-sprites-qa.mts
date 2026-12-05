@@ -341,7 +341,7 @@ console.log("F. Wiring");
   assert(
     /img\.onerror/.test(sheets) &&
       /"fail"/.test(sheets) &&
-      /=== "fail"\) return <SvgPoses/.test(poses.replace(/\s+/g, " ")) &&
+      /!== "ok"\) return <SvgPoses/.test(poses.replace(/\s+/g, " ")) && // RULE CHANGE 2026-12-05: a sheet still loading shows the puppet too (never an empty chair)
       /info\.work && sheetB\(info\.id\) === "fail"/.test(map.replace(/\s+/g, " ")),
     "F2: a sheet that fails to load is noticed (Image probe) and leaves the SVG puppet (a worker needs both of its sheets)",
   );

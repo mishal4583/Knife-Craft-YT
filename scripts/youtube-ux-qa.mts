@@ -169,6 +169,14 @@ console.log("O. The short opening (developer 2026-12-04, config/youtubeOpening.t
       /r\.id !== "stockroom" \|\| setsWaiting\(save\) > 0/.test(req),
       "O8: Stock the shelves is required only when a delivery waits on the crate (nothing bought, nothing to sort)",
     );
+    const gp = read("src/components/kc/restaurantMap/GuestPoses.tsx");
+    const ps = read("src/components/kc/restaurantMap/peopleSheets.ts");
+    assert(
+      /status\(info\.id\) !== "ok"\) return <SvgPoses/.test(gp) &&
+        !/status\(info\.id\) === "loading"\) return null/.test(gp) &&
+        /setTimeout/.test(ps),
+      "O10: a guest is never invisible: while the painted sheet loads (or stalls, 10 s) the SVG puppet stands in (guestslow.mjs)",
+    );
     const sf = read("src/components/kc/game/ServiceFloor.tsx");
     assert(
       /sf-carry--\$\{d\}/.test(sf) && /sf-plate--hand/.test(sf),
