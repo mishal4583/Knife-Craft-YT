@@ -1,7 +1,17 @@
 // A long-session memory probe (YouTube Stability: peak JavaScript heap under 512 MB, MUST). Opens a deep save, walks every bottom-nav screen and the mini-game
 // sheet twice, starts the Phaser cutting (a fresh first level) and reads Chrome's JS heap after each step. Prints the peak; exits 1 over 512 MB.
 // A desktop Chrome heap is NOT a phone: it shows the game's own use, and a low-end iPhone still has to be tried by hand.
-import { launch, boot, seedSave, MOVED_IN_BUSINESS, PAIGE_QUIET, sleep, openShortcut, startFirstLevel, freshPlayer } from "./harness.mjs";
+import {
+  launch,
+  boot,
+  seedSave,
+  MOVED_IN_BUSINESS,
+  PAIGE_QUIET,
+  sleep,
+  openShortcut,
+  startFirstLevel,
+  freshPlayer,
+} from "./harness.mjs";
 
 const { browser, page, logs } = await launch();
 await page.setViewport({ width: 390, height: 844, deviceScaleFactor: 2 });
