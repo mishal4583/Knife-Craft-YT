@@ -633,6 +633,33 @@ console.log(
   );
 }
 
+console.log("R. Hire a Cleaner opens at Level 10 (developer 2026-12-05)");
+{
+  const read = (f: string) => fs.readFileSync(path.join(import.meta.dirname, "..", f), "utf8");
+  const { CLEANER_HIRE_FROM_LEVEL, cleanerHireOpen } =
+    await import("../src/game/restaurant/cleanliness.ts");
+  const { cleanerSlots } = await import("../src/game/restaurant/diningHire.ts");
+  const rich = { ...DEFAULT_SAVE, credits: 500_000 } as SaveData;
+  assert(
+    CLEANER_HIRE_FROM_LEVEL === 10 && !cleanerHireOpen(9) && cleanerHireOpen(10),
+    "R1: the hire opens at Level 10, not before",
+  );
+  assert(
+    hireDayCleaner(rich, 9).ok === false &&
+      (hireDayCleaner(rich, 9) as { reason?: string }).reason === "locked" &&
+      cleanerSlots(rich, 9).length === 0 &&
+      cleanerSlots(rich, 10).length === 3,
+    "R2: below Level 10 no day Cleaner can be hired and the map has no hourly cleaners; from Level 10 it has the three",
+  );
+  const app = read("src/App.tsx");
+  const screen = read("src/components/kc/business/BusinessCleanliness.tsx");
+  assert(
+    (app.match(/cleanerHireOpen\(restaurantLevelOf\(save\.levelProgress\)\)/g) ?? []).length ===
+      2 && /hired \|\| cleanerHireOpen\(level\)/.test(screen),
+    "R3: the closing card's and the Cleanliness page's offers are passed only from Level 10, and the 'Hire a Cleaner' link shows only then (or when one is already hired)",
+  );
+}
+
 console.log(failures ? `\nCLEANLINESS QA: ${failures} FAILURE(S)` : "\nCLEANLINESS QA: ALL PASS");
 process.exit(failures ? 1 : 0);
 // RULE CHANGE (YouTube / Mediacube fork, 2026-12-04): the Playgama Bridge config moved from public/ to config/ because it does not ship in the YouTube build. The assertions that read it are unchanged.

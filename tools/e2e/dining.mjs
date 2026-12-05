@@ -167,8 +167,8 @@ try {
     (await q('[data-testid="service-floor"]')) && !(await q('[data-testid="dining-hire"]')),
   );
 
-  // ---------- D2: the map's cleaner button ----------
-  await boot(page, saveAt(4));
+  // ---------- D2: the map's cleaner button (from Level 10 only: developer 2026-12-05) ----------
+  await boot(page, saveAt(10));
   await page.evaluate(() => document.querySelector('[data-nav="restaurant-map"]')?.click());
   await page.waitForSelector(".map-hotspot-zone", { timeout: 15000 }).catch(() => null);
   await sleep(900);

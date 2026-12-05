@@ -68,6 +68,13 @@ export { CLEANING_FROM_LEVEL };
 
 export const isCleanlinessLive = (levelNumber: number) => levelNumber >= CLEANING_FROM_LEVEL;
 
+/**
+ * "Hire a Cleaner" is offered only from Level 10 (developer 2026-12-05: "dont show hire a cleaner button until level 10 is reached"): the closing card's offer, the Cleanliness
+ * page's "A Cleaner for today" and its Staff link, and the map's hourly cleaners. The chores themselves start at CLEANING_FROM_LEVEL and are the owner's until then.
+ */
+export const CLEANER_HIRE_FROM_LEVEL = 10;
+export const cleanerHireOpen = (levelNumber: number) => levelNumber >= CLEANER_HIRE_FROM_LEVEL;
+
 export type CleanArea = "kitchen" | "dining" | "restroom";
 export const CLEAN_AREAS: readonly CleanArea[] = ["kitchen", "dining", "restroom"];
 
@@ -895,7 +902,8 @@ export type DayCleanerResult =
  * rewarded ad) and runs their round at once.
  */
 export function hireDayCleaner(save: SaveData, levelNumber: number): DayCleanerResult {
-  if (!isCleanlinessLive(levelNumber)) return { ok: false, reason: "locked" };
+  if (!isCleanlinessLive(levelNumber) || !cleanerHireOpen(levelNumber))
+    return { ok: false, reason: "locked" };
   if (hasCleaner(save)) return { ok: false, reason: "hired" };
   if (dayCleanerToday(save)) return { ok: false, reason: "alreadyToday" };
   const st = cleanlinessOf(save);

@@ -2,7 +2,8 @@
 //   1. with dishes in the sink and no Cleaner, Closing Time offers "Hire a Cleaner" (tonight's wage, and an ad button when ads exist); the Wash row is the player's;
 //   2. "Tonight · $x" pays once (one Staff Hire ledger entry), the offer turns into "A Cleaner is on duty" and the row reads "The Cleaner washes the dishes" ✓;
 //   3. closing the night with them leaves the sink empty and the dishes washed by hand (nothing in the sink next morning);
-//   4. no console errors.
+//   4. no console errors;
+//   5. below Level 10 Closing Time shows no Hire a Cleaner offer at all (developer 2026-12-05).
 // Prints PASS/FAIL per check and exits 1 on any failure.
 import { MOVED_IN_BUSINESS, launch, boot, seedSave, sleep, shot, readSave } from "./harness.mjs";
 
@@ -11,8 +12,7 @@ const check = (id, ok, detail) => {
   results.push({ id, ok, detail });
   console.log(`${ok ? "PASS" : "FAIL"} ${id}`, detail === undefined ? "" : JSON.stringify(detail));
 };
-const N = 40;
-const mk = () =>
+const mk = (N = 40) =>
   seedSave({
     credits: 500_000,
     business: {
@@ -111,6 +111,16 @@ check("3 closing the night leaves no dirty dishes in the sink", dirty === 0, {
   dirty,
   day: closed.business.restaurantDay?.day,
 });
+
+// 5. Level 6: the same dirty sink, but Hire a Cleaner is not offered until Level 10
+await boot(page, mk(6));
+await sleep(2500);
+check(
+  "5 at Level 6 Closing Time shows, with no Hire a Cleaner offer (it opens at Level 10)",
+  (await has('[data-testid="closing-time"]')) &&
+    !(await has('[data-testid="closing-hire-cleaner"]')),
+);
+await shot(page, "closingcleaner-level6");
 
 const errors = logs.filter(
   (l) => /error/i.test(String(l)) && !/favicon|Failed to load resource/.test(String(l)),

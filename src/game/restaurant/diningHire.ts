@@ -20,6 +20,7 @@ import {
   hoursLeftToday,
   hourlyCleanerWage,
   isCleanlinessLive,
+  cleanerHireOpen,
   type CleanArea,
 } from "./cleanliness";
 import { staffHireFee, staffHireFrom } from "./staffRequirements";
@@ -74,7 +75,7 @@ export type CleanerSlot = {
 
 /** The three areas' cleaner buttons for the restaurant map (none before cleaning starts). */
 export function cleanerSlots(save: SaveData, levelNumber: number): CleanerSlot[] {
-  if (!isCleanlinessLive(levelNumber)) return [];
+  if (!isCleanlinessLive(levelNumber) || !cleanerHireOpen(levelNumber)) return [];
   const hours = hoursLeftToday(save, levelNumber);
   const wage = hourlyCleanerWage(levelNumber);
   return CLEAN_AREAS.map((area) => ({

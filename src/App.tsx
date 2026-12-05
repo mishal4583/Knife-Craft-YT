@@ -363,6 +363,7 @@ import {
   tipHygieneShare,
   AREA_META,
   hireHourlyCleaner,
+  cleanerHireOpen,
   hourlyCleanerPrice,
   napkinsLow,
   refillNapkins,
@@ -5915,12 +5916,16 @@ export function App() {
                   buyStaff={buyStaff}
                   selectSupplier={selectSupplier}
                   cleanlinessAction={cleanlinessAction}
-                  dayCleaner={{
-                    price: dayCleanerPrice(),
-                    adAvailable: rewardedAdsAvailable(),
-                    onPay: hireDayCleanerPaid,
-                    onAd: hireDayCleanerWithAd,
-                  }}
+                  {...(cleanerHireOpen(restaurantLevelOf(save.levelProgress))
+                    ? {
+                        dayCleaner: {
+                          price: dayCleanerPrice(),
+                          adAvailable: rewardedAdsAvailable(),
+                          onPay: hireDayCleanerPaid,
+                          onAd: hireDayCleanerWithAd,
+                        },
+                      }
+                    : {})}
                   setStandingOrder={setStandingOrderOn}
                   setEquippedKnife={setEquippedKnife}
                   setEquippedBoard={setEquippedBoard}
@@ -5986,12 +5991,16 @@ export function App() {
             cleanlinessAction={cleanlinessAction}
             go={go}
             onCollectTableCash={collectTableCash}
-            dayCleaner={{
-              price: dayCleanerPrice(),
-              adAvailable: rewardedAdsAvailable(),
-              onPay: hireDayCleanerPaid,
-              onAd: hireDayCleanerWithAd,
-            }}
+            {...(cleanerHireOpen(restaurantLevelOf(save.levelProgress))
+              ? {
+                  dayCleaner: {
+                    price: dayCleanerPrice(),
+                    adAvailable: rewardedAdsAvailable(),
+                    onPay: hireDayCleanerPaid,
+                    onAd: hireDayCleanerWithAd,
+                  },
+                }
+              : {})}
             onChore={(id) => {
               // The owner's own closing tap: counting the till (the rest are Cleanliness tasks).
               const r = doClosingChore(save, id);

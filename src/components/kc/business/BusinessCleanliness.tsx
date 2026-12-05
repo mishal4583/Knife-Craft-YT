@@ -35,6 +35,7 @@ import {
   type DayCleanerOffer,
   type DayCleanerOutcome,
   supplyGauge,
+  cleanerHireOpen,
   waitingCounts,
   waitingReason,
   type WaitingReason,
@@ -689,14 +690,16 @@ function StaffCard({
           })}
         </div>
       ) : null}
-      <KButton
-        full
-        variant={hired ? "cream" : "wood"}
-        className="mt-2 min-h-12"
-        onClick={() => openStaffFor(go, ["cleaner"])}
-      >
-        {hired ? "Manage the team ›" : "Hire a Cleaner ›"}
-      </KButton>
+      {hired || cleanerHireOpen(level) ? (
+        <KButton
+          full
+          variant={hired ? "cream" : "wood"}
+          className="mt-2 min-h-12"
+          onClick={() => openStaffFor(go, ["cleaner"])}
+        >
+          {hired ? "Manage the team ›" : "Hire a Cleaner ›"}
+        </KButton>
+      ) : null}
       <p className="mt-1 font-ui text-[12px] text-walnut/60">
         🥤 Spills &amp; 🧴 missing supplies are yours
       </p>
