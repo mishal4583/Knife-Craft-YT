@@ -938,7 +938,7 @@ try {
       ["plate", 768, 768, 140],
       ["table", 720, 360, 70],
       ["guest-plate", 384, 192, 40],
-      ["chair", 288, 384, 60],
+      ["cart", 192, 192, 30],
       ["spot", 768, 288, 80],
       ["spot-badge", 96, 96, 10],
       ["star-pill", 288, 90, 12],
@@ -966,11 +966,12 @@ try {
       total += bytes;
     }
     assert.ok(total <= 1.6 * 1024 * 1024, "the night cafe's pictures are under 1.6 MB together");
-    // every name the screen loads is a file (the aisle and the cart are gone)
+    // every name the screen loads is a file (the aisle is gone; RULE CHANGE 2026-12-05: the serving cart is back in the middle, the golden chair is gone)
     const names = readFileSync("src/components/kc/inventory/dessertRunArt.ts", "utf8");
     for (const [, name] of names.matchAll(/^ {2}"([a-z-]+)",$/gm))
       assert.ok(existsSync(`${dir}${name}.webp`), `${name}.webp is there`);
-    assert.ok(!/"cart"|"aisle"/.test(names), "the old cart and aisle pictures are not loaded");
+    assert.ok(!/"aisle"|"chair"/.test(names), "the old aisle and the golden chair are not loaded");
+    assert.ok(/"cart"/.test(names), "the serving cart is loaded");
     // the waiters' VEST is on the magenta key the game recolours, the plate is built so its sand well is the circle the cubes are clipped to, a runner going left is mirrored
     const maker = readFileSync("scripts/make-dessert-night-assets.py", "utf8");
     assert.ok(

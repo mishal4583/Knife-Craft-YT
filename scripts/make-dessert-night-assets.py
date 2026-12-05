@@ -6,7 +6,7 @@ Source: Dessert Night Assets/*.png (the developer's Codex art, local and gitigno
 Output (public/business/dessertrun/ unless noted):
   backdrop.webp        the tall night cafe (810 x 1440)             ../../landscape-art/true/game-dessert-run.webp  the wide one (1600 x 900)
   plate.webp           the plate, re-centred and scaled so its sand well is EXACTLY the circle the game clips the cubes to (WELL = 0.771 of the half-width)
-  table.webp, guest-plate.webp, chair.webp
+  table.webp, guest-plate.webp (the serving cart is the day cafe's cart.webp, kept)
   spot.webp            two halves side by side: the empty ring, then the lit ring
   counter.webp         the 9:16 lower panel, made to the stage's 528 x 306 box (the gold frame stretched ONLY along its plain edges, so the crest and the curls keep their shape)
   panel-wide.webp      the landscape panel
@@ -204,8 +204,7 @@ def main() -> None:
 
     save(plate(), OUT / "plate.webp", 86)
     save(trimmed(load("table-night"), (720, 360)), OUT / "table.webp", 84)
-    save(trimmed(load("guest-plate-night"), (384, 192)), OUT / "guest-plate.webp", 86)
-    save(trimmed(load("stand-chair"), (288, 384)), OUT / "chair.webp", 84)
+    save(trimmed(load("guest-plate-night"), (384, 192)), OUT / "guest-plate.webp", 86)
 
     empty, lit = trimmed(load("ring-spot"), (384, 288)), trimmed(load("ring-spot-lit"), (384, 288))
     spots = Image.new("RGBA", (768, 288), (0, 0, 0, 0))

@@ -9,7 +9,7 @@ const NAMES = [
   "plate",
   "table",
   "guest-plate",
-  "chair",
+  "cart",
   "spot",
   "spot-badge",
   "counter",

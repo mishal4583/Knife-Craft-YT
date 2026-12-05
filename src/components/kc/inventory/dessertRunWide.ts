@@ -41,9 +41,9 @@ import {
   TRAY_DX,
   TRAY_UP,
   TILE_CROP,
-  CHAIR_W,
-  CHAIR_H,
-  CHAIR_UP,
+  CART_W,
+  CART_H,
+  CART_UP,
 } from "./dessertRunDraw";
 
 /**
@@ -303,13 +303,13 @@ export function drawRunWide(ctx: CanvasRenderingContext2D, state: RunState, view
   // ---- the serving cart, between the tables
   const cartX = mapX(CART.x);
   const cartY = mapY(CART.y);
-  if (img?.chair)
+  if (img?.cart)
     ctx.drawImage(
-      img.chair,
-      cartX - (CHAIR_W / 2) * SCALE,
-      cartY - CHAIR_UP * SCALE,
-      CHAIR_W * SCALE,
-      CHAIR_H * SCALE,
+      img.cart,
+      cartX - (CART_W / 2) * SCALE,
+      cartY - CART_UP * SCALE,
+      CART_W * SCALE,
+      CART_H * SCALE,
     );
   else {
     ctx.fillStyle = "#6e4a2b";

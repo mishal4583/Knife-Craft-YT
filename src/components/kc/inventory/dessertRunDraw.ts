@@ -251,7 +251,11 @@ export function numberInk(hex: string): { fill: string; stroke: string } {
 const PICTURE_CUBE = 16;
 
 const edgeCache = new Map<string, HTMLCanvasElement>();
-/** The faint edge laid over a picture cube, so the dessert still reads as the cubes the waiters fetch: a thin light line at the top and left, a thin shade at the bottom and right. */
+/**
+ * The edge laid over a picture cube, so the dessert reads as the separate cubes the waiters fetch (developer 2026-12-05: "why are the cubes not properly defined"; the first edge, 5 % and 13 %
+ * opacity, vanished into the painted dessert): a light bevel at the top and left, a darker bevel at the bottom and right, and a thin dark grid line on the cube's last row and column, always at
+ * least one device pixel.
+ */
 function cubeEdge(w: number, h: number): HTMLCanvasElement {
   const key = `${w}|${h}`;
   let c = edgeCache.get(key);
@@ -260,14 +264,17 @@ function cubeEdge(w: number, h: number): HTMLCanvasElement {
   c.width = w;
   c.height = h;
   const g = c.getContext("2d")!;
-  const t = Math.max(1, Math.round(h * 0.05));
-  const l = Math.max(1, Math.round(w * 0.05));
-  g.fillStyle = "rgba(255,255,255,.14)";
+  const t = Math.max(1, Math.round(h * 0.1));
+  const l = Math.max(1, Math.round(w * 0.1));
+  g.fillStyle = "rgba(255,255,255,.34)";
   g.fillRect(0, 0, w, t);
   g.fillRect(0, t, l, h - t);
-  g.fillStyle = "rgba(0,0,0,.13)";
+  g.fillStyle = "rgba(0,0,0,.3)";
   g.fillRect(l, h - t, w - l, t);
   g.fillRect(w - l, t, l, h - 2 * t);
+  g.fillStyle = "rgba(45,22,6,.5)";
+  g.fillRect(0, h - 1, w, 1);
+  g.fillRect(w - 1, 0, 1, h);
   edgeCache.set(key, c);
   return c;
 }
@@ -532,10 +539,10 @@ export function runnerSize(x: number, y: number): number {
 }
 /** A runner's feet stand this far under the path point it walks on, so they stay on its cell (a cube is 13.5 px). */
 export const FEET = 4;
-/** The golden chair at the CART's place: 66 x 88 (the picture is 3:4), its seat on the cart's old spot. */
-export const CHAIR_W = 66;
-export const CHAIR_H = 88;
-export const CHAIR_UP = 60;
+/** The serving cart in the aisle at the CART's place (developer 2026-12-05: the golden chair read as a seat, not as where the dessert is picked up): 76 x 76 (the picture is square), its wheels a little under the point. */
+export const CART_W = 76;
+export const CART_H = 76;
+export const CART_UP = 46;
 /** The lower panel's box on the 540 x 960 stage: the gold frame (the crest sticks up above its top rim), spots in its top band, the queue in the big one. */
 export const PANEL = { x: 6, y: 642, w: 528, h: 318 } as const;
 /** The ring picture is 4:3 (two halves side by side: empty, then lit); drawn this wide on the standby band. */
@@ -720,9 +727,8 @@ export function drawRun(ctx: CanvasRenderingContext2D, state: RunState, view: Dr
       }
     }
   });
-  // the golden chair between the tables (the night cafe's middle; it was a serving cart)
-  if (img?.chair)
-    ctx.drawImage(img.chair, CART.x - CHAIR_W / 2, CART.y - CHAIR_UP, CHAIR_W, CHAIR_H);
+  // the serving cart between the tables: the waiters bring the cubes here and the guests' dishes are served from its gold tray
+  if (img?.cart) ctx.drawImage(img.cart, CART.x - CART_W / 2, CART.y - CART_UP, CART_W, CART_H);
   else {
     ctx.fillStyle = "#6e4a2b";
     rr(ctx, CART.x - 28, CART.y - 5, 56, 36, 8);
