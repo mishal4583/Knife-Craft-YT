@@ -102,8 +102,11 @@ try {
   const t6 = await flat(page);
   check(
     "O6 one tap opens Level 2 (its check or its customer), never Level 1 again",
-    /Pre-Service|PRE-SERVICE|Potato|party of|table of|Start/i.test(t6) &&
-      s6.levelProgress.currentLevelId !== "level-1",
+    // Repaired 2026-12-05: after Level 1's serve the game no longer rolls on, so the save's current level stays Level 1 until Level 2 is STARTED from its Pre-Service Check;
+    // "never Level 1 again" is now proved by the check showing Level 2's order (the Potato & Carrot Bowl), and by Level 1 not having been completed twice.
+    /Pre-Service|PRE-SERVICE|party of|table of|Start/i.test(t6) &&
+      /Potato & Carrot Bowl/.test(t6) &&
+      s6.levelProgress.completedLevelIds.filter((id) => id === "level-1").length === 1,
     { current: s6.levelProgress.currentLevelId, t: t6.slice(0, 200) },
   );
   check("O7 wallet = $236.00 opening cash + signed ledger", s6.credits === 23600 + ledgerSum(s6), {

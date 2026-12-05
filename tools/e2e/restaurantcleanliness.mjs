@@ -65,8 +65,7 @@ const saveAt = (n, { tasks, stock, staff, introSeen = false } = {}) =>
       currentLevelId: `level-${n}`,
       highestUnlockedLevelId: `level-${n}`,
       completedLevelIds: Array.from({ length: n - 1 }, (_, i) => `level-${i + 1}`),
-      // The 150-level campaign's numbering (an unversioned save is renumbered from the old 250).
-      campaignVersion: 2,
+      // Repaired 2026-12-05: no campaignVersion of its own (it was 2, the old 150-level numbering, which renumbers a seed's levels); the harness seeds the current one.
     },
     story: { introDone: true, milestoneMask: 127, finaleSeen: false },
   });
@@ -90,11 +89,14 @@ async function openCleanliness() {
   await sleep(700);
   await page.evaluate(() => document.querySelector('[data-testid="minigames-shortcut"]')?.click());
   await sleep(500);
-  await page.evaluate(() => document.querySelector('[data-testid="minigames-tab-cleaning"]')?.click());
+  await page.evaluate(() =>
+    document.querySelector('[data-testid="minigames-tab-cleaning"]')?.click(),
+  );
   await sleep(300);
   const tab = await page.evaluate(() => {
     const b = document.querySelector('[data-testid="minigame-cleaning"]');
-    window.__cleaningCard = document.querySelector('[data-testid="mg-status-cleaning"]')?.textContent ?? null;
+    window.__cleaningCard =
+      document.querySelector('[data-testid="mg-status-cleaning"]')?.textContent ?? null;
     if (b?.getAttribute("aria-disabled") === "true") return false;
     b?.click();
     return !!b;
@@ -260,18 +262,19 @@ check(
   { offer4, v4, entries4, tasks: after4.business.cleanliness.tasks },
 );
 
-// ---------- 5. The Cleaner's areas; no tab at Level 10, the tab at Level 11 ----------
+// ---------- 5. The Cleaner's areas; no Cleanliness page before Level 4 (CLEANING_FROM_LEVEL), the page from Level 4 ----------
+// Repaired 2026-12-05: the check was written for the old Level 11 start; cleaning has started at Level 4 since 2026-11-08.
 await boot(page, saveAt(30, { staff: ["cleaner"], introSeen: true }));
 await openCleanliness();
 await page.evaluate(() => document.querySelector('[data-cleaner-area="restroom"]')?.click());
 await sleep(400);
 const areas5 = (await readSave(page)).business.cleanliness.cleanerAreas;
-await boot(page, saveAt(10, { introSeen: true }));
+await boot(page, saveAt(3, { introSeen: true }));
 const tab20 = await openCleanliness();
-await boot(page, saveAt(11, { introSeen: true }));
+await boot(page, saveAt(4, { introSeen: true }));
 const tab11 = await openCleanliness();
 check(
-  "5 a hired Cleaner's area chips assign them (restroom off); no tab at Level 10 (Restaurant closed), the tab at Level 11",
+  "5 a hired Cleaner's area chips assign them (restroom off); no page at Level 3, the page at Level 4",
   areas5.join() === "kitchen,dining" && tab20 === false && tab11 === true,
   { areas5, tab20, tab11 },
 );

@@ -70,7 +70,7 @@ const saveAt = (seedLevel, { supplies = SUPPLY_IDS, cleanliness } = {}) =>
     },
     story: { introDone: true, milestoneMask: 4095, finaleSeen: false },
   });
-async function openForService() {
+async function openForService(pass = true) {
   await page.evaluate(() =>
     [...document.querySelectorAll("nav button")]
       .find((x) => x.textContent.includes("Kitchen"))
@@ -79,6 +79,35 @@ async function openForService() {
   await sleep(500);
   await clickButton(page, /^Open for service$/);
   await sleep(900);
+  // Repaired 2026-12-05: the Kitchen's Open can lead on through the gate card's chores ("Prep Cook does ..."), the sheet's start button, a Buy line or the dare card, so press
+  // whatever leads on until the cutting offers "Prep Cook cuts it" (as dining.mjs does).
+  for (let i = 0; i < 16; i++) {
+    // pass = false (K3): stop at the Pre-Service Check itself, whose opening chores are what is measured
+    const ready = await page.evaluate(
+      (pass) =>
+        pass
+          ? [...document.querySelectorAll("button")].some((x) =>
+              /Prep Cook cuts it/.test(x.textContent),
+            )
+          : !!document.querySelector('[data-testid="pre-service-check"]'),
+      pass,
+    );
+    if (ready) break;
+    await page.evaluate((pass) => {
+      const all = [...document.querySelectorAll("button")];
+      for (const re of [
+        /^Later$/i, // Paige's "Achievement rewards are waiting" on a deep seed
+        /Prep Cook does/i,
+        ...(pass ? [/(Open restaurant|Start service)$/i, /^Buy · \$/i] : []),
+        /^Not today$/i,
+        /^Open for service$/i,
+      ]) {
+        const b = all.find((x) => re.test(x.textContent.trim()) && !x.disabled);
+        if (b) return b.click();
+      }
+    }, pass);
+    await sleep(700);
+  }
 }
 async function startService() {
   if (await page.evaluate(() => !!document.querySelector('[data-testid="pre-service-check"]'))) {
@@ -230,12 +259,13 @@ try {
         },
       }),
     );
-    await openForService();
+    await openForService(false);
     await sleep(500);
     const row = await page.evaluate(() => {
+      // Repaired 2026-12-05: the chore name span is font-extrabold now (it was font-bold)
       const li = document.querySelector('[data-testid="shift-chores-opening"] [data-chore-task]');
       if (!li) return null;
-      const label = li.querySelector("span.font-bold");
+      const label = li.querySelector("span.font-extrabold");
       const btn = li.querySelector("button");
       const l = label?.getBoundingClientRect();
       const b = btn?.getBoundingClientRect();
