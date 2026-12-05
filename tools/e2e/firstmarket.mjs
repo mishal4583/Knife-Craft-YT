@@ -1,5 +1,6 @@
 // The first-run hand on the Market's Ingredients tab (developer 2026-11-02: "when the game starts it goes to market but it stays in
 // the knife section, there is no hand instruction to go to the ingredients page"), restaurant build, brand-new save:
+// NOTE (2026-12-05): needs the LONGER-opening build (`VITE_YT_OPENING=0`, own port, `KC_URL=http://localhost:<port>/`); the YouTube opening has no first Market visit (see ytopening.mjs 6a-6c).
 //   M1 opening the Market from the bottom bar lands on Knives; the hand points at the Ingredients tab with the line
 //      "Open Ingredients: buy the food";
 //   M2 tapping Ingredients moves the hand on to the first Buy button (no Hire step: developer 2026-11-07) and the tab hint is gone;

@@ -1,5 +1,6 @@
 // The first-run hand (developer 2026-11-01: "proper hand instructions to buy the ingredients, hire them and then go
-// back to cutting"), restaurant build, in a real browser, from a brand-new save:
+// back to cutting"), restaurant build, in a real browser, from a brand-new save. Needs the LONGER-opening build (`VITE_YT_OPENING=0`, served on its own port and
+// reached with `KC_URL=http://localhost:<port>/`): the YouTube opening has no intro and no first Market visit (tools/e2e/ytopening.mjs covers that one):
 //   H1 the Market's hand is on the first Buy button ("1️⃣ Tap Buy"); there is no Hire card (developer 2026-11-07: hire when the game needs them).
 //   H2 buying everything moves it on.
 //   H3 the bottom bar's Kitchen tab has the hand and the caption "2️⃣ … back to the Kitchen".
@@ -232,7 +233,8 @@ try {
   check(
     "H6e the last plate of Level 1 ends with the teaser for Level 2",
     // RULE CHANGE (developer 2026-11-28, Stock the shelves is Level 2's first step; found stale 2026-12-03): the schedule's wording is guarded by level-teaser-qa.
-    !!teaser && /Next: Stock the shelves, then peel a potato/.test(teaser),
+    // RULE CHANGE (developer 2026-12-05): Stock the shelves is asked for only when supplies were bought, so the teaser says to buy the food.
+    !!teaser && /Next: buy the food, then peel a potato/.test(teaser),
     teaser,
   );
   await clickButton(page, /^(Next Customer|Back to Kitchen)$/);

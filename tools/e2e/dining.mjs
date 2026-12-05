@@ -16,7 +16,11 @@ import {
   boot,
   seedSave,
   MOVED_IN_BUSINESS,
+  PAIGE_QUIET,
+  INSPECTOR_AWAY,
+  openShortcut,
   clickButton,
+  answerServiceHires,
   sleep,
   readSave,
   text,
@@ -72,9 +76,13 @@ const saveAt = (
 ) =>
   seedSave({
     business: {
+      // Repaired 2026-12-05: the first plays done, Paige and the inspector quiet, as in servicefloorstages.mjs (a deep seed now meets the Pre-Service Check's chores first)
+      firstPlays: ["stockroom", "inspection"],
+      assistant: PAIGE_QUIET,
+      healthInspector: INSPECTOR_AWAY,
       ...MOVED_IN_BUSINESS,
       inventory: foodOf(stock),
-      ...(stock < 12 ? { refrigerator: { refrigeratorId: "professional-refrigerator" } } : {}),
+      ...(stock !== 12 ? { refrigerator: { refrigeratorId: "professional-refrigerator" } } : {}),
       supplies: { stock: SUPPLIES },
       restaurantStaff: {
         specialists: [
@@ -93,33 +101,64 @@ const saveAt = (
       currentLevelId: `level-${seedLevel}`,
       highestUnlockedLevelId: `level-${seedLevel}`,
       completedLevelIds: Array.from({ length: seedLevel - 1 }, (_, i) => `level-${i + 1}`),
+      campaignVersion: 4,
     },
     story: { introDone: true, milestoneMask: 4095, finaleSeen: false },
   });
+// Repaired 2026-12-05: the Kitchen's Open for service may show the Pre-Service Check (its own start button), a Market line to buy or the floor straight away, so press whatever
+// leads on until the dining floor is there (as servicefloorstages.mjs does).
 async function prepare() {
-  await page.evaluate(() =>
-    [...document.querySelectorAll("nav button")]
-      .find((x) => x.textContent.includes("Kitchen"))
-      ?.click(),
-  );
-  await sleep(500);
-  await clickButton(page, /^Open for service$/);
+  await openShortcut(page, "kitchen");
   await sleep(900);
-  if (await page.evaluate(() => !!document.querySelector('[data-testid="pre-service-check"]'))) {
-    await clickButton(
-      page,
-      /^((?:OPEN THE RESTAURANT|🚪 Open restaurant)|(?:START SERVICE|🔥 Start service))$/,
-    );
-    await sleep(800);
+  await clickButton(page, /^Not today$/).catch(() => null); // the day's dare card, on the deeper seeds
+  await sleep(300);
+  await clickButton(page, /^Open for service$/).catch(() => null);
+  for (let i = 0; i < 16 && !(await page.$('[data-testid="service-floor"]')); i++) {
+    await sleep(700);
+    // the gate card's chores ("Prep Cook does ...") first, then the sheet's start button, a Buy line, the dare card, and the Kitchen's own button again
+    await page.evaluate(() => {
+      const all = [...document.querySelectorAll("button")];
+      for (const re of [
+        /Prep Cook does/i, // (the button starts with a multi-part emoji, so no anchor)
+        /(Open restaurant|Start service)$/i,
+        /^Buy · \$/i,
+        /^Not today$/i,
+        /^Open for service$/i,
+      ]) {
+        const b = all.find((x) => re.test(x.textContent.trim()) && !x.disabled);
+        if (b) return b.click();
+      }
+    });
   }
+  await page.waitForSelector('[data-testid="service-floor"]', { timeout: 15000 }).catch(() => null);
 }
 const q = (sel) => page.evaluate((s) => !!document.querySelector(s), sel);
 const attr = (sel, a) =>
   page.evaluate((s, n) => document.querySelector(s)?.getAttribute(n) ?? null, sel, a);
 
+// Repaired 2026-12-05: Level 4's first orders are one PARTY (a plate is held until the last member's is ready) and the Prep Cook is not there yet, so cook with the solver until a
+// plate is carried out to the table. Returns after the delivering Serve was pressed (`sawWaiter` = a waiter was on the floor).
+async function serveUntilDelivered() {
+  let sawWaiter = false;
+  for (let order = 0; order < 4 && !sawWaiter; order++) {
+    await playToReport(page, { maxMs: 150000 });
+    await clickButton(page, /^Continue$/);
+    await sleep(900);
+    await clickButton(page, /^Serve to /);
+    for (let i = 0; i < 16 && !sawWaiter; i++) {
+      await sleep(250);
+      if (await q('[data-testid="service-floor-waiter"]')) {
+        await shot(page, "dining-3-waiter");
+        sawWaiter = true;
+      }
+    }
+    if (!sawWaiter) await sleep(1500);
+  }
+  return sawWaiter;
+}
 try {
   // ---------- D1: no hire panel on the dining floor ----------
-  await boot(page, saveAt(32));
+  await boot(page, saveAt(4));
   await prepare();
   await sleep(3500);
   await shot(page, "dining-1-floor");
@@ -129,7 +168,7 @@ try {
   );
 
   // ---------- D2: the map's cleaner button ----------
-  await boot(page, saveAt(32));
+  await boot(page, saveAt(4));
   await page.evaluate(() => document.querySelector('[data-nav="restaurant-map"]')?.click());
   await page.waitForSelector(".map-hotspot-zone", { timeout: 15000 }).catch(() => null);
   await sleep(900);
@@ -163,17 +202,10 @@ try {
   // ---------- D3, D4a: a person serves; the Dining cleaner clears the table ----------
   await prepare();
   await sleep(3500);
-  await clickButton(page, /Prep Cook cuts it/);
-  await sleep(3200);
-  await clickButton(page, /^Serve to /);
-  let sawWaiter = false;
+  const sawWaiter = await serveUntilDelivered();
   let wipe = null;
   for (let i = 0; i < 40; i++) {
     await sleep(250);
-    if (await q('[data-testid="service-floor-waiter"]')) {
-      if (!sawWaiter) await shot(page, "dining-3-waiter");
-      sawWaiter = true;
-    }
     wipe = await attr('[data-testid="table-wipe"]', "data-wipe");
     if (wipe) break;
   }
@@ -189,12 +221,10 @@ try {
   // Rule changed (developer 2026-11-02): "show the wipe the table only when no table is free". The first party's table is dirty
   // but the other table is clean, so there is no wipe offer and no dirty-table tap; the wipe itself is D6b below (second party).
   // (The napkin refill after the third wiped table is unit-tested in dining-floor-qa; a service here has one party.)
-  await boot(page, saveAt(32, { cleanliness: { tissue: 2 } }));
+  await boot(page, saveAt(4, { cleanliness: { tissue: 2 } }));
   await prepare();
   await sleep(3500);
-  await clickButton(page, /Prep Cook cuts it/);
-  await sleep(3200);
-  await clickButton(page, /^Serve to /);
+  await serveUntilDelivered();
   await sleep(9000);
   const offer = await attr('[data-testid="table-wipe"]', "data-wipe");
   const dirtyShown = await q('[data-testid="dirty-table"]');
@@ -210,8 +240,8 @@ try {
   await boot(
     page,
     saveAt(69, {
-      hired: ["prep-cook", "line-cook", "server", "cashier", "cleaner", "head-chef"],
-      stock: 3,
+      hired: ["prep-cook", "line-cook", "server", "cashier", "cleaner", "head-chef", "manager"],
+      stock: 60,
     }),
   );
   await prepare();
@@ -235,6 +265,8 @@ try {
     if (/ORDER READY/i.test(await flat())) break;
   }
   await clickButton(page, /^Serve to /);
+  // YouTube opening (RULE CHANGE 2026-12-05): the first service asks for the Server when the plate is ready; the Cashier is asked once the guest has eaten.
+  await answerServiceHires(page);
   let first = null;
   for (let i = 0; i < 40; i++) {
     await sleep(250);
@@ -251,43 +283,34 @@ try {
   // nothing to wipe yet and "Next Customer" is not blocked; the wipe comes when both tables are dirty (D4b).
   const nextOpen = await page.evaluate(() =>
     [...document.querySelectorAll("button")].some(
-      (b) => /^Next Customer$/.test(b.textContent.trim()) && !b.disabled,
+      (b) => /^(Next Customer|Back to Kitchen)$/.test(b.textContent.trim()) && !b.disabled,
     ),
   );
+  // (the YouTube opening's Level 1 is ONE order, so its last button is Back to Kitchen, not Next Customer)
   check(
-    "D6 at Level 1, the very first customer: a table is still free, so no wipe is asked and Next Customer is not blocked",
+    "D6 at Level 1, the very first customer: a table is still free, so no wipe is asked and the way on (Back to Kitchen) is not blocked",
     first === null && !l1Dirty && l1Scrubbed === 0 && nextOpen,
     { first, l1Dirty, nextOpen, wipes: l1.business.cleanliness?.wipes },
   );
 
-  // ---------- D6b: two customers at one table are one party: still a free table ----------
-  // The second customer of Level 1's service sits with the first (a party of 1-4 shares a table), so after both are served the other
-  // table is still clean: no wipe is asked and nothing waits. (Two separate parties need a service with more customers; the rule for
-  // them is replayed in dining-floor-qa T on the real functions.)
+  // ---------- D6b: the way on from Level 1 ----------
+  // Repaired 2026-12-05: this was "the second customer of Level 1 joins the first one's table". The YouTube opening's Level 1 is ONE order (no second customer), so the check is
+  // now that Back to Kitchen leaves the service for the Kitchen with nothing wiped or waiting. (Two parties at once: dining-floor-qa T; a party joining a table: servicefloor F4.)
   await sweepCash(page);
   await sleep(500);
   const nextHit = await clickButton(page, /^(Next Customer|Back to Kitchen)$/);
   await sleep(2500);
-  for (let step = 0; step < 4; step++) {
-    await playToReport(page);
-    await clickButton(page, /^Continue$/);
-    await sleep(1200);
-    if (/ORDER READY/i.test(await flat())) break;
-  }
-  await clickButton(page, /^Serve to /);
-  await sleep(9000);
-  const second = await attr('[data-testid="table-wipe"]', "data-wipe");
-  const dirty2 = await q('[data-testid="dirty-table"]');
-  const stuck = await page.evaluate(() =>
-    [...document.querySelectorAll("button")].some(
-      (b) => /^(Next Customer|Back to Kitchen)$/.test(b.textContent.trim()) && b.disabled,
-    ),
+  const onKitchen = await page.evaluate(
+    () =>
+      !document.querySelector('[data-testid="service-floor"]') &&
+      !!document.querySelector('[data-nav="kitchen"]'),
   );
-  await shot(page, "dining-8-second-customer");
+  const dirty2 = await q('[data-testid="dirty-table"]');
+  await shot(page, "dining-8-after-level1");
   check(
-    "D6b the second customer joins the first one's table (one party): a table is still free, so no wipe is asked and nothing waits",
-    nextHit && second === null && !dirty2 && !stuck,
-    { nextHit, second, dirty2, stuck },
+    "D6b Back to Kitchen leaves Level 1's service: the Kitchen is shown, no dirty table, nothing waits",
+    nextHit && onKitchen && !dirty2,
+    { nextHit, onKitchen, dirty2 },
   );
 
   const errors = logs.filter(

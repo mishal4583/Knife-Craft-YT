@@ -721,7 +721,7 @@ export async function sweepCash(page) {
 export async function startFirstLevel(page) {
   await freshPlayer(page);
   // YouTube opening (2026-12-04, config/youtubeOpening.ts): no intro; the name card, then straight into Level 1's cutting (its food is
-  // bought for the player, no hire prompts). launch() answers the card ("Keep ...") by itself, so the cutting may already be up.
+  // bought for the player; the Server and Cashier cards come inside the service, 2026-12-05). launch() answers the card ("Keep ...") by itself, so the cutting may already be up.
   // A build made with VITE_YT_OPENING=0 keeps the longer opening below.
   const cutting = () => /·\s*(?:\d+\/\d+\s+[a-z-]+|\d+% peeled)/i.test(document.body.innerText);
   await page.waitForFunction(

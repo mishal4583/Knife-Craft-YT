@@ -14,6 +14,7 @@ import {
   readSave,
   text,
   sweepCash,
+  shot,
 } from "./harness.mjs";
 import { playToReport } from "./solver.mjs";
 
@@ -84,7 +85,7 @@ try {
     /on the table/i.test(body) && !/Collect cash/i.test(body) && gated === false,
     { gated, body: body.slice(0, 160) },
   );
-  await page.screenshot({ path: "tools/e2e/cashflow-table.png" });
+  await shot(page, "cashflow-table");
   const pieces = await sweepCash(page);
   check("C2b one tap on the pile takes the cash in (and the table is scrubbed)", pieces > 0, {
     pieces,
@@ -134,7 +135,7 @@ try {
       was: t.slice(0, 120),
     },
   );
-  await page.screenshot({ path: "tools/e2e/cashflow-after.png" });
+  await shot(page, "cashflow-after");
   const errors = logs.filter(
     (l) => /error/i.test(l) && !/favicon|Failed to load resource/i.test(l),
   );
