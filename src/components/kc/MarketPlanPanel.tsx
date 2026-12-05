@@ -1,5 +1,5 @@
 import { PointerHand } from "./common/PointerHand";
-import { firstRunHand } from "@/game/restaurant/firstRunGuide";
+import { firstRunHand, isSecondRun } from "@/game/restaurant/firstRunGuide";
 import { RESTAURANT_MODE } from "@/game/config/restaurantMode";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { KButton, Panel } from "./common/primitives";
@@ -56,7 +56,8 @@ export function MarketPlanPanel({
 }) {
   // The very first shopping (developer 2026-10-30): before any level is done the plan starts on
   // Today, and a hand shows what to buy for Level 1 with the player's own money.
-  const firstRun = RESTAURANT_MODE && save.levelProgress.completedLevelIds.length === 0;
+  const firstRun =
+    RESTAURANT_MODE && (save.levelProgress.completedLevelIds.length === 0 || isSecondRun(save));
   // The first-run hand (restaurant/firstRunGuide.ts): on the first Buy button while the food is still to buy.
   const handStep = RESTAURANT_MODE ? (firstRunHand(save, "market")?.step ?? null) : null;
   const [days, setDays] = useState<number>(focused || firstRun ? 1 : 2);

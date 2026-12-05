@@ -4898,10 +4898,12 @@ export function App() {
   useEffect(() => {
     if (openingPhase === "idle" || !save) return;
     if (openingPhase === "buy") {
-      const plan = marketPlanFor(save, 1);
-      if (plan.rows.length > 0)
+      // ONLY the first order's food (developer 2026-12-05: the opening used to buy the whole day's plan, so Level 2's food was bought behind the player's back and the Market
+      // then said "You're stocked for today" to someone who had bought nothing). Level 2's food is the player's own purchase, led by the guide after the first service.
+      const rows = marketPlanFor(save, 1).rows.filter((row) => row.forNextService);
+      if (rows.length > 0)
         purchaseIngredients(
-          plan.rows.map((row) => ({ ingredientId: row.ingredientId, quantity: row.buyUnits })),
+          rows.map((row) => ({ ingredientId: row.ingredientId, quantity: row.buyUnits })),
         );
       setOpeningPhase("start");
       return;
@@ -5181,12 +5183,10 @@ export function App() {
   const isBatchGroup = sessionMode === "batch-group";
   // The Server / Cashier still to hire, offered inside the service (restaurant/serviceHire.ts).
   const servicePrompts =
-    RESTAURANT_MODE &&
-    isCampaignService &&
-    save &&
-    // The YouTube opening's first service has no hire prompts: the cook carries the plate; the hires come with Level 2's check.
-    !(YOUTUBE_OPENING && save.levelProgress.completedLevelIds.length === 0)
-      ? serviceHirePrompts(save, restaurantLevelOf(save.levelProgress))
+    RESTAURANT_MODE && isCampaignService && save
+      ? // The first service asks for the Server (when the plate is ready) and the Cashier (when the guest has eaten) in every build, the YouTube opening included
+        // (developer 2026-12-05: "ask the players to hire server and cashier when the food is about to be served and while collecting cash at the first level itself").
+        serviceHirePrompts(save, restaurantLevelOf(save.levelProgress))
       : {};
   // Beginner coaching (coaching.ts) runs only in a campaign level being
   // played for the first time — never on a replay, Today's Special, Endless,

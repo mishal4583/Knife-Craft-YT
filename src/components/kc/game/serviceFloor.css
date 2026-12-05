@@ -361,16 +361,39 @@
 .sf .sf-pose-stand .guest-arm-swing {
   animation: none;
 }
+/* The waiter's tray: the plate(s) in his hands, held out on the side he faces. `--pw` is the width of a person on this plan (set below); the hand is about 0.62 of it above the feet. */
+.sf {
+  --pw: 8.5cqw;
+}
 .sf .sf-carry {
   position: absolute;
   left: 0;
   top: 0;
   display: flex;
   gap: 1px;
-  font-size: 17px;
-  line-height: 1;
-  transform: translate(-50%, calc(-100% - 7cqw));
+  transform: translate(0, calc(var(--pw) * -0.5));
   filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.5));
+  pointer-events: none;
+}
+.sf .sf-carry--down {
+  transform: translate(0, calc(var(--pw) * -0.46));
+}
+.sf .sf-carry--up {
+  transform: translate(calc(var(--pw) * 0.3), calc(var(--pw) * -0.52));
+}
+.sf .sf-carry--r {
+  transform: translate(calc(var(--pw) * 0.36), calc(var(--pw) * -0.5));
+}
+.sf .sf-carry--l {
+  transform: translate(calc(var(--pw) * -0.36), calc(var(--pw) * -0.5));
+}
+.sf .sf-carry .sf-plate.sf-plate--hand {
+  position: relative;
+  left: auto;
+  top: auto;
+  width: calc(var(--pw) * 0.4);
+  font-size: 15px;
+  transform: translate(-50%, -50%);
 }
 
 /* ON AN UPRIGHT PHONE the dining hall's people are bigger (bug report 2026-11-29: "the NPC size very small in the mobile phones ... don't make
@@ -391,8 +414,8 @@
   .sf:not([data-wide]) .sf-face {
     transform: translate(-50%, calc(-100% - 14.5cqw));
   }
-  .sf:not([data-wide]) .sf-carry {
-    transform: translate(-50%, calc(-100% - 11.5cqw));
+  .sf:not([data-wide]) {
+    --pw: 14cqw;
   }
 }
 
@@ -448,8 +471,8 @@
   font-size: 24px;
   padding: 4px;
 }
-.sf[data-wide] .sf-carry {
-  transform: translate(-50%, calc(-100% - 0.078 * var(--h)));
+.sf[data-wide] .sf-view {
+  --pw: calc(0.0924 * var(--h));
 }
 /* a seated guest is seen from behind and cut at the waist (the tall map's chair hid the legs); in the wide picture the chair is part of the painting, so the waist is put down
    on its seat: the figure is moved down by the cut-off share of its height */

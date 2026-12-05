@@ -7,7 +7,7 @@
 
 /** Index = the level just finished (1-based); the line says what the next level brings. */
 const NEXT_UP: Readonly<Record<number, string>> = {
-  1: "Next: Stock the shelves, then peel a potato!",
+  1: "Next: buy the food, then peel a potato!",
   2: "Next: garlic bread and your first delivery!",
   3: "Next: a food critic, and cleaning night!",
   4: "Next: mushrooms, your menu and Fridge Sort!",

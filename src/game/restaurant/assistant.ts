@@ -26,6 +26,7 @@ import { STOCKROOM_FIRST_LEVEL } from "../business/stockroomSort";
 import { SAUCE_FIRST_LEVEL, SAUCE_REQUIRED_FROM } from "../business/sauceStation";
 import { marketPlanFor } from "./marketPlan";
 import { YOUTUBE_OPENING } from "../config/youtubeOpening";
+import { setsWaiting, stockroomSortOf } from "../business/stockroomSort";
 import {
   EARLY_TWO_MACHINES_BY_LEVEL,
   SECOND_FLOOR_RESERVE_CENTS,
@@ -418,6 +419,23 @@ export const ASSISTANT_BEATS: readonly AssistantBeat[] = [
     tone: "success",
     priority: 80,
     when: (save) => completed(save) === 1,
+  },
+  {
+    // YouTube build only (developer 2026-12-05): the opening buys no tableware or kitchen supplies, and "Stock the shelves" sorts only what the player bought, so after the first
+    // pay Paige points at the Market's plates, cutlery and kitchen goods. A tip, never required: no delivery, no shelf to sort.
+    id: "stock-up",
+    lines: [
+      { text: "Guests need plates and cutlery, too.", pose: "tip" },
+      { text: "Buy some in the Market, then sort the shelves!", pose: "point" },
+    ],
+    target: MARKET_TAB,
+    go: "shop",
+    priority: 65,
+    when: (save) =>
+      YOUTUBE_OPENING &&
+      completed(save) === 1 &&
+      setsWaiting(save) === 0 &&
+      (stockroomSortOf(save).rounds ?? 0) === 0,
   },
   {
     // YouTube build only (developer 2026-12-04, Quick Cut): after the first service Paige offers the 30-second cutting game, in the levels right after it (completed 1 to 4). No "Later"

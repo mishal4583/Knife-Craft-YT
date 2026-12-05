@@ -369,15 +369,33 @@ export function ServiceFloor({
                   }}
                 />
               </div>
-              {state === "serving" ? (
-                <div className="sf-carry">
-                  {spots.map((_, i) =>
-                    deliverers[i] ? (
-                      <span key={i}>{i === slot ? dish.emoji : party.held[i]!.emoji}</span>
-                    ) : null,
-                  )}
-                </div>
-              ) : null}
+              {/* The plate is IN THE WAITER'S HANDS, held out on his side of the way he faces (developer 2026-12-05: "no food in their hand ... equip them with the food image used in the
+                  menu"): one copy of the tray for each way he can face, shown by the same keyframes that turn the painted waiter, so it follows him round every corner. It was
+                  an emoji floating over his head. */}
+              {state === "serving"
+                ? (["down", "up", "r", "l"] as const).map((d) => (
+                    <div
+                      key={d}
+                      className={`sf-carry sf-carry--${d}`}
+                      data-testid={`sf-carry-${d}`}
+                      style={{
+                        opacity: d === "down" ? 1 : 0,
+                        animation: `sfwout${uid}-${d} ${wWalkMs}ms linear both`,
+                      }}
+                    >
+                      {spots.map((_, i) =>
+                        deliverers[i] ? (
+                          <PlateFace
+                            key={i}
+                            emoji={i === slot ? dish.emoji : party.held[i]!.emoji}
+                            id={i === slot ? dish.id : party.dishes[i]?.id}
+                            className="sf-plate sf-plate--hand"
+                          />
+                        ) : null,
+                      )}
+                    </div>
+                  ))
+                : null}
             </div>
           ) : null}
           {/* Once it is set down: the plate on the table, or the bag in the takeaway customer's hand. */}

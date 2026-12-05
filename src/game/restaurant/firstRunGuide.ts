@@ -17,6 +17,7 @@
  */
 import type { SaveData } from "../SaveManager";
 import { marketPlanFor } from "./marketPlan";
+import { YOUTUBE_OPENING } from "../config/youtubeOpening";
 
 export type FirstRunStep = "buy" | "to-market" | "to-kitchen" | "open" | "start";
 
@@ -33,21 +34,43 @@ const CAPTIONS: Record<FirstRunStep, string> = {
   start: "4️⃣ Start the service, then cut!",
 };
 
+/** The same steps for the SECOND service (the YouTube opening, below): the food is for the next order. */
+const SECOND_CAPTIONS: Record<FirstRunStep, string> = {
+  ...CAPTIONS,
+  buy: "1️⃣ Buy the food for your next order",
+  "to-market": "🛒 Market: buy the food for your next order",
+  start: "4️⃣ Start the service!",
+};
+
 /** True until the very first service is finished (a new game only). */
 export const isFirstRun = (save: SaveData): boolean =>
   save.levelProgress.completedLevelIds.length === 0 && save.story.introDone;
 
-/** The food Level 1 still needs (today's plan has lines to buy). */
-const needsFood = (save: SaveData): boolean => marketPlanFor(save, 1).rows.length > 0;
+/**
+ * The YouTube opening's SECOND service (developer 2026-12-05: "no further instructions to go to Ingredients, purchase, and so on until the player starts Level 2, like in the
+ * Playgama build"). The opening buys only the first order's food, so after the first service the hand leads the same road again: the Market's Ingredients tab, the food of the
+ * next order, back to the Kitchen, Open for service, Start. Until the second service is finished.
+ */
+export const isSecondRun = (save: SaveData): boolean =>
+  YOUTUBE_OPENING && save.levelProgress.completedLevelIds.length === 1 && save.story.introDone;
 
-/** The hand to show now, or null (not the first run, or nothing to point at). */
+/** The hand leads this save (the first service, or the second of the YouTube opening). */
+export const isGuidedRun = (save: SaveData): boolean => isFirstRun(save) || isSecondRun(save);
+
+/** The food the next service still needs: the first run, today's plan has lines to buy; the second, the next order's own food (what its Pre-Service Check waits on). */
+const needsFood = (save: SaveData): boolean => {
+  const rows = marketPlanFor(save, 1).rows;
+  return isFirstRun(save) ? rows.length > 0 : rows.some((r) => r.forNextService);
+};
+
+/** The hand to show now, or null (not a guided run, or nothing to point at). */
 export function firstRunHand(save: SaveData, where: FirstRunWhere): FirstRunHand | null {
-  if (!isFirstRun(save)) return null;
+  if (!isGuidedRun(save)) return null;
   const food = needsFood(save);
   let step: FirstRunStep;
   if (food) step = where === "market" ? "buy" : "to-market";
   else if (where === "sheet") step = "start";
   else if (where === "kitchen") step = "open";
   else step = "to-kitchen";
-  return { step, caption: CAPTIONS[step] };
+  return { step, caption: (isFirstRun(save) ? CAPTIONS : SECOND_CAPTIONS)[step] };
 }

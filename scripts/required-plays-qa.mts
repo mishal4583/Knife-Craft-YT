@@ -32,6 +32,7 @@ import {
   autoPutAway,
   practiceRound,
 } from "../src/game/business/fridgeSort.ts";
+import { addToSupplyCrate } from "../src/game/business/stockroomSort.ts";
 import {
   CAR_PARK_FIRST_LEVEL,
   autoCarPark,
@@ -150,14 +151,26 @@ console.log("B. The gate");
 {
   for (const r of REQUIRED_PLAYS) {
     const n = r.beforeLevel;
-    const save = playedBefore(at(n), n);
+    // RULE CHANGE (developer 2026-12-05, "the game is asking to sort the shelves without even purchasing anything"): Stock the shelves is required only while a delivery
+    // waits on the crate; with nothing bought it is not asked for (B1b). Every other game is required even with nothing waiting.
+    const base = playedBefore(at(n), n);
+    const save =
+      r.id === "stockroom" ? addToSupplyCrate(base, [{ id: "tongs", packs: 2 }], n) : base;
     const gate = serviceGate(save, n);
     const step = gate.steps.find((s) => s.id === stepOf[r.id]);
     assert(
       !gate.open && step?.required === true && gate.steps.some((s) => s.id === gate.next?.id),
-      `B1 ${r.id}: Level ${n} cannot start until it is played (even with nothing waiting)`,
+      `B1 ${r.id}: Level ${n} cannot start until it is played (${r.id === "stockroom" ? "with a delivery on the crate" : "even with nothing waiting"})`,
       gate.steps,
     );
+    if (r.id === "stockroom") {
+      const bare = serviceGate(base, n);
+      assert(
+        !bare.steps.some((s) => s.id === stepOf[r.id] && s.required),
+        "B1b stockroom: with nothing bought (an empty crate) Level 2 does NOT ask to sort the shelves",
+        bare.steps,
+      );
+    }
     const earlier = at(n - 1);
     assert(
       !flowSteps(playedBefore(earlier, n - 1), n - 1).some(

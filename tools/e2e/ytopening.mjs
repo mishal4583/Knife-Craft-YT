@@ -3,7 +3,8 @@
 //   1. A brand-new player sees NO story intro: the naming card is the first screen, and it has no text field.
 //   2. Picking a name goes STRAIGHT into Level 1's cutting: the first order's food was bought from the opening cash (inventory-purchase
 //      entries, no hire, no other spending), the name is saved, the cutting HUD shows.
-//   3. Cut and serve with NO Server / Cashier hire prompt; serving pays Level 1 once.
+//   3. Cut and serve: the game asks for the Server when the plate is ready and the Cashier when the guest has eaten (hired from the opening
+//      cash); the waiter carries the dish's picture and the guest is on screen at a seat; serving pays Level 1 once.
 //   4. After serving no other customer comes: the player is back on the Kitchen (no cutting board, no new order card).
 // Prints PASS/FAIL per check and exits 1 on any failure.
 import {
@@ -81,7 +82,7 @@ check(
   },
 );
 
-// ---------- 3. Cut and serve: no hire prompt ----------
+// ---------- 3. Cut and serve: the Server and the Cashier are hired AT their moment (developer 2026-12-05) ----------
 const played = await playToReport(page);
 await clickButton(page, /^Continue$/);
 await sleep(900);
@@ -89,28 +90,104 @@ const afterCut = await flat(page);
 check("3a the cut ends on the ready plate", played.ok && /ORDER READY/i.test(afterCut), {
   ok: played.ok,
 });
-const hirePrompt = /nobody can carry it out|nobody is at the till|Hire /i.test(afterCut);
+// the wide window shows the dining room as a picture of its own: the floor is judged there too
+await page.setViewport({ width: 1920, height: 960, deviceScaleFactor: 1 });
+await sleep(1200);
 await clickButton(page, /^Serve to /);
-await sleep(3500);
-const afterServe = await flat(page);
-const hireAtServe = /nobody can carry it out|nobody is at the till/i.test(afterServe);
+await sleep(1000);
+const serverAsk = await flat(page);
+check(
+  "3b the plate is ready and nobody can carry it: the game asks to hire the Server (the first level itself)",
+  /nobody can carry it out/i.test(serverAsk) && /Hire Server/i.test(serverAsk),
+  { ask: serverAsk.slice(0, 160) },
+);
+await clickButton(page, /^Hire Server/);
+// While the waiter walks: sample the floor many times. The plate must be IN HIS HANDS as the dish's own picture (an <img>, not an emoji), and the guest must be on screen at a seat.
+let carried = 0;
+let carriedPicture = 0;
+let guestSeen = 0;
+let guestBox = null;
+for (let i = 0; i < 40; i++) {
+  await sleep(150);
+  const f = await page.evaluate(() => {
+    const floor = document.querySelector('[data-testid="service-floor"]');
+    if (!floor) return null;
+    const state = floor.getAttribute("data-state");
+    const carry = [...floor.querySelectorAll('[class*="sf-carry--"]')].filter(
+      (e) => Number(getComputedStyle(e).opacity) > 0.5,
+    );
+    const hand = carry.find((e) => e.getBoundingClientRect().width > 4);
+    const pic = hand?.querySelector("img.sf-plate-img");
+    const guests = [...floor.querySelectorAll(".sf-person.sf-pose-sit .guest-sprite")].map((e) => {
+      const r = e.getBoundingClientRect();
+      return {
+        w: Math.round(r.width),
+        h: Math.round(r.height),
+        x: Math.round(r.x),
+        y: Math.round(r.y),
+      };
+    });
+    return { state, carry: !!hand, pic: !!pic && pic.naturalWidth > 0, guests };
+  });
+  if (!f) continue;
+  if (f.state === "serving" && f.carry) {
+    carried++;
+    if (f.pic) carriedPicture++;
+  }
+  if (
+    (f.state === "reacting" || f.state === "seated") &&
+    f.guests.some((g) => g.w > 20 && g.h > 20)
+  ) {
+    guestSeen++;
+    guestBox = f.guests;
+  }
+  if (i === 6 || i === 24) await shot(page, `ytopening-floor-${i}`);
+  if (/guest has eaten/i.test(await flat(page))) break;
+}
+check(
+  "3c the waiter carries the menu dish's own picture in his hands while walking",
+  carried > 0 && carriedPicture === carried,
+  {
+    carried,
+    carriedPicture,
+  },
+);
+check(
+  "3d the guest is on the floor at a seat after the dish arrives (a visible figure, not an empty chair)",
+  guestSeen > 0,
+  {
+    guestSeen,
+    guestBox,
+  },
+);
+// the guest eats; then the bill is due and nobody is at the till: the Cashier is asked for
+let cashierAsk = await flat(page);
+for (let i = 0; i < 30 && !/nobody is at the till/i.test(cashierAsk); i++) {
+  await sleep(500);
+  cashierAsk = await flat(page);
+}
+check(
+  "3e the guest has eaten and the cash is to collect: the game asks to hire the Cashier",
+  /nobody is at the till/i.test(cashierAsk) && /Hire Cashier/i.test(cashierAsk),
+  { ask: cashierAsk.slice(0, 160) },
+);
+await clickButton(page, /^Hire Cashier/);
+await sleep(600);
 await sweepCash(page);
 await sleep(800);
-check("3b no Server / Cashier hire prompt in the first service", !hirePrompt && !hireAtServe, {
-  hirePrompt,
-  hireAtServe,
-});
 const served = await readSave(page);
 check(
-  "3c serving paid Level 1 once (a service-settlement entry, still nobody hired)",
+  "3f serving paid Level 1 once and both were hired from the opening cash (staff-purchase entries)",
   served.economyLedger.length > cut.economyLedger.length &&
-    (served.business.staff?.hiredRoles ?? []).length === 0,
+    (served.business.staff?.hiredRoles ?? []).length === 2,
   {
+    hired: served.business.staff?.hiredRoles,
     new: served.economyLedger
       .slice(cut.economyLedger.length)
       .map((e) => `${e.category} ${e.amount}`),
   },
 );
+await page.setViewport({ width: 390, height: 844, deviceScaleFactor: 1 });
 
 // ---------- 4. After serving: no other customer ----------
 await clickButton(page, /^(Next Customer|Back to Kitchen|Continue|Done)$/).catch(() => null);
@@ -135,6 +212,90 @@ const done = await readSave(page);
 check("4b Level 1 is complete", done.levelProgress.completedLevelIds.length >= 1, {
   completed: done.levelProgress.completedLevelIds,
 });
+
+// ---------- 6. After Level 1: the guide leads on, in order (developer 2026-12-05: "no further instructions to go to Ingredients -> purchase until Level 2") ----------
+const handFor = () =>
+  page.evaluate(() =>
+    [
+      ...document.querySelectorAll(
+        '[data-testid="first-run-hand"],[data-testid="first-shopping-hand"]',
+      ),
+    ].map((e) => e.getAttribute("data-hand-for") ?? e.getAttribute("data-hand-tab") ?? "buy"),
+  );
+await page.evaluate(() => document.querySelector('[data-nav="kitchen"]')?.click());
+await sleep(1200);
+for (let i = 0; i < 4; i++) {
+  await clickButton(page, /^(Collect|Keep going|Got it|OK|Later|Not now|Close)/).catch(() => null);
+  await sleep(700);
+}
+const kit = await flat(page);
+const kitHand = await handFor();
+await shot(page, "ytopening-6-kitchen");
+check(
+  "6a after Level 1 the Kitchen's guide says to buy the next order's food in the Market (a hand on the Market tab, no dead end)",
+  kitHand.includes("shop") && /buy the food for your next order/i.test(kit),
+  { kitHand, kit: kit.slice(0, 300) },
+);
+await page.evaluate(() => document.querySelector('[data-nav="shop"]')?.click());
+await sleep(1500);
+const mkt = await flat(page);
+const mktHand = await handFor();
+await shot(page, "ytopening-6-market");
+check(
+  "6b the Market leads to the food: a hand (on Ingredients, or on the first Buy) and it never says 'stocked for today' before anything is bought",
+  mktHand.length > 0 && !/stocked for (today|the next)/i.test(mkt),
+  { mktHand, mkt: mkt.slice(0, 300) },
+);
+// follow the hand: the Ingredients tab first when it points at it, then every Buy
+if (mktHand.some((h) => /ingredients/i.test(h))) {
+  await page.evaluate(() =>
+    document.querySelector('[data-testid="first-run-hand"]')?.parentElement?.click(),
+  );
+  await sleep(900);
+}
+let bought = 0;
+for (let i = 0; i < 6; i++) {
+  const had = await page.evaluate(() => {
+    const row = document.querySelector("[data-plan-ingredient]");
+    const b =
+      row && [...row.querySelectorAll("button")].find((x) => /^Buy /.test(x.textContent.trim()));
+    b?.click();
+    return !!b;
+  });
+  await sleep(900);
+  if (!had) break;
+  bought++;
+}
+const afterBuy = await flat(page);
+const backHand = await handFor();
+await shot(page, "ytopening-6-bought");
+check(
+  "6c the food of the next order was bought in the Market (own purchases) and the hand then points back to the Kitchen",
+  bought > 0 && backHand.includes("kitchen"),
+  { bought, backHand, afterBuy: afterBuy.slice(0, 200) },
+);
+const shelves = await flat(page);
+await page.evaluate(() => document.querySelector('[data-nav="kitchen"]')?.click());
+await sleep(1200);
+const open2 = await handFor();
+const kit2 = await flat(page);
+check(
+  "6d back on the Kitchen the hand is on Open for service and no mini-game is asked for first (no 'Stock the shelves': nothing was bought to sort)",
+  open2.includes("open-service") && !/Stock the shelves/i.test(kit2),
+  { open2, kit2: kit2.slice(0, 300) },
+);
+await clickButton(page, /^Open for service$/);
+await sleep(1500);
+await shot(page, "ytopening-6-open");
+const afterOpen = await flat(page);
+check(
+  "6e Open for service goes to the Pre-Service Check (food covered, Server and Cashier on staff, the hand on Start service), never to Stock the shelves",
+  /Pre-Service Check/i.test(afterOpen) &&
+    /All covered/i.test(afterOpen) &&
+    !/Stock the shelves/i.test(afterOpen) &&
+    (await handFor()).includes("start-service"),
+  { afterOpen: afterOpen.slice(0, 300) },
+);
 
 const errors = logs.filter(
   (l) => /error|exception/i.test(l) && !/favicon|Failed to load resource/i.test(l),

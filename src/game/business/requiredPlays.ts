@@ -4,6 +4,9 @@
  * ... before level 3 starts and make it mandatory; fridge sort before level 5; fridge check unlocks at level 9, mandatory; festival unlocks at 10 and
  * should be completed before going to level 11; car park unlocks at 12, mandatory before 13; unload the van unlocks at 15, mandatory").
  *
+ * RULE CHANGE (developer 2026-12-05: "the game is asking to sort the shelves without even purchasing anything"): Stock the shelves is asked for only while a delivery of supplies
+ * waits on the crate (`setsWaiting`); with nothing bought there is nothing to sort, so it is not required and the practice shelf is no longer forced on a new player.
+ *
  * Each game here must be PLAYED BY THE PLAYER once before the first play of `beforeLevel` can start. Until then no rewarded ad skips it and the Prep
  * Cook cannot do it. After that once, the game keeps its old daily rules (where it has a daily step, that step can again be skipped as before).
  *
@@ -21,7 +24,7 @@ import { carParkStateOf, CAR_PARK_FIRST_LEVEL } from "./carPark";
 import { CRATE_FIRST_LEVEL } from "./crateDispatch";
 import { deliveryInspectionOf, INSPECTION_FIRST_LEVEL } from "./deliveryInspection";
 import { FRIDGE_SORT_FIRST_LEVEL, fridgeSortOf } from "./fridgeSort";
-import { STOCKROOM_FIRST_LEVEL, stockroomSortOf } from "./stockroomSort";
+import { STOCKROOM_FIRST_LEVEL, setsWaiting, stockroomSortOf } from "./stockroomSort";
 import { FRIDGE_CHECK_FIRST_LEVEL, fridgeCheckOf } from "../restaurant/fridgeCheck";
 
 export type RequiredPlayId =
@@ -79,7 +82,13 @@ const wasPast = (save: SaveData, beforeLevel: number): boolean =>
 /** The required games still to be played before the first play of level `level` can start. */
 export function pendingRequiredPlays(save: SaveData, level: number): RequiredPlay[] {
   return REQUIRED_PLAYS.filter(
-    (r) => level >= r.beforeLevel && !wasPast(save, r.beforeLevel) && !requiredPlayDone(save, r.id),
+    (r) =>
+      level >= r.beforeLevel &&
+      !wasPast(save, r.beforeLevel) &&
+      !requiredPlayDone(save, r.id) &&
+      // Stock the shelves sorts what the player BOUGHT (developer 2026-12-05: "the game is asking to sort the shelves without even purchasing anything"): with no delivery
+      // waiting on the crate there is nothing to sort, so it is not asked for yet (it used to deal a practice shelf of goods nobody had bought).
+      (r.id !== "stockroom" || setsWaiting(save) > 0),
   );
 }
 

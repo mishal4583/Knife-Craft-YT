@@ -136,24 +136,45 @@ console.log("O. The short opening (developer 2026-12-04, config/youtubeOpening.t
   );
   assert(
     /setOpeningPhase\("buy"\)/.test(app) &&
-      /marketPlanFor\(save, 1\)/.test(app) &&
-      /purchaseIngredients\(\s*plan\.rows\.map/.test(app) &&
+      /marketPlanFor\(save, 1\)\.rows\.filter\(\(row\) => row\.forNextService\)/.test(app) &&
+      /purchaseIngredients\(\s*rows\.map/.test(app) &&
       /needsRestaurantName\(save\) &&\s*save\.levelProgress\.completedLevelIds\.length === 0/.test(
         app,
       ),
-    "O3: naming a brand-new restaurant buys Level 1's food through the Market's own purchase (one ledger entry per line), only before any level is done",
+    "O3: naming a brand-new restaurant buys ONLY Level 1's own food (the next service's lines, not the whole day's plan: developer 2026-12-05, no 'stocked for today' lie) through the Market's own purchase (one ledger entry per line), only before any level is done",
   );
   assert(
     /openingSkipCheckRef\.current = true;\s*onSelectLevel\(LEVELS\[0\]!\.id\)/.test(app) &&
       /servicePlanNeedsSheet\(pending\) && !openingSkipCheckRef\.current/.test(app),
     "O4: Level 1 then starts at once, without its Pre-Service Check sheet",
   );
+  // RULE CHANGE (developer 2026-12-05: "ask the player to hire the Server and the Cashier when the food is about to be served and while collecting cash, at the first level itself"):
+  // the first service asks for both, like every other service.
   assert(
-    /!\(YOUTUBE_OPENING && save\.levelProgress\.completedLevelIds\.length === 0\)\s*\?\s*serviceHirePrompts/.test(
+    !/YOUTUBE_OPENING && save\.levelProgress\.completedLevelIds\.length === 0\)\s*\?\s*serviceHirePrompts/.test(
       app,
-    ),
-    "O5: no Server / Cashier hire prompt in the first service (the hires come with Level 2's check)",
+    ) && /serviceHirePrompts\(save, restaurantLevelOf\(save\.levelProgress\)\)/.test(app),
+    "O5: the first service asks for the Server (plate ready) and the Cashier (guest has eaten), as every service does",
   );
+  {
+    const guide = read("src/game/restaurant/firstRunGuide.ts");
+    assert(
+      /isSecondRun/.test(guide) &&
+        /YOUTUBE_OPENING/.test(guide) &&
+        /completedLevelIds\.length === 1/.test(guide),
+      "O7: after Level 1 the guide (the hand) leads on to the Market's Ingredients, the buy, the Kitchen and Open for service (the second run)",
+    );
+    const req = read("src/game/business/requiredPlays.ts");
+    assert(
+      /r\.id !== "stockroom" \|\| setsWaiting\(save\) > 0/.test(req),
+      "O8: Stock the shelves is required only when a delivery waits on the crate (nothing bought, nothing to sort)",
+    );
+    const sf = read("src/components/kc/game/ServiceFloor.tsx");
+    assert(
+      /sf-carry--\$\{d\}/.test(sf) && /sf-plate--hand/.test(sf),
+      "O9: the waiter carries the dish's own picture in his hands (direction-aware), not an emoji over his head",
+    );
+  }
   const at = app.indexOf("const namingCardShown");
   assert(
     at > 0 && /gameReady\(\)/.test(app.slice(at, at + 500)),
