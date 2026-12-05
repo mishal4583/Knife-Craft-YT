@@ -61,6 +61,12 @@ Mark `[x]` when done, `[~]` when partly done. A step starts only when the one be
 - [~] 9.2 (text draft, screenshots in `youtube/screenshots/` and the preview shot list are in the launch kit; recording the preview video is YOURS) Store text, trailer or 15-20 s preview, screenshots of the new opening and Quick Cut, in the same release.
 - [~] 9.3 (re-checked with the new screens in `ACCESSIBILITY-TAGS.md`; ticking in the portal after a manual pass is YOURS) Accessibility tags: tick only what `docs/youtube/ACCESSIBILITY-TAGS.md` allows, after a full manual pass (Motion-free, Touch only, Mouse only), re-checked with the new screens.
 - [x] 9.4 (`tools/e2e/contrast.mjs`: Quick Cut, its result card and the Collection Book pass WCAG AA on the drawn pixels) Contrast check (WCAG AA) on the new screens.
+- [x] 9.5a (2026-12-06, `scripts/save-size-probe.mts`) Late-game save size: a finished-campaign save is about 59 KiB (ledger capped at 200 entries, 27 KiB), against SHOULD 500 KiB / MUST 3 MiB. `youtube.mjs` Y6a: a real save reaches `saveData` as one string of about 4.5 KiB.
+- [x] 9.5b (2026-12-06, `npm run preflight` + a file audit) The 23 files over 512 KiB (23.7 MiB): 14 cooking and oven videos (mp4/webm), 3 music tracks, 4 lazy JS chunks, 2 map pictures. None is in the first load: `loadtime.mjs` measured 1.56 MiB transferred up to the first cut (15 MiB SHOULD). A SHOULD, left as is.
+- [x] 9.5c (2026-12-06, `tools/e2e/memprobe.mjs`) Peak JS heap over a long session on a deep save (every nav screen twice, the mini-game sheet, the Phaser cutting): 21 MB against 512 MB. A desktop Chrome figure; a low-end iPhone is still a hand check (YOURS).
+- [x] 9.5d (2026-12-06, `youtube.mjs` Y1-Y2) `firstFrameReady` is the first SDK call and `gameReady` comes once, after `loadData`.
+- [x] 9.5e (2026-12-06) Mouse only: no interaction is touch-only (the only `onTouchStart` is a map hover helper); the mini-game browser tests drive real mouse events.
+- [~] 9.5f The full browser run (one at a time, after a memory stop): see HANDOFF for the result.
 - [ ] 9.5 Final: preflight, all QA suites, the browser tests, size check, YouTube's test tool and Google's test suite, then the portal.
 - [ ] 9.6 Plan the update rhythm (a bundle every 2-4 weeks: build, thumbnail and store text together, since YouTube reviews each change).
 
