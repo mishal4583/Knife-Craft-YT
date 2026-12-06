@@ -3212,14 +3212,14 @@ export class PreparationScene extends Phaser.Scene {
     const cw = w * 0.2;
     const ch = cw * 1.25;
     const x = w * 0.03;
-    const home = h - ch * 0.78; // a quarter of the card stays below the canvas: it is peeking
+    const home = h - ch * 0.78; // a quarter of the card stays below the canvas: it is peeking; the line sits ABOVE it, clear of the combo banner in the middle
     const card = this.add
       .image(x, h + 4, key)
       .setOrigin(0, 0)
       .setDisplaySize(cw, ch)
       .setDepth(37);
     const bubble = this.add
-      .text(x + cw + w * 0.02, home + ch * 0.12, `${CAST_FACE[mood]} ${line}`, {
+      .text(x, home - h * 0.008, `${CAST_FACE[mood]} ${line}`, {
         fontFamily: "Nunito, sans-serif",
         fontSize: `${Math.round(w * 0.04)}px`,
         fontStyle: "900",
@@ -3228,7 +3228,7 @@ export class PreparationScene extends Phaser.Scene {
         padding: { x: 8, y: 5 },
         wordWrap: { width: w * 0.58 },
       })
-      .setOrigin(0, 0)
+      .setOrigin(0, 1)
       .setDepth(37)
       .setAlpha(0);
     this.castObjs = [card, bubble];
@@ -3318,14 +3318,15 @@ export class PreparationScene extends Phaser.Scene {
     if (!text && !list?.length) return;
     const word = text ?? list![this.cuts.length % list!.length]!;
     const w = this.scale.width;
+    const u = Math.min(w, this.scale.height * 0.56); // type is sized by the board's width, but never taller than a wide window can hold two lines of
     const txt = this.add
       .text(w / 2, this.scale.height * yFrac, word, {
         fontFamily: "Fraunces, Nunito, sans-serif",
-        fontSize: `${Math.round(w * (0.075 + 0.01 * tier))}px`,
+        fontSize: `${Math.round(u * (0.075 + 0.01 * tier))}px`,
         fontStyle: "900",
         color: "#fff4d0",
         stroke: tier === 3 ? "#7a1245" : "#6b3410",
-        strokeThickness: Math.round(w * 0.016),
+        strokeThickness: Math.round(u * 0.016),
       })
       .setOrigin(0.5)
       .setDepth(36)
@@ -3343,7 +3344,7 @@ export class PreparationScene extends Phaser.Scene {
     this.tweens.add({
       targets: txt,
       alpha: 0,
-      y: txt.y - w * 0.06,
+      y: txt.y - u * 0.06,
       delay: 520,
       duration: 320,
       onComplete: () => txt.destroy(),

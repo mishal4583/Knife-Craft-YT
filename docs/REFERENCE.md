@@ -3389,6 +3389,7 @@ Step 2 (the ladder, `escalationTier`, `ESCALATION_AT` 4 / 7 / 10, `CUT_WORDS`, `
 Step 3 (the cast, `collection/castReactions.ts`, `PreparationScene.chooseCast` / `castReact`): a character's card peeks in the bottom-left with a short line on a tier-up (hype), the top tier (wow) and the avalanche (wince); spicy and up only. Guard: `cut-feel-qa` H.
 Step 4 (the golden cut, `isGoldenCut`, `PreparationScene.maybeGoldenCut`): one seeded golden cut in about half the steps from spicy (gold burst, chime, word, cast wow); presentation only. Guard: `cut-feel-qa` I.
 Step 5 (collect it): a Masterful dish earns a chest once a game day of its own (`withCutChestEarned`, `business.collection.cutDay`); four blade trails (`trail` items, a colour) recolour the knife's trail and the ladder's glow (`cutLookOf`, `StartPreparationConfig.look`); the Collection Book opens chests itself. Guards: `collection-qa` T, `cut-feel-qa` J.
+Step 6 (clips): `tools/e2e/feelclip.mjs [portrait|wide] [level]` and `docs/youtube/FEEL-CLIPS-GUIDE-2026-12-06.md`; tooling only, nothing in the game.
 
 ### YouTube fork: Quick Cut rewards, juice, chaos and the Collection (2026-12-04, developer "do all the tasks")
 
