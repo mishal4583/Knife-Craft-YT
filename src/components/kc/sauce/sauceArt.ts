@@ -9,6 +9,26 @@ import { SHEETS } from "./sauceSheets";
 export const sauceUrl = (name: string) => `${import.meta.env.BASE_URL}business/sauce/${name}.webp`;
 
 const probed = new Map<string, boolean>();
+
+/**
+ * Starts fetching art files before a screen needs them (developer 2026-12-07: "the bottle is loading late"): the bottling pictures (bottles, caps, belt, jug) used to be asked for only when
+ * "Bottle it" was pressed, so the first frames showed the plain stand-in. The Sauce Station asks for them as soon as it opens, while the player is still mixing.
+ */
+export function preloadSauceArt(names: readonly string[]): void {
+  for (const name of names) {
+    if (probed.has(name)) continue;
+    const img = new Image();
+    img.onload = () => probed.set(name, true);
+    img.onerror = () => probed.set(name, false);
+    img.src = sauceUrl(name);
+    if (img.complete && img.naturalWidth > 0) probed.set(name, true);
+  }
+}
+/** The wide kitchen's picture, fetched the same way. */
+export function preloadPicture(url: string): void {
+  const img = new Image();
+  img.src = url;
+}
 /** Whether an art file exists (one tiny probe per file, remembered). */
 export function useSauceArt(name: string): boolean {
   const [ok, setOk] = useState<boolean>(probed.get(name) ?? false);
@@ -28,6 +48,11 @@ export function useSauceArt(name: string): boolean {
       if (alive) setOk(false);
     };
     img.src = sauceUrl(name);
+    // already in the browser's memory: ready in this very render (no stand-in flash)
+    if (img.complete && img.naturalWidth > 0) {
+      probed.set(name, true);
+      setOk(true);
+    }
     return () => {
       alive = false;
     };

@@ -61,7 +61,7 @@ import {
 import { colorHint, deltaE, matchPercent } from "@/game/business/sauceColor";
 import { Art, Plaque, SortButton } from "@/components/kc/inventory/sort/SortParts";
 import { clock } from "@/components/kc/inventory/sort/sortUtils";
-import { sauceUrl, useSauceArt } from "./sauceArt";
+import { preloadPicture, preloadSauceArt, sauceUrl, useSauceArt } from "./sauceArt";
 import { isSauceShort, isSauceTiny, sauceTags, sauceTile, tableTop } from "./sauceLayout";
 import {
   BottleView,
@@ -766,6 +766,19 @@ function Round({
       : tab;
   // LANDSCAPE (developer 2026-11-20): the wide kitchen behind the game's own landscape layout (the land: classes; mixing is two columns, bottling its own stage).
   const wide = useLandscape();
+  // The bottling pictures are fetched while the player mixes, so the bottle is there the moment "Bottle it" is pressed (developer 2026-12-07: "the bottle is loading late").
+  useEffect(() => {
+    preloadSauceArt([
+      "bottles",
+      "caps",
+      "belt",
+      "pour-tools",
+      "labels",
+      "wax-seals",
+      "bottle-backdrop",
+    ]);
+    if (wide) preloadPicture(landscapeGameArt("sauce-bottle"));
+  }, [wide]);
   // the sizes follow the station's own height (a tall screen's until it has been measured)
   const [rootBox, root] = useBox<HTMLDivElement>();
   const [potBox, potArea] = useBox<HTMLDivElement>();
@@ -794,7 +807,8 @@ function Round({
           ? {
               backgroundImage: `url(${landscapeGameArt(phase === "bottle" ? "sauce-bottle" : "sauce-mix")})`,
               backgroundSize: "cover",
-              backgroundPosition: "center",
+              // bottling: the picture is anchored to the BOTTOM so the steel counter's place is known (WIDE_COUNTER) and the bottle can stand on it
+              backgroundPosition: phase === "bottle" ? "center bottom" : "center",
             }
           : showBackdrop
             ? {
@@ -987,6 +1001,7 @@ function Round({
               onDown={beginPour}
               onUp={releasePour}
               onSkip={() => finish(true)}
+              wide={wide}
               className="order-4"
             />
           ) : (
@@ -1651,6 +1666,28 @@ function PantryTile({
 
 // ── Stage 2: bottling ────────────────────────────────────────────────────────
 
+/**
+ * WHERE THE STEEL COUNTER IS in the wide bottling picture (`game-sauce-station-bottle.webp`, 1600 x 900): its back edge at row 612 and its front edge at row 768. The picture is `cover`ed and
+ * anchored to the bottom, so for any window the two rows can be computed. The belt and the bottle stand 45 % of the way from the back edge to the front (never lower than the area above
+ * the Pour button), the bottle about a third of the picture's height (developer 2026-12-07: "the bottle is not sitting properly on the table").
+ */
+const WIDE_COUNTER = { w: 1600, h: 900, back: 612, front: 768 } as const;
+export function wideBottling(
+  W: number,
+  H: number,
+  boxTop: number,
+  boxH: number,
+): { base: number; bottleH: number; beltH: number } {
+  const s = Math.max(W / WIDE_COUNTER.w, H / WIDE_COUNTER.h);
+  const oy = H - WIDE_COUNTER.h * s;
+  const back = oy + WIDE_COUNTER.back * s;
+  const front = oy + WIDE_COUNTER.front * s;
+  const wanted = back + 0.45 * (front - back);
+  const base = Math.round(Math.max(boxH * 0.55, Math.min(wanted - boxTop, boxH - 10)));
+  const bottleH = Math.round(Math.max(120, Math.min(WIDE_COUNTER.h * s * 0.34, base - 12)));
+  return { base, bottleH, beltH: Math.round(Math.max(28, WIDE_COUNTER.h * s * 0.045)) };
+}
+
 function BottleStage({
   sauce,
   color,
@@ -1666,6 +1703,7 @@ function BottleStage({
   onDown,
   onUp,
   onSkip,
+  wide,
   className,
 }: {
   sauce: SauceDef;
@@ -1682,9 +1720,44 @@ function BottleStage({
   onDown: () => void;
   onUp: () => void;
   onSkip: () => void;
+  wide?: boolean;
   className?: string;
 }) {
   const belt = useSauceArt("belt");
+  // WIDE: the bottle and the belt stand ON the picture's steel counter, wherever the window's shape puts it (see WIDE_COUNTER)
+  const boxRef = useRef<HTMLDivElement>(null);
+  const [geo, setGeo] = useState<{ base: number; bottleH: number; beltH: number } | null>(null);
+  useLayoutEffect(() => {
+    if (!wide) {
+      setGeo(null);
+      return;
+    }
+    const el = boxRef.current;
+    const root = el?.closest<HTMLElement>('[data-testid="sauce-station"]');
+    if (!el || !root) return;
+    const read = () => {
+      const r = root.getBoundingClientRect();
+      const b = el.getBoundingClientRect();
+      const k = r.width / (root.offsetWidth || 1) || 1;
+      const next = wideBottling(
+        root.offsetWidth,
+        root.offsetHeight,
+        (b.top - r.top) / k,
+        el.offsetHeight,
+      );
+      setGeo((old) =>
+        old && old.base === next.base && old.bottleH === next.bottleH && old.beltH === next.beltH
+          ? old
+          : next,
+      );
+    };
+    read();
+    const watch = new ResizeObserver(read);
+    watch.observe(el);
+    watch.observe(root);
+    return () => watch.disconnect();
+  }, [wide]);
+  const onCounter = !!wide && !!geo;
   const jugOk = useSauceArt("pour-tools");
   const done = index >= total;
   return (
@@ -1692,24 +1765,38 @@ function BottleStage({
       className={cn("relative flex min-h-0 flex-1 flex-col", className)}
       data-testid="sauce-bottling"
     >
-      <div className="relative min-h-0 flex-1">
+      <div ref={boxRef} className="relative min-h-0 flex-1">
         {/* the belt */}
         <div
-          className="absolute inset-x-0 top-[62%] h-[13%]"
-          style={
-            belt
+          className={cn("absolute inset-x-0", !onCounter && "top-[62%] h-[13%]")}
+          style={{
+            ...(onCounter ? { top: geo!.base - geo!.beltH * 0.62, height: geo!.beltH } : {}),
+            ...(belt
               ? {
                   backgroundImage: `url(${sauceUrl("belt")})`,
                   backgroundSize: "auto 100%",
                   backgroundRepeat: "repeat-x",
                   animation: capped && !reducedMotion ? "sauce-belt .7s linear" : undefined,
                 }
-              : { background: "linear-gradient(#444,#2a2a2a)", borderTop: "4px solid #9aa" }
-          }
+              : { background: "linear-gradient(#444,#2a2a2a)", borderTop: "4px solid #9aa" }),
+            ...(wide && !geo ? { visibility: "hidden" as const } : {}),
+          }}
           aria-hidden
         />
         {!done ? (
-          <div className="absolute inset-x-0 top-[9%] flex h-[61%] justify-center">
+          <div
+            className={cn(
+              "absolute inset-x-0 flex justify-center",
+              !onCounter && "top-[9%] h-[61%]",
+            )}
+            style={
+              onCounter
+                ? { top: geo!.base - geo!.bottleH, height: geo!.bottleH }
+                : wide
+                  ? { visibility: "hidden", top: "9%", height: "61%" }
+                  : undefined
+            }
+          >
             <BottleView
               shape={sauce.bottle}
               fill={fill}
@@ -1735,9 +1822,27 @@ function BottleStage({
           </div>
         ) : null}
         {/* the crate of finished bottles */}
-        <div className="absolute inset-x-0 bottom-0 flex h-[19%] items-end justify-center gap-1 px-4">
+        <div
+          className={cn(
+            "absolute flex items-end gap-1",
+            onCounter ? "justify-end" : "inset-x-0 bottom-0 h-[19%] justify-center px-4",
+          )}
+          style={
+            onCounter
+              ? {
+                  // wide: the finished bottles stand on the same belt, to the left of the one being filled
+                  left: 0,
+                  width: `calc(50% - ${geo!.bottleH * 0.25 + 18}px)`,
+                  top: geo!.base - geo!.bottleH * 0.5,
+                  height: geo!.bottleH * 0.5,
+                }
+              : wide
+                ? { visibility: "hidden", bottom: 0, height: "19%" }
+                : undefined
+          }
+        >
           {Array.from({ length: total }, (_, i) => (
-            <div key={i} className="h-full w-[12%]">
+            <div key={i} className={onCounter ? "h-full aspect-[1/2]" : "h-full w-[12%]"}>
               {i < made.length ? (
                 <BottleView
                   shape={sauce.bottle}
