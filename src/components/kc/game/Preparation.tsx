@@ -187,11 +187,14 @@ export function Preparation({
   nextLevel,
   onNextLevel,
   specials,
+  look,
   kitchenArt,
   kitchenSkin,
   floor,
   ovenCooking,
 }: {
+  /** The player's blade trail (cut feel, Step 5): how the cutting looks. Cosmetic. */
+  look?: { trail?: number };
   level?: LevelDefinition;
   /** The campaign level being played for the FIRST time (App decides) — which techniques it teaches (coaching.ts). Omitted for replays, Today's Special, Endless, Restaurant Service and Business: no coaching there. */
   coachLevelId?: string;
@@ -712,6 +715,7 @@ export function Preparation({
       steps,
       knife,
       board,
+      ...(look ? { look } : {}),
       teach: campaignId
         ? taughtTechniques(
             campaignId,

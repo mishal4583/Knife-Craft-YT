@@ -11,14 +11,22 @@ import type { SaveData } from "../SaveManager";
 import { playDayOf } from "../business/playDay";
 import { CAST } from "./cast";
 
-export type CollectionKind = "splash" | "belt" | "card";
+export type CollectionKind = "splash" | "belt" | "card" | "trail";
 
 export type CollectionItem = {
   id: string;
   kind: CollectionKind;
   name: string;
   /** splash: the juice dots' colour. belt: the belt, its slats and the page behind it. card: a cast id. */
-  look?: { dot?: number; belt?: number; slat?: number; bgTop?: string; bgBottom?: string };
+  look?: {
+    dot?: number;
+    belt?: number;
+    slat?: number;
+    bgTop?: string;
+    bgBottom?: string;
+    /** trail: the colour of the blade's motion trail and of the combo's edge glow in the normal cutting. */
+    trail?: number;
+  };
   cast?: string;
 };
 
@@ -57,6 +65,14 @@ const BELTS: CollectionItem[] = [
   },
 ];
 
+/** Blade trails (cut feel, plan Step 5, developer 2026-12-06): recolour the knife's motion trail and the edge glow of the combo ladder in the normal cutting. Cosmetic only. */
+const TRAILS: CollectionItem[] = [
+  { id: "trail-ember", kind: "trail", name: "Ember trail", look: { trail: 0xff7a3d } },
+  { id: "trail-mint", kind: "trail", name: "Mint trail", look: { trail: 0x4fd6a0 } },
+  { id: "trail-ice", kind: "trail", name: "Ice trail", look: { trail: 0x6fc8ff } },
+  { id: "trail-rose", kind: "trail", name: "Rose trail", look: { trail: 0xff6fb0 } },
+];
+
 const CARDS: CollectionItem[] = CAST.map((c) => ({
   id: `card-${c.id}`,
   kind: "card" as const,
@@ -65,7 +81,12 @@ const CARDS: CollectionItem[] = CAST.map((c) => ({
 }));
 
 /** Every collectible, in the order the book shows them. */
-export const COLLECTION_ITEMS: readonly CollectionItem[] = [...SPLASHES, ...BELTS, ...CARDS];
+export const COLLECTION_ITEMS: readonly CollectionItem[] = [
+  ...SPLASHES,
+  ...BELTS,
+  ...TRAILS,
+  ...CARDS,
+];
 
 /** At most this many unopened chests are kept (a stash, not a pile). */
 export const CHESTS_KEPT = 3;
@@ -80,8 +101,10 @@ export type CollectionState = {
   opened: number;
   /** The game day a chest was last earned on: one a day. */
   earnedDay: number;
-  /** What is switched on: one splash and one belt (absent = Quick Cut's own plain look). */
-  equipped: { splash?: string; belt?: string };
+  /** The game day a chest was last earned by a Masterful dish in the normal cutting: one a day, apart from Quick Cut's own. */
+  cutDay: number;
+  /** What is switched on: one splash, one belt and one blade trail (absent = the plain look). */
+  equipped: { splash?: string; belt?: string; trail?: string };
 };
 
 export const emptyCollection = (): CollectionState => ({
@@ -90,6 +113,7 @@ export const emptyCollection = (): CollectionState => ({
   chests: 0,
   opened: 0,
   earnedDay: 0,
+  cutDay: 0,
   equipped: {},
 });
 
@@ -108,13 +132,19 @@ export function collectionOf(save: SaveData): CollectionState {
       : undefined;
   const splash = pick(c.equipped?.splash, "splash");
   const belt = pick(c.equipped?.belt, "belt");
+  const trail = pick(c.equipped?.trail, "trail");
   return {
     v: 1,
     owned,
     chests: Math.min(CHESTS_KEPT, whole(c.chests)),
     opened: whole(c.opened),
     earnedDay: whole(c.earnedDay),
-    equipped: { ...(splash ? { splash } : {}), ...(belt ? { belt } : {}) },
+    cutDay: whole(c.cutDay),
+    equipped: {
+      ...(splash ? { splash } : {}),
+      ...(belt ? { belt } : {}),
+      ...(trail ? { trail } : {}),
+    },
   };
 }
 
@@ -136,6 +166,18 @@ export function withChestEarned(save: SaveData): SaveData {
   const day = playDayOf(save);
   if (c.earnedDay === day || c.chests >= CHESTS_KEPT || missingItems(c).length === 0) return save;
   return withCollection(save, { ...c, chests: c.chests + 1, earnedDay: day });
+}
+
+/**
+ * A Masterful dish in the normal cutting (cut feel, plan Step 5): the same chest as Quick Cut's, once a game day of its own (so a player who does both can earn two), while something is still
+ * missing and the stash has room. Never money; the dish's own pay, grade and Reputation are untouched.
+ */
+export function withCutChestEarned(save: SaveData, quality: string): SaveData {
+  if (quality !== "Masterful") return save;
+  const c = collectionOf(save);
+  const day = playDayOf(save);
+  if (c.cutDay === day || c.chests >= CHESTS_KEPT || missingItems(c).length === 0) return save;
+  return withCollection(save, { ...c, chests: c.chests + 1, cutDay: day });
 }
 
 /** The small seeded generator behind the picks (mulberry32 on the chest count), so a chest is never a coin toss that differs between devices. */
@@ -162,6 +204,7 @@ export function withChestOpened(save: SaveData): { save: SaveData; item: Collect
   const equipped = { ...c.equipped };
   if (item.kind === "splash" && !equipped.splash) equipped.splash = item.id;
   if (item.kind === "belt" && !equipped.belt) equipped.belt = item.id;
+  if (item.kind === "trail" && !equipped.trail) equipped.trail = item.id;
   return {
     save: withCollection(save, {
       ...c,
@@ -175,7 +218,11 @@ export function withChestOpened(save: SaveData): { save: SaveData; item: Collect
 }
 
 /** Switches a splash or belt on (or back to the plain look with `null`). Only what is owned. */
-export function withEquipped(save: SaveData, kind: "splash" | "belt", id: string | null): SaveData {
+export function withEquipped(
+  save: SaveData,
+  kind: "splash" | "belt" | "trail",
+  id: string | null,
+): SaveData {
   const c = collectionOf(save);
   const equipped = { ...c.equipped };
   if (id === null) delete equipped[kind];
@@ -200,4 +247,11 @@ export function quickLookOf(save: SaveData): QuickLook {
   const splash = c.equipped.splash ? itemOf(c.equipped.splash)?.look : undefined;
   const belt = c.equipped.belt ? itemOf(c.equipped.belt)?.look : undefined;
   return { ...(splash ?? {}), ...(belt ?? {}) };
+}
+
+/** How the normal cutting looks for this save: the blade trail's colour when one is switched on. */
+export function cutLookOf(save: SaveData): { trail?: number } {
+  const c = collectionOf(save);
+  const trail = c.equipped.trail ? itemOf(c.equipped.trail)?.look?.trail : undefined;
+  return trail === undefined ? {} : { trail };
 }

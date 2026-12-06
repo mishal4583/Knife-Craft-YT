@@ -1139,6 +1139,8 @@ export class PreparationScene extends Phaser.Scene {
   private castObjs: Phaser.GameObjects.GameObject[] = [];
   /** Cut feel, Step 4: which step this scene last gave a golden cut to (one a step), by the step's first cut index. */
   private goldenStep = -1;
+  /** The player's blade trail colour (a Collection item, cut feel Step 5): the knife's motion trail and the combo ladder's glow. Cosmetic. */
+  private trailColor: number | null = null;
   /** Real milliseconds of the last cut's slow beat still to go (cut feel, plan Step 1). */
   private slowLeftMs = 0;
 
@@ -1334,6 +1336,8 @@ export class PreparationScene extends Phaser.Scene {
     );
     this.knifeStats = config.knife;
     this.board = config.board;
+    this.trailColor = config.look?.trail ?? null;
+    this.knifeFx?.setTrailColor(this.trailColor);
     this.chooseCast();
     this.coachTeach = new Set(config.teach ?? []);
     this.closedSegments = [];
@@ -3165,7 +3169,7 @@ export class PreparationScene extends Phaser.Scene {
     this.escGlow
       .setVisible(true)
       .setDisplaySize(this.scale.width, this.scale.height)
-      .setTint(ESCALATION_COLORS[Math.max(tier, this.escTier, 1)]!)
+      .setTint(this.trailColor ?? ESCALATION_COLORS[Math.max(tier, this.escTier, 1)]!)
       .setAlpha(this.escAlpha);
   }
 

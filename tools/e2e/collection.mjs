@@ -84,8 +84,8 @@ const book = await page.evaluate(() => ({
   items: document.querySelectorAll('[data-testid^="collection-item-"]').length,
 }));
 check(
-  "L2a the book counts what was found and lists all 15",
-  /^1 of 15/.test(book.count ?? "") && book.owned.length === 1 && book.items === 15,
+  "L2a the book counts what was found and lists all 19 (15 until the blade trails of 2026-12-06)",
+  /^1 of 19/.test(book.count ?? "") && book.owned.length === 1 && book.items === 19,
   book,
 );
 await shot(page, "collection-book");
@@ -108,6 +108,27 @@ if (/splash|belt/.test(found)) {
 } else {
   check("L2b (the found item is a card: nothing to wear)", true, found);
 }
+// L2c (cut feel Step 5): a chest waiting in the book can be opened right there (a chest also comes from a Masterful dish, which never passes Quick Cut's result card)
+const chestsBefore = (await readSave(page)).business.collection?.chests ?? 0;
+const opened = await page.evaluate(() => {
+  const b = document.querySelector('[data-testid="collection-open-chest"]');
+  if (!b) return null;
+  b.click();
+  return true;
+});
+await sleep(400);
+const afterOpen = await page.evaluate(() => ({
+  found: document.querySelector('[data-testid="collection-found"]')?.textContent ?? "",
+  count: document.querySelector('[data-testid="collection-count"]')?.textContent ?? "",
+}));
+const chestsAfter = (await readSave(page)).business.collection?.chests ?? 0;
+check(
+  "L2c a waiting chest opens inside the book and says what was found",
+  chestsBefore >= 1
+    ? opened === true && /You found: /.test(afterOpen.found) && chestsAfter === chestsBefore - 1
+    : opened === null,
+  { chestsBefore, chestsAfter, afterOpen },
+);
 const end = await readSave(page);
 check(
   "L3 no money moved: wallet and ledger are exactly as they were",

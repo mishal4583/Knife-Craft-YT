@@ -6,6 +6,7 @@ Step 1 BUILT (2026-12-06) in part: parting, hop, a layered combo hit and perfect
 Step 2 BUILT (2026-12-06): the ladder at 4 / 7 / 10 (not x5/x10/x20: a step has 12 cuts at most), edge glow, music swell (same recording, louder and slightly faster), 12 original words. Words await the developer's approval.
 Step 3 BUILT in part (2026-12-06): the cast peeks in with three reactions on its own cards and 18 lines for approval. NOT built: voices and the ingredient's face (recordings and art). The wince hangs on the avalanche: the cutting has no real miss.
 Step 4 BUILT as a smaller thing (2026-12-06): the plan's golden ingredient, giant and rush beats already exist (special variants, Kitchen Chaos, early surprises) and the belt does not exist in the normal cutting, so only a seeded GOLDEN CUT inside a dish was added.
+Step 5 BUILT in part (2026-12-06): a Masterful dish earns the chest and four blade trails are collectible. NOT built: cut-sound packs (new recordings) and knife skins.
 Correction after reading `knifeFeel.ts`: the blade already has a motion trail and three tiers (x5, x10, x15), so Step 1 builds no trail and Step 2 escalates the board, tint, music layer and words rather than the blade.
 Original status line: Every step below needs the developer's yes first, and each new mode or screen keeps the project rules (economy frozen, recorded sound only, English only, never fail, Reduced motion respected, touch targets 48 px, YouTube build only unless said otherwise).
 

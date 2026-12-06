@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { collectionArt, itemArt } from "@/game/collection/art";
 import { CAST } from "@/game/collection/cast";
 import {
@@ -15,6 +16,7 @@ import { CardPicture } from "./CardPicture";
 const SECTIONS: readonly { kind: CollectionKind; title: string; hint: string }[] = [
   { kind: "splash", title: "Juice splashes", hint: "Tap one to wear it in Quick Cut" },
   { kind: "belt", title: "Belt themes", hint: "Tap one to wear it in Quick Cut" },
+  { kind: "trail", title: "Blade trails", hint: "Tap one to wear it when you cut" },
   { kind: "card", title: "Guest cards", hint: "Silly guests and their orders" },
 ];
 
@@ -27,11 +29,15 @@ export function CollectionBook({
   go,
   save,
   onEquip,
+  onOpenChest,
 }: {
   go: (s: ScreenId) => void;
   save: SaveData;
-  onEquip: (kind: "splash" | "belt", id: string | null) => void;
+  onEquip: (kind: "splash" | "belt" | "trail", id: string | null) => void;
+  /** Opens one waiting chest (App: collection.ts withChestOpened); the item found, or null. */
+  onOpenChest?: () => CollectionItem | null;
 }) {
+  const [found, setFound] = useState<CollectionItem | null>(null);
   const c = collectionOf(save);
   const total = COLLECTION_ITEMS.length;
   return (
@@ -85,8 +91,37 @@ export function CollectionBook({
           </div>
         </div>
         <p className="mt-1 text-center font-ui text-[12.5px] font-bold text-walnut-dark">
-          A 3-star Quick Cut earns a chest, once a day.
+          A 3-star Quick Cut or a Masterful dish earns a daily chest.
         </p>
+        {c.chests > 0 && onOpenChest ? (
+          <KButton
+            className="mt-2"
+            full
+            variant="copper"
+            onClick={() => setFound(onOpenChest())}
+            data-testid="collection-open-chest"
+          >
+            <span className="inline-flex items-center justify-center gap-1.5">
+              <img
+                src={collectionArt("chest-badge")}
+                alt=""
+                width={96}
+                height={96}
+                className="h-6 w-6"
+              />
+              Open a chest ({c.chests})
+            </span>
+          </KButton>
+        ) : null}
+        {found ? (
+          <Panel
+            tone="cream"
+            className="mt-2 px-3 py-2 text-center font-ui text-[14px] font-extrabold text-walnut-dark"
+            data-testid="collection-found"
+          >
+            You found: {found.name}!
+          </Panel>
+        ) : null}
         <KButton
           className="mt-2"
           full
@@ -105,7 +140,10 @@ export function CollectionBook({
             <div className="mt-2 grid grid-cols-2 gap-2 landx:grid-cols-3" data-kind={section.kind}>
               {COLLECTION_ITEMS.filter((i) => i.kind === section.kind).map((item) => {
                 const owned = c.owned.includes(item.id);
-                const on = c.equipped.splash === item.id || c.equipped.belt === item.id;
+                const on =
+                  c.equipped.splash === item.id ||
+                  c.equipped.belt === item.id ||
+                  c.equipped.trail === item.id;
                 const cast = item.cast ? CAST.find((m) => m.id === item.cast) : undefined;
                 return (
                   <button
@@ -153,6 +191,17 @@ export function CollectionBook({
                           ) : null}
                           {item.name}
                         </span>
+                        {item.kind === "trail" && item.look?.trail !== undefined ? (
+                          <span
+                            aria-hidden="true"
+                            className="mt-1 block h-2 w-full rounded-full"
+                            style={{
+                              background: `linear-gradient(90deg, transparent, #${item.look.trail
+                                .toString(16)
+                                .padStart(6, "0")})`,
+                            }}
+                          />
+                        ) : null}
                         {item.kind === "belt" ? (
                           <img
                             src={itemArt(item.id)}

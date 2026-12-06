@@ -11,6 +11,8 @@ import { musicVolumeOf } from "@/game/AudioManager";
 import { ReputationNews } from "@/components/kc/ReputationNews";
 import {
   withChestEarned,
+  withCutChestEarned,
+  cutLookOf,
   withChestOpened,
   withEquipped,
   type CollectionItem,
@@ -2484,7 +2486,7 @@ export function App() {
   }
 
   /** The Collection Book: wear a splash or belt, or take it off. */
-  function equipCollection(kind: "splash" | "belt", id: string | null) {
+  function equipCollection(kind: "splash" | "belt" | "trail", id: string | null) {
     const current = saveRef.current;
     if (!current) return;
     const next = withEquipped(current, kind, id);
@@ -3767,7 +3769,13 @@ export function App() {
       );
       const onTable = pendingCashOf(servedSave);
       tableCash = onTable ? { payCents: onTable.payCents, tipCents: onTable.tipCents } : null;
-      persist(applySharpnessDecay(servedSave, base.equippedKnifeId, recipe));
+      const sharpened = applySharpnessDecay(servedSave, base.equippedKnifeId, recipe);
+      // A Masterful dish earns a cosmetic chest, once a game day (collection/collection.ts, cut feel Step 5). Never money.
+      persist(
+        YOUTUBE_OPENING
+          ? withCutChestEarned(sharpened, qualityFor(order.preparationScore ?? 0))
+          : sharpened,
+      );
     }
     return {
       tableCash,
@@ -5643,6 +5651,7 @@ export function App() {
             {...(coachLevelId ? { coachLevelId } : {})}
             {...(levelGuide ? { levelGuide } : {})}
             {...(orderSpecials ? { specials: orderSpecials } : {})}
+            {...(YOUTUBE_OPENING && save ? { look: cutLookOf(save) } : {})}
             service={{
               order: currentServiceOrder,
               onServe: isCampaignService
@@ -5861,6 +5870,7 @@ export function App() {
             level={activeLevel}
             {...(coachLevelId ? { coachLevelId } : {})}
             {...(orderSpecials ? { specials: orderSpecials } : {})}
+            {...(YOUTUBE_OPENING && save ? { look: cutLookOf(save) } : {})}
             onExit={() => {
               // Leaving an unfinished level closes it without a level message.
               levelAbandoned();

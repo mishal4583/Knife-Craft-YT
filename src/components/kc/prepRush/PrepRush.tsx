@@ -508,7 +508,12 @@ export function PrepRush({
   );
 }
 
-const KIND_TITLE = { splash: "Juice splash", belt: "Belt theme", card: "Guest card" } as const;
+const KIND_TITLE = {
+  splash: "Juice splash",
+  belt: "Belt theme",
+  card: "Guest card",
+  trail: "Blade trail",
+} as const;
 const castOf = (item: CollectionItem) => CAST.find((c) => c.id === item.cast);
 /** The reveal's headline: the cast member's emoji and name for a card, the item's name otherwise. */
 const revealedTitle = (item: CollectionItem): string => item.name;

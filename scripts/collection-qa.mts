@@ -2,10 +2,11 @@
  * COLLECTION QA (YouTube build, developer 2026-12-04; checklist steps 6 and 7; src/game/collection/).
  * Cosmetic chests from Quick Cut and the cast of silly guests.
  *
- *  C  The collection: one chest a game day for a 3-star run, a stash of 3, never a repeat, seeded, all 15 findable
+ *  C  The collection: one chest a game day for a 3-star run, a stash of 3, never a repeat, seeded, all 19 findable (15 until 2026-12-06)
  *  M  No money: no credits, ledger, Reputation or stock moves through any of it
  *  S  Save: an optional nested key, an old save reads empty, a damaged one is cleaned
  *  K  The cast: original, short, ad-safe, no word that reads as another feature
+ *  T  Blade trails (2026-12-06): a Masterful dish in the normal cutting earns a chest once a game day of its own; a worn trail colours the cutting
  *  A  The art (Codex pictures built by scripts/make-collection-assets.py): every picture the code names exists, small, WebP, used
  *
  * Run: npx tsx scripts/collection-qa.mts
@@ -19,11 +20,13 @@ import {
   CHESTS_KEPT,
   COLLECTION_ITEMS,
   collectionOf,
+  cutLookOf,
   emptyCollection,
   nextChestItem,
   quickLookOf,
   withChestEarned,
   withChestOpened,
+  withCutChestEarned,
   withEquipped,
 } from "../src/game/collection/collection";
 
@@ -51,9 +54,12 @@ const nextDay = (s: SaveData): SaveData => ({
 
 console.log("C. The collection");
 {
-  assert(COLLECTION_ITEMS.length === 15, "C1: fifteen collectibles (5 splashes, 4 belts, 6 cards)");
   assert(
-    new Set(COLLECTION_ITEMS.map((i) => i.id)).size === 15,
+    COLLECTION_ITEMS.length === 19,
+    "C1: nineteen collectibles (5 splashes, 4 belts, 4 blade trails, 6 cards) (RULE CHANGE 2026-12-06: the trails are new, were fifteen)",
+  );
+  assert(
+    new Set(COLLECTION_ITEMS.map((i) => i.id)).size === 19,
     "C2: every collectible has its own id",
   );
   const s0 = fresh();
@@ -86,8 +92,8 @@ console.log("C. The collection");
   const f1 = run();
   const f2 = run();
   assert(
-    f1.length === 15 && new Set(f1).size === 15,
-    "C6: a chest never repeats an item; all fifteen are found",
+    f1.length === 19 && new Set(f1).size === 19,
+    "C6: a chest never repeats an item; all nineteen are found",
     f1,
   );
   assert(f1.join() === f2.join(), "C7: the picks are seeded: the same play gives the same items");
@@ -98,7 +104,7 @@ console.log("C. The collection");
   })();
   const after = withChestEarned(nextDay(full));
   assert(
-    collectionOf(after).chests === 0 && collectionOf(after).owned.length === 15,
+    collectionOf(after).chests === 0 && collectionOf(after).owned.length === 19,
     "C8: once everything is found no more chests are earned",
   );
   const opened = withChestOpened(withChestEarned(fresh()));
@@ -255,7 +261,9 @@ console.log("A. The art");
     "chest-open.webp",
     "chest-glow.webp",
     "chest-badge.webp",
-    ...COLLECTION_ITEMS.filter((i) => i.kind !== "card").map((i) => `${i.id}.webp`),
+    ...COLLECTION_ITEMS.filter((i) => i.kind !== "card" && i.kind !== "trail").map(
+      (i) => `${i.id}.webp`,
+    ),
     ...Object.values(CHAOS_ICON_FILES).map((f) => `${f}.webp`),
     "golden-sparkle.webp",
     "star-full.webp",
@@ -297,6 +305,88 @@ console.log("A. The art");
     kitchen.includes('collectionArt("tile-quickcut")') &&
       kitchen.includes('collectionArt("tile-collection")'),
     "A6: the Kitchen's Quick Cut and Collection tiles wear their pictures",
+  );
+}
+
+console.log("T. Blade trails and the Masterful dish (cut feel, plan Step 5, developer 2026-12-06)");
+{
+  const trails = COLLECTION_ITEMS.filter((i) => i.kind === "trail");
+  assert(
+    trails.length === 4 && trails.every((t) => typeof t.look?.trail === "number"),
+    "T1: four blade trails, each a colour (no picture, no sound)",
+  );
+  const s0 = fresh();
+  const dish = withCutChestEarned(s0, "Masterful");
+  assert(
+    collectionOf(dish).chests === 1 && collectionOf(dish).cutDay > 0,
+    "T2: a Masterful dish earns a chest",
+  );
+  assert(
+    withCutChestEarned(s0, "Clean") === s0 &&
+      withCutChestEarned(s0, "Honest") === s0 &&
+      withCutChestEarned(s0, "Learning") === s0,
+    "T3: a dish below Masterful earns nothing",
+  );
+  assert(
+    withCutChestEarned(dish, "Masterful") === dish,
+    "T4: a second Masterful dish the same game day earns nothing",
+  );
+  const both = withChestEarned(dish);
+  assert(
+    collectionOf(both).chests === 2,
+    "T5: Quick Cut's own daily chest is separate (a player who does both earns two)",
+  );
+  let full = fresh();
+  for (let d = 0; d < 6; d++) full = withCutChestEarned(nextDay(full), "Masterful");
+  assert(collectionOf(full).chests === CHESTS_KEPT, "T6: the stash still holds at most 3");
+  const owned: SaveData = {
+    ...s0,
+    business: {
+      ...s0.business,
+      collection: { ...emptyCollection(), owned: ["trail-ice", "trail-rose"] },
+    },
+  };
+  const worn = withEquipped(owned, "trail", "trail-ice");
+  assert(
+    cutLookOf(worn).trail === 0x6fc8ff &&
+      cutLookOf(withEquipped(worn, "trail", null)).trail === undefined &&
+      cutLookOf(s0).trail === undefined,
+    "T7: a worn trail colours the cutting; none worn (or taken off) leaves it plain",
+  );
+  assert(
+    withEquipped(owned, "trail", "trail-ember") === owned &&
+      withEquipped(owned, "belt", "trail-ice") === owned,
+    "T8: only an owned trail can be worn, and only in its own slot",
+  );
+  const opened = withChestOpened({
+    ...dish,
+    business: {
+      ...dish.business,
+      collection: {
+        ...collectionOf(dish),
+        owned: COLLECTION_ITEMS.filter((i) => i.kind !== "trail").map((i) => i.id),
+      },
+    },
+  });
+  assert(
+    opened.item?.kind === "trail" && collectionOf(opened.save).equipped.trail === opened.item.id,
+    "T9: the first trail found is worn at once, like a first splash or belt",
+  );
+  assert(
+    dish.credits === s0.credits &&
+      JSON.stringify(dish.economyLedger) === JSON.stringify(s0.economyLedger),
+    "T10: no money, no ledger entry",
+  );
+  const old = {
+    ...s0,
+    business: {
+      ...s0.business,
+      collection: { v: 1, owned: [], chests: 1, opened: 0, earnedDay: 3, equipped: {} },
+    },
+  } as unknown as SaveData;
+  assert(
+    collectionOf(old).cutDay === 0 && collectionOf(old).chests === 1,
+    "T11: a save from before the trails reads cleanly (no cut day yet)",
   );
 }
 

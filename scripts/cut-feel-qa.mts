@@ -8,6 +8,7 @@
 //   G Step 2, the ladder: three tiers of the combo (4 / 7 / 10) glow the board's edge, swell the cutting music and pop an original word; off at calm and juicy, capped, rule-free
 //   H Step 3, the cast: one of the six guest-card characters peeks in with a short original line (hype on a tier-up, wow at the top, wince at the avalanche); spicy and up only, its own card as the picture, rule-free
 //   I Step 4, the golden cut: a seeded surprise in the middle of a dish (a gold burst, a chime, a word, the cast's wow); one a step, never first three nor the last cut; changes nothing else
+//   J Step 5, collect it: the blade trail (a Collection item) colours the cutting; a Masterful dish earns a chest (collection-qa T)
 //   F Step 1, the juicier cut: the table is calm/juicy-neutral and only grows with the level; the scene reads it as looks and sounds only, never in a rule
 // Run: npx tsx scripts/cut-feel-qa.mts
 import fs from "node:fs";
@@ -377,6 +378,27 @@ console.log("I. Step 4: the golden cut");
       !/this\.save|credits|ledger|commitCut|Math\.random|\.perfect\s*=/.test(body) &&
       /this\.maybeGoldenCut\(combo, cutPoint\)/.test(scene),
     "I5: the golden cut runs after the cut is committed, once a step, and touches no save, money, ledger, grade or random",
+  );
+}
+
+console.log("J. Step 5: the blade trail in the cutting");
+{
+  const scene = read("src/game/scenes/PreparationScene.ts");
+  const fx = read("src/game/scenes/knifeFx.ts");
+  const app = read("src/App.tsx");
+  assert(
+    /this\.trailColor = config\.look\?\.trail \?\? null/.test(scene) &&
+      /setTint\(this\.trailColor \?\? ESCALATION_COLORS/.test(scene) &&
+      /setTrailColor\(this\.trailColor\)/.test(scene) &&
+      /this\.trailColor \?\? \(this\.tier >= 2/.test(fx),
+    "J1: the worn trail colours the blade's motion trail and the ladder's glow, and nothing else",
+  );
+  assert(
+    /YOUTUBE_OPENING\s*\?\s*withCutChestEarned\(sharpened, qualityFor\(order\.preparationScore \?\? 0\)\)/.test(
+      app,
+    ) &&
+      (app.match(/YOUTUBE_OPENING && save \? \{ look: cutLookOf\(save\) \}/g) ?? []).length === 2,
+    "J2: only the YouTube build earns the dish chest, and both Preparation mounts get the worn trail",
   );
 }
 

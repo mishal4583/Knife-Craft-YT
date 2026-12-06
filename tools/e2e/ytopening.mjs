@@ -197,6 +197,12 @@ check(
       .map((e) => `${e.category} ${e.amount}`),
   },
 );
+// 3g (cut feel Step 5): the Masterful first dish earned its cosmetic chest, once, and no money moved because of it
+check(
+  "3g the Masterful first dish earned one cosmetic chest (collection, no cash)",
+  (served.business.collection?.chests ?? 0) === 1 && (served.business.collection?.cutDay ?? 0) > 0,
+  { collection: served.business.collection },
+);
 await page.setViewport({ width: 390, height: 844, deviceScaleFactor: 1 });
 
 // ---------- 4. After serving: no other customer ----------

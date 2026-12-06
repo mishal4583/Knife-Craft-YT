@@ -388,7 +388,7 @@ export function ScreensRouter({
   quickCutDone: (stars: number) => void;
   /** Quick Cut's chest and the Collection Book (collection/collection.ts): cosmetic only. */
   openChest: () => CollectionItem | null;
-  equipCollection: (kind: "splash" | "belt", id: string | null) => void;
+  equipCollection: (kind: "splash" | "belt" | "trail", id: string | null) => void;
   /** The map's Cleaner finished a real restroom job (App: cleanTask by the Cleaner). */
   cleanerCleans: (job: TaskKind) => void;
   /** Achievements: collect one earned reward (progression/achievements.ts). */
@@ -856,7 +856,12 @@ export function ScreensRouter({
                 </Suspense>
               ) : null}
               {screen === "collection" ? (
-                <CollectionBook go={routeGo} save={save} onEquip={equipCollection} />
+                <CollectionBook
+                  go={routeGo}
+                  save={save}
+                  onEquip={equipCollection}
+                  onOpenChest={openChest}
+                />
               ) : null}
               {screen === "endless" ? (
                 <EndlessService go={routeGo} save={save} onStartEndless={onStartEndless} />
