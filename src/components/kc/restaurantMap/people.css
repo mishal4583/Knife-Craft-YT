@@ -200,7 +200,7 @@
 }
 .guest-puppet-late > svg {
   opacity: 0;
-  animation: guest-puppet-late 0s 1.6s forwards;
+  animation: guest-puppet-late 0s 0.5s forwards;
 }
 @keyframes guest-puppet-late {
   to { opacity: 1; }

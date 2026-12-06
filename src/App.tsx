@@ -1,4 +1,5 @@
 import { applyHapticSettings } from "@/game/haptics";
+import { preloadPeopleSheets } from "@/components/kc/restaurantMap/peopleSheets";
 import { setCalmCuts } from "@/game/config/cutFeel";
 import { BadgeNews } from "@/components/kc/badges/BadgeNews";
 import {
@@ -773,6 +774,10 @@ export function App() {
   // Settings → Weights: what every screen shows this render (business/measure.ts; display only).
   setDisplayMeasure(RESTAURANT_MODE && save ? measureOf(save) : "lb");
   // Settings → Reduced motion: calm animations everywhere (styles.css .kc-reduced-motion).
+  // The people's pictures are fetched in the background once the game is up, so a guest is never missing while its sheet downloads.
+  useEffect(() => {
+    if (save) preloadPeopleSheets();
+  }, [save]);
   useEffect(() => {
     document.documentElement.classList.toggle("kc-reduced-motion", !!save?.settings.reducedMotion);
   }, [save?.settings.reducedMotion]);
