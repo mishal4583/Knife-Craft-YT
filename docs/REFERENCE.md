@@ -3387,6 +3387,7 @@ The lab (`game/feelLab.ts`, `?feelHud` only): a 48 px chip opens a panel on the 
 Step 1 (the juicier cut): `CUT_JUICE` in the same file is the one table of what spicy (default) and unhinged add: part, hop, a quiet combo-hit layer and perfect thunk, longer hit-stop, and a slow beat plus flash on the dish's last cut. Looks and sounds only; neutral at calm, juicy and under Reduced motion. Guards: `cut-feel-qa` F, `feellab.mjs` F6.
 Step 2 (the ladder, `escalationTier`, `ESCALATION_AT` 4 / 7 / 10, `CUT_WORDS`, `ESCALATION_COLORS`, `PreparationScene.updateEscalation` / `popWord`, `AudioManager.setMusicSwell`): the board's edge glow, the cutting-music swell and a milestone word per tier; off at calm, juicy, Reduced motion and from plating on. Guard: `cut-feel-qa` G.
 Step 3 (the cast, `collection/castReactions.ts`, `PreparationScene.chooseCast` / `castReact`): a character's card peeks in the bottom-left with a short line on a tier-up (hype), the top tier (wow) and the avalanche (wince); spicy and up only. Guard: `cut-feel-qa` H.
+Step 4 (the golden cut, `isGoldenCut`, `PreparationScene.maybeGoldenCut`): one seeded golden cut in about half the steps from spicy (gold burst, chime, word, cast wow); presentation only. Guard: `cut-feel-qa` I.
 
 ### YouTube fork: Quick Cut rewards, juice, chaos and the Collection (2026-12-04, developer "do all the tasks")
 

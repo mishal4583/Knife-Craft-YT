@@ -7,6 +7,7 @@
 //   F Step 1, the juicier cut: the table is neutral at calm and juicy and only grows with the level; the scene reads it as looks and sounds only, never in a rule
 //   G Step 2, the ladder: three tiers of the combo (4 / 7 / 10) glow the board's edge, swell the cutting music and pop an original word; off at calm and juicy, capped, rule-free
 //   H Step 3, the cast: one of the six guest-card characters peeks in with a short original line (hype on a tier-up, wow at the top, wince at the avalanche); spicy and up only, its own card as the picture, rule-free
+//   I Step 4, the golden cut: a seeded surprise in the middle of a dish (a gold burst, a chime, a word, the cast's wow); one a step, never first three nor the last cut; changes nothing else
 //   F Step 1, the juicier cut: the table is calm/juicy-neutral and only grows with the level; the scene reads it as looks and sounds only, never in a rule
 // Run: npx tsx scripts/cut-feel-qa.mts
 import fs from "node:fs";
@@ -17,6 +18,7 @@ import {
   ESCALATION_AT,
   ESCALATION_COLORS,
   escalationTier,
+  isGoldenCut,
   cutJuice,
   CUT_JUICE,
   cutJuice,
@@ -327,6 +329,54 @@ console.log("H. Step 3: the cast reacts");
     /this\.castReact\("wince"\)/.test(scene) &&
       /this\.castReact\(tier >= 3 \? "wow" : "hype"\)/.test(scene),
     "H7: the reactions are wired to the combo's tiers (hype, wow) and to the vegetable avalanche (wince)",
+  );
+}
+
+console.log("I. Step 4: the golden cut");
+{
+  const seed = "tomato,cucumber:0";
+  const once = (every: number, n = 12) =>
+    Array.from({ length: n + 1 }, (_, c) => c).filter((c) => isGoldenCut(seed, c, n, every));
+  assert(
+    JSON.stringify(once(8)) === JSON.stringify(once(8)),
+    "I1: the same dish cut the same way has its golden cut on the same cut (seeded, no random)",
+  );
+  assert(
+    [0, 1, 2].every((c) => !isGoldenCut("x", c, 12, 1)) &&
+      !isGoldenCut("x", 12, 12, 1) &&
+      !isGoldenCut("x", 13, 12, 1),
+    "I2: never in the first three cuts and never the step's last cut (even when every cut would qualify)",
+  );
+  assert(
+    !isGoldenCut("x", 5, 12, 0) &&
+      CUT_JUICE.GOLDEN[0] === 0 &&
+      CUT_JUICE.GOLDEN[1] === 0 &&
+      CUT_JUICE.GOLDEN_EVERY[0] === 0,
+    "I3: off at calm and juicy",
+  );
+  // How often a 12-cut step has one at all: a surprise, not a rule (the scene allows one a step)
+  const seeds = Array.from({ length: 400 }, (_, i) => `dish${i}:0`);
+  const share = (every: number) =>
+    seeds.filter((s) =>
+      Array.from({ length: 13 }, (_, c) => c).some((c) => isGoldenCut(s, c, 12, every)),
+    ).length / seeds.length;
+  const spicy = share(CUT_JUICE.GOLDEN_EVERY[2]);
+  const hot = share(CUT_JUICE.GOLDEN_EVERY[3]);
+  assert(
+    spicy > 0.25 && spicy < 0.75 && hot > spicy && hot < 0.9,
+    "I4: at spicy about half the 12-cut steps have a golden cut, at unhinged more (never every step)",
+    { spicy, hot },
+  );
+  const scene = read("src/game/scenes/PreparationScene.ts");
+  const i0 = scene.indexOf("private maybeGoldenCut");
+  const body = scene.slice(i0, scene.indexOf("The milestone word of a tier"));
+  assert(
+    i0 > 0 &&
+      /this\.juice\("GOLDEN", 0\)/.test(body) &&
+      /this\.goldenStep === stepKey/.test(body) &&
+      !/this\.save|credits|ledger|commitCut|Math\.random|\.perfect\s*=/.test(body) &&
+      /this\.maybeGoldenCut\(combo, cutPoint\)/.test(scene),
+    "I5: the golden cut runs after the cut is committed, once a step, and touches no save, money, ledger, grade or random",
   );
 }
 

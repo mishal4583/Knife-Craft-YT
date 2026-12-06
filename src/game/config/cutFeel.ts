@@ -91,6 +91,9 @@ export const CUT_JUICE = {
   /** Step 2: how much louder the cutting music gets per tier (a share of its own level), and how much faster it plays per tier. */
   MUSIC_SWELL: [0, 0, 0.18, 0.3],
   MUSIC_RATE: [0, 0, 0.01, 0.018],
+  /** Step 4: a golden cut can happen mid-dish (1), and about one eligible cut in this many is golden. */
+  GOLDEN: [0, 0, 1, 1],
+  GOLDEN_EVERY: [0, 0, 14, 10],
   /** Step 3: the cast peeks in (1) or not (0), and the least real milliseconds between two reactions. */
   CAST: [0, 0, 1, 1],
   CAST_GAP_MS: [0, 0, 3200, 2200],
@@ -131,3 +134,26 @@ export const CUT_WORDS: readonly (readonly string[])[] = [
   ["SLICE OF LIFE!", "CERTIFIED CHOP", "SO SMOOTH!", "SHARP!"],
   ["CHEF MODE!", "UNREAL!", "BLADE LEGEND!", "NO NOTES!"],
 ];
+
+/**
+ * STEP 4, THE GOLDEN CUT (plan 2026-12-06): now and then, in the middle of an ordinary dish, ONE cut is golden: a gold burst, a bright rising chime, the word GOLDEN CUT! and the cast's wow.
+ * A surprise rhythm inside a dish, nothing more: the cut itself, its grade, the combo, the pay and the save are exactly what they would have been. (The plan's other surprises already exist
+ * in the normal game: Kitchen Chaos's giant and rush-hour orders, the early surprises and the special variants such as the Golden Tomato; Quick Cut's belt has no counterpart here.)
+ *
+ * Seeded, never random: the same dish cut the same way has its golden cut on the same cut every time. At most one a step, never in the first three cuts, never the step's last cut.
+ */
+export function isGoldenCut(
+  seed: string,
+  cutInStep: number,
+  requiredCuts: number,
+  every: number,
+): boolean {
+  if (!(every > 0) || cutInStep < 3 || cutInStep >= requiredCuts) return false;
+  let h = 2166136261;
+  const s = `${seed}:${cutInStep}`;
+  for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619) >>> 0;
+  h ^= h >>> 15; // a final mix, so the low bits (all `% every` reads) depend on the whole seed
+  h = Math.imul(h, 2246822519) >>> 0;
+  h ^= h >>> 13;
+  return h % every === 0;
+}

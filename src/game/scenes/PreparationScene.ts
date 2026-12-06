@@ -7,6 +7,7 @@ import {
   CUT_WORDS,
   ESCALATION_COLORS,
   escalationTier,
+  isGoldenCut,
   feelCalm,
 } from "../config/cutFeel";
 import { feelCut, feelFrame, feelHudHide, feelHudShow } from "../feelLab";
@@ -1136,6 +1137,8 @@ export class PreparationScene extends Phaser.Scene {
   private castReady = false;
   private castAt = -1e9;
   private castObjs: Phaser.GameObjects.GameObject[] = [];
+  /** Cut feel, Step 4: which step this scene last gave a golden cut to (one a step), by the step's first cut index. */
+  private goldenStep = -1;
   /** Real milliseconds of the last cut's slow beat still to go (cut feel, plan Step 1). */
   private slowLeftMs = 0;
 
@@ -1207,6 +1210,7 @@ export class PreparationScene extends Phaser.Scene {
     this.castReady = false;
     this.castAt = -1e9;
     this.castObjs = [];
+    this.goldenStep = -1;
     AudioManager.setMusicSwell(0, 0);
     this.bus = this.registry.get("bus") as Phaser.Events.EventEmitter;
     this.guideGfx = this.add.graphics();
@@ -1353,6 +1357,7 @@ export class PreparationScene extends Phaser.Scene {
     this.endFever("restart");
     this.feverUsed = false;
     this.escOff = false;
+    this.goldenStep = -1;
     this.maybeOfferCleanup();
     // Phase 3 (C): the avalanche lands as the order begins (never with the cloth — kitchenChaos.ts).
     if (this.chaos === "avalanche" && !this.cleanup) this.startAvalanche();
@@ -1387,6 +1392,7 @@ export class PreparationScene extends Phaser.Scene {
     this.endFever("restart");
     this.feverUsed = false;
     this.escOff = false;
+    this.goldenStep = -1;
     this.maybeOfferCleanup();
   }
 
@@ -3256,14 +3262,60 @@ export class PreparationScene extends Phaser.Scene {
     });
   }
 
+  /**
+   * Cut feel, Step 4: the golden cut (see `isGoldenCut`). A gold ring and burst at the cut, the top note of the rising combo chime, the word and the cast's wow. Nothing else changes: it
+   * runs after the cut is committed and reads nothing back into any rule.
+   */
+  private maybeGoldenCut(combo: number, at: { x: number; y: number }): void {
+    const every = this.juice("GOLDEN_EVERY", 0);
+    if (!this.juice("GOLDEN", 0) || this.escOff) return;
+    const stepKey = this.stepCutsAtStart;
+    if (this.goldenStep === stepKey) return;
+    const seed = `${this.steps.map((st) => st.ingredientId).join()}:${stepKey}`;
+    if (!isGoldenCut(seed, combo, this.requiredCuts, every)) return;
+    this.goldenStep = stepKey;
+    AudioManager.playComboHit(8, 0.55);
+    this.popWord(2, "GOLDEN CUT!", 0.37); // lower than the tier words, so both can be read
+    this.castReact("wow");
+    const ring = this.add
+      .circle(at.x, at.y, this.scale.width * 0.05, PALETTE.gold, 0.55)
+      .setDepth(24)
+      .setBlendMode(Phaser.BlendModes.ADD);
+    this.tweens.add({
+      targets: ring,
+      scale: 3.2,
+      alpha: 0,
+      duration: 420,
+      ease: Phaser.Math.Easing.Cubic.Out,
+      onComplete: () => ring.destroy(),
+    });
+    for (let i = 0; i < 12; i++) {
+      const a = (i / 12) * Math.PI * 2;
+      const dist = this.scale.width * (0.09 + 0.05 * (i % 3));
+      const fleck = this.add
+        .circle(at.x, at.y, 3, i % 2 ? PALETTE.gold : 0xfff1c2, 0.95)
+        .setDepth(24);
+      this.tweens.add({
+        targets: fleck,
+        x: at.x + Math.cos(a) * dist,
+        y: at.y + Math.sin(a) * dist,
+        alpha: 0,
+        scale: 0.3,
+        duration: 480,
+        ease: Phaser.Math.Easing.Cubic.Out,
+        onComplete: () => fleck.destroy(),
+      });
+    }
+  }
+
   /** The milestone word of a tier: it pops in over the board, holds a beat and floats away (none with Reduced motion; the caller already checked the level). */
-  private popWord(tier: number): void {
+  private popWord(tier: number, text?: string, yFrac = 0.27): void {
     const list = CUT_WORDS[tier];
-    if (!list?.length) return;
-    const word = list[this.cuts.length % list.length]!;
+    if (!text && !list?.length) return;
+    const word = text ?? list![this.cuts.length % list!.length]!;
     const w = this.scale.width;
     const txt = this.add
-      .text(w / 2, this.scale.height * 0.27, word, {
+      .text(w / 2, this.scale.height * yFrac, word, {
         fontFamily: "Fraunces, Nunito, sans-serif",
         fontSize: `${Math.round(w * (0.075 + 0.01 * tier))}px`,
         fontStyle: "900",
@@ -5900,6 +5952,7 @@ export class PreparationScene extends Phaser.Scene {
     const thunkGain = this.juice("THUNK_GAIN", 0);
     if (perfect && thunkGain > 0) AudioManager.playPerfectThunk(thunkGain);
     if (isFinalCut) this.lastCutBeat();
+    this.maybeGoldenCut(combo, cutPoint);
     // Chop's own tiny impact tick — reinforces the rhythmic "chop chop
     // chop" feel (§"make the chop animation better"). Deliberately
     // lighter than Smash's burst (chop fires many times per ingredient,
