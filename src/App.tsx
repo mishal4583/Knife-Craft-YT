@@ -186,7 +186,7 @@ import {
   withTodaysSpecialServed,
 } from "@/game/restaurant/restaurantEvents";
 import { rankChange } from "@/game/restaurant/cityRanking";
-import { chefSays, rivalChefOf } from "@/game/restaurant/rivalChefs";
+import { RIVAL_CHEFS, chefCallName, chefSays, rivalChefOf } from "@/game/restaurant/rivalChefs";
 import { announceTitles, identityById, type EarnedTitle } from "@/game/progression/chefTitles";
 import { announcePrestige, type PrestigeTier } from "@/game/restaurant/restaurantPrestige";
 import {
@@ -202,6 +202,7 @@ import {
   weekTable,
 } from "@/game/restaurant/cityLeague";
 import {
+  DARES,
   advanceDareOnDay,
   advanceDareOnPlate,
   advanceDareOnService,
@@ -5500,6 +5501,12 @@ export function App() {
     RESTAURANT_MODE && save && dareCards.length > 0
       ? dareCelebration({
           title: dareCards[0]!,
+          // the chef who dared (the same next rival the dare popup showed) and the dare's own picture
+          chef: (() => {
+            const c = rivalChefOf(cityRanking(save).next?.id ?? "") ?? RIVAL_CHEFS[0]!;
+            return { id: c.id, name: chefCallName(c) };
+          })(),
+          dareId: DARES.find((d) => d.title === dareCards[0])?.id ?? "",
           reputation: REPUTATION.DARE,
           daresWon: chefRecordOf(save).daresWon,
           nextBadgeAt:

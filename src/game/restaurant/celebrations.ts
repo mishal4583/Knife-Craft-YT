@@ -55,6 +55,8 @@ export type Celebration = {
     | { kind: "prestige"; tier: number }
     // a skill badge, drawn from its layers (components/kc/badges/BadgeArt.tsx)
     | { kind: "badge"; id: string; tier: number };
+  /** A dare won (kind "dare"): which dare, and the chef who gave it (their painted portrait is `portrait`), for the dedicated card. */
+  dare?: { id: string; chef: string };
   /** Paige's words (appreciation), always one short line. */
   paige: string;
   pose: PaigePose;
@@ -89,6 +91,10 @@ export function dareCelebration(input: {
   daresWon: number;
   /** The dares-won count of the next badge on the ladder, or null at the top. */
   nextBadgeAt: number | null;
+  /** The chef who gave the dare (developer 2026-12-07): the card shows their painted portrait and says their name. */
+  chef?: { id: string; name: string };
+  /** The dare's id (its picture on the card). */
+  dareId?: string;
 }): Celebration {
   const left = input.nextBadgeAt === null ? 0 : Math.max(0, input.nextBadgeAt - input.daresWon);
   return {
@@ -102,6 +108,12 @@ export function dareCelebration(input: {
     ],
     paige: "That's a dare down. I knew you could do it!",
     pose: "cheer",
+    ...(input.chef
+      ? {
+          portrait: { kind: "rival" as const, id: input.chef.id },
+          dare: { id: input.dareId ?? "", chef: input.chef.name },
+        }
+      : {}),
   };
 }
 

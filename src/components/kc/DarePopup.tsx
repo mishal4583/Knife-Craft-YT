@@ -4,20 +4,12 @@ import { rivalPortraitPath } from "@/game/chefArt";
 import type { Dare, DareId } from "@/game/restaurant/skillChallenges";
 import { KButton } from "./common/primitives";
 import { PaintedPortrait } from "./common/PaintedPortrait";
+import { DARE_PROP } from "./common/darePictures";
 
 /** The popup's painted pictures (public/dare, scripts/make-dare-assets.py). */
 const art = (path: string) => `${import.meta.env.BASE_URL}${path}.webp`;
 
-/** What the dare is about, as a picture beside the chef's words ("Clean Freak" is the game's own sponge icon). */
-const PROP: Record<DareId, string> = {
-  // (a knife: the old stack of clean plates read as plates to be washed, bug report 2026-11-29)
-  "no-mercy": "icons/knife",
-  "perfect-chef": "dare/prop-perfect-chef",
-  "speed-demon": "dare/prop-speed-demon",
-  "zero-waste": "dare/prop-zero-waste",
-  "clean-freak": "icons/sponge",
-  "kitchen-chaos": "icons/swirl",
-};
+const PROP: Record<DareId, string> = DARE_PROP as Record<DareId, string>;
 
 /** A picture that is only decoration: the words say everything it shows. */
 function Painted({ src, className, testId }: { src: string; className: string; testId?: string }) {

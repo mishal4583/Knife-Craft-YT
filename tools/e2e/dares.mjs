@@ -243,7 +243,8 @@ const aimAtNextGuide = (page) =>
 // "No Mercy Prep" at 4 of 5: the next Clean plate wins it; a weaker one breaks the run. Either way the Knife Report says so.
 // (2026-11-29: it plays Level 7. Level 6's first play now brings its planned Vegetable Avalanche (developer 2026-11-28, earlySurprises.ts), after
 // which this test's evenly spaced aim misses the strawberry's last slice; by hand the 12th cut and the dare line both work.)
-await page.setViewport({ width: 390, height: 844, deviceScaleFactor: 1, hasTouch: true });
+const [VW, VH] = (process.env.VIEW ?? "390x844").split("x").map(Number);
+await page.setViewport({ width: VW, height: VH, deviceScaleFactor: 1, hasTouch: true });
 const RECIPE = "camp-latin-grapes-strawberry";
 let report = null;
 for (let attempt = 0; attempt < 2 && !report; attempt++) {
@@ -328,12 +329,82 @@ if (ch?.challenge?.state === "won") {
   check(
     "5c a dare won shows its own card: the dare, +25 Reputation, the count of dares won, and no money",
     !!card &&
-      /Dare won/.test(card) &&
+      /Dare Completed/.test(card) &&
       /No Mercy Prep/.test(card) &&
       /\+25 Reputation/.test(card) &&
       /1 dare won/.test(card) &&
       !/\$/.test(card),
     card,
+  );
+  // the card (developer 2026-12-07): the chef who gave the dare, the ribbon and three rows; Paige's bubble never covers a row (run with VIEW=320x568 and VIEW=1917x916 too)
+  const fit = await page.evaluate(() => {
+    const q = (s) => document.querySelector(s)?.getBoundingClientRect();
+    const rows = q('[data-testid="celebration-lines"]');
+    const bubble = q(".paige-speech");
+    const chef = document.querySelector('[data-testid="dare-won-chef"] img');
+    const hit =
+      rows && bubble
+        ? !(
+            rows.right <= bubble.left ||
+            bubble.right <= rows.left ||
+            rows.bottom <= bubble.top ||
+            bubble.bottom <= rows.top
+          )
+        : false;
+    return {
+      rows: !!rows,
+      chef: !!chef && chef.naturalWidth > 0,
+      ribbon: /Dare Completed/.test(
+        document.querySelector('[data-testid="dare-won-heading"]')?.textContent ?? "",
+      ),
+      covered: hit,
+      // every row is inside the card's own scroll box (nothing hidden under its edge)
+      cut: (() => {
+        const last = document
+          .querySelector('[data-testid="dare-won-ladder"]')
+          ?.getBoundingClientRect();
+        const box = document
+          .querySelector('[data-testid="dare-won-card"]')
+          ?.parentElement?.getBoundingClientRect();
+        return !last || !box || last.bottom > box.bottom + 1;
+      })(),
+      inside: !!rows && rows.left >= 0 && rows.right <= innerWidth && rows.top >= 0,
+    };
+  });
+  await shot(page, `dares-won-${VW}`);
+  // a small phone as well, in the same page (no reload: the touch flag stays)
+  await page.setViewport({ width: 320, height: 568, deviceScaleFactor: 1, hasTouch: true });
+  await sleep(800);
+  const small = await page.evaluate(() => {
+    const r = document.querySelector('[data-testid="celebration-lines"]')?.getBoundingClientRect();
+    const b = document.querySelector(".paige-speech")?.getBoundingClientRect();
+    return {
+      rows: !!r,
+      covered:
+        !!r &&
+        !!b &&
+        !(r.right <= b.left || b.right <= r.left || r.bottom <= b.top || b.bottom <= r.top),
+      // every row is inside the card's own scroll box (nothing hidden under its edge)
+      cut: (() => {
+        const last = document
+          .querySelector('[data-testid="dare-won-ladder"]')
+          ?.getBoundingClientRect();
+        const box = document
+          .querySelector('[data-testid="dare-won-card"]')
+          ?.parentElement?.getBoundingClientRect();
+        return !last || !box || last.bottom > box.bottom + 1;
+      })(),
+      inside: !!r && r.left >= 0 && r.right <= innerWidth,
+    };
+  });
+  await shot(page, "dares-won-320");
+  const fits = [fit, small];
+  check(
+    "5d the dare-won card shows the chef's portrait and the ribbon, and Paige's bubble covers no row (at this window size)",
+    fits.every(
+      (f) => f.rows && (f.chef ?? true) && (f.ribbon ?? true) && !f.covered && !f.cut && f.inside,
+    ),
+    fits,
   );
 } else
   console.log(
