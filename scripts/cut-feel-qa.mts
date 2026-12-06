@@ -328,9 +328,10 @@ console.log("H. Step 3: the cast reacts");
   assert(
     i0 > 0 &&
       /this\.juice\("CAST", 0\)/.test(body) &&
-      /cardArt\(this\.castId\)/.test(body) &&
+      /castHeadArt\(this\.castId, m\)/.test(body) &&
+      /faceArt\(n\)/.test(body) &&
       !/this\.save|credits|ledger|commitCut|Math\.random|setInteractive/.test(body),
-    "H6: the cast reads the level through juice(), fetches the character's own card (no new art), takes no input and touches no save, money, ledger, cut or random",
+    "H6: the cast reads the level through juice(), fetches the character's own close-up heads and the ingredient faces (RULE CHANGE 2026-12-06: the Codex art now exists, was the guest card), takes no input and touches no save, money, ledger, cut or random",
   );
   assert(
     /this\.castReact\("wince"\)/.test(scene) &&

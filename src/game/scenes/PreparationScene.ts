@@ -1,5 +1,5 @@
 import { buzz } from "../haptics";
-import { cardArt } from "../collection/art";
+import { castHeadArt, faceArt } from "../collection/art";
 import {
   CAST_FACE,
   CAST_REACTIONS,
@@ -1143,6 +1143,8 @@ export class PreparationScene extends Phaser.Scene {
   private castReady = false;
   private castAt = -1e9;
   private castObjs: Phaser.GameObjects.GameObject[] = [];
+  /** The ingredient's face (cut feel): the one on screen now. */
+  private faceImg: Phaser.GameObjects.Image | undefined;
   /** Cut feel, Step 4: which step this scene last gave a golden cut to (one a step), by the step's first cut index. */
   private goldenStep = -1;
   /** The player's blade trail colour (a Collection item, cut feel Step 5): the knife's motion trail and the combo ladder's glow. Cosmetic. */
@@ -1220,6 +1222,7 @@ export class PreparationScene extends Phaser.Scene {
     this.castReady = false;
     this.castAt = -1e9;
     this.castObjs = [];
+    this.faceImg = undefined;
     this.goldenStep = -1;
     AudioManager.setMusicSwell(0, 0);
     this.bus = this.registry.get("bus") as Phaser.Events.EventEmitter;
@@ -3186,14 +3189,24 @@ export class PreparationScene extends Phaser.Scene {
   private chooseCast(): void {
     if (this.castId || !this.juice("CAST", 0)) return;
     this.castId = castForSeed(this.steps.map((st) => st.ingredientId).join());
-    const key = `cast-${this.castId}`;
-    if (this.textures.exists(key)) {
+    // Three close-up heads (a mood each) and the six ingredient faces: small painted files, fetched once in the background.
+    const wanted: [string, string][] = [
+      ...(["hype", "wow", "wince"] as const).map((m): [string, string] => [
+        `cast-${this.castId}-${m}`,
+        castHeadArt(this.castId, m),
+      ]),
+      ...(["idle", "ow", "wince", "happy", "golden", "dizzy"] as const).map(
+        (n): [string, string] => [`face-${n}`, faceArt(n)],
+      ),
+    ];
+    const todo = wanted.filter(([key]) => !this.textures.exists(key));
+    if (!todo.length) {
       this.castReady = true;
       return;
     }
-    this.load.image(key, cardArt(this.castId));
+    for (const [key, url] of todo) this.load.image(key, url);
     this.load.once(Phaser.Loader.Events.COMPLETE, () => {
-      this.castReady = this.textures.exists(key);
+      this.castReady = wanted.every(([key]) => this.textures.exists(key));
     });
     this.load.start();
   }
@@ -3205,7 +3218,7 @@ export class PreparationScene extends Phaser.Scene {
   private castReact(mood: CastMood): void {
     if (!this.juice("CAST", 0) || this.escOff) return;
     if (!this.castId) this.chooseCast();
-    const key = `cast-${this.castId}`;
+    const key = `cast-${this.castId}-${mood}`;
     const line = CAST_REACTIONS[this.castId]?.[mood];
     const now = this.time.now;
     if (
@@ -3219,10 +3232,10 @@ export class PreparationScene extends Phaser.Scene {
     AudioManager.playCastVoice(mood, this.cuts.length, CAST_VOICE_RATE[this.castId] ?? 1);
     const w = this.scale.width;
     const h = this.scale.height;
-    const cw = w * 0.2;
-    const ch = cw * 1.25;
+    const cw = w * 0.27;
+    const ch = cw; // the close-up heads are square
     const x = w * 0.03;
-    const home = h - ch * 0.78; // a quarter of the card stays below the canvas: it is peeking; the line sits ABOVE it, clear of the combo banner in the middle
+    const home = h - ch * 0.86; // a fifth of the head stays below the canvas: it is peeking; the line sits ABOVE it, clear of the combo banner in the middle
     const card = this.add
       .image(x, h + 4, key)
       .setOrigin(0, 0)
@@ -3277,16 +3290,56 @@ export class PreparationScene extends Phaser.Scene {
   }
 
   /**
+   * The ingredient pulls a face (cut feel): a painted face laid over the food for a moment on a cut (ow), a perfect one (happy), the golden cut, the dish's last cut (dizzy). Looks only;
+   * it takes no input, sits under the knife and never changes a cut. Spicy and up, not under Reduced motion.
+   */
+  private faceFlash(name: "idle" | "ow" | "wince" | "happy" | "golden" | "dizzy"): void {
+    if (!this.juice("FACE", 0) || this.escOff || !this.castReady) return;
+    const key = `face-${name}`;
+    if (!this.textures.exists(key)) return;
+    this.faceImg?.destroy();
+    const size = Phaser.Math.Clamp(
+      Math.min(this.ingRx, this.ingRy) * 1.5,
+      this.scale.width * 0.2,
+      this.scale.width * 0.32,
+    );
+    const img = this.add
+      .image(this.ingCx, this.ingCy, key)
+      .setDisplaySize(size, size)
+      .setDepth(22)
+      .setAlpha(0.95);
+    const base = img.scaleX;
+    img.setScale(base * 0.7);
+    this.faceImg = img;
+    this.tweens.add({
+      targets: img,
+      scale: base,
+      duration: 110,
+      ease: Phaser.Math.Easing.Back.Out,
+    });
+    this.tweens.add({
+      targets: img,
+      alpha: 0,
+      delay: name === "dizzy" ? 700 : 300,
+      duration: 180,
+      onComplete: () => {
+        img.destroy();
+        if (this.faceImg === img) this.faceImg = undefined;
+      },
+    });
+  }
+
+  /**
    * Cut feel, Step 4: the golden cut (see `isGoldenCut`). A gold ring and burst at the cut, the top note of the rising combo chime, the word and the cast's wow. Nothing else changes: it
    * runs after the cut is committed and reads nothing back into any rule.
    */
-  private maybeGoldenCut(combo: number, at: { x: number; y: number }): void {
+  private maybeGoldenCut(combo: number, at: { x: number; y: number }): boolean {
     const every = this.juice("GOLDEN_EVERY", 0);
-    if (!this.juice("GOLDEN", 0) || this.escOff) return;
+    if (!this.juice("GOLDEN", 0) || this.escOff) return false;
     const stepKey = this.stepCutsAtStart;
-    if (this.goldenStep === stepKey) return;
+    if (this.goldenStep === stepKey) return false;
     const seed = `${this.steps.map((st) => st.ingredientId).join()}:${stepKey}`;
-    if (!isGoldenCut(seed, combo, this.requiredCuts, every)) return;
+    if (!isGoldenCut(seed, combo, this.requiredCuts, every)) return false;
     this.goldenStep = stepKey;
     AudioManager.playComboHit(8, 0.55);
     this.popWord(2, "GOLDEN CUT!", 0.37); // lower than the tier words, so both can be read
@@ -3320,6 +3373,7 @@ export class PreparationScene extends Phaser.Scene {
         onComplete: () => fleck.destroy(),
       });
     }
+    return true;
   }
 
   /** The milestone word of a tier: it pops in over the board, holds a beat and floats away (none with Reduced motion; the caller already checked the level). */
@@ -5970,7 +6024,8 @@ export class PreparationScene extends Phaser.Scene {
     const thunkGain = this.juice("THUNK_GAIN", 0);
     if (perfect && thunkGain > 0) AudioManager.playPerfectThunk(thunkGain);
     if (isFinalCut) this.lastCutBeat();
-    this.maybeGoldenCut(combo, cutPoint);
+    const golden = this.maybeGoldenCut(combo, cutPoint);
+    this.faceFlash(isFinalCut ? "dizzy" : golden ? "golden" : perfect ? "happy" : "ow");
     // Chop's own tiny impact tick — reinforces the rhythmic "chop chop
     // chop" feel (§"make the chop animation better"). Deliberately
     // lighter than Smash's burst (chop fires many times per ingredient,

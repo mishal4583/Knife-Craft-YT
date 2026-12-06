@@ -186,7 +186,9 @@ export function CollectionBook({
                     ) : owned ? (
                       <>
                         <span className="flex items-center gap-2 text-[14px] font-extrabold text-walnut-dark">
-                          {item.kind === "splash" ? (
+                          {item.kind === "splash" ||
+                          item.kind === "sound" ||
+                          item.kind === "trail" ? (
                             <img
                               src={itemArt(item.id)}
                               alt=""

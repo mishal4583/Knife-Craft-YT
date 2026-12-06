@@ -1,5 +1,7 @@
 # Cut feel: art for Codex (YouTube build, 2026-12-06)
 
+**STATUS: ALL MADE AND WIRED (2026-12-06).** Faces, heads and icons are in `public/collection/` as webp. Note for any redo: the heads came with a baked checkerboard instead of transparency (cut out by script); ask for a real alpha channel.
+
 Everything below is OPTIONAL: the game already works with an emoji or a plain colour for each of these, so nothing breaks while the art is made. Words and ids: `src/game/collection/`,
 `src/game/config/cutFeel.ts`. Put the finished pictures in `public/collection/` (names exactly as written). When they exist, tell me and I wire them (the code for 1 and 2 is NOT written
 yet, because it needs the real pictures to place them; the icons in 3 only need a one-line change in the Collection Book).

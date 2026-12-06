@@ -10,6 +10,11 @@ export const collectionArt = (name: string): string => `${base()}collection/${na
 /** A guest card (portrait for upright windows, wide for landscape ones) with the frame already painted round the character. */
 export const cardArt = (castId: string, wide = false): string =>
   collectionArt(`card-${castId}${wide ? "-wide" : ""}`);
+/** A close-up head of a cast character for a mood (cut feel, 2026-12-06): `react-<id>-<hype|wow|wince>`. */
+export const castHeadArt = (castId: string, mood: string): string =>
+  collectionArt(`react-${castId}-${mood}`);
+/** The ingredient's face overlays (cut feel): idle, ow, wince, happy, golden, dizzy. */
+export const faceArt = (name: string): string => collectionArt(`face-${name}`);
 /** The card back of a guest not met yet. */
 export const lockedCardArt = (wide = false): string =>
   collectionArt(`card-locked${wide ? "-wide" : ""}`);

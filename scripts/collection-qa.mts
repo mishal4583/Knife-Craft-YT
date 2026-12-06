@@ -255,6 +255,11 @@ console.log("A. The art");
   const have = new Set(fs.existsSync(dir) ? fs.readdirSync(dir) : []);
   const need = [
     ...CAST.flatMap((c) => [`card-${c.id}.webp`, `card-${c.id}-wide.webp`]),
+    // The cut feel's art (2026-12-06): the ingredient's six faces, the cast's 18 close-up heads, three cut-sound icons and four blade-trail icons.
+    ...["idle", "ow", "wince", "happy", "golden", "dizzy"].map((n) => `face-${n}.webp`),
+    ...CAST.flatMap((c) => ["hype", "wow", "wince"].map((m) => `react-${c.id}-${m}.webp`)),
+    ...["bonk", "pop", "crunch"].map((n) => `sound-${n}.webp`),
+    ...["ember", "mint", "ice", "rose"].map((n) => `trail-${n}.webp`),
     "card-locked.webp",
     "card-locked-wide.webp",
     "chest-closed.webp",
@@ -284,8 +289,8 @@ console.log("A. The art");
   );
   const total = [...have].reduce((n, f) => n + fs.statSync(path.join(dir, f)).size, 0);
   assert(
-    total < 1.5 * 1024 * 1024,
-    "A3: the whole collection art stays under 1.5 MB",
+    total < 2.5 * 1024 * 1024,
+    "A3: the whole collection art stays under 2.5 MB (RULE CHANGE 2026-12-06: was 1.5 MB; the cut feel's faces, heads and icons add 0.7 MB)",
     Math.round(total / 1024),
   );
   assert(

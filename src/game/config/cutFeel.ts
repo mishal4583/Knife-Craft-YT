@@ -97,6 +97,8 @@ export const CUT_JUICE = {
   /** Step 3: the cast peeks in (1) or not (0), and the least real milliseconds between two reactions. */
   CAST: [0, 0, 1, 1],
   CAST_GAP_MS: [0, 0, 3200, 2200],
+  /** The ingredient pulls a face on a cut (1) or not (0): a painted face laid over it for a moment. */
+  FACE: [0, 0, 1, 1],
   /** Step 2: a milestone word pops in (1) or not (0). */
   WORDS: [0, 0, 1, 1],
   FLASH_MS: 150,
