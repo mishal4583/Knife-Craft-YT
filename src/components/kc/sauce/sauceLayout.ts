@@ -47,3 +47,25 @@ export function tableTop(area: { w: number; h: number }, under: number, sides: n
   const stageH = Math.max(0, Math.min(area.h - under, (area.w - sides) / SAUCE_STAGE_RATIO));
   return Math.round(area.h - under - stageH * (1 - TABLE_EDGE_ON_STAGE));
 }
+
+/**
+ * WHERE THE STEEL COUNTER IS in the wide bottling picture (`game-sauce-station-bottle.webp`, 1600 x 900): its back edge at row 612 and its front edge at row 768. The picture is `cover`ed and
+ * anchored to the bottom, so for any window the two rows can be computed. The belt and the bottle stand 45 % of the way from the back edge to the front (never lower than the area above
+ * the Pour button), the bottle about a third of the picture's height (developer 2026-12-07: "the bottle is not sitting properly on the table").
+ */
+const WIDE_COUNTER = { w: 1600, h: 900, back: 612, front: 768 } as const;
+export function wideBottling(
+  W: number,
+  H: number,
+  boxTop: number,
+  boxH: number,
+): { base: number; bottleH: number; beltH: number } {
+  const s = Math.max(W / WIDE_COUNTER.w, H / WIDE_COUNTER.h);
+  const oy = H - WIDE_COUNTER.h * s;
+  const back = oy + WIDE_COUNTER.back * s;
+  const front = oy + WIDE_COUNTER.front * s;
+  const wanted = back + 0.45 * (front - back);
+  const base = Math.round(Math.max(boxH * 0.55, Math.min(wanted - boxTop, boxH - 10)));
+  const bottleH = Math.round(Math.max(120, Math.min(WIDE_COUNTER.h * s * 0.34, base - 12)));
+  return { base, bottleH, beltH: Math.round(Math.max(28, WIDE_COUNTER.h * s * 0.045)) };
+}
