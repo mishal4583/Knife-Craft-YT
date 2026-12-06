@@ -6,6 +6,7 @@
 //   E the lab's report: per level, from the frames and cuts it was given (no clock, no random)
 //   F Step 1, the juicier cut: the table is neutral at calm and juicy and only grows with the level; the scene reads it as looks and sounds only, never in a rule
 //   G Step 2, the ladder: three tiers of the combo (4 / 7 / 10) glow the board's edge, swell the cutting music and pop an original word; off at calm and juicy, capped, rule-free
+//   H Step 3, the cast: one of the six guest-card characters peeks in with a short original line (hype on a tier-up, wow at the top, wince at the avalanche); spicy and up only, its own card as the picture, rule-free
 //   F Step 1, the juicier cut: the table is calm/juicy-neutral and only grows with the level; the scene reads it as looks and sounds only, never in a rule
 // Run: npx tsx scripts/cut-feel-qa.mts
 import fs from "node:fs";
@@ -27,6 +28,8 @@ import {
   onFeelLevel,
   setFeelLevel,
 } from "../src/game/config/cutFeel.ts";
+import { CAST } from "../src/game/collection/cast.ts";
+import { CAST_REACTIONS, castForSeed } from "../src/game/collection/castReactions.ts";
 import { feelCut, feelFrame, feelReport } from "../src/game/feelLab.ts";
 
 let failures = 0;
@@ -271,6 +274,59 @@ console.log("G. Step 2: the ladder");
       /Math\.min\(0\.5, swell\)/.test(audio) &&
       /Math\.min\(0\.03, rate\)/.test(audio),
     "G9: the music swell is capped (+50 % level, +3 % speed), applies to the cutting mood only and reuses the same recording",
+  );
+}
+
+console.log("H. Step 3: the cast reacts");
+{
+  const moods = ["hype", "wow", "wince"] as const;
+  assert(
+    CAST.every((c) => moods.every((m) => (CAST_REACTIONS[c.id]?.[m] ?? "").length > 0)) &&
+      Object.keys(CAST_REACTIONS).length === CAST.length,
+    "H1: every one of the six characters has a hype, a wow and a wince line",
+  );
+  const lines = Object.values(CAST_REACTIONS).flatMap((r) => Object.values(r));
+  assert(
+    lines.every((t) => t.length <= 26 && /^[A-Za-z !'.,-]+$/.test(t)),
+    "H2: every line is a few words of plain English (26 characters at most)",
+    lines.filter((t) => t.length > 26),
+  );
+  const banned =
+    /\b(plate|plates|wash|washing|clean|dish|dishes|hire|buy|cash|money|coin|reward|ad|ads|kill|die|dead|blood|hate|pizza hut|disney|mario)\b|\$/i;
+  assert(
+    lines.every((t) => !banned.test(t)),
+    "H3: no word that reads as another feature, money, a brand or anything scary (the same rule as the cast's own lines)",
+    lines.filter((t) => banned.test(t)),
+  );
+  const a = castForSeed("tomato,cucumber");
+  assert(
+    a === castForSeed("tomato,cucumber") &&
+      CAST.some((c) => c.id === a) &&
+      new Set(["a", "b", "c", "d", "e", "f", "g", "h"].map((s) => castForSeed(s))).size >= 3,
+    "H4: a dish always meets the same character (a hash, never a random), and different dishes meet different ones",
+  );
+  assert(
+    CUT_JUICE.CAST[0] === 0 &&
+      CUT_JUICE.CAST[1] === 0 &&
+      CUT_JUICE.CAST[2] === 1 &&
+      CUT_JUICE.CAST_GAP_MS[3]! < CUT_JUICE.CAST_GAP_MS[2]! &&
+      CUT_JUICE.CAST_GAP_MS[3]! >= 1500,
+    "H5: only spicy and unhinged show the cast; unhinged more often, never closer than 1.5 s",
+  );
+  const scene = read("src/game/scenes/PreparationScene.ts");
+  const i0 = scene.indexOf("private chooseCast");
+  const body = scene.slice(i0, scene.indexOf("The milestone word of a tier"));
+  assert(
+    i0 > 0 &&
+      /this\.juice\("CAST", 0\)/.test(body) &&
+      /cardArt\(this\.castId\)/.test(body) &&
+      !/this\.save|credits|ledger|commitCut|Math\.random|setInteractive/.test(body),
+    "H6: the cast reads the level through juice(), fetches the character's own card (no new art), takes no input and touches no save, money, ledger, cut or random",
+  );
+  assert(
+    /this\.castReact\("wince"\)/.test(scene) &&
+      /this\.castReact\(tier >= 3 \? "wow" : "hype"\)/.test(scene),
+    "H7: the reactions are wired to the combo's tiers (hype, wow) and to the vegetable avalanche (wince)",
   );
 }
 

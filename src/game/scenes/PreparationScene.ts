@@ -1,4 +1,6 @@
 import { buzz } from "../haptics";
+import { cardArt } from "../collection/art";
+import { CAST_FACE, CAST_REACTIONS, castForSeed, type CastMood } from "../collection/castReactions";
 import {
   cutJuice,
   CUT_JUICE,
@@ -1129,6 +1131,11 @@ export class PreparationScene extends Phaser.Scene {
   private escAlpha = 0;
   private escGlow?: Phaser.GameObjects.Image | undefined;
   private escOff = false;
+  /** Cut feel, Step 3 (the cast): this dish's character, whether its card is loaded, when it last spoke and what is on screen. */
+  private castId = "";
+  private castReady = false;
+  private castAt = -1e9;
+  private castObjs: Phaser.GameObjects.GameObject[] = [];
   /** Real milliseconds of the last cut's slow beat still to go (cut feel, plan Step 1). */
   private slowLeftMs = 0;
 
@@ -1196,6 +1203,10 @@ export class PreparationScene extends Phaser.Scene {
     this.escAlpha = 0;
     this.escOff = false;
     this.escGlow = undefined;
+    this.castId = "";
+    this.castReady = false;
+    this.castAt = -1e9;
+    this.castObjs = [];
     AudioManager.setMusicSwell(0, 0);
     this.bus = this.registry.get("bus") as Phaser.Events.EventEmitter;
     this.guideGfx = this.add.graphics();
@@ -1319,6 +1330,7 @@ export class PreparationScene extends Phaser.Scene {
     );
     this.knifeStats = config.knife;
     this.board = config.board;
+    this.chooseCast();
     this.coachTeach = new Set(config.teach ?? []);
     this.closedSegments = [];
     for (const img of this.platedPieceImages) this.destroyPieceImage(img);
@@ -3098,6 +3110,7 @@ export class PreparationScene extends Phaser.Scene {
     const tier = scale > 0 && !this.escOff ? escalationTier(combo) : 0;
     if (tier !== this.escTier) {
       if (tier > this.escTier && this.juice("WORDS", 0) > 0) this.popWord(tier);
+      if (tier > this.escTier) this.castReact(tier >= 3 ? "wow" : "hype");
       this.escTier = tier;
       AudioManager.setMusicSwell(
         tier * this.juice("MUSIC_SWELL", 0),
@@ -3148,6 +3161,99 @@ export class PreparationScene extends Phaser.Scene {
       .setDisplaySize(this.scale.width, this.scale.height)
       .setTint(ESCALATION_COLORS[Math.max(tier, this.escTier, 1)]!)
       .setAlpha(this.escAlpha);
+  }
+
+  /** This dish's character (cut feel, Step 3): chosen from the dish's own ingredients, and its card is fetched in the background once, only where the cast is on. */
+  private chooseCast(): void {
+    if (this.castId || !this.juice("CAST", 0)) return;
+    this.castId = castForSeed(this.steps.map((st) => st.ingredientId).join());
+    const key = `cast-${this.castId}`;
+    if (this.textures.exists(key)) {
+      this.castReady = true;
+      return;
+    }
+    this.load.image(key, cardArt(this.castId));
+    this.load.once(Phaser.Loader.Events.COMPLETE, () => {
+      this.castReady = this.textures.exists(key);
+    });
+    this.load.start();
+  }
+
+  /**
+   * The character peeks in at the bottom-left, bounces and says a short line (cut feel, Step 3), then slides away. At most one at a time and never closer than the level's gap,
+   * so it stays a treat. Nothing waits on it, it takes no input and it never covers the knife's board (it sits below it). Calm, juicy and Reduced motion never show it.
+   */
+  private castReact(mood: CastMood): void {
+    if (!this.juice("CAST", 0) || this.escOff) return;
+    if (!this.castId) this.chooseCast();
+    const key = `cast-${this.castId}`;
+    const line = CAST_REACTIONS[this.castId]?.[mood];
+    const now = this.time.now;
+    if (
+      !this.castReady ||
+      !line ||
+      this.castObjs.length ||
+      now - this.castAt < this.juice("CAST_GAP_MS", 0)
+    )
+      return;
+    this.castAt = now;
+    const w = this.scale.width;
+    const h = this.scale.height;
+    const cw = w * 0.2;
+    const ch = cw * 1.25;
+    const x = w * 0.03;
+    const home = h - ch * 0.78; // a quarter of the card stays below the canvas: it is peeking
+    const card = this.add
+      .image(x, h + 4, key)
+      .setOrigin(0, 0)
+      .setDisplaySize(cw, ch)
+      .setDepth(37);
+    const bubble = this.add
+      .text(x + cw + w * 0.02, home + ch * 0.12, `${CAST_FACE[mood]} ${line}`, {
+        fontFamily: "Nunito, sans-serif",
+        fontSize: `${Math.round(w * 0.04)}px`,
+        fontStyle: "900",
+        color: "#3e2819",
+        backgroundColor: "#fff4d0",
+        padding: { x: 8, y: 5 },
+        wordWrap: { width: w * 0.58 },
+      })
+      .setOrigin(0, 0)
+      .setDepth(37)
+      .setAlpha(0);
+    this.castObjs = [card, bubble];
+    const hop = mood === "wince" ? 0 : -w * 0.03;
+    this.tweens.add({ targets: card, y: home, duration: 200, ease: Phaser.Math.Easing.Back.Out });
+    this.tweens.add({ targets: bubble, alpha: 1, delay: 120, duration: 140 });
+    if (hop)
+      this.tweens.add({
+        targets: card,
+        y: home + hop,
+        delay: 260,
+        duration: 150,
+        yoyo: true,
+        repeat: 1,
+      });
+    else
+      this.tweens.add({
+        targets: card,
+        angle: { from: -4, to: 4 },
+        delay: 260,
+        duration: 70,
+        yoyo: true,
+        repeat: 3,
+      });
+    this.tweens.add({
+      targets: [card, bubble],
+      alpha: 0,
+      delay: 1500,
+      duration: 260,
+      onComplete: () => {
+        card.destroy();
+        bubble.destroy();
+        this.castObjs = [];
+      },
+    });
   }
 
   /** The milestone word of a tier: it pops in over the board, holds a beat and floats away (none with Reduced motion; the caller already checked the level). */
@@ -3314,6 +3420,7 @@ export class PreparationScene extends Phaser.Scene {
    */
   private startAvalanche(): void {
     if (this.avalanche) return;
+    this.castReact("wince");
     const w = this.scale.width;
     if (!(w > 1)) return;
     const r = w * 0.055;

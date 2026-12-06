@@ -91,6 +91,9 @@ export const CUT_JUICE = {
   /** Step 2: how much louder the cutting music gets per tier (a share of its own level), and how much faster it plays per tier. */
   MUSIC_SWELL: [0, 0, 0.18, 0.3],
   MUSIC_RATE: [0, 0, 0.01, 0.018],
+  /** Step 3: the cast peeks in (1) or not (0), and the least real milliseconds between two reactions. */
+  CAST: [0, 0, 1, 1],
+  CAST_GAP_MS: [0, 0, 3200, 2200],
   /** Step 2: a milestone word pops in (1) or not (0). */
   WORDS: [0, 0, 1, 1],
   FLASH_MS: 150,
