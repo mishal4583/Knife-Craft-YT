@@ -1,5 +1,5 @@
 import { buzz } from "../haptics";
-import { feelCalm } from "../config/cutFeel";
+import { cutJuice, CUT_JUICE, feelCalm } from "../config/cutFeel";
 import { feelCut, feelFrame, feelHudHide, feelHudShow } from "../feelLab";
 import Phaser from "phaser";
 import {
@@ -1117,6 +1117,8 @@ export class PreparationScene extends Phaser.Scene {
   private queuedTap: { x: number; y: number } | null = null;
   private paused = false;
   private unsubscribePause?: () => void;
+  /** Real milliseconds of the last cut's slow beat still to go (cut feel, plan Step 1). */
+  private slowLeftMs = 0;
 
   // ---- Peel (real spatial drag-coverage, no cut geometry) — see
   // onPeelDown/Move/Up, initPeelGrid, and redrawIngredientTexture's
@@ -1176,6 +1178,8 @@ export class PreparationScene extends Phaser.Scene {
   }
 
   create(): void {
+    this.slowLeftMs = 0;
+    this.tweens.timeScale = 1;
     this.bus = this.registry.get("bus") as Phaser.Events.EventEmitter;
     this.guideGfx = this.add.graphics();
     this.seamGfx = this.add.graphics();
@@ -3063,9 +3067,44 @@ export class PreparationScene extends Phaser.Scene {
     }
   }
 
+  /**
+   * Cut feel (plan Step 1): the dish's LAST cut gets a slow beat and a soft white flash, then time comes back. Real milliseconds (`update` counts them down), so the beat can
+   * never be stretched by the slow time itself; nothing waits on it, no input is blocked and no rule reads it.
+   */
+  private lastCutBeat(): void {
+    const ms = this.juice("SLOW_MS", 0);
+    if (ms <= 0) return;
+    const factor = this.juice("SLOW_FACTOR", 1);
+    this.slowLeftMs = ms;
+    this.tweens.timeScale = factor;
+    const alpha = this.juice("FLASH_ALPHA", 0);
+    if (alpha <= 0) return;
+    const flash = this.add
+      .rectangle(
+        this.scale.width / 2,
+        this.scale.height / 2,
+        this.scale.width,
+        this.scale.height,
+        0xffffff,
+        alpha,
+      )
+      .setDepth(95);
+    this.tweens.add({
+      targets: flash,
+      alpha: 0,
+      duration: CUT_JUICE.FLASH_MS * factor, // the tween clock runs slow, so this ends in about FLASH_MS of real time
+      onComplete: () => flash.destroy(),
+    });
+  }
+
   /** How far pieces part as they settle: more while Fever is on (not with Reduced Motion). */
   private settleBoost(): number {
-    return this.fever && !this.reducedMotion() ? FEVER.SETTLE_MULT : 1;
+    return (this.fever && !this.reducedMotion() ? FEVER.SETTLE_MULT : 1) * this.juice("PARTING", 1);
+  }
+
+  /** A cut-feel number for the level now (config/cutFeel.ts `CUT_JUICE`), or `neutral` under Reduced motion and at calm. */
+  private juice(key: Parameters<typeof cutJuice>[0], neutral: number): number {
+    return this.reducedMotion() ? neutral : cutJuice(key);
   }
 
   // ── Phase 3 (C/D): Kitchen Chaos and special variants ─────────────────
@@ -5627,6 +5666,12 @@ export class PreparationScene extends Phaser.Scene {
         (this.fever ? FEVER.PITCH_MULT : 1),
       this.knifeStats.audio.gainMult,
     );
+    // Cut feel (plan Step 1): a bright pitched tail under every cut, rising with the combo, and a deeper thunk under a perfect one (the Quick Cut recordings, quiet).
+    const layerGain = this.juice("LAYER_GAIN", 0);
+    if (layerGain > 0) AudioManager.playComboHit(Math.ceil(combo / 2), layerGain);
+    const thunkGain = this.juice("THUNK_GAIN", 0);
+    if (perfect && thunkGain > 0) AudioManager.playPerfectThunk(thunkGain);
+    if (isFinalCut) this.lastCutBeat();
     // Chop's own tiny impact tick — reinforces the rhythmic "chop chop
     // chop" feel (§"make the chop animation better"). Deliberately
     // lighter than Smash's burst (chop fires many times per ingredient,
@@ -5875,7 +5920,7 @@ export class PreparationScene extends Phaser.Scene {
     // Perfect Slice's own hitstop always wins if both apply (it never
     // will in practice — perfect is gated to swipe only, see commitCut —
     // but the priority is explicit rather than accidental).
-    const delay = perfect ? PERFECT.HITSTOP_MS : hitstopMs;
+    const delay = perfect ? PERFECT.HITSTOP_MS * this.juice("HITSTOP", 1) : hitstopMs;
     if (delay > 0) tweenConfig.delay = delay;
     if (later) {
       this.pieceJobs.push({ later, old: oldImages, done: () => void this.tweens.add(tweenConfig) });
@@ -5946,10 +5991,40 @@ export class PreparationScene extends Phaser.Scene {
     const sin = Math.sin(tilt);
     const rx = img.x - centroid.gx;
     const ry = img.y - centroid.gy;
+    const toX = centroid.gx + dx + cos * rx - sin * ry;
+    const toY = centroid.gy + dy + sin * rx + cos * ry;
+    const hop = this.juice("HOP", 0) * this.scale.width;
+    if (hop > 0) {
+      // Cut feel (plan Step 1): the piece pops up a little and lands where it always did; the same path and the same end as the plain tween below, so nothing downstream moves.
+      const x0 = img.x;
+      const y0 = img.y;
+      const r0 = img.rotation;
+      const ease = Phaser.Math.Easing.Sine.Out;
+      const state = { k: 0 };
+      this.tweens.add({
+        targets: state,
+        k: 1,
+        duration: PIECE_SETTLE.MS,
+        onUpdate: () => {
+          if (!img.scene) return; // the next cut already replaced this piece
+          const e = ease(state.k);
+          img.x = x0 + (toX - x0) * e;
+          img.y = y0 + (toY - y0) * e - hop * 4 * state.k * (1 - state.k);
+          img.rotation = r0 + tilt * e;
+        },
+        onComplete: () => {
+          if (!img.scene) return;
+          img.x = toX;
+          img.y = toY;
+          img.rotation = r0 + tilt;
+        },
+      });
+      return;
+    }
     this.tweens.add({
       targets: img,
-      x: centroid.gx + dx + cos * rx - sin * ry,
-      y: centroid.gy + dy + sin * rx + cos * ry,
+      x: toX,
+      y: toY,
       rotation: img.rotation + tilt,
       duration: PIECE_SETTLE.MS,
       ease: Phaser.Math.Easing.Sine.Out, // overshoot-free, per the reference's own comment
@@ -6978,6 +7053,10 @@ export class PreparationScene extends Phaser.Scene {
   override update(_time: number, delta: number): void {
     if (this.paused) return;
     feelFrame(delta);
+    if (this.slowLeftMs > 0) {
+      this.slowLeftMs = Math.max(0, this.slowLeftMs - delta);
+      if (this.slowLeftMs === 0) this.tweens.timeScale = 1;
+    }
     if (this.pieceJobs.length) this.runPieceJobs(PIECE_PAINT_BUDGET_MS);
     // Phase 2 (A2): a wipe the browser never finished (focus lost, the
     // touch cancelled) is let go, so the cloth can't stay stuck to nothing.

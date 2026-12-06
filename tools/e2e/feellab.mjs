@@ -4,6 +4,7 @@
 //   F3 a tap on "3 unhinged" switches the level at once (window.__feel.level() === 3) and the panel marks it
 //   F4 with no query at all there is no panel and the level is the default (2, spicy)
 //   F5 no console errors and the save is untouched by the lab (no feel key in it)
+//   F6 (Step 1) the same first level at 3 unhinged plays to its end and the save ends exactly like the calm run's (cash, ledger entries): the juice never touches a rule
 // Run on the normal build:  KC_YOUTUBE_STANDIN=1 node tools/e2e/feellab.mjs
 process.env.KC_YOUTUBE_STANDIN = "1";
 const base = process.env.KC_URL || "http://localhost:4173/";
@@ -77,7 +78,8 @@ check(
   sw,
 );
 
-const save = await readSave(page);
+const saveCalm = await readSave(page);
+const save = saveCalm;
 check("F5a the lab left no trace in the save", !JSON.stringify(save).match(/feel/i));
 await browser.close();
 
@@ -102,6 +104,31 @@ const errors = [...logs, ...second.logs].filter(
 );
 check("F5 no console errors", errors.length === 0, errors.slice(0, 3));
 await second.browser.close();
+
+// F6: the same first level at 3 unhinged (the slow beat, the hop, the layered sounds, the longer hit-stop)
+process.env.KC_URL = `${base.split("?")[0]}?feelHud&feel=unhinged`;
+const h3 = await import("./harness.mjs?hot");
+const hot = await h3.launch({ nameCard: true });
+await hot.page.setViewport({ width: 390, height: 844, deviceScaleFactor: 1 });
+await h3.startFirstLevel(hot.page);
+await sleep(1500);
+const playedHot = await playToReport(hot.page);
+await sleep(600);
+const rowHot = await hot.page.evaluate(() => window.__feel.report().find((r) => r.level === 3));
+const saveHot = await h3.readSave(hot.page);
+const key = (sv) => ({ credits: sv.credits, ledger: (sv.economyLedger ?? []).length });
+check(
+  "F6 the first level at unhinged plays to its end, and the save ends like the calm run's",
+  playedHot.ok &&
+    rowHot.cuts >= 3 &&
+    JSON.stringify(key(saveHot)) === JSON.stringify(key(saveCalm)),
+  { rowHot, hot: key(saveHot), calm: key(saveCalm) },
+);
+const hotErrors = hot.logs.filter(
+  (l) => /error/i.test(l) && !/favicon|Failed to load resource/i.test(l),
+);
+check("F6b no console errors at unhinged", hotErrors.length === 0, hotErrors.slice(0, 3));
+await hot.browser.close();
 const failed = results.filter((r) => !r.ok);
 console.log(failed.length ? `\nFEELLAB: ${failed.length} FAILED` : "\nFEELLAB: ALL PASS");
 process.exit(failed.length ? 1 : 0);

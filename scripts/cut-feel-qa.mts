@@ -4,10 +4,16 @@
 //   C presentation only: the lab and the config touch no storage, no network, no clipboard, no save, ledger or wallet (preflight rules too)
 //   D the cutting scene reads calm as Reduced motion and reports its cuts and frames to the lab; the panel only exists with ?feelHud
 //   E the lab's report: per level, from the frames and cuts it was given (no clock, no random)
+//   F Step 1, the juicier cut: the table is neutral at calm and juicy and only grows with the level; the scene reads it as looks and sounds only, never in a rule
+//   F Step 1, the juicier cut: the table is calm/juicy-neutral and only grows with the level; the scene reads it as looks and sounds only, never in a rule
 // Run: npx tsx scripts/cut-feel-qa.mts
 import fs from "node:fs";
 import {
   FEEL_DEFAULT,
+  CUT_JUICE,
+  cutJuice,
+  CUT_JUICE,
+  cutJuice,
   FEEL_LEVELS,
   feelAtLeast,
   feelCalm,
@@ -137,6 +143,65 @@ console.log("E. the report");
   const other = feelReport().find((x) => x.level === 3)!;
   assert(other.cuts === 0 && other.fps === 0, "E2: another level's row is untouched", other);
   setFeelLevel(FEEL_DEFAULT);
+}
+
+console.log("F. Step 1: the juicier cut");
+{
+  const neutral = {
+    PARTING: 1,
+    HOP: 0,
+    LAYER_GAIN: 0,
+    THUNK_GAIN: 0,
+    HITSTOP: 1,
+    SLOW_MS: 0,
+    SLOW_FACTOR: 1,
+    FLASH_ALPHA: 0,
+  } as const;
+  const keys = Object.keys(neutral) as (keyof typeof neutral)[];
+  assert(
+    keys.every((k) => CUT_JUICE[k][0] === neutral[k] && CUT_JUICE[k][1] === neutral[k]),
+    "F1: calm and juicy are neutral (juicy is the cutting as it was)",
+  );
+  const grows = (k: keyof typeof neutral) => {
+    const v = CUT_JUICE[k] as readonly number[];
+    return k === "SLOW_FACTOR" ? v[1]! >= v[2]! && v[2]! > v[3]! : v[1]! <= v[2]! && v[2]! < v[3]!;
+  };
+  assert(
+    keys.every(grows),
+    "F2: every effect is stronger at spicy than juicy and strongest at unhinged",
+  );
+  setFeelLevel(3);
+  assert(
+    cutJuice("HOP") === 0.024 && cutJuice("SLOW_FACTOR") === 0.25,
+    "F3: cutJuice reads the level now",
+  );
+  setFeelLevel(0);
+  assert(cutJuice("HOP") === 0 && cutJuice("SLOW_MS") === 0, "F4: calm reads neutral");
+  setFeelLevel(FEEL_DEFAULT);
+  assert(
+    CUT_JUICE.SLOW_MS[3]! <= 400 && CUT_JUICE.HITSTOP[3]! * 50 <= 120 && CUT_JUICE.HOP[3]! <= 0.03,
+    "F5: nothing is long enough to read as lag (slow beat <= 400 ms, hit-stop <= 120 ms, hop <= 3 % of the width)",
+  );
+  const scene = read("src/game/scenes/PreparationScene.ts");
+  assert(
+    /lastCutBeat\(\): void/.test(scene) &&
+      /this\.slowLeftMs = Math\.max\(0, this\.slowLeftMs - delta\)/.test(scene) &&
+      /this\.tweens\.timeScale = 1/.test(scene),
+    "F6: the slow beat counts real milliseconds down in update and always hands time back",
+  );
+  assert(
+    /private juice\(/.test(scene) &&
+      /this\.reducedMotion\(\) \? neutral : cutJuice\(key\)/.test(scene),
+    "F7: every cut-feel number goes through juice(), which is neutral under Reduced motion and at calm",
+  );
+  const body = scene.slice(
+    scene.indexOf("private lastCutBeat"),
+    scene.indexOf("How far pieces part as they settle"),
+  );
+  assert(
+    body.length > 100 && !/this\.save|credits|ledger|commitCut|\.perfect\s*=/.test(body),
+    "F8: the last-cut beat touches no save, money, ledger or cut",
+  );
 }
 
 console.log(failures ? `\nCUT FEEL QA: ${failures} FAILURE(S)` : "\nCUT FEEL QA: ALL PASS");

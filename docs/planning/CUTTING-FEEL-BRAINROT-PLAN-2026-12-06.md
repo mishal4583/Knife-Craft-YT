@@ -2,6 +2,7 @@
 
 Asked by the developer on 2026-12-06: "the cutting feels a little boring; research how to enhance it, in a brainrot way players would like; a proper web search; make a plan and show me".
 Status (2026-12-06): Step 0 (the feel lab) is BUILT (`config/cutFeel.ts`, `game/feelLab.ts`, `cut-feel-qa`, `feellab.mjs`); Steps 1 to 6 are not. The developer chose the recommendations: both Quick Cut and the normal cutting, default spicy with a Calm toggle later, original recorded voices, an original catchphrase list written for approval, reuse the six cast pictures first.
+Step 1 BUILT (2026-12-06) in part: parting, hop, a layered combo hit and perfect thunk from the existing recordings, longer perfect hit-stop, last-cut slow beat and flash. NOT built: per-material layered sounds and rolling or falling pieces (new recordings and art needed).
 Correction after reading `knifeFeel.ts`: the blade already has a motion trail and three tiers (x5, x10, x15), so Step 1 builds no trail and Step 2 escalates the board, tint, music layer and words rather than the blade.
 Original status line: Every step below needs the developer's yes first, and each new mode or screen keeps the project rules (economy frozen, recorded sound only, English only, never fail, Reduced motion respected, touch targets 48 px, YouTube build only unless said otherwise).
 

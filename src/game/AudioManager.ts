@@ -779,18 +779,18 @@ class AudioManagerImpl {
    * scale per cut and stays on the top note after eight. Each step is its own pre-rendered recording (scripts/make-combo-hits.py), never a sound
    * made in code. The platform's mute decides whether it is heard, like every sound.
    */
-  playComboHit(streak: number): void {
+  playComboHit(streak: number, gain = 0.4): void {
     if (!this.enabled) return;
     if (!this.ensureContext()) return;
     const step = Math.max(1, Math.min(8, Math.floor(streak)));
-    this.play(`combo-hit-${step}` as AudioId, { gain: 0.4 });
+    this.play(`combo-hit-${step}` as AudioId, { gain });
   }
 
   /** Quick Cut: the deeper thunk of a perfect (clean) cut: a real knife-on-board recording, slowed to a lower pitch offline. */
-  playPerfectThunk(): void {
+  playPerfectThunk(gain = 0.5): void {
     if (!this.enabled) return;
     if (!this.ensureContext()) return;
-    this.play("perfect-thunk", { gain: 0.5 });
+    this.play("perfect-thunk", { gain });
   }
 
   /** The knife's "shing" (knifeFeel.ts, developer 2026-10-24): steel ringing after the ingredient's last cut, a recorded blade ring. Quiet, under the chord. */

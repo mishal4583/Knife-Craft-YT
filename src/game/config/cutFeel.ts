@@ -64,3 +64,32 @@ export const feelAtLeast = (n: FeelLevel): boolean => feelLevel() >= n;
 
 /** The calm level: the scene treats it as Reduced motion. */
 export const feelCalm = (): boolean => feelLevel() === 0;
+
+/**
+ * WHAT EACH LEVEL ADDS TO THE NORMAL CUTTING (plan Step 1, developer 2026-12-06). Index = the level (calm, juicy, spicy, unhinged). Looks and sounds only: nothing here is read
+ * by a cut's position, grade, score, pay or the plating. Calm and juicy are neutral (juicy is the cutting as it was); the scene also ignores all of it under Reduced motion.
+ * Every sound is a recording the game already ships (the Quick Cut combo hits and the perfect thunk), so no new file and no new credit.
+ */
+export const CUT_JUICE = {
+  /** How much further the pieces part as they settle (1 = as before). */
+  PARTING: [1, 1, 1.5, 2],
+  /** How high a new piece hops as it settles, as a share of the canvas width (0 = no hop). */
+  HOP: [0, 0, 0.014, 0.024],
+  /** The pitched combo hit laid under every cut, as a gain (0 = none): a bright tail that rises with the combo. */
+  LAYER_GAIN: [0, 0, 0.16, 0.26],
+  /** The deeper thunk under a perfect cut, as a gain (0 = none). */
+  THUNK_GAIN: [0, 0, 0.3, 0.45],
+  /** A perfect cut's hit-stop, times the base (1 = as before). */
+  HITSTOP: [1, 1, 1.5, 2.2],
+  /** The slow beat on a dish's last cut: real milliseconds (0 = none) and how slow time runs. */
+  SLOW_MS: [0, 0, 220, 360],
+  SLOW_FACTOR: [1, 1, 0.4, 0.25],
+  /** The soft white flash on a dish's last cut: opacity (0 = none) and real milliseconds. */
+  FLASH_ALPHA: [0, 0, 0.2, 0.36],
+  FLASH_MS: 150,
+} as const;
+
+export type CutJuiceKey = Exclude<keyof typeof CUT_JUICE, "FLASH_MS">;
+
+/** The number of `key` at the level now. */
+export const cutJuice = (key: CutJuiceKey): number => CUT_JUICE[key][feelLevel()];
