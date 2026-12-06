@@ -225,9 +225,9 @@ console.log("J. Cut feel (juice) and its sounds (developer 2026-12-04, plan sect
     "J3: Quick Cut's cuts play the climbing hit and, when clean, the thunk (Quick Cut only)",
   );
   assert(
-    /playComboHit\(streak: number\)[\s\S]{0,260}if \(!this\.enabled\) return;/.test(audioMgr) &&
+    /playComboHit\(streak: number(, gain = [\d.]+)?\)[\s\S]{0,260}if \(!this\.enabled\) return;/.test(audioMgr) &&
       /Math\.max\(1, Math\.min\(8,/.test(audioMgr),
-    "J4: the hits follow the platform's audio state (enabled) and stop on the top note after eight",
+    "J4 (RULE CHANGE 2026-12-06: the cut-feel layer passes its own gain): the hits follow the platform's audio state (enabled) and stop on the top note after eight",
   );
   const reducedGuard = scene.slice(
     scene.indexOf("private milestoneBeat"),

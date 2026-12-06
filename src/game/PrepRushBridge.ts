@@ -1,4 +1,5 @@
 import Phaser from "phaser";
+import { fitScaleToLayout } from "./phaserLayoutScale";
 import { PauseManager } from "./PauseManager";
 import type { RushMode } from "./prepRush";
 import type { QuickLook } from "./collection/collection";
@@ -61,6 +62,7 @@ export class PrepRushBridge {
       scene: [PrepRushScene],
       callbacks: { preBoot: (game) => game.registry.set("rushBus", this.bus) },
     });
+    fitScaleToLayout(this.game);
     const { HIDDEN, VISIBLE, BLUR, FOCUS } = Phaser.Core.Events;
     this.game.events.removeAllListeners(HIDDEN);
     this.game.events.removeAllListeners(VISIBLE);
