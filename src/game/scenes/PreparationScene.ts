@@ -3123,6 +3123,25 @@ export class PreparationScene extends Phaser.Scene {
   }
 
   /**
+   * The part of the canvas the player can really see, in scene pixels. The canvas is fitted to the window by its width OR its height, so in a wide or short window it can reach past the
+   * top and bottom of the screen (a cast head placed at the canvas bottom was off screen). Cut feel puts everything that must be seen inside this box.
+   */
+  private visibleArea(): { x0: number; y0: number; x1: number; y1: number; w: number; h: number } {
+    const w = this.scale.width;
+    const h = this.scale.height;
+    const full = { x0: 0, y0: 0, x1: w, y1: h, w, h };
+    const r = this.game.canvas?.getBoundingClientRect();
+    if (!r || !(r.width > 0) || !(r.height > 0) || typeof window === "undefined") return full;
+    const sx = w / r.width;
+    const sy = h / r.height;
+    const x0 = Math.min(w * 0.4, Math.max(0, -r.left) * sx);
+    const y0 = Math.min(h * 0.4, Math.max(0, -r.top) * sy);
+    const x1 = Math.max(w * 0.6, w - Math.max(0, r.right - window.innerWidth) * sx);
+    const y1 = Math.max(h * 0.6, h - Math.max(0, r.bottom - window.innerHeight) * sy);
+    return { x0, y0, x1, y1, w: x1 - x0, h: y1 - y0 };
+  }
+
+  /**
    * Cut feel, Step 2 (plan 2026-12-06): the combo's ladder, read from the cut count every frame. The board's edge glows (a soft ring plus a faint warm wash, additive, from one small
    * texture), the cutting music swells, and a word pops in as a tier is reached. Looks and sounds only; off at calm, juicy, under Reduced motion and once the dish is plated.
    */
@@ -3153,34 +3172,46 @@ export class PreparationScene extends Phaser.Scene {
         const tex = this.textures.createCanvas(key, 128, 128);
         const c = tex?.getContext();
         if (c) {
-          c.fillStyle = "rgba(255,255,255,0.07)";
-          c.fillRect(0, 0, 128, 128);
-          c.globalCompositeOperation = "lighter";
-          const side = (x0: number, y0: number, x1: number, y1: number) => {
-            const g = c.createLinearGradient(x0, y0, x1, y1);
-            g.addColorStop(0, "rgba(255,255,255,0)");
-            g.addColorStop(0.2, "rgba(255,255,255,0.8)");
-            g.addColorStop(1, "rgba(255,255,255,0)");
-            c.fillStyle = g;
-            c.fillRect(0, 0, 128, 128);
-          };
-          const reach = 30;
-          side(0, 0, reach, 0);
-          side(128, 0, 128 - reach, 0);
-          side(0, 0, 0, reach);
-          side(0, 128, 0, 128 - reach);
+          // A HALO round the board, painted pixel by pixel (white, only the alpha varies): empty in the middle (the food stays clean), brightest just outside the board's edge and
+          // fading to nothing at the texture's own edge, so it never ends in a hard line however the window is shaped. (A glow along the CANVAS edges framed the canvas as a tinted
+          // rectangle in a wide window, and an additive blend ignores a texel's alpha, so the ring is shown with an ordinary blend.)
+          const img = c.createImageData(128, 128);
+          for (let y = 0; y < 128; y++) {
+            for (let x = 0; x < 128; x++) {
+              const r = Math.hypot((x - 63.5) / 64, (y - 63.5) / 64);
+              const a =
+                r < 0.4
+                  ? 0
+                  : r < 0.72
+                    ? (r - 0.4) / 0.32
+                    : r < 1
+                      ? Math.pow(1 - (r - 0.72) / 0.28, 1.6)
+                      : 0;
+              const i = (y * 128 + x) * 4;
+              img.data[i] = img.data[i + 1] = img.data[i + 2] = 255;
+              img.data[i + 3] = Math.round(255 * a * a);
+            }
+          }
+          c.putImageData(img, 0, 0);
           tex?.refresh();
         }
       }
-      this.escGlow = this.add
-        .image(0, 0, key)
-        .setOrigin(0, 0)
-        .setDepth(14)
-        .setBlendMode(Phaser.BlendModes.ADD);
+      this.escGlow = this.add.image(0, 0, key).setOrigin(0, 0).setDepth(14);
     }
+    const vis = this.visibleArea();
+    const q = this.boardQuad;
+    const bw = Math.max(q.xt1 - q.xt0, q.xb1 - q.xb0) || vis.w * 0.85;
+    const bh = q.yb - q.yt || vis.h * 0.6;
+    const gw = Math.min(bw * 1.5, vis.w);
+    const gh = Math.min(bh * 1.5, vis.h);
     this.escGlow
       .setVisible(true)
-      .setDisplaySize(this.scale.width, this.scale.height)
+      .setOrigin(0.5)
+      .setPosition(
+        Phaser.Math.Clamp((q.xt0 + q.xt1 + q.xb0 + q.xb1) / 4, vis.x0 + gw / 2, vis.x1 - gw / 2),
+        Phaser.Math.Clamp((q.yt + q.yb) / 2, vis.y0 + gh / 2, vis.y1 - gh / 2),
+      )
+      .setDisplaySize(gw, gh)
       .setTint(this.trailColor ?? ESCALATION_COLORS[Math.max(tier, this.escTier, 1)]!)
       .setAlpha(this.escAlpha);
   }
@@ -3230,11 +3261,12 @@ export class PreparationScene extends Phaser.Scene {
       return;
     this.castAt = now;
     AudioManager.playCastVoice(mood, this.cuts.length, CAST_VOICE_RATE[this.castId] ?? 1);
-    const w = this.scale.width;
-    const h = this.scale.height;
-    const cw = w * 0.27;
+    const vis = this.visibleArea();
+    const w = vis.w;
+    const h = vis.y1; // the bottom of what can be SEEN, not of the canvas
+    const cw = Math.min(w * 0.27, vis.h * 0.2);
     const ch = cw; // the close-up heads are square
-    const x = w * 0.03;
+    const x = vis.x0 + w * 0.04;
     const home = h - ch * 0.86; // a fifth of the head stays below the canvas: it is peeking; the line sits ABOVE it, clear of the combo banner in the middle
     const card = this.add
       .image(x, h + 4, key)
@@ -3247,17 +3279,24 @@ export class PreparationScene extends Phaser.Scene {
         fontSize: `${Math.round(w * 0.04)}px`,
         fontStyle: "900",
         color: "#3e2819",
-        backgroundColor: "#fff4d0",
-        padding: { x: 8, y: 5 },
+        padding: { x: 12, y: 7 },
         wordWrap: { width: w * 0.58 },
       })
       .setOrigin(0, 1)
       .setDepth(37)
       .setAlpha(0);
-    this.castObjs = [card, bubble];
+    // The speech bubble: a rounded paper shape with a brown rim and a tail pointing at the head (a flat text box looked pasted on).
+    const bb = bubble.getBounds();
+    const bubbleBg = this.add.graphics().setDepth(36.5).setAlpha(0);
+    bubbleBg.fillStyle(0xfff4d0, 1).lineStyle(Math.max(2, w * 0.006), 0x6b3410, 1);
+    bubbleBg.fillRoundedRect(bb.x, bb.y, bb.width, bb.height, Math.min(bb.height * 0.45, 22));
+    bubbleBg.strokeRoundedRect(bb.x, bb.y, bb.width, bb.height, Math.min(bb.height * 0.45, 22));
+    const tx = bb.x + Math.min(bb.width * 0.5, cw * 0.55);
+    bubbleBg.fillTriangle(tx - 9, bb.bottom - 1, tx + 9, bb.bottom - 1, tx - 2, bb.bottom + 13);
+    this.castObjs = [card, bubble, bubbleBg];
     const hop = mood === "wince" ? 0 : -w * 0.03;
     this.tweens.add({ targets: card, y: home, duration: 200, ease: Phaser.Math.Easing.Back.Out });
-    this.tweens.add({ targets: bubble, alpha: 1, delay: 120, duration: 140 });
+    this.tweens.add({ targets: [bubble, bubbleBg], alpha: 1, delay: 120, duration: 140 });
     if (hop)
       this.tweens.add({
         targets: card,
@@ -3277,13 +3316,14 @@ export class PreparationScene extends Phaser.Scene {
         repeat: 3,
       });
     this.tweens.add({
-      targets: [card, bubble],
+      targets: [card, bubble, bubbleBg],
       alpha: 0,
       delay: 1500,
       duration: 260,
       onComplete: () => {
         card.destroy();
         bubble.destroy();
+        bubbleBg.destroy();
         this.castObjs = [];
       },
     });
@@ -3298,16 +3338,24 @@ export class PreparationScene extends Phaser.Scene {
     const key = `face-${name}`;
     if (!this.textures.exists(key)) return;
     this.faceImg?.destroy();
-    const size = Phaser.Math.Clamp(
-      Math.min(this.ingRx, this.ingRy) * 1.5,
-      this.scale.width * 0.2,
-      this.scale.width * 0.32,
-    );
-    const img = this.add
-      .image(this.ingCx, this.ingCy, key)
-      .setDisplaySize(size, size)
-      .setDepth(22)
-      .setAlpha(0.95);
+    // On the biggest piece now on the board (a cut food is in pieces, and a face spread over the gap looks pasted on), no wider than that piece.
+    let fx = this.ingCx;
+    let fy = this.ingCy;
+    let fit = Math.min(this.ingRx, this.ingRy) * 1.5;
+    let bestArea = 0;
+    for (const pc of this.pieces) {
+      const pb = pieceBounds(pc.cons, this.silhouette);
+      if (!pb) continue;
+      const area = (pb.x1 - pb.x0) * (pb.y1 - pb.y0);
+      if (area <= bestArea) continue;
+      bestArea = area;
+      const c = pieceCentroid(pc, this.silhouette);
+      fx = c.gx;
+      fy = c.gy;
+      fit = Math.min(pb.x1 - pb.x0, pb.y1 - pb.y0) * 1.15;
+    }
+    const size = Phaser.Math.Clamp(fit, this.scale.width * 0.12, this.scale.width * 0.3);
+    const img = this.add.image(fx, fy, key).setDisplaySize(size, size).setDepth(22).setAlpha(0.95);
     const base = img.scaleX;
     img.setScale(base * 0.7);
     this.faceImg = img;
@@ -3381,10 +3429,11 @@ export class PreparationScene extends Phaser.Scene {
     const list = CUT_WORDS[tier];
     if (!text && !list?.length) return;
     const word = text ?? list![this.cuts.length % list!.length]!;
-    const w = this.scale.width;
-    const u = Math.min(w, this.scale.height * 0.56); // type is sized by the board's width, but never taller than a wide window can hold two lines of
+    const vis = this.visibleArea();
+    const w = vis.w;
+    const u = Math.min(w, vis.h * 0.56); // type is sized by the board's width, but never taller than a wide window can hold two lines of
     const txt = this.add
-      .text(w / 2, this.scale.height * yFrac, word, {
+      .text((vis.x0 + vis.x1) / 2, vis.y0 + vis.h * yFrac, word, {
         fontFamily: "Fraunces, Nunito, sans-serif",
         fontSize: `${Math.round(u * (0.075 + 0.01 * tier))}px`,
         fontStyle: "900",
@@ -3427,15 +3476,26 @@ export class PreparationScene extends Phaser.Scene {
     this.tweens.timeScale = factor;
     const alpha = this.juice("FLASH_ALPHA", 0);
     if (alpha <= 0) return;
+    // A soft round flash that fades to nothing before the canvas's own edges (a flat rectangle showed as a hard-edged band in a wide window).
+    const fkey = "kc-flash-soft";
+    if (!this.textures.exists(fkey)) {
+      const tex = this.textures.createCanvas(fkey, 128, 128);
+      const c = tex?.getContext();
+      if (c) {
+        const g = c.createRadialGradient(64, 64, 0, 64, 64, 64);
+        g.addColorStop(0, "rgba(255,255,255,1)");
+        g.addColorStop(0.55, "rgba(255,255,255,0.55)");
+        g.addColorStop(1, "rgba(255,255,255,0)");
+        c.fillStyle = g;
+        c.fillRect(0, 0, 128, 128);
+        tex?.refresh();
+      }
+    }
+    const vis = this.visibleArea();
     const flash = this.add
-      .rectangle(
-        this.scale.width / 2,
-        this.scale.height / 2,
-        this.scale.width,
-        this.scale.height,
-        0xffffff,
-        alpha,
-      )
+      .image((vis.x0 + vis.x1) / 2, (vis.y0 + vis.y1) / 2, fkey)
+      .setDisplaySize(vis.w * 1.1, vis.h * 1.1)
+      .setAlpha(Math.min(1, alpha * 2.2))
       .setDepth(95);
     this.tweens.add({
       targets: flash,
