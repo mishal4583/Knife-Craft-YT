@@ -5,12 +5,17 @@
 //   D the cutting scene reads calm as Reduced motion and reports its cuts and frames to the lab; the panel only exists with ?feelHud
 //   E the lab's report: per level, from the frames and cuts it was given (no clock, no random)
 //   F Step 1, the juicier cut: the table is neutral at calm and juicy and only grows with the level; the scene reads it as looks and sounds only, never in a rule
+//   G Step 2, the ladder: three tiers of the combo (4 / 7 / 10) glow the board's edge, swell the cutting music and pop an original word; off at calm and juicy, capped, rule-free
 //   F Step 1, the juicier cut: the table is calm/juicy-neutral and only grows with the level; the scene reads it as looks and sounds only, never in a rule
 // Run: npx tsx scripts/cut-feel-qa.mts
 import fs from "node:fs";
 import {
   FEEL_DEFAULT,
   CUT_JUICE,
+  CUT_WORDS,
+  ESCALATION_AT,
+  ESCALATION_COLORS,
+  escalationTier,
   cutJuice,
   CUT_JUICE,
   cutJuice,
@@ -201,6 +206,71 @@ console.log("F. Step 1: the juicier cut");
   assert(
     body.length > 100 && !/this\.save|credits|ledger|commitCut|\.perfect\s*=/.test(body),
     "F8: the last-cut beat touches no save, money, ledger or cut",
+  );
+}
+
+console.log("G. Step 2: the ladder");
+{
+  assert(
+    [0, 3, 4, 6, 7, 9, 10, 12].map((c) => escalationTier(c)).join() === "0,0,1,1,2,2,3,3",
+    "G1: the ladder's tiers sit at 4, 7 and 10 of a step's cuts (a step has at most 12)",
+  );
+  assert(
+    CUT_WORDS.length === 4 &&
+      CUT_WORDS[0]!.length === 0 &&
+      CUT_WORDS.slice(1).every((l) => l.length >= 4),
+    "G2: three tiers of words, four or more each, none at tier 0",
+  );
+  const words = CUT_WORDS.flat();
+  assert(
+    words.every((w) => /^[A-Z !'.]+$/.test(w) && w.length <= 16) &&
+      new Set(words).size === words.length,
+    "G3: every word is a few capital letters of English, 16 characters at most, no repeats",
+    words,
+  );
+  assert(
+    !words.some((w) => /PLATE|DISH|ORDER|SERVE|MONEY|PAY|CASH|CLEAN\b|WASH|HIRE/i.test(w)),
+    "G4: no word reads as a dish, an order, money or a chore (the to-do rule)",
+  );
+  assert(
+    CUT_JUICE.GLOW[0] === 0 &&
+      CUT_JUICE.GLOW[1] === 0 &&
+      CUT_JUICE.WORDS[1] === 0 &&
+      CUT_JUICE.MUSIC_SWELL[1] === 0 &&
+      CUT_JUICE.MUSIC_RATE[1] === 0 &&
+      CUT_JUICE.GLOW[2]! > 0 &&
+      CUT_JUICE.GLOW[3]! > CUT_JUICE.GLOW[2]!,
+    "G5: calm and juicy have no ladder; spicy has it and unhinged has it stronger",
+  );
+  assert(ESCALATION_COLORS.length === 4 && ESCALATION_AT.length === 3, "G6: one colour per tier");
+  const scene = read("src/game/scenes/PreparationScene.ts");
+  const body = scene.slice(
+    scene.indexOf("private updateEscalation"),
+    scene.indexOf("private lastCutBeat") > 0
+      ? scene.indexOf("Cut feel (plan Step 1): the dish's LAST cut")
+      : undefined,
+  );
+  assert(
+    body.length > 500 &&
+      /escalationTier\(combo\)/.test(body) &&
+      /this\.escOff/.test(body) &&
+      /this\.juice\("GLOW", 0\)/.test(body) &&
+      !/this\.save|credits|ledger|commitCut|Math\.random/.test(body),
+    "G7: the ladder is read from the combo each frame through juice(), is off once the dish is plated, and touches no save, money, ledger, cut or random",
+  );
+  assert(
+    /this\.escOff = true/.test(scene) &&
+      (scene.match(/this\.escOff = false/g) ?? []).length >= 3 &&
+      /AudioManager\.setMusicSwell\(0, 0\)/.test(scene),
+    "G8: plating switches the ladder off, a new order switches it on, and the music swell is put back when the scene ends",
+  );
+  const audio = read("src/game/AudioManager.ts");
+  assert(
+    /setMusicSwell\(swell: number, rate: number\)/.test(audio) &&
+      /this\.mood === "cutting" \? 1 \+ this\.musicSwell : 1/.test(audio) &&
+      /Math\.min\(0\.5, swell\)/.test(audio) &&
+      /Math\.min\(0\.03, rate\)/.test(audio),
+    "G9: the music swell is capped (+50 % level, +3 % speed), applies to the cutting mood only and reuses the same recording",
   );
 }
 

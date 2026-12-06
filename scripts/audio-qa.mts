@@ -536,9 +536,9 @@ console.log("Z. Mini-game sounds");
     "V1: the saved volume is a whole number 0-100; a save without one plays at 100",
   );
   assert(
-    /MUSIC_LEVEL\[this\.mood\] \* this\.userMusicVolume/.test(manager) &&
-      /const level = wanted \?/.test(manager),
-    "V2: it only scales the music's own level, and only while the music is wanted (the platform's mute and the Music switch come first)",
+    /MUSIC_LEVEL\[this\.mood\] \* swell \* this\.userMusicVolume/.test(manager) &&
+      /const level = wanted\s*\?/.test(manager),
+    "V2: it only scales the music's own level (RULE CHANGE 2026-12-06: and the cut-feel swell, capped at +50 %, cutting mood only), and only while the music is wanted (the platform's mute and the Music switch come first)",
   );
   const slider = journal.slice(
     journal.indexOf("function MusicVolume("),

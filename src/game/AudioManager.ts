@@ -391,6 +391,25 @@ class AudioManagerImpl {
     this.musicGain = fader;
   }
 
+  private musicSwell = 0;
+
+  /**
+   * Cut feel, Step 2: the cutting music gets louder by `swell` (a share of its own level) and plays `rate` faster while a combo climbs; 0, 0 puts it back. The same recording, a little
+   * more present and quicker (no new file). The player's volume, the Music switch and the platform's mute still decide whether it is heard.
+   */
+  setMusicSwell(swell: number, rate: number): void {
+    const s = Math.max(0, Math.min(0.5, swell));
+    if (s === this.musicSwell && !rate) return;
+    this.musicSwell = s;
+    if (!this.ctx || !this.musicGain) return;
+    this.updateMusic(0.4);
+    this.track?.src.playbackRate.setTargetAtTime(
+      1 + Math.max(0, Math.min(0.03, rate)),
+      this.ctx.currentTime,
+      0.6,
+    );
+  }
+
   /** The player's music slider, 0-100 (Settings). It only scales the music: the platform's mute and the Music switch still decide whether it plays. */
   setUserMusicVolume(percent: number): void {
     const next = musicVolumeOf({ musicVolume: percent }) / 100;
@@ -409,7 +428,10 @@ class AudioManagerImpl {
     if (!this.musicGain) this.buildMusicChain(ctx);
     const t = ctx.currentTime;
     // (never exactly 0: setTargetAtTime needs a positive target)
-    const level = wanted ? Math.max(0.0001, MUSIC_LEVEL[this.mood] * this.userMusicVolume) : 0.0001;
+    const swell = this.mood === "cutting" ? 1 + this.musicSwell : 1; // cut feel, Step 2: the cutting music swells with the combo's tier
+    const level = wanted
+      ? Math.max(0.0001, MUSIC_LEVEL[this.mood] * swell * this.userMusicVolume)
+      : 0.0001;
     this.musicGain!.gain.cancelScheduledValues(t);
     // A slow fade in and out: the music arrives and leaves like a breath, never with a click.
     this.musicGain!.gain.setTargetAtTime(level, t, wanted ? fadeIn : 0.35);

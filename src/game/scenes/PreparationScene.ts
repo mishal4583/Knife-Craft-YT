@@ -1,5 +1,12 @@
 import { buzz } from "../haptics";
-import { cutJuice, CUT_JUICE, feelCalm } from "../config/cutFeel";
+import {
+  cutJuice,
+  CUT_JUICE,
+  CUT_WORDS,
+  ESCALATION_COLORS,
+  escalationTier,
+  feelCalm,
+} from "../config/cutFeel";
 import { feelCut, feelFrame, feelHudHide, feelHudShow } from "../feelLab";
 import Phaser from "phaser";
 import {
@@ -1117,6 +1124,11 @@ export class PreparationScene extends Phaser.Scene {
   private queuedTap: { x: number; y: number } | null = null;
   private paused = false;
   private unsubscribePause?: () => void;
+  /** Cut feel, Step 2 (the ladder): the tier the combo has reached, the glow's eased opacity, its image, and whether the dish is done (the ladder is off from plating on). */
+  private escTier = 0;
+  private escAlpha = 0;
+  private escGlow?: Phaser.GameObjects.Image | undefined;
+  private escOff = false;
   /** Real milliseconds of the last cut's slow beat still to go (cut feel, plan Step 1). */
   private slowLeftMs = 0;
 
@@ -1180,6 +1192,11 @@ export class PreparationScene extends Phaser.Scene {
   create(): void {
     this.slowLeftMs = 0;
     this.tweens.timeScale = 1;
+    this.escTier = 0;
+    this.escAlpha = 0;
+    this.escOff = false;
+    this.escGlow = undefined;
+    AudioManager.setMusicSwell(0, 0);
     this.bus = this.registry.get("bus") as Phaser.Events.EventEmitter;
     this.guideGfx = this.add.graphics();
     this.seamGfx = this.add.graphics();
@@ -1275,10 +1292,12 @@ export class PreparationScene extends Phaser.Scene {
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
       this.unsubscribePause?.();
       feelHudHide();
+      AudioManager.setMusicSwell(0, 0);
     });
     this.events.once(Phaser.Scenes.Events.DESTROY, () => {
       this.unsubscribePause?.();
       feelHudHide();
+      AudioManager.setMusicSwell(0, 0);
     });
 
     this.bus.emit(EVT.SCENE_READY);
@@ -1321,6 +1340,7 @@ export class PreparationScene extends Phaser.Scene {
     this.cameras.main.setZoom(CAMERA.KITCHEN_ZOOM);
     this.endFever("restart");
     this.feverUsed = false;
+    this.escOff = false;
     this.maybeOfferCleanup();
     // Phase 3 (C): the avalanche lands as the order begins (never with the cloth — kitchenChaos.ts).
     if (this.chaos === "avalanche" && !this.cleanup) this.startAvalanche();
@@ -1354,6 +1374,7 @@ export class PreparationScene extends Phaser.Scene {
     this.beginStep(0);
     this.endFever("restart");
     this.feverUsed = false;
+    this.escOff = false;
     this.maybeOfferCleanup();
   }
 
@@ -3065,6 +3086,106 @@ export class PreparationScene extends Phaser.Scene {
         onComplete: () => fleck.destroy(),
       });
     }
+  }
+
+  /**
+   * Cut feel, Step 2 (plan 2026-12-06): the combo's ladder, read from the cut count every frame. The board's edge glows (a soft ring plus a faint warm wash, additive, from one small
+   * texture), the cutting music swells, and a word pops in as a tier is reached. Looks and sounds only; off at calm, juicy, under Reduced motion and once the dish is plated.
+   */
+  private updateEscalation(delta: number): void {
+    const scale = this.juice("GLOW", 0);
+    const combo = this.cuts.length - this.stepCutsAtStart;
+    const tier = scale > 0 && !this.escOff ? escalationTier(combo) : 0;
+    if (tier !== this.escTier) {
+      if (tier > this.escTier && this.juice("WORDS", 0) > 0) this.popWord(tier);
+      this.escTier = tier;
+      AudioManager.setMusicSwell(
+        tier * this.juice("MUSIC_SWELL", 0),
+        tier * this.juice("MUSIC_RATE", 0),
+      );
+    }
+    const strength = tier === 0 ? 0 : (0.2 + 0.1 * tier) * scale;
+    const pulse = tier === 0 ? 1 : 0.88 + 0.12 * Math.sin(this.time.now / (260 - 40 * tier));
+    this.escAlpha += (strength * pulse - this.escAlpha) * Math.min(1, delta / 200);
+    if (this.escAlpha < 0.004 && tier === 0) {
+      this.escGlow?.setVisible(false);
+      return;
+    }
+    if (!this.escGlow) {
+      const key = "kc-edge-glow";
+      if (!this.textures.exists(key)) {
+        // One soft frame, painted once: each edge glows inward and fades to nothing at the canvas's own edge (so no hard line against the page behind), plus a faint wash. White, so the tint colours it.
+        const tex = this.textures.createCanvas(key, 128, 128);
+        const c = tex?.getContext();
+        if (c) {
+          c.fillStyle = "rgba(255,255,255,0.07)";
+          c.fillRect(0, 0, 128, 128);
+          c.globalCompositeOperation = "lighter";
+          const side = (x0: number, y0: number, x1: number, y1: number) => {
+            const g = c.createLinearGradient(x0, y0, x1, y1);
+            g.addColorStop(0, "rgba(255,255,255,0)");
+            g.addColorStop(0.2, "rgba(255,255,255,0.8)");
+            g.addColorStop(1, "rgba(255,255,255,0)");
+            c.fillStyle = g;
+            c.fillRect(0, 0, 128, 128);
+          };
+          const reach = 30;
+          side(0, 0, reach, 0);
+          side(128, 0, 128 - reach, 0);
+          side(0, 0, 0, reach);
+          side(0, 128, 0, 128 - reach);
+          tex?.refresh();
+        }
+      }
+      this.escGlow = this.add
+        .image(0, 0, key)
+        .setOrigin(0, 0)
+        .setDepth(14)
+        .setBlendMode(Phaser.BlendModes.ADD);
+    }
+    this.escGlow
+      .setVisible(true)
+      .setDisplaySize(this.scale.width, this.scale.height)
+      .setTint(ESCALATION_COLORS[Math.max(tier, this.escTier, 1)]!)
+      .setAlpha(this.escAlpha);
+  }
+
+  /** The milestone word of a tier: it pops in over the board, holds a beat and floats away (none with Reduced motion; the caller already checked the level). */
+  private popWord(tier: number): void {
+    const list = CUT_WORDS[tier];
+    if (!list?.length) return;
+    const word = list[this.cuts.length % list.length]!;
+    const w = this.scale.width;
+    const txt = this.add
+      .text(w / 2, this.scale.height * 0.27, word, {
+        fontFamily: "Fraunces, Nunito, sans-serif",
+        fontSize: `${Math.round(w * (0.075 + 0.01 * tier))}px`,
+        fontStyle: "900",
+        color: "#fff4d0",
+        stroke: tier === 3 ? "#7a1245" : "#6b3410",
+        strokeThickness: Math.round(w * 0.016),
+      })
+      .setOrigin(0.5)
+      .setDepth(36)
+      .setScale(0.5)
+      .setAngle(this.cuts.length % 2 === 0 ? -4 : 4)
+      .setAlpha(0);
+    const fit = Math.min(1, (w * 0.88) / txt.width); // a long word shrinks to stay on the screen, however the window is shaped
+    this.tweens.add({
+      targets: txt,
+      alpha: 1,
+      scale: fit,
+      duration: 140,
+      ease: Phaser.Math.Easing.Back.Out,
+    });
+    this.tweens.add({
+      targets: txt,
+      alpha: 0,
+      y: txt.y - w * 0.06,
+      delay: 520,
+      duration: 320,
+      onComplete: () => txt.destroy(),
+    });
   }
 
   /**
@@ -6372,6 +6493,7 @@ export class PreparationScene extends Phaser.Scene {
    */
   private startPlating(): void {
     this.endFever("plating"); // the dish is done: Fever ends with it
+    this.escOff = true; // and so does the combo's ladder
     // Phase 3 (C): Rush Hour — plating, the hand-off and the chef's take run
     // faster (the scene's own clocks, reset by onStart/onRestart; skipPlating
     // can still go faster). Nothing timed is scored, so no grade changes.
@@ -7053,9 +7175,11 @@ export class PreparationScene extends Phaser.Scene {
   override update(_time: number, delta: number): void {
     if (this.paused) return;
     feelFrame(delta);
+    this.updateEscalation(delta);
     if (this.slowLeftMs > 0) {
       this.slowLeftMs = Math.max(0, this.slowLeftMs - delta);
-      if (this.slowLeftMs === 0) this.tweens.timeScale = 1;
+      if (this.slowLeftMs === 0)
+        this.tweens.timeScale = this.chaos === "rush-hour" && this.escOff ? CHAOS.RUSH_PACE : 1;
     }
     if (this.pieceJobs.length) this.runPieceJobs(PIECE_PAINT_BUDGET_MS);
     // Phase 2 (A2): a wipe the browser never finished (focus lost, the

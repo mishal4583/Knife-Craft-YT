@@ -86,6 +86,13 @@ export const CUT_JUICE = {
   SLOW_FACTOR: [1, 1, 0.4, 0.25],
   /** The soft white flash on a dish's last cut: opacity (0 = none) and real milliseconds. */
   FLASH_ALPHA: [0, 0, 0.2, 0.36],
+  /** Step 2, the ladder: how strong the board's edge glow and wash are (0 = none). */
+  GLOW: [0, 0, 1, 1.5],
+  /** Step 2: how much louder the cutting music gets per tier (a share of its own level), and how much faster it plays per tier. */
+  MUSIC_SWELL: [0, 0, 0.18, 0.3],
+  MUSIC_RATE: [0, 0, 0.01, 0.018],
+  /** Step 2: a milestone word pops in (1) or not (0). */
+  WORDS: [0, 0, 1, 1],
   FLASH_MS: 150,
 } as const;
 
@@ -93,3 +100,31 @@ export type CutJuiceKey = Exclude<keyof typeof CUT_JUICE, "FLASH_MS">;
 
 /** The number of `key` at the level now. */
 export const cutJuice = (key: CutJuiceKey): number => CUT_JUICE[key][feelLevel()];
+
+/**
+ * STEP 2, THE LADDER (plan 2026-12-06): the combo (cuts landed on the current ingredient, as the HUD's pips show them) climbs three tiers. The board's edge glows warmer, the cutting music
+ * swells and a milestone word pops in as each tier is reached. A tier is read from the combo every frame and never stored in a save; nothing reads it back into a rule.
+ * (The plan said x5 / x10 / x20, but a step has at most 12 cuts, so the ladder sits at 4 / 7 / 10; Fever, the blade tiers and `cutMoment` keep their own marks.)
+ */
+export const ESCALATION_AT = [4, 7, 10] as const;
+
+/** The tier (0-3) a combo has reached. */
+export function escalationTier(combo: number): 0 | 1 | 2 | 3 {
+  let t = 0;
+  for (const at of ESCALATION_AT) if (combo >= at) t++;
+  return t as 0 | 1 | 2 | 3;
+}
+
+/** The glow's colour per tier (index 0 unused): gold, orange, hot pink. */
+export const ESCALATION_COLORS = [0xffffff, 0xffc94d, 0xff8a3d, 0xff4fa0] as const;
+
+/**
+ * Milestone words, an original short list (developer 2026-12-06: catchphrases written by Claude, for approval). A few words, English only; none names a dish, a plate or a to-do.
+ * The word for a tier is picked by the cut count (no random), so the same run reads the same.
+ */
+export const CUT_WORDS: readonly (readonly string[])[] = [
+  [],
+  ["NICE CHOP!", "CRISP!", "BONK!", "SNAP!"],
+  ["SLICE OF LIFE!", "CERTIFIED CHOP", "SO SMOOTH!", "SHARP!"],
+  ["CHEF MODE!", "UNREAL!", "BLADE LEGEND!", "NO NOTES!"],
+];
