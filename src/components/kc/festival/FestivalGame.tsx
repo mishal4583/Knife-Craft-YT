@@ -772,7 +772,7 @@ export function FestivalGame({
                           <DishStack parts={w.item.parts} lid className="fest-want-burger" />
                           {/* the toppings again as little pictures, so a small screen still says exactly what to add (a double is one picture with a 2) */}
                           <span className="fest-chips" data-testid="fest-chips">
-                            {countParts(w.item.parts.slice(1)).map(([p, n]) => (
+                            {countParts(withoutMain(menu, w.item.parts.slice(1))).map(([p, n]) => (
                               <span key={p} className="fest-chip">
                                 <FoodPicture item={p} />
                                 {n > 1 ? <b className="fest-chip-count">{n}</b> : null}
@@ -1413,6 +1413,13 @@ function LockedPlace({
 }
 
 /** Each part with how many times it is wanted, in the order first listed. */
+/** The toppings an order still shows as pictures: the main (patty, chicken ...) is already in words on the tag and in the big picture, so it is not drawn a third time as a tiny chip
+ * (developer 2026-12-07: "sometimes the ingredients required are not visible properly and easily getting confused"). */
+const withoutMain = (menu: FestivalMenu, parts: readonly FoodId[]): FoodId[] => {
+  const main = mainOf(menu, parts);
+  return main ? parts.filter((p) => p !== main.id) : [...parts];
+};
+
 const countParts = (parts: readonly FoodId[]): [FoodId, number][] => [
   ...parts.reduce((seen, p) => seen.set(p, (seen.get(p) ?? 0) + 1), new Map<FoodId, number>()),
 ];

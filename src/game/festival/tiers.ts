@@ -75,11 +75,34 @@ const STATIONS = [
   { to: 15, stages: [4, 4, 4] },
 ] as const;
 
+/**
+ * THE GENTLE START (developer 2026-12-07: "it is little hard to get three stars in the festival ... the customers are coming so fast ... this is the first festival, so make it little
+ * easy and gradually increase the difficulty as the festivals pass": a player needed three tries for 3 stars in stage 2 and stage 3 (11 customers) stayed at one star with 85 % perfect).
+ * Festival 1 gets the most relief and it fades to none at festival GENTLE_FESTIVALS (7): customers walk up further apart and wait longer, food stays at its best and before it spoils
+ * longer, and the "cook it perfectly" goal for the second star starts at 70 % (it was 90 % everywhere) and climbs to 90 % by the eighth festival. The rival, the customer counts, the
+ * burners and plates and the pay are untouched, and every later festival is exactly as hard as before; `gentle(e)` only falls, so nothing eases from one festival to the next.
+ */
+export const GENTLE_FESTIVALS = 7;
+export const gentle = (event: number): number =>
+  Math.max(0, (GENTLE_FESTIVALS - Math.max(1, event)) / (GENTLE_FESTIVALS - 1));
+/** The second star's accuracy goal: 70 % in the first festival's first stage, +3 points a festival and +3 a stage, never above 90 %. */
+export const accuracyGoalOf = (event: number, stage: number): number =>
+  Math.min(0.9, Math.round((0.7 + 0.03 * (event - 1) + 0.03 * (stage - 1)) * 100) / 100);
+
 /** The pace of a stage (1-3) of an event number (1-15), both clamped. */
 export function stagePace(event: number, stage: number): Pace {
   const e = Math.min(15, Math.max(1, Math.floor(event) || 1));
   const s = Math.min(3, Math.max(1, Math.floor(stage) || 1)) - 1;
-  const timing = PACES[Math.min(PACES.length, STAGE_ROW[s]! + e - 1) - 1]!;
+  const base = PACES[Math.min(PACES.length, STAGE_ROW[s]! + e - 1) - 1]!;
+  const g = gentle(e);
+  const timing: Pace = {
+    ...base,
+    arriveMs: Math.round(base.arriveMs * (1 + 0.4 * g)),
+    patienceMs: Math.round(base.patienceMs * (1 + 0.25 * g)),
+    readyMs: Math.round(base.readyMs * (1 + 0.25 * g)),
+    overMs: Math.round(base.overMs * (1 + 0.25 * g)),
+    accuracyGoal: accuracyGoalOf(e, s + 1),
+  };
   const stations = STATIONS.find((row) => e <= row.to)!.stages[s]!;
   return {
     ...timing,

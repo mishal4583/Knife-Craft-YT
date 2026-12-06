@@ -417,16 +417,18 @@ img.fest-inline,
 }
 .fest-chips {
   display: flex;
+  flex-wrap: wrap;
   justify-content: center;
   gap: 1px;
-  min-height: 26px;
+  min-height: 30px;
 }
 .fest-chip {
   position: relative;
-  width: 26px;
-  height: 26px;
+  width: 30px;
+  height: 30px;
   display: grid;
   place-items: center;
+  filter: drop-shadow(0 1px 1px rgba(60, 30, 8, 0.55));
 }
 .fest-chip-count {
   position: absolute;
@@ -442,8 +444,8 @@ img.fest-inline,
 }
 .fest-chip img,
 .fest-chip svg {
-  max-width: 26px;
-  max-height: 26px;
+  max-width: 30px;
+  max-height: 30px;
   object-fit: contain;
 }
 .fest-want-pic {
@@ -529,13 +531,13 @@ img.fest-inline,
   height: 40px;
 }
 .fest-tall .fest-multi .fest-chips {
-  min-height: 22px;
+  min-height: 24px;
 }
 .fest-tall .fest-multi .fest-chip,
 .fest-tall .fest-multi .fest-chip img,
 .fest-tall .fest-multi .fest-chip svg {
-  width: 22px;
-  height: 22px;
+  width: 24px;
+  height: 24px;
 }
 .fest-tall .fest-multi .fest-want-pic {
   width: 36px;

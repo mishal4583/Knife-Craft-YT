@@ -11,10 +11,20 @@
  *     festival had its own menu) all 45 stages on their own kitchens, the pizza oven's too
  *  D  nobody is left waiting: an empty counter fills at once, and a round is short (a quick player: Event 1 under a minute, Event 15 under 3 minutes)
  *
+ *  G  THE GENTLE START (RULE CHANGE, developer 2026-12-07: "make it little easy and gradually increase the difficulty as the festivals pass"): the first
+ *     festival waits longer between customers, keeps food at its best longer and asks 70 % (not 90 %) for the second star; it fades to the old
+ *     pace by festival 7 and the goal reaches 90 % by 8; the Burger stage 3 gets three stars for a tap each 1.2 s more often than before
+ *
  * Run: npx tsx scripts/festival-rival-qa.mts
  */
 import { burgerRound } from "../src/game/festival/burger.ts";
-import { PACES, stagePace } from "../src/game/festival/tiers.ts";
+import {
+  GENTLE_FESTIVALS,
+  PACES,
+  accuracyGoalOf,
+  gentle,
+  stagePace,
+} from "../src/game/festival/tiers.ts";
 import { FESTIVAL_EVENTS, paceOfStage } from "../src/game/festival/events.ts";
 import { BOT_STEP_MS, playRound } from "../src/game/festival/bot.ts";
 import { resultOf, startState, tick } from "../src/game/festival/kitchen.ts";
@@ -277,6 +287,57 @@ console.log("E. The stages");
   assert(
     longest < 200,
     `E4: the longest round stays under 200 s for that player (${longest.toFixed(0)} s)`,
+  );
+}
+
+{
+  console.log("G. The gentle start");
+  const grid = FESTIVAL_EVENTS.map((e) => [1, 2, 3].map((s) => stagePace(e.number, s)));
+  const raw = (e: number, s: number) => PACES[Math.min(15, [1, 4, 4][s - 1]! + e - 1) - 1]!;
+  assert(
+    gentle(1) === 1 && gentle(GENTLE_FESTIVALS) === 0 && gentle(15) === 0,
+    "G1: the relief is full in festival 1 and gone by festival 7",
+  );
+  assert(
+    grid[0]!.every(
+      (p, i) => p.arriveMs > raw(1, i + 1).arriveMs && p.overMs > raw(1, i + 1).overMs,
+    ) &&
+      grid[7]!.every(
+        (p, i) => p.arriveMs === raw(8, i + 1).arriveMs && p.overMs === raw(8, i + 1).overMs,
+      ),
+    "G2: festival 1 is slower and kinder than the table; festival 8 is the table exactly",
+  );
+  assert(
+    JSON.stringify(grid[0]!.map((p) => p.accuracyGoal)) === "[0.7,0.73,0.76]" &&
+      accuracyGoalOf(8, 1) === 0.9 &&
+      grid.flat().every((p) => p.accuracyGoal <= 0.9) &&
+      grid.every((row, e) =>
+        row.every(
+          (p, s) =>
+            (s === 0 || p.accuracyGoal >= row[s - 1]!.accuracyGoal) &&
+            (e === 0 || p.accuracyGoal >= grid[e - 1]![s]!.accuracyGoal),
+        ),
+      ),
+    "G3: the second star asks 70 / 73 / 76 % in festival 1 and climbs to 90 %, never falling",
+    grid.map((r) => r.map((p) => p.accuracyGoal)),
+  );
+  const rises = (pick: (p: Pace) => number) =>
+    grid.every((row, e) => e === 0 || row.every((p, s) => pick(p) <= pick(grid[e - 1]![s]!)));
+  assert(
+    rises((p) => p.overMs) && rises((p) => p.readyMs),
+    "G4: from festival to festival food never keeps longer before it spoils (the table's own arrival gap rises once, at row 8, for the fourth customer at once)",
+  );
+  const burger = FESTIVAL_EVENTS[0]!;
+  let three = 0;
+  const N = 40;
+  for (let k = 1; k <= N; k++) {
+    const round = burger.round!(paceOfStage(burger, 3), k);
+    const run = playRound(round, 1200);
+    if (resultOf(round, run.state, rivalPlan(round, k).final).stars === 3) three++;
+  }
+  assert(
+    three / N >= 0.45,
+    `G5: Burger stage 3, a tap each 1.2 s: three stars in ${Math.round((three / N) * 100)}% of rounds (it was 28% before the gentle start)`,
   );
 }
 
