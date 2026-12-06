@@ -608,10 +608,14 @@ export function WashUpSink({
   /** The sponge follows the finger (in the sink's own pixels, whatever the piece's zoom). */
   function moveSponge(event: PointerEvent<HTMLElement>) {
     const sponge = spongeRef.current;
-    const box = sponge?.parentElement?.getBoundingClientRect();
-    if (!sponge || !box) return;
-    sponge.style.left = `${event.clientX - box.left}px`;
-    sponge.style.top = `${event.clientY - box.top}px`;
+    const parent = sponge?.parentElement;
+    const box = parent?.getBoundingClientRect();
+    if (!sponge || !parent || !box) return;
+    // Screen pixels to the parent's layout pixels: GameShell scales the whole game in a big or wide window, and the sponge used to drift from the finger by that scale (developer 2026-12-07).
+    const kx = box.width > 0 ? parent.offsetWidth / box.width : 1;
+    const ky = box.height > 0 ? parent.offsetHeight / box.height : 1;
+    sponge.style.left = `${(event.clientX - box.left) * kx}px`;
+    sponge.style.top = `${(event.clientY - box.top) * ky}px`;
     sponge.style.opacity = "1";
   }
 

@@ -501,7 +501,11 @@ export function AreaCleaningPrototype({
       x: ((event.clientX - rect.left) / rect.width) * dimensions.width,
       y: ((event.clientY - rect.top) / rect.height) * dimensions.height,
     };
-    moveCursor(event.clientX - rect.left, event.clientY - rect.top);
+    // The tool sits in the stage's own (layout) pixels, but the pointer is in screen pixels: when GameShell scales the whole game to the window (a wide or a big window) the two differ,
+    // and the sponge drifted away from the finger by the scale (developer 2026-12-07). Convert by the canvas' layout size over its drawn size.
+    const toLayoutX = rect.width > 0 ? canvas.offsetWidth / rect.width : 1;
+    const toLayoutY = rect.height > 0 ? canvas.offsetHeight / rect.height : 1;
+    moveCursor((event.clientX - rect.left) * toLayoutX, (event.clientY - rect.top) * toLayoutY);
     const start = from ?? current;
     const stroke = from ? Math.hypot(current.x - from.x, current.y - from.y) : null;
     const amount = scrubAmount(stroke);
