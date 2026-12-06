@@ -36,10 +36,11 @@ export function feelFromSearch(search: string): FeelLevel {
 
 let current: FeelLevel = FEEL_DEFAULT;
 let started = false;
+/** Settings > Calm cuts (developer 2026-12-06): the player's own switch to the quiet cutting, whatever `?feel=` says. */
+let calmSetting = false;
 const listeners = new Set<(l: FeelLevel) => void>();
 
-/** The level now. The first read takes `?feel=` from the address, once. */
-export function feelLevel(): FeelLevel {
+function rawLevel(): FeelLevel {
   if (!started) {
     started = true;
     if (typeof location !== "undefined") current = feelFromSearch(location.search);
@@ -47,11 +48,24 @@ export function feelLevel(): FeelLevel {
   return current;
 }
 
+/** The level now (Calm cuts forces calm). The first read takes `?feel=` from the address, once. */
+export function feelLevel(): FeelLevel {
+  const l = rawLevel();
+  return calmSetting ? 0 : l;
+}
+
 export function setFeelLevel(level: FeelLevel): void {
-  feelLevel();
+  rawLevel();
   if (level === current) return;
   current = level;
-  for (const fn of listeners) fn(level);
+  for (const fn of listeners) fn(feelLevel());
+}
+
+/** Settings > Calm cuts: on = the quiet cutting (level 0), off = the level the player's build or `?feel=` gives. */
+export function setCalmCuts(on: boolean): void {
+  if (on === calmSetting) return;
+  calmSetting = on;
+  for (const fn of listeners) fn(feelLevel());
 }
 
 export function onFeelLevel(fn: (l: FeelLevel) => void): () => void {
@@ -70,6 +84,53 @@ export const feelCalm = (): boolean => feelLevel() === 0;
  * by a cut's position, grade, score, pay or the plating. Calm and juicy are neutral (juicy is the cutting as it was); the scene also ignores all of it under Reduced motion.
  * Every sound is a recording the game already ships (the Quick Cut combo hits and the perfect thunk), so no new file and no new credit.
  */
+/**
+ * WHICH FOODS PULL A FACE (developer 2026-12-06, after a review of the first build: "keep the food looking appetising; let the characters express the excitement"): only vegetables, fruit and
+ * the onion-and-garlic family, and only at the special moments (perfect cut, tier-up, golden cut, the last cut, the avalanche), never meat, poultry, fish, bread, cheese or herbs
+ * and never on every cut. Presentation only.
+ */
+export const FACE_CATEGORIES: readonly string[] = ["Vegetable", "Fruit", "Aromatic"];
+export const faceAllowed = (category: string): boolean => FACE_CATEGORIES.includes(category);
+
+/**
+ * THE FOOD SPEAKS FIRST, THE SOUND PACK SECOND (same review): a worn cut-sound pack is laid under the knife's own material sound and is bent to the food, so a Crunch pack never makes a
+ * steak sound like a biscuit. Gain and playback rate multipliers by ingredient category (1 = the pack as it is).
+ */
+export function packForMaterial(
+  pack: "bonk" | "pop" | "crunch",
+  category: string,
+): { gain: number; rate: number } {
+  if (category === "Protein")
+    return {
+      crunch: { gain: 0.25, rate: 0.72 },
+      bonk: { gain: 0.55, rate: 0.85 },
+      pop: { gain: 0.3, rate: 0.8 },
+    }[pack];
+  if (category === "Dairy")
+    return {
+      crunch: { gain: 0.45, rate: 0.85 },
+      bonk: { gain: 0.65, rate: 0.9 },
+      pop: { gain: 0.6, rate: 0.9 },
+    }[pack];
+  if (category === "Herb")
+    return {
+      crunch: { gain: 0.6, rate: 1.15 },
+      bonk: { gain: 0.5, rate: 1.2 },
+      pop: { gain: 0.8, rate: 1.1 },
+    }[pack];
+  return { gain: 1, rate: 1 };
+}
+
+/**
+ * ANTICIPATION (same review): one cut before a ladder tier the board's halo starts to glow in the NEXT tier's colour, so a run feels like it is building. Returns that tier (1-3), or 0.
+ * `combo` = cuts landed on the current ingredient.
+ */
+export function anticipatedTier(combo: number): 0 | 1 | 2 | 3 {
+  for (let i = 0; i < ESCALATION_AT.length; i++)
+    if (ESCALATION_AT[i]! - combo === 1) return (i + 1) as 1 | 2 | 3;
+  return 0;
+}
+
 export const CUT_JUICE = {
   /** How much further the pieces part as they settle (1 = as before). */
   PARTING: [1, 1, 1.5, 2],
@@ -99,6 +160,10 @@ export const CUT_JUICE = {
   CAST_GAP_MS: [0, 0, 3200, 2200],
   /** The ingredient pulls a face on a cut (1) or not (0): a painted face laid over it for a moment. */
   FACE: [0, 0, 1, 1],
+  /** A perfect cut draws a thin gold line along its seam with a sparkle running down it, and a small PERFECT! (1) or not (0). Distinct from the golden cut's ring and burst. */
+  PERFECT_SEAM: [0, 0, 1, 1],
+  /** The finishing pulse of the board's halo and a small burst on a dish's last cut (1) or not (0). */
+  FINISH: [0, 0, 1, 1],
   /** Step 2: a milestone word pops in (1) or not (0). */
   WORDS: [0, 0, 1, 1],
   FLASH_MS: 150,

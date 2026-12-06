@@ -25,6 +25,23 @@ export const CAST_REACTIONS: Record<string, Record<CastMood, string>> = {
 };
 
 /** The character for a dish: the same dish always meets the same one (a hash of its ingredients, never a random). */
+/**
+ * WHO REACTS (same review): by the kind of moment, not one character a dish. The cheerers celebrate a tier-up, the judges and the professor are impressed at the top and by a golden cut, the
+ * toaster and the knight wince at an avalanche. The pick is by the dish's seed and the cut count (no random), so a run reads the same every time.
+ */
+export const CAST_ROLES: Record<CastMood, readonly string[]> = {
+  hype: ["sir-slice", "captain-carrot", "baron-bagel"],
+  wow: ["judge-onion", "professor-pickle", "baron-bagel"],
+  wince: ["toasty", "professor-pickle", "sir-slice"],
+};
+
+export function castForMood(mood: CastMood, seed: string, nth: number): string {
+  let h = 0;
+  for (let i = 0; i < seed.length; i++) h = (h * 31 + seed.charCodeAt(i)) >>> 0;
+  const list = CAST_ROLES[mood];
+  return list[(h + Math.abs(Math.floor(nth))) % list.length]!;
+}
+
 export function castForSeed(seed: string): string {
   let h = 0;
   for (let i = 0; i < seed.length; i++) h = (h * 31 + seed.charCodeAt(i)) >>> 0;

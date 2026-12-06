@@ -164,6 +164,8 @@ export type SaveData = {
     autoService?: boolean;
     /** `haptics` (optional, YouTube build 2026-12-04): vibration on or off — absent = on (haptics.ts). */
     haptics?: boolean;
+    /** `calmCuts` (optional, YouTube build 2026-12-06): the quiet cutting (cut-feel level 0) on or off — absent = off (config/cutFeel.ts). */
+    calmCuts?: boolean;
   };
   /**
    * Level Engine progression (Phase 4 — design doc §15). Added as a field

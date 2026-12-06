@@ -247,8 +247,9 @@ export function Settings({
     reducedMotion: boolean;
     measure?: Measure;
     haptics?: boolean;
+    calmCuts?: boolean;
   };
-  onToggleSetting: (key: "sound" | "music" | "reducedMotion" | "haptics") => void;
+  onToggleSetting: (key: "sound" | "music" | "reducedMotion" | "haptics" | "calmCuts") => void;
   onSetMusicVolume: (percent: number) => void;
   /** Restaurant build: pick lb or kg for weighed ingredients (absent in the classic build). */
   onSetMeasure?: ((measure: Measure) => void) | undefined;
@@ -281,6 +282,11 @@ export function Settings({
               label="Vibration"
               on={settings.haptics !== false && !settings.reducedMotion}
               onToggle={() => onToggleSetting("haptics")}
+            />
+            <Toggle
+              label="Calm cuts"
+              on={settings.calmCuts === true}
+              onToggle={() => onToggleSetting("calmCuts")}
             />
             <Toggle
               label="Reduced motion"

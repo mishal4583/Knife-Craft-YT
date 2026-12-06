@@ -1,4 +1,5 @@
 import { applyHapticSettings } from "@/game/haptics";
+import { setCalmCuts } from "@/game/config/cutFeel";
 import { BadgeNews } from "@/components/kc/badges/BadgeNews";
 import {
   settleBadges,
@@ -1068,6 +1069,7 @@ export function App() {
         AudioManager.setUserMusicEnabled(loaded.settings.music !== false);
         AudioManager.setUserMusicVolume(musicVolumeOf(loaded.settings));
         applyHapticSettings(loaded.settings);
+        setCalmCuts(loaded.settings.calmCuts === true);
         // Phase 12C — only a genuinely untouched, never-played save (the
         // exact DEFAULT_LEVEL_PROGRESS shape) auto-opens Preparation on
         // Level 1, matching a first-ever launch. Any save that has
@@ -2537,7 +2539,7 @@ export function App() {
     });
   }
 
-  function toggleSetting(key: "sound" | "music" | "reducedMotion" | "haptics") {
+  function toggleSetting(key: "sound" | "music" | "reducedMotion" | "haptics" | "calmCuts") {
     if (!save) return;
     // Vibration reads as ON when the key is absent, so its flip is not a plain negation.
     const settings =
@@ -2545,6 +2547,7 @@ export function App() {
         ? { ...save.settings, haptics: save.settings.haptics === false }
         : { ...save.settings, [key]: !save.settings[key] };
     applyHapticSettings(settings);
+    setCalmCuts(settings.calmCuts === true);
     if (key === "sound") AudioManager.setUserSoundEnabled(settings.sound);
     if (key === "music") AudioManager.setUserMusicEnabled(settings.music);
     persist({ ...save, settings });

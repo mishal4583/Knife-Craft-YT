@@ -9,6 +9,7 @@
 //   H Step 3, the cast: one of the six guest-card characters peeks in with a short original line (hype on a tier-up, wow at the top, wince at the avalanche); spicy and up only, its own card as the picture, rule-free
 //   I Step 4, the golden cut: a seeded surprise in the middle of a dish (a gold burst, a chime, a word, the cast's wow); one a step, never first three nor the last cut; changes nothing else
 //   J Step 5, collect it: the blade trail (a Collection item) colours the cutting; a Masterful dish earns a chest (collection-qa T)
+//   L Review 2026-12-06: faces only on vegetables and fruit at the special moments, the food's sound before the pack's, perfect seam, anticipation, finish, roles, Calm cuts
 //   K The cast's voices and the three cut-sound packs: fifteen recorded CC0 files, credited, small, played from files at each character's own pitch
 //   F Step 1, the juicier cut: the table is calm/juicy-neutral and only grows with the level; the scene reads it as looks and sounds only, never in a rule
 // Run: npx tsx scripts/cut-feel-qa.mts
@@ -18,6 +19,10 @@ import {
   CUT_JUICE,
   CUT_WORDS,
   ESCALATION_AT,
+  anticipatedTier,
+  faceAllowed,
+  packForMaterial,
+  setCalmCuts,
   ESCALATION_COLORS,
   escalationTier,
   isGoldenCut,
@@ -35,6 +40,8 @@ import {
 import { CAST } from "../src/game/collection/cast.ts";
 import {
   CAST_REACTIONS,
+  CAST_ROLES,
+  castForMood,
   CAST_VOICE_RATE,
   castForSeed,
 } from "../src/game/collection/castReactions.ts";
@@ -328,7 +335,7 @@ console.log("H. Step 3: the cast reacts");
   assert(
     i0 > 0 &&
       /this\.juice\("CAST", 0\)/.test(body) &&
-      /castHeadArt\(this\.castId, m\)/.test(body) &&
+      /castHeadArt\(c\.id, m\)/.test(body) &&
       /faceArt\(n\)/.test(body) &&
       !/this\.save|credits|ledger|commitCut|Math\.random|setInteractive/.test(body),
     "H6: the cast reads the level through juice(), fetches the character's own close-up heads and the ingredient faces (RULE CHANGE 2026-12-06: the Codex art now exists, was the guest card), takes no input and touches no save, money, ledger, cut or random",
@@ -395,7 +402,7 @@ console.log("J. Step 5: the blade trail in the cutting");
   const app = read("src/App.tsx");
   assert(
     /this\.trailColor = config\.look\?\.trail \?\? null/.test(scene) &&
-      /setTint\(this\.trailColor \?\? ESCALATION_COLORS/.test(scene) &&
+      /this\.trailColor \?\? ESCALATION_COLORS/.test(scene) &&
       /setTrailColor\(this\.trailColor\)/.test(scene) &&
       /this\.trailColor \?\? \(this\.tier >= 2/.test(fx),
     "J1: the worn trail colours the blade's motion trail and the ladder's glow, and nothing else",
@@ -437,13 +444,13 @@ console.log("K. Step 5b: the cast's voices and the cut-sound packs (CC0 recordin
   const audio = read("src/game/AudioManager.ts");
   assert(
     /playCastVoice\(mood/.test(audio) &&
-      /playCutPack\(pack/.test(audio) &&
+      /playCutPack\(\s*pack/.test(audio) &&
       /\.\.\.FEEL_AUDIO_FILES/.test(audio),
     "K6: both are played through AudioManager from recorded files, never made in code",
   );
   const scene = read("src/game/scenes/PreparationScene.ts");
   assert(
-    /AudioManager\.playCastVoice\(mood, this\.cuts\.length, CAST_VOICE_RATE\[this\.castId\] \?\? 1\)/.test(
+    /AudioManager\.playCastVoice\(mood, this\.cuts\.length, CAST_VOICE_RATE\[who\] \?\? 1\)/.test(
       scene,
     ) && /this\.soundPack && !feelCalm\(\)/.test(scene),
     "K7: the cast speaks with its reaction at its own pitch, and a worn pack plays on every cut except at calm",
@@ -456,6 +463,96 @@ console.log("K. Step 5b: the cast's voices and the cut-sound packs (CC0 recordin
       Math.max(...rates) <= 1.4,
     "K8: six different pitches inside a range that still sounds like a voice",
     rates,
+  );
+}
+
+console.log(
+  "L. Review 2026-12-06: ingredient-aware faces, material-aware packs, perfect seam, anticipation, finish, roles, Calm cuts",
+);
+{
+  assert(
+    faceAllowed("Vegetable") &&
+      faceAllowed("Fruit") &&
+      faceAllowed("Aromatic") &&
+      !["Protein", "Bakery", "Dairy", "Herb"].some(faceAllowed),
+    "L1: only vegetables, fruit and the onion family pull a face; never meat, fish, bread, cheese or herbs",
+  );
+  const scene = read("src/game/scenes/PreparationScene.ts");
+  assert(
+    /faceAllowed\(this\.ingredient\.category\)/.test(scene) &&
+      !/faceFlash\("ow"\)/.test(scene) &&
+      /if \(isFinalCut\) this\.faceFlash\("dizzy"\)/.test(scene) &&
+      /else if \(perfect\) this\.faceFlash\("happy"\)/.test(scene),
+    "L2: the face shows only at the special moments (perfect, tier-up, golden, last cut, avalanche), never on an ordinary cut",
+  );
+  const crunchOnSteak = packForMaterial("crunch", "Protein");
+  const crunchOnCarrot = packForMaterial("crunch", "Vegetable");
+  assert(
+    crunchOnCarrot.gain === 1 &&
+      crunchOnCarrot.rate === 1 &&
+      crunchOnSteak.gain <= 0.3 &&
+      crunchOnSteak.rate < 0.8 &&
+      packForMaterial("pop", "Protein").gain < 0.4,
+    "L3: the food speaks first: a Crunch pack on meat is quiet and deeper, on a vegetable it is as recorded",
+    { crunchOnSteak },
+  );
+  assert(
+    anticipatedTier(3) === 1 &&
+      anticipatedTier(6) === 2 &&
+      anticipatedTier(9) === 3 &&
+      anticipatedTier(4) === 0 &&
+      anticipatedTier(1) === 0 &&
+      /anticipatedTier\(combo\)/.test(scene) &&
+      /isGoldenCut\(\s*`\$\{this\.steps[^`]*`,\s*combo \+ 1/.test(scene),
+    "L4: one cut before a tier (3, 6, 9) or before the seeded golden cut the halo starts to glow (the golden cut's odds and reward are untouched)",
+  );
+  assert(
+    CUT_JUICE.PERFECT_SEAM.join() === "0,0,1,1" &&
+      /private perfectSeam\(/.test(scene) &&
+      /if \(perfect\) this\.perfectSeam\(cut\.axis, cut\.c, combo\)/.test(scene) &&
+      /now - this\.perfectWordAt > 2500/.test(scene) &&
+      /now - this\.tierWordAt > 900/.test(scene),
+    "L5: a perfect cut draws a thin gold seam with a running sparkle and a small PERFECT! (at most every 2.5 s, never over a ladder word), spicy and up",
+  );
+  assert(
+    CUT_JUICE.FINISH.join() === "0,0,1,1" && /if \(isFinalCut\) this\.finishPulse\(\)/.test(scene),
+    "L6: the dish's last cut ends with a halo swell and a ring of sparkles (spicy and up)",
+  );
+  const moods = ["hype", "wow", "wince"] as const;
+  const picks = moods.map(
+    (m) => new Set(Array.from({ length: 12 }, (_, i) => castForMood(m, "tomato,onion", i))),
+  );
+  assert(
+    moods.every((m) => CAST_ROLES[m].every((id) => CAST.some((c) => c.id === id))) &&
+      picks.every((p) => p.size >= 2) &&
+      castForMood("wow", "tomato,onion", 4) === castForMood("wow", "tomato,onion", 4) &&
+      new Set(CAST_ROLES.hype).size === 3 &&
+      CAST_ROLES.wince.includes("toasty"),
+    "L7: who reacts depends on the moment (cheerers, judges, the one who winces), varies cut to cut and is seeded, never random",
+  );
+  const feel = read("src/game/config/cutFeel.ts");
+  assert(
+    /export function setCalmCuts/.test(feel) && /calmSetting \? 0 : l/.test(feel),
+    "L8: Settings > Calm cuts forces the quiet cutting (level 0)",
+  );
+  const calmBefore = feelLevel();
+  setCalmCuts(true);
+  const calmOn = feelLevel();
+  setCalmCuts(false);
+  assert(
+    calmOn === 0 && feelLevel() === calmBefore,
+    "L9: Calm cuts on reads as calm and off gives the level back",
+    { calmBefore, calmOn },
+  );
+  const app = read("src/App.tsx");
+  const journal = read("src/components/kc/Journal.tsx");
+  const save = read("src/game/SaveManager.ts");
+  assert(
+    /setCalmCuts\(settings\.calmCuts === true\)/.test(app) &&
+      /setCalmCuts\(loaded\.settings\.calmCuts === true\)/.test(app) &&
+      /label="Calm cuts"/.test(journal) &&
+      /calmCuts\?: boolean/.test(save),
+    "L10: the switch is in Settings, is read when a save loads, and lives inside the existing settings object (absent = off)",
   );
 }
 

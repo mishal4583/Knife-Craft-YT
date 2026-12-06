@@ -823,14 +823,23 @@ class AudioManagerImpl {
   /**
    * A worn cut-sound pack (cut feel, developer 2026-12-06): one of three recordings of the pack, a different one each cut, laid under the knife's own sound. Recorded files only.
    */
-  playCutPack(pack: "bonk" | "pop" | "crunch", nth: number, combo = 0): void {
+  playCutPack(
+    pack: "bonk" | "pop" | "crunch",
+    nth: number,
+    combo = 0,
+    materialGain = 1,
+    materialRate = 1,
+  ): void {
     if (!this.enabled) return;
     if (!this.ensureContext()) return;
     const id = `pack-${pack}-${1 + (Math.abs(Math.floor(nth)) % 3)}` as AudioId;
     // The pitch leans up a little as the combo climbs (never more than a tone), so a run sounds like it is going somewhere.
     // (levelled by ear against the knife's own sound: the crunch recordings are quieter, the pop short and bright)
     const gain = pack === "crunch" ? 0.85 : pack === "bonk" ? 0.6 : 0.42;
-    this.play(id, { gain, rate: 1 + Math.min(1, Math.max(0, combo) / 12) * 0.12 });
+    this.play(id, {
+      gain: gain * materialGain,
+      rate: (1 + Math.min(1, Math.max(0, combo) / 12) * 0.12) * materialRate,
+    });
   }
 
   /** Quick Cut: the deeper thunk of a perfect (clean) cut: a real knife-on-board recording, slowed to a lower pitch offline. */

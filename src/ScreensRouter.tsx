@@ -322,7 +322,7 @@ export function ScreensRouter({
   setStandingOrder: (kind: DeliveryKind, on: boolean) => void;
   setEquippedKnife: (id: string) => void;
   setEquippedBoard: (id: string) => void;
-  toggleSetting: (key: "sound" | "music" | "reducedMotion" | "haptics") => void;
+  toggleSetting: (key: "sound" | "music" | "reducedMotion" | "haptics" | "calmCuts") => void;
   /** Settings: weighed ingredients in lb or kg (business/measure.ts). */
   setMeasure: (measure: Measure) => void;
   /** The restaurant's name (restaurant/restaurantName.ts): Settings and the map's nameboard. */

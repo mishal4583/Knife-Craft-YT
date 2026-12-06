@@ -1,9 +1,11 @@
 import { buzz } from "../haptics";
 import { castHeadArt, faceArt } from "../collection/art";
+import { CAST } from "../collection/cast";
 import {
   CAST_FACE,
   CAST_REACTIONS,
   CAST_VOICE_RATE,
+  castForMood,
   castForSeed,
   type CastMood,
 } from "../collection/castReactions";
@@ -15,6 +17,9 @@ import {
   escalationTier,
   isGoldenCut,
   feelCalm,
+  anticipatedTier,
+  faceAllowed,
+  packForMaterial,
 } from "../config/cutFeel";
 import { feelCut, feelFrame, feelHudHide, feelHudShow } from "../feelLab";
 import Phaser from "phaser";
@@ -1136,6 +1141,8 @@ export class PreparationScene extends Phaser.Scene {
   /** Cut feel, Step 2 (the ladder): the tier the combo has reached, the glow's eased opacity, its image, and whether the dish is done (the ladder is off from plating on). */
   private escTier = 0;
   private escAlpha = 0;
+  /** The halo's anticipation strength (it eases in and out). */
+  private escAhead = 0;
   private escGlow?: Phaser.GameObjects.Image | undefined;
   private escOff = false;
   /** Cut feel, Step 3 (the cast): this dish's character, whether its card is loaded, when it last spoke and what is on screen. */
@@ -1143,6 +1150,9 @@ export class PreparationScene extends Phaser.Scene {
   private castReady = false;
   private castAt = -1e9;
   private castObjs: Phaser.GameObjects.GameObject[] = [];
+  /** When the small PERFECT! last showed, and when a ladder word last did (real ms of the scene clock). */
+  private perfectWordAt = -1e9;
+  private tierWordAt = -1e9;
   /** The ingredient's face (cut feel): the one on screen now. */
   private faceImg: Phaser.GameObjects.Image | undefined;
   /** Cut feel, Step 4: which step this scene last gave a golden cut to (one a step), by the step's first cut index. */
@@ -1216,12 +1226,15 @@ export class PreparationScene extends Phaser.Scene {
     this.tweens.timeScale = 1;
     this.escTier = 0;
     this.escAlpha = 0;
+    this.escAhead = 0;
     this.escOff = false;
     this.escGlow = undefined;
     this.castId = "";
     this.castReady = false;
     this.castAt = -1e9;
     this.castObjs = [];
+    this.perfectWordAt = -1e9;
+    this.tierWordAt = -1e9;
     this.faceImg = undefined;
     this.goldenStep = -1;
     AudioManager.setMusicSwell(0, 0);
@@ -3150,18 +3163,51 @@ export class PreparationScene extends Phaser.Scene {
     const combo = this.cuts.length - this.stepCutsAtStart;
     const tier = scale > 0 && !this.escOff ? escalationTier(combo) : 0;
     if (tier !== this.escTier) {
-      if (tier > this.escTier && this.juice("WORDS", 0) > 0) this.popWord(tier);
-      if (tier > this.escTier) this.castReact(tier >= 3 ? "wow" : "hype");
+      if (tier > this.escTier && this.juice("WORDS", 0) > 0) {
+        this.popWord(tier);
+        this.tierWordAt = this.time.now;
+      }
+      if (tier > this.escTier) {
+        this.castReact(tier >= 3 ? "wow" : "hype");
+        this.faceFlash("happy");
+      }
       this.escTier = tier;
       AudioManager.setMusicSwell(
         tier * this.juice("MUSIC_SWELL", 0),
         tier * this.juice("MUSIC_RATE", 0),
       );
     }
-    const strength = tier === 0 ? 0 : (0.2 + 0.1 * tier) * scale;
+    if (!this.castId) this.chooseCast(); // fetch the cast and the faces while the dish begins
+    // ANTICIPATION: one cut before a ladder tier, or before the seeded golden cut, the halo starts to glow in what is coming (never shown in the last cut's finish).
+    let ahead = 0;
+    let aheadColor = 0;
+    if (scale > 0 && !this.escOff) {
+      const next = anticipatedTier(combo);
+      if (next > tier) {
+        ahead = 0.14;
+        aheadColor = ESCALATION_COLORS[next]!;
+      }
+      const every = this.juice("GOLDEN_EVERY", 0);
+      if (
+        every > 0 &&
+        this.goldenStep !== this.stepCutsAtStart &&
+        isGoldenCut(
+          `${this.steps.map((st) => st.ingredientId).join()}:${this.stepCutsAtStart}`,
+          combo + 1,
+          this.requiredCuts,
+          every,
+        )
+      ) {
+        ahead = 0.2;
+        aheadColor = 0xffd24d;
+      }
+    }
+    this.escAhead += (ahead - this.escAhead) * Math.min(1, delta / 160);
+    const baseStrength = tier === 0 ? 0 : (0.2 + 0.1 * tier) * scale;
+    const strength = Math.max(baseStrength, this.escAhead * scale);
     const pulse = tier === 0 ? 1 : 0.88 + 0.12 * Math.sin(this.time.now / (260 - 40 * tier));
     this.escAlpha += (strength * pulse - this.escAlpha) * Math.min(1, delta / 200);
-    if (this.escAlpha < 0.004 && tier === 0) {
+    if (this.escAlpha < 0.004 && tier === 0 && ahead === 0) {
       this.escGlow?.setVisible(false);
       return;
     }
@@ -3212,7 +3258,11 @@ export class PreparationScene extends Phaser.Scene {
         Phaser.Math.Clamp((q.yt + q.yb) / 2, vis.y0 + gh / 2, vis.y1 - gh / 2),
       )
       .setDisplaySize(gw, gh)
-      .setTint(this.trailColor ?? ESCALATION_COLORS[Math.max(tier, this.escTier, 1)]!)
+      .setTint(
+        ahead > 0 && baseStrength < this.escAhead * scale
+          ? aheadColor
+          : (this.trailColor ?? ESCALATION_COLORS[Math.max(tier, this.escTier, 1)]!),
+      )
       .setAlpha(this.escAlpha);
   }
 
@@ -3220,12 +3270,14 @@ export class PreparationScene extends Phaser.Scene {
   private chooseCast(): void {
     if (this.castId || !this.juice("CAST", 0)) return;
     this.castId = castForSeed(this.steps.map((st) => st.ingredientId).join());
-    // Three close-up heads (a mood each) and the six ingredient faces: small painted files, fetched once in the background.
+    // Every character's three close-up heads (who reacts depends on the moment) and the six ingredient faces: small painted files, fetched once in the background.
     const wanted: [string, string][] = [
-      ...(["hype", "wow", "wince"] as const).map((m): [string, string] => [
-        `cast-${this.castId}-${m}`,
-        castHeadArt(this.castId, m),
-      ]),
+      ...CAST.flatMap((c) =>
+        (["hype", "wow", "wince"] as const).map((m): [string, string] => [
+          `cast-${c.id}-${m}`,
+          castHeadArt(c.id, m),
+        ]),
+      ),
       ...(["idle", "ow", "wince", "happy", "golden", "dizzy"] as const).map(
         (n): [string, string] => [`face-${n}`, faceArt(n)],
       ),
@@ -3249,8 +3301,9 @@ export class PreparationScene extends Phaser.Scene {
   private castReact(mood: CastMood): void {
     if (!this.juice("CAST", 0) || this.escOff) return;
     if (!this.castId) this.chooseCast();
-    const key = `cast-${this.castId}-${mood}`;
-    const line = CAST_REACTIONS[this.castId]?.[mood];
+    const who = castForMood(mood, this.castId, this.cuts.length);
+    const key = `cast-${who}-${mood}`;
+    const line = CAST_REACTIONS[who]?.[mood];
     const now = this.time.now;
     if (
       !this.castReady ||
@@ -3260,7 +3313,7 @@ export class PreparationScene extends Phaser.Scene {
     )
       return;
     this.castAt = now;
-    AudioManager.playCastVoice(mood, this.cuts.length, CAST_VOICE_RATE[this.castId] ?? 1);
+    AudioManager.playCastVoice(mood, this.cuts.length, CAST_VOICE_RATE[who] ?? 1);
     const vis = this.visibleArea();
     const w = vis.w;
     const h = vis.y1; // the bottom of what can be SEEN, not of the canvas
@@ -3335,6 +3388,7 @@ export class PreparationScene extends Phaser.Scene {
    */
   private faceFlash(name: "idle" | "ow" | "wince" | "happy" | "golden" | "dizzy"): void {
     if (!this.juice("FACE", 0) || this.escOff || !this.castReady) return;
+    if (!faceAllowed(this.ingredient.category)) return; // meat, fish, bread, cheese and herbs stay themselves
     const key = `face-${name}`;
     if (!this.textures.exists(key)) return;
     this.faceImg?.destroy();
@@ -3375,6 +3429,76 @@ export class PreparationScene extends Phaser.Scene {
         if (this.faceImg === img) this.faceImg = undefined;
       },
     });
+  }
+
+  /**
+   * A perfect cut (cut feel, review 2026-12-06): a thin gold line along the seam with one sparkle running down it, and a small PERFECT! (at most every 2.5 s, and never on top of a ladder
+   * word). Quick: the line is gone in a third of a second. Distinct from the golden cut's ring, burst and big word. Presentation only; `axis` and `c` are the cut already made.
+   */
+  private perfectSeam(axis: string, c: number, combo: number): void {
+    if (!this.juice("PERFECT_SEAM", 0) || this.escOff) return;
+    const horizontal = axis === "h";
+    if (!horizontal && axis !== "v") return;
+    const rx = this.ingRx;
+    const ry = this.ingRy;
+    const x0 = horizontal ? this.ingCx - rx : c;
+    const x1 = horizontal ? this.ingCx + rx : c;
+    const y0 = horizontal ? c : this.ingCy - ry;
+    const y1 = horizontal ? c : this.ingCy + ry;
+    const line = this.add.graphics().setDepth(23).setBlendMode(Phaser.BlendModes.ADD);
+    line.lineStyle(Math.max(2, this.scale.width * 0.006), PALETTE.gold, 1);
+    line.lineBetween(x0, y0, x1, y1);
+    this.tweens.add({ targets: line, alpha: 0, duration: 320, onComplete: () => line.destroy() });
+    const star = this.add
+      .circle(x0, y0, Math.max(3, this.scale.width * 0.008), 0xffffff, 1)
+      .setDepth(24);
+    this.tweens.add({
+      targets: star,
+      x: x1,
+      y: y1,
+      alpha: 0.2,
+      duration: 240,
+      ease: Phaser.Math.Easing.Sine.Out,
+      onComplete: () => star.destroy(),
+    });
+    const now = this.time.now;
+    if (
+      this.juice("WORDS", 0) > 0 &&
+      now - this.perfectWordAt > 2500 &&
+      now - this.tierWordAt > 900
+    ) {
+      this.perfectWordAt = now;
+      this.popWord(1, "PERFECT!", 0.2, 0.62);
+    }
+    void combo;
+  }
+
+  /** The dish's last cut (cut feel, review 2026-12-06): the board's halo swells once in gold and a short ring of sparkles settles round the food. Smaller than the slow beat, no new sound. */
+  private finishPulse(): void {
+    if (!this.juice("FINISH", 0) || this.escOff) return;
+    this.escAhead = Math.max(this.escAhead, 0.5);
+    const n = 9;
+    for (let i = 0; i < n; i++) {
+      const a = (i / n) * Math.PI * 2;
+      const r0 = Math.min(this.ingRx, this.ingRy) * 0.9;
+      const dot = this.add.circle(
+        this.ingCx + Math.cos(a) * r0,
+        this.ingCy + Math.sin(a) * r0,
+        Math.max(2.5, this.scale.width * 0.006),
+        PALETTE.gold,
+        1,
+      );
+      dot.setDepth(24).setBlendMode(Phaser.BlendModes.ADD);
+      this.tweens.add({
+        targets: dot,
+        x: this.ingCx + Math.cos(a) * r0 * 1.7,
+        y: this.ingCy + Math.sin(a) * r0 * 1.7,
+        alpha: 0,
+        duration: 520,
+        ease: Phaser.Math.Easing.Cubic.Out,
+        onComplete: () => dot.destroy(),
+      });
+    }
   }
 
   /**
@@ -3425,7 +3549,7 @@ export class PreparationScene extends Phaser.Scene {
   }
 
   /** The milestone word of a tier: it pops in over the board, holds a beat and floats away (none with Reduced motion; the caller already checked the level). */
-  private popWord(tier: number, text?: string, yFrac = 0.27): void {
+  private popWord(tier: number, text?: string, yFrac = 0.27, sizeMul = 1): void {
     const list = CUT_WORDS[tier];
     if (!text && !list?.length) return;
     const word = text ?? list![this.cuts.length % list!.length]!;
@@ -3435,7 +3559,7 @@ export class PreparationScene extends Phaser.Scene {
     const txt = this.add
       .text((vis.x0 + vis.x1) / 2, vis.y0 + vis.h * yFrac, word, {
         fontFamily: "Fraunces, Nunito, sans-serif",
-        fontSize: `${Math.round(u * (0.075 + 0.01 * tier))}px`,
+        fontSize: `${Math.round(u * (0.075 + 0.01 * tier) * sizeMul)}px`,
         fontStyle: "900",
         color: "#fff4d0",
         stroke: tier === 3 ? "#7a1245" : "#6b3410",
@@ -3602,6 +3726,7 @@ export class PreparationScene extends Phaser.Scene {
   private startAvalanche(): void {
     if (this.avalanche) return;
     this.castReact("wince");
+    this.faceFlash("wince");
     const w = this.scale.width;
     if (!(w > 1)) return;
     const r = w * 0.055;
@@ -6078,14 +6203,20 @@ export class PreparationScene extends Phaser.Scene {
     // Cut feel (plan Step 1): a bright pitched tail under every cut, rising with the combo, and a deeper thunk under a perfect one (the Quick Cut recordings, quiet).
     // A worn cut-sound pack plays instead of the pitched layer (not at calm: calm is the quiet cutting).
     const layerGain = this.juice("LAYER_GAIN", 0);
-    if (this.soundPack && !feelCalm())
-      AudioManager.playCutPack(this.soundPack, this.cuts.length, combo);
-    else if (layerGain > 0) AudioManager.playComboHit(Math.ceil(combo / 2), layerGain);
+    if (this.soundPack && !feelCalm()) {
+      const m = packForMaterial(this.soundPack, this.ingredient.category);
+      AudioManager.playCutPack(this.soundPack, this.cuts.length, combo, m.gain, m.rate);
+    } else if (layerGain > 0) AudioManager.playComboHit(Math.ceil(combo / 2), layerGain);
     const thunkGain = this.juice("THUNK_GAIN", 0);
     if (perfect && thunkGain > 0) AudioManager.playPerfectThunk(thunkGain);
     if (isFinalCut) this.lastCutBeat();
     const golden = this.maybeGoldenCut(combo, cutPoint);
-    this.faceFlash(isFinalCut ? "dizzy" : golden ? "golden" : perfect ? "happy" : "ow");
+    // The food pulls a face only at the special moments, never on an ordinary cut (and not at all for meat, fish, bread, cheese or herbs).
+    if (isFinalCut) this.faceFlash("dizzy");
+    else if (golden) this.faceFlash("golden");
+    else if (perfect) this.faceFlash("happy");
+    if (perfect) this.perfectSeam(cut.axis, cut.c, combo);
+    if (isFinalCut) this.finishPulse();
     // Chop's own tiny impact tick — reinforces the rhythmic "chop chop
     // chop" feel (§"make the chop animation better"). Deliberately
     // lighter than Smash's burst (chop fires many times per ingredient,
