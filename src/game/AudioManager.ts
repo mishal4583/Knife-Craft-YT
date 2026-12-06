@@ -19,12 +19,13 @@ import { INGREDIENTS, PLATING, type IngredientId } from "./definitions";
 import { CUT_FAMILY, CUT_FILES, STROKE_FAMILIES } from "./audio/cutSounds";
 import { AUDIO_FILES, type AudioId as BaseAudioId } from "./audio/audioFiles";
 import { COMBO_HIT_FILES } from "./audio/comboHitFiles";
+import { FEEL_AUDIO_FILES } from "./audio/feelAudioFiles";
 
-/** Every recording: the generated list plus Quick Cut's pre-rendered pitched hits (scripts/make-combo-hits.py). */
+/** Every recording: the generated list, Quick Cut's pre-rendered pitched hits (scripts/make-combo-hits.py) and the cut feel's voices and packs (scripts/make-feel-audio.py). */
 const FILES: Record<
-  BaseAudioId | keyof typeof COMBO_HIT_FILES,
+  BaseAudioId | keyof typeof COMBO_HIT_FILES | keyof typeof FEEL_AUDIO_FILES,
   { file: string; seconds: number; rootHz?: number; loop?: boolean }
-> = { ...AUDIO_FILES, ...COMBO_HIT_FILES };
+> = { ...AUDIO_FILES, ...COMBO_HIT_FILES, ...FEEL_AUDIO_FILES };
 type AudioId = keyof typeof FILES;
 
 type AudioContextCtor = typeof AudioContext;
@@ -806,6 +807,30 @@ class AudioManagerImpl {
     if (!this.ensureContext()) return;
     const step = Math.max(1, Math.min(8, Math.floor(streak)));
     this.play(`combo-hit-${step}` as AudioId, { gain });
+  }
+
+  /**
+   * A cast character's voice (cut feel, developer 2026-12-06): one of two recorded vocal reactions for the mood (CC0, docs/AUDIO-CREDITS.md), played at the character's own pitch
+   * (`rate`: a low one for the knight, a high one for the professor) so six characters sound like six. `nth` alternates the two recordings.
+   */
+  playCastVoice(mood: "hype" | "wow" | "wince", nth: number, rate: number): void {
+    if (!this.enabled) return;
+    if (!this.ensureContext()) return;
+    const id = `voice-${mood}-${1 + (Math.abs(Math.floor(nth)) % 2)}` as AudioId;
+    this.play(id, { gain: 0.55, rate: Math.max(0.6, Math.min(1.4, rate)) });
+  }
+
+  /**
+   * A worn cut-sound pack (cut feel, developer 2026-12-06): one of three recordings of the pack, a different one each cut, laid under the knife's own sound. Recorded files only.
+   */
+  playCutPack(pack: "bonk" | "pop" | "crunch", nth: number, combo = 0): void {
+    if (!this.enabled) return;
+    if (!this.ensureContext()) return;
+    const id = `pack-${pack}-${1 + (Math.abs(Math.floor(nth)) % 3)}` as AudioId;
+    // The pitch leans up a little as the combo climbs (never more than a tone), so a run sounds like it is going somewhere.
+    // (levelled by ear against the knife's own sound: the crunch recordings are quieter, the pop short and bright)
+    const gain = pack === "crunch" ? 0.85 : pack === "bonk" ? 0.6 : 0.42;
+    this.play(id, { gain, rate: 1 + Math.min(1, Math.max(0, combo) / 12) * 0.12 });
   }
 
   /** Quick Cut: the deeper thunk of a perfect (clean) cut: a real knife-on-board recording, slowed to a lower pitch offline. */

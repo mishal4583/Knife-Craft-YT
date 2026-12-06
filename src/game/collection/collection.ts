@@ -11,7 +11,7 @@ import type { SaveData } from "../SaveManager";
 import { playDayOf } from "../business/playDay";
 import { CAST } from "./cast";
 
-export type CollectionKind = "splash" | "belt" | "card" | "trail";
+export type CollectionKind = "splash" | "belt" | "card" | "trail" | "sound";
 
 export type CollectionItem = {
   id: string;
@@ -26,6 +26,8 @@ export type CollectionItem = {
     bgBottom?: string;
     /** trail: the colour of the blade's motion trail and of the combo's edge glow in the normal cutting. */
     trail?: number;
+    /** sound: which cut-sound pack plays under every cut in the normal cutting. */
+    pack?: "bonk" | "pop" | "crunch";
   };
   cast?: string;
 };
@@ -73,6 +75,13 @@ const TRAILS: CollectionItem[] = [
   { id: "trail-rose", kind: "trail", name: "Rose trail", look: { trail: 0xff6fb0 } },
 ];
 
+/** Cut-sound packs (cut feel, 2026-12-06): a recorded sound laid under every cut of the normal cutting. Three recordings each (public/audio/pack-*), credits in docs/AUDIO-CREDITS.md. */
+const SOUNDS: CollectionItem[] = [
+  { id: "sound-bonk", kind: "sound", name: "Bonk cuts", look: { pack: "bonk" } },
+  { id: "sound-pop", kind: "sound", name: "Pop cuts", look: { pack: "pop" } },
+  { id: "sound-crunch", kind: "sound", name: "Crunch cuts", look: { pack: "crunch" } },
+];
+
 const CARDS: CollectionItem[] = CAST.map((c) => ({
   id: `card-${c.id}`,
   kind: "card" as const,
@@ -85,6 +94,7 @@ export const COLLECTION_ITEMS: readonly CollectionItem[] = [
   ...SPLASHES,
   ...BELTS,
   ...TRAILS,
+  ...SOUNDS,
   ...CARDS,
 ];
 
@@ -104,7 +114,7 @@ export type CollectionState = {
   /** The game day a chest was last earned by a Masterful dish in the normal cutting: one a day, apart from Quick Cut's own. */
   cutDay: number;
   /** What is switched on: one splash, one belt and one blade trail (absent = the plain look). */
-  equipped: { splash?: string; belt?: string; trail?: string };
+  equipped: { splash?: string; belt?: string; trail?: string; sound?: string };
 };
 
 export const emptyCollection = (): CollectionState => ({
@@ -133,6 +143,7 @@ export function collectionOf(save: SaveData): CollectionState {
   const splash = pick(c.equipped?.splash, "splash");
   const belt = pick(c.equipped?.belt, "belt");
   const trail = pick(c.equipped?.trail, "trail");
+  const sound = pick(c.equipped?.sound, "sound");
   return {
     v: 1,
     owned,
@@ -144,6 +155,7 @@ export function collectionOf(save: SaveData): CollectionState {
       ...(splash ? { splash } : {}),
       ...(belt ? { belt } : {}),
       ...(trail ? { trail } : {}),
+      ...(sound ? { sound } : {}),
     },
   };
 }
@@ -205,6 +217,7 @@ export function withChestOpened(save: SaveData): { save: SaveData; item: Collect
   if (item.kind === "splash" && !equipped.splash) equipped.splash = item.id;
   if (item.kind === "belt" && !equipped.belt) equipped.belt = item.id;
   if (item.kind === "trail" && !equipped.trail) equipped.trail = item.id;
+  if (item.kind === "sound" && !equipped.sound) equipped.sound = item.id;
   return {
     save: withCollection(save, {
       ...c,
@@ -220,7 +233,7 @@ export function withChestOpened(save: SaveData): { save: SaveData; item: Collect
 /** Switches a splash or belt on (or back to the plain look with `null`). Only what is owned. */
 export function withEquipped(
   save: SaveData,
-  kind: "splash" | "belt" | "trail",
+  kind: "splash" | "belt" | "trail" | "sound",
   id: string | null,
 ): SaveData {
   const c = collectionOf(save);
@@ -249,9 +262,13 @@ export function quickLookOf(save: SaveData): QuickLook {
   return { ...(splash ?? {}), ...(belt ?? {}) };
 }
 
-/** How the normal cutting looks for this save: the blade trail's colour when one is switched on. */
-export function cutLookOf(save: SaveData): { trail?: number } {
+/** How the normal cutting looks and sounds for this save: the blade trail's colour and the cut-sound pack, when switched on. */
+export function cutLookOf(save: SaveData): {
+  trail?: number;
+  sound?: "bonk" | "pop" | "crunch";
+} {
   const c = collectionOf(save);
   const trail = c.equipped.trail ? itemOf(c.equipped.trail)?.look?.trail : undefined;
-  return trail === undefined ? {} : { trail };
+  const sound = c.equipped.sound ? itemOf(c.equipped.sound)?.look?.pack : undefined;
+  return { ...(trail === undefined ? {} : { trail }), ...(sound ? { sound } : {}) };
 }

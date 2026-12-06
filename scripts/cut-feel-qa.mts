@@ -9,6 +9,7 @@
 //   H Step 3, the cast: one of the six guest-card characters peeks in with a short original line (hype on a tier-up, wow at the top, wince at the avalanche); spicy and up only, its own card as the picture, rule-free
 //   I Step 4, the golden cut: a seeded surprise in the middle of a dish (a gold burst, a chime, a word, the cast's wow); one a step, never first three nor the last cut; changes nothing else
 //   J Step 5, collect it: the blade trail (a Collection item) colours the cutting; a Masterful dish earns a chest (collection-qa T)
+//   K The cast's voices and the three cut-sound packs: fifteen recorded CC0 files, credited, small, played from files at each character's own pitch
 //   F Step 1, the juicier cut: the table is calm/juicy-neutral and only grows with the level; the scene reads it as looks and sounds only, never in a rule
 // Run: npx tsx scripts/cut-feel-qa.mts
 import fs from "node:fs";
@@ -32,7 +33,12 @@ import {
   setFeelLevel,
 } from "../src/game/config/cutFeel.ts";
 import { CAST } from "../src/game/collection/cast.ts";
-import { CAST_REACTIONS, castForSeed } from "../src/game/collection/castReactions.ts";
+import {
+  CAST_REACTIONS,
+  CAST_VOICE_RATE,
+  castForSeed,
+} from "../src/game/collection/castReactions.ts";
+import { FEEL_AUDIO_FILES } from "../src/game/audio/feelAudioFiles.ts";
 import { feelCut, feelFrame, feelReport } from "../src/game/feelLab.ts";
 
 let failures = 0;
@@ -399,6 +405,56 @@ console.log("J. Step 5: the blade trail in the cutting");
     ) &&
       (app.match(/YOUTUBE_OPENING && save \? \{ look: cutLookOf\(save\) \}/g) ?? []).length === 2,
     "J2: only the YouTube build earns the dish chest, and both Preparation mounts get the worn trail",
+  );
+}
+
+console.log("K. Step 5b: the cast's voices and the cut-sound packs (CC0 recordings)");
+{
+  const files = Object.keys(FEEL_AUDIO_FILES);
+  assert(
+    files.filter((f) => f.startsWith("voice-")).length === 6 &&
+      files.filter((f) => f.startsWith("pack-")).length === 9,
+    "K1: six voices (two a mood) and nine pack recordings (three a pack)",
+  );
+  const missing = files.filter((f) => !fs.existsSync(`public/audio/${f}.mp3`));
+  assert(missing.length === 0, "K2: every file is on disk", missing);
+  const bytes = files.reduce((n, f) => n + fs.statSync(`public/audio/${f}.mp3`).size, 0);
+  assert(bytes < 150_000, "K3: they are small (under 150 KB in all)", bytes);
+  const credits = read("docs/AUDIO-CREDITS.md");
+  assert(
+    files.every((f) => credits.includes("`" + f + "`")),
+    "K4: docs/AUDIO-CREDITS.md credits every file with its author and licence page",
+  );
+  const fetchPy = read("scripts/fetch-audio-sources.py");
+  const ids = [
+    ...fetchPy.matchAll(/previews\/\d+\/(\d+)_\d+-hq\.mp3", "[^"]*\(Freesound, CC0\)"/g),
+  ];
+  assert(
+    ids.length >= 15 && (fetchPy.match(/"feel", "\d+\.mp3"/g) ?? []).length === 15,
+    "K5: all fifteen sources are listed as Freesound CC0 in the fetch script, each with its licence page",
+  );
+  const audio = read("src/game/AudioManager.ts");
+  assert(
+    /playCastVoice\(mood/.test(audio) &&
+      /playCutPack\(pack/.test(audio) &&
+      /\.\.\.FEEL_AUDIO_FILES/.test(audio),
+    "K6: both are played through AudioManager from recorded files, never made in code",
+  );
+  const scene = read("src/game/scenes/PreparationScene.ts");
+  assert(
+    /AudioManager\.playCastVoice\(mood, this\.cuts\.length, CAST_VOICE_RATE\[this\.castId\] \?\? 1\)/.test(
+      scene,
+    ) && /this\.soundPack && !feelCalm\(\)/.test(scene),
+    "K7: the cast speaks with its reaction at its own pitch, and a worn pack plays on every cut except at calm",
+  );
+  const rates = Object.values(CAST_VOICE_RATE);
+  assert(
+    Object.keys(CAST_VOICE_RATE).length === 6 &&
+      new Set(rates).size === 6 &&
+      Math.min(...rates) >= 0.6 &&
+      Math.max(...rates) <= 1.4,
+    "K8: six different pitches inside a range that still sounds like a voice",
+    rates,
   );
 }
 

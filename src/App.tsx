@@ -2486,7 +2486,7 @@ export function App() {
   }
 
   /** The Collection Book: wear a splash or belt, or take it off. */
-  function equipCollection(kind: "splash" | "belt" | "trail", id: string | null) {
+  function equipCollection(kind: "splash" | "belt" | "trail" | "sound", id: string | null) {
     const current = saveRef.current;
     if (!current) return;
     const next = withEquipped(current, kind, id);

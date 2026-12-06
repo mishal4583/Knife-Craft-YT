@@ -30,3 +30,13 @@ export function castForSeed(seed: string): string {
   for (let i = 0; i < seed.length; i++) h = (h * 31 + seed.charCodeAt(i)) >>> 0;
   return CAST[h % CAST.length]!.id;
 }
+
+/** Each character's own pitch for the shared vocal recordings (the voice's playback rate): six characters from two recordings a mood. */
+export const CAST_VOICE_RATE: Record<string, number> = {
+  "sir-slice": 0.82,
+  toasty: 1.18,
+  "judge-onion": 0.72,
+  "captain-carrot": 0.92,
+  "baron-bagel": 1.04,
+  "professor-pickle": 1.3,
+};

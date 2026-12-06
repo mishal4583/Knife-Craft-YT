@@ -51,6 +51,23 @@ FILES = [
     ("cuts", "87507.mp3", "https://cdn.freesound.org/previews/87/87507_71257-hq.mp3", "cuttingMozarella.flac, qubodup (Freesound, CC0)", "https://freesound.org/people/qubodup/sounds/87507/"),
     ("cuts", "593682.mp3", "https://cdn.freesound.org/previews/593/593682_10763995-hq.mp3", "CUTTING MEAT WITH DULL KNIFE, levypeck (Freesound, CC0)", "https://freesound.org/people/levypeck/sounds/593682/"),
     ("cuts", "847873.mp3", "https://cdn.freesound.org/previews/847/847873_12637308-hq.mp3", "Kitchen Cutting Board 01, bernhoftbret (Freesound, CC0)", "https://freesound.org/people/bernhoftbret/sounds/847873/"),
+    # Cut feel (developer 2026-12-06): the cast's voices and the three cut-sound packs. Freesound CC0 uploads, the site's own high-quality preview files; each page was read for its
+    # CC0 licence (the page carries the public-domain-zero link) and its author on 2026-12-06. Made into public/audio by scripts/make-feel-audio.py.
+    ("feel", "323703.mp3", "https://cdn.freesound.org/previews/323/323703_950925-hq.mp3", "funny yay.wav, Reitanna (Freesound, CC0)", "https://freesound.org/people/Reitanna/sounds/323703/"),
+    ("feel", "879568.mp3", "https://cdn.freesound.org/previews/879/879568_15111623-hq.mp3", "Short Woohoo - High Pitched Male Cheer SFX - 01, boynet (Freesound, CC0)", "https://freesound.org/people/boynet/sounds/879568/"),
+    ("feel", "323438.mp3", "https://cdn.freesound.org/previews/323/323438_4347097-hq.mp3", "wow/whoa, Alivvie (Freesound, CC0)", "https://freesound.org/people/Alivvie/sounds/323438/"),
+    ("feel", "323707.mp3", "https://cdn.freesound.org/previews/323/323707_950925-hq.mp3", "ooh!.wav, Reitanna (Freesound, CC0)", "https://freesound.org/people/Reitanna/sounds/323707/"),
+    ("feel", "445964.mp3", "https://cdn.freesound.org/previews/445/445964_9159316-hq.mp3", "Cartoon - Uh-Oh!, Breviceps (Freesound, CC0)", "https://freesound.org/people/Breviceps/sounds/445964/"),
+    ("feel", "457341.mp3", "https://cdn.freesound.org/previews/457/457341_9549305-hq.mp3", "High Pitch Oops.wav, travississimo (Freesound, CC0)", "https://freesound.org/people/travississimo/sounds/457341/"),
+    ("feel", "458572.mp3", "https://cdn.freesound.org/previews/458/458572_9571654-hq.mp3", "Bonk.wav, facklere (Freesound, CC0)", "https://freesound.org/people/facklere/sounds/458572/"),
+    ("feel", "871191.mp3", "https://cdn.freesound.org/previews/871/871191_19181807-hq.mp3", "Comedic Loud Bonk, cb9382 (Freesound, CC0)", "https://freesound.org/people/cb9382/sounds/871191/"),
+    ("feel", "882289.mp3", "https://cdn.freesound.org/previews/882/882289_19512113-hq.mp3", "Cartoon Bonk Head Hit, Qvantor (Freesound, CC0)", "https://freesound.org/people/Qvantor/sounds/882289/"),
+    ("feel", "741368.mp3", "https://cdn.freesound.org/previews/741/741368_16104671-hq.mp3", "Cartoon Pop, Mish7913 (Freesound, CC0)", "https://freesound.org/people/Mish7913/sounds/741368/"),
+    ("feel", "321163.mp3", "https://cdn.freesound.org/previews/321/321163_5481182-hq.mp3", "TOONY pops.wav, mikala_oidua (Freesound, CC0)", "https://freesound.org/people/mikala_oidua/sounds/321163/"),
+    ("feel", "506546.mp3", "https://cdn.freesound.org/previews/506/506546_6142149-hq.mp3", "Pop 01, LilMati (Freesound, CC0)", "https://freesound.org/people/LilMati/sounds/506546/"),
+    ("feel", "106392.mp3", "https://cdn.freesound.org/previews/106/106392_367313-hq.mp3", "carrotnom.wav, j1987 (Freesound, CC0)", "https://freesound.org/people/j1987/sounds/106392/"),
+    ("feel", "388020.mp3", "https://cdn.freesound.org/previews/388/388020_7280678-hq.mp3", "Celery Snap 2.wav, saturdaysoundguy (Freesound, CC0)", "https://freesound.org/people/saturdaysoundguy/sounds/388020/"),
+    ("feel", "862074.mp3", "https://cdn.freesound.org/previews/862/862074_15375955-hq.mp3", "260710- Celery Stalk Snap 2, Valerie-Vivegnis (Freesound, CC0)", "https://freesound.org/people/Valerie-Vivegnis/sounds/862074/"),
 ]
 ZIPS = [
     ("rpg", "rpg_sound_pack.zip", OGA + "rpg_sound_pack.zip", "RPG Sound Pack, artisticdude", "https://opengameart.org/content/rpg-sound-pack"),

@@ -89,3 +89,31 @@ the Patience and Cook-now powers (`festPatience`, `festInstant`; Freeze keeps `c
 Nothing new was fetched. `scripts/make-combo-hits.py` re-pitches two recordings already listed above, offline, with ffmpeg (only the playback speed changes, then it is encoded to mp3):
 `combo-hit-1` to `combo-hit-8` are the CC0 plucked-string recording behind `pluck.mp3` moved up a major scale (0, 2, 4, 5, 7, 9, 11, 12 semitones), and `perfect-thunk` is the CC0
 knife-on-board recording behind `thud.mp3` five semitones lower. Their list is `src/game/audio/comboHitFiles.ts` (generated). No sound is made in code (`audio-qa` Y1).
+
+## The cut feel's voices and cut-sound packs (YouTube build, developer 2026-12-06)
+
+Fifteen new recordings, all **Freesound CC0 uploads** (the site's own high-quality preview files; a download needs a login). Each sound's page was opened on 2026-12-06 and carries the
+public-domain-zero link (the same check on a CC-BY page returns nothing, so it tells the licences apart) and the author named below. `scripts/fetch-audio-sources.py` fetches them into
+`scripts/.audio-src/feel/`; `scripts/make-feel-audio.py` trims, levels and encodes them into `public/audio/` and writes `src/game/audio/feelAudioFiles.ts`.
+
+| Game file | Freesound sound | Author | Licence page |
+| --- | --- | --- | --- |
+| `voice-hype-1` | funny yay.wav | Reitanna | https://freesound.org/people/Reitanna/sounds/323703/ |
+| `voice-hype-2` | Short Woohoo - High Pitched Male Cheer SFX - 01 | boynet | https://freesound.org/people/boynet/sounds/879568/ |
+| `voice-wow-1` | wow/whoa | Alivvie | https://freesound.org/people/Alivvie/sounds/323438/ |
+| `voice-wow-2` | ooh!.wav | Reitanna | https://freesound.org/people/Reitanna/sounds/323707/ |
+| `voice-wince-1` | Cartoon - Uh-Oh! | Breviceps | https://freesound.org/people/Breviceps/sounds/445964/ |
+| `voice-wince-2` | High Pitch Oops.wav | travississimo | https://freesound.org/people/travississimo/sounds/457341/ |
+| `pack-bonk-1` | Bonk.wav | facklere | https://freesound.org/people/facklere/sounds/458572/ |
+| `pack-bonk-2` | Comedic Loud Bonk | cb9382 | https://freesound.org/people/cb9382/sounds/871191/ |
+| `pack-bonk-3` | Cartoon Bonk Head Hit | Qvantor | https://freesound.org/people/Qvantor/sounds/882289/ |
+| `pack-pop-1` | Cartoon Pop | Mish7913 | https://freesound.org/people/Mish7913/sounds/741368/ |
+| `pack-pop-2` | TOONY pops.wav | mikala_oidua | https://freesound.org/people/mikala_oidua/sounds/321163/ |
+| `pack-pop-3` | Pop 01 | LilMati | https://freesound.org/people/LilMati/sounds/506546/ |
+| `pack-crunch-1` | carrotnom.wav | j1987 | https://freesound.org/people/j1987/sounds/106392/ |
+| `pack-crunch-2` | Celery Snap 2.wav | saturdaysoundguy | https://freesound.org/people/saturdaysoundguy/sounds/388020/ |
+| `pack-crunch-3` | 260710- Celery Stalk Snap 2 | Valerie-Vivegnis | https://freesound.org/people/Valerie-Vivegnis/sounds/862074/ |
+
+How the game uses them: the six cast characters share the six voice recordings and each plays them at its own pitch (`CAST_VOICE_RATE`, only the playback speed changes); a cut-sound pack
+is a Collection item whose three recordings play one after the other under every cut of the normal cutting (`AudioManager.playCutPack`). They are human vocal sounds and cartoon effects:
+none is a recognisable person, a brand or a meme clip. No sound is made in code (`audio-qa` Y1).

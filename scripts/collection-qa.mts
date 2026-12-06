@@ -2,7 +2,7 @@
  * COLLECTION QA (YouTube build, developer 2026-12-04; checklist steps 6 and 7; src/game/collection/).
  * Cosmetic chests from Quick Cut and the cast of silly guests.
  *
- *  C  The collection: one chest a game day for a 3-star run, a stash of 3, never a repeat, seeded, all 19 findable (15 until 2026-12-06)
+ *  C  The collection: one chest a game day for a 3-star run, a stash of 3, never a repeat, seeded, all 22 findable (15 until 2026-12-06)
  *  M  No money: no credits, ledger, Reputation or stock moves through any of it
  *  S  Save: an optional nested key, an old save reads empty, a damaged one is cleaned
  *  K  The cast: original, short, ad-safe, no word that reads as another feature
@@ -55,11 +55,11 @@ const nextDay = (s: SaveData): SaveData => ({
 console.log("C. The collection");
 {
   assert(
-    COLLECTION_ITEMS.length === 19,
-    "C1: nineteen collectibles (5 splashes, 4 belts, 4 blade trails, 6 cards) (RULE CHANGE 2026-12-06: the trails are new, were fifteen)",
+    COLLECTION_ITEMS.length === 22,
+    "C1: twenty-two collectibles (5 splashes, 4 belts, 4 blade trails, 3 cut sounds, 6 cards) (RULE CHANGE 2026-12-06: trails and cut sounds are new, were fifteen)",
   );
   assert(
-    new Set(COLLECTION_ITEMS.map((i) => i.id)).size === 19,
+    new Set(COLLECTION_ITEMS.map((i) => i.id)).size === 22,
     "C2: every collectible has its own id",
   );
   const s0 = fresh();
@@ -92,8 +92,8 @@ console.log("C. The collection");
   const f1 = run();
   const f2 = run();
   assert(
-    f1.length === 19 && new Set(f1).size === 19,
-    "C6: a chest never repeats an item; all nineteen are found",
+    f1.length === 22 && new Set(f1).size === 22,
+    "C6: a chest never repeats an item; all twenty-two are found",
     f1,
   );
   assert(f1.join() === f2.join(), "C7: the picks are seeded: the same play gives the same items");
@@ -104,7 +104,7 @@ console.log("C. The collection");
   })();
   const after = withChestEarned(nextDay(full));
   assert(
-    collectionOf(after).chests === 0 && collectionOf(after).owned.length === 19,
+    collectionOf(after).chests === 0 && collectionOf(after).owned.length === 22,
     "C8: once everything is found no more chests are earned",
   );
   const opened = withChestOpened(withChestEarned(fresh()));
@@ -261,9 +261,9 @@ console.log("A. The art");
     "chest-open.webp",
     "chest-glow.webp",
     "chest-badge.webp",
-    ...COLLECTION_ITEMS.filter((i) => i.kind !== "card" && i.kind !== "trail").map(
-      (i) => `${i.id}.webp`,
-    ),
+    ...COLLECTION_ITEMS.filter(
+      (i) => i.kind !== "card" && i.kind !== "trail" && i.kind !== "sound",
+    ).map((i) => `${i.id}.webp`),
     ...Object.values(CHAOS_ICON_FILES).map((f) => `${f}.webp`),
     "golden-sparkle.webp",
     "star-full.webp",
@@ -384,6 +384,24 @@ console.log("T. Blade trails and the Masterful dish (cut feel, plan Step 5, deve
       collection: { v: 1, owned: [], chests: 1, opened: 0, earnedDay: 3, equipped: {} },
     },
   } as unknown as SaveData;
+  const packs = COLLECTION_ITEMS.filter((i) => i.kind === "sound");
+  const withPacks: SaveData = {
+    ...s0,
+    business: {
+      ...s0.business,
+      collection: { ...emptyCollection(), owned: ["sound-pop", "sound-bonk"] },
+    },
+  };
+  const popWorn = withEquipped(withPacks, "sound", "sound-pop");
+  assert(
+    packs.length === 3 &&
+      packs.every((p) => ["bonk", "pop", "crunch"].includes(p.look?.pack ?? "")) &&
+      cutLookOf(popWorn).sound === "pop" &&
+      cutLookOf(withEquipped(popWorn, "sound", null)).sound === undefined &&
+      withEquipped(withPacks, "sound", "sound-crunch") === withPacks &&
+      withEquipped(withPacks, "trail", "sound-pop") === withPacks,
+    "T12: three cut-sound packs; only an owned one can be worn, in its own slot, and wearing one shows in the cutting's look",
+  );
   assert(
     collectionOf(old).cutDay === 0 && collectionOf(old).chests === 1,
     "T11: a save from before the trails reads cleanly (no cut day yet)",

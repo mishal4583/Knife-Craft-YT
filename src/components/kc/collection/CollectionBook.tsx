@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { AudioManager } from "@/game/AudioManager";
 import { collectionArt, itemArt } from "@/game/collection/art";
 import { CAST } from "@/game/collection/cast";
 import {
@@ -17,6 +18,7 @@ const SECTIONS: readonly { kind: CollectionKind; title: string; hint: string }[]
   { kind: "splash", title: "Juice splashes", hint: "Tap one to wear it in Quick Cut" },
   { kind: "belt", title: "Belt themes", hint: "Tap one to wear it in Quick Cut" },
   { kind: "trail", title: "Blade trails", hint: "Tap one to wear it when you cut" },
+  { kind: "sound", title: "Cut sounds", hint: "Tap one to hear it and wear it" },
   { kind: "card", title: "Guest cards", hint: "Silly guests and their orders" },
 ];
 
@@ -33,7 +35,7 @@ export function CollectionBook({
 }: {
   go: (s: ScreenId) => void;
   save: SaveData;
-  onEquip: (kind: "splash" | "belt" | "trail", id: string | null) => void;
+  onEquip: (kind: "splash" | "belt" | "trail" | "sound", id: string | null) => void;
   /** Opens one waiting chest (App: collection.ts withChestOpened); the item found, or null. */
   onOpenChest?: () => CollectionItem | null;
 }) {
@@ -143,16 +145,21 @@ export function CollectionBook({
                 const on =
                   c.equipped.splash === item.id ||
                   c.equipped.belt === item.id ||
-                  c.equipped.trail === item.id;
+                  c.equipped.trail === item.id ||
+                  c.equipped.sound === item.id;
                 const cast = item.cast ? CAST.find((m) => m.id === item.cast) : undefined;
                 return (
                   <button
                     key={item.id}
                     type="button"
                     disabled={!owned || item.kind === "card"}
-                    onClick={() =>
-                      item.kind === "card" ? undefined : onEquip(item.kind, on ? null : item.id)
-                    }
+                    onClick={() => {
+                      if (item.kind === "card") return;
+                      // A cut-sound pack is heard as it is put on (a recording of the pack, the platform's mute still decides)
+                      if (item.kind === "sound" && !on && item.look?.pack)
+                        AudioManager.playCutPack(item.look.pack, 0, 6);
+                      onEquip(item.kind, on ? null : item.id);
+                    }}
                     data-testid={`collection-item-${item.id}`}
                     data-owned={owned ? "1" : "0"}
                     data-on={on ? "1" : "0"}

@@ -8,6 +8,7 @@ Step 3 BUILT in part (2026-12-06): the cast peeks in with three reactions on its
 Step 4 BUILT as a smaller thing (2026-12-06): the plan's golden ingredient, giant and rush beats already exist (special variants, Kitchen Chaos, early surprises) and the belt does not exist in the normal cutting, so only a seeded GOLDEN CUT inside a dish was added.
 Step 5 BUILT in part (2026-12-06): a Masterful dish earns the chest and four blade trails are collectible. NOT built: cut-sound packs (new recordings) and knife skins.
 Step 6 BUILT (2026-12-06) as tooling and a guide only: `tools/e2e/feelclip.mjs` and `docs/youtube/FEEL-CLIPS-GUIDE-2026-12-06.md`. All six steps are now built; none has had a phone test.
+AUDIO BUILT (2026-12-06): cast voices and three cut-sound packs from fifteen CC0 recordings. STILL NEEDS ART: the ingredient's face and the cast's reaction heads (prompts in `CUT-FEEL-ART-PROMPTS-2026-12-06.md`).
 Correction after reading `knifeFeel.ts`: the blade already has a motion trail and three tiers (x5, x10, x15), so Step 1 builds no trail and Step 2 escalates the board, tint, music layer and words rather than the blade.
 Original status line: Every step below needs the developer's yes first, and each new mode or screen keeps the project rules (economy frozen, recorded sound only, English only, never fail, Reduced motion respected, touch targets 48 px, YouTube build only unless said otherwise).
 

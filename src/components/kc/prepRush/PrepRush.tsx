@@ -513,6 +513,7 @@ const KIND_TITLE = {
   belt: "Belt theme",
   card: "Guest card",
   trail: "Blade trail",
+  sound: "Cut sound",
 } as const;
 const castOf = (item: CollectionItem) => CAST.find((c) => c.id === item.cast);
 /** The reveal's headline: the cast member's emoji and name for a card, the item's name otherwise. */

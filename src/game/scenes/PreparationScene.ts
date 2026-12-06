@@ -1,6 +1,12 @@
 import { buzz } from "../haptics";
 import { cardArt } from "../collection/art";
-import { CAST_FACE, CAST_REACTIONS, castForSeed, type CastMood } from "../collection/castReactions";
+import {
+  CAST_FACE,
+  CAST_REACTIONS,
+  CAST_VOICE_RATE,
+  castForSeed,
+  type CastMood,
+} from "../collection/castReactions";
 import {
   cutJuice,
   CUT_JUICE,
@@ -1141,6 +1147,8 @@ export class PreparationScene extends Phaser.Scene {
   private goldenStep = -1;
   /** The player's blade trail colour (a Collection item, cut feel Step 5): the knife's motion trail and the combo ladder's glow. Cosmetic. */
   private trailColor: number | null = null;
+  /** The player's cut-sound pack (a Collection item): a recording laid under every cut. */
+  private soundPack: "bonk" | "pop" | "crunch" | null = null;
   /** Real milliseconds of the last cut's slow beat still to go (cut feel, plan Step 1). */
   private slowLeftMs = 0;
 
@@ -1337,6 +1345,7 @@ export class PreparationScene extends Phaser.Scene {
     this.knifeStats = config.knife;
     this.board = config.board;
     this.trailColor = config.look?.trail ?? null;
+    this.soundPack = config.look?.sound ?? null;
     this.knifeFx?.setTrailColor(this.trailColor);
     this.chooseCast();
     this.coachTeach = new Set(config.teach ?? []);
@@ -3207,6 +3216,7 @@ export class PreparationScene extends Phaser.Scene {
     )
       return;
     this.castAt = now;
+    AudioManager.playCastVoice(mood, this.cuts.length, CAST_VOICE_RATE[this.castId] ?? 1);
     const w = this.scale.width;
     const h = this.scale.height;
     const cw = w * 0.2;
@@ -5952,8 +5962,11 @@ export class PreparationScene extends Phaser.Scene {
       this.knifeStats.audio.gainMult,
     );
     // Cut feel (plan Step 1): a bright pitched tail under every cut, rising with the combo, and a deeper thunk under a perfect one (the Quick Cut recordings, quiet).
+    // A worn cut-sound pack plays instead of the pitched layer (not at calm: calm is the quiet cutting).
     const layerGain = this.juice("LAYER_GAIN", 0);
-    if (layerGain > 0) AudioManager.playComboHit(Math.ceil(combo / 2), layerGain);
+    if (this.soundPack && !feelCalm())
+      AudioManager.playCutPack(this.soundPack, this.cuts.length, combo);
+    else if (layerGain > 0) AudioManager.playComboHit(Math.ceil(combo / 2), layerGain);
     const thunkGain = this.juice("THUNK_GAIN", 0);
     if (perfect && thunkGain > 0) AudioManager.playPerfectThunk(thunkGain);
     if (isFinalCut) this.lastCutBeat();
