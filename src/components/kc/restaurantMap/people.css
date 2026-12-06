@@ -193,3 +193,42 @@
 .sf .sf-pose-stand .guest-sitting-pose {
   display: none;
 }
+
+/* A guest that is still waiting for its painted sheet: the stand-in puppet appears only if the wait is longer than a moment (it used to flash at the door). */
+.guest-puppet-late {
+  display: contents;
+}
+.guest-puppet-late > svg {
+  opacity: 0;
+  animation: guest-puppet-late 0s 1.6s forwards;
+}
+@keyframes guest-puppet-late {
+  to { opacity: 1; }
+}
+
+/* WIDE dining room (developer 2026-12-06: "they are not sitting properly"): a guest sits in the real seated pose of sheet A (front chair from behind, far chair facing us, side
+   chairs in profile), not a standing figure cut at the waist. The figure is drawn over the painted chair, so it is cut where the chair back (front guest) or the table's far edge
+   (far guest) would hide it, and raised behind that cut line so head and shoulders stand clear. */
+.guest-sprite .guest-seated {
+  position: absolute;
+  inset: 0;
+}
+.guest-sprite .guest-seated--front {
+  clip-path: inset(0 0 42% 0);
+}
+.guest-sprite .guest-seated--front .cs-cell {
+  transform: translateY(-9%);
+}
+.guest-sprite .guest-seated--back {
+  clip-path: inset(0 0 40% 0);
+}
+.guest-sprite .guest-seated--back .cs-cell {
+  transform: translateY(-4%);
+}
+/* The profile cell draws the figure left of its middle, so a side guest is moved onto the chair's seat. */
+.guest-sprite .guest-seated--left {
+  transform: translateX(9%);
+}
+.guest-sprite .guest-seated--right {
+  transform: translateX(-9%);
+}

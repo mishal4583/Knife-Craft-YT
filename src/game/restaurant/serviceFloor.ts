@@ -657,7 +657,7 @@ const WIDE_GEO: FloorGeo = {
   takeawayStand: (st) => ({ x: 52, y: WIDE_STAGES[st].pass.y + 6 }),
   partyDx: 3.2,
   partyBack: 7,
-  standDx: 8,
+  standDx: 11,
 };
 
 export const floorGeo = (wide: boolean): FloorGeo => (wide ? WIDE_GEO : TALL_GEO);
@@ -692,6 +692,12 @@ export function walkFramesOf(
 /** Where a party sits and how it gets there, on a plan. */
 export function partySpotsOf(s: FloorSeat, n: number, g: FloorGeo): FloorPoint[] {
   if (n <= 1) return [s.seat];
+  // The wide pictures' tables have one chair on each side (developer 2026-12-06: "they are not sitting properly"): the party takes the front chair, then the far one, then the left and the right.
+  if (g.wide)
+    return WIDE_CHAIRS.map((c) => ({ x: s.table.x + c.dx, y: s.table.y + c.dy })).slice(
+      0,
+      Math.min(MAX_PARTY, n),
+    );
   const back = s.table.y - g.partyBack;
   return [
     { x: s.seat.x - g.partyDx, y: s.seat.y },
@@ -700,6 +706,23 @@ export function partySpotsOf(s: FloorSeat, n: number, g: FloorGeo): FloorPoint[]
     { x: s.seat.x + g.partyDx, y: back },
   ].slice(0, Math.min(MAX_PARTY, n));
 }
+/** The chairs of a wide table, from its cloth's centre (picture percent), in the order a party fills them; and which way each guest faces. */
+export type ChairRole = "front" | "back" | "left" | "right";
+const WIDE_CHAIRS: readonly { role: ChairRole; dx: number; dy: number }[] = [
+  { role: "front", dx: 0, dy: 8 },
+  { role: "back", dx: 0, dy: -5.5 },
+  { role: "left", dx: -6.6, dy: 3 },
+  { role: "right", dx: 6.6, dy: 3 },
+];
+/** The chair guest `i` of a party sits in (the wide room only: the tall map keeps its two front chairs). */
+export const chairRoleOf = (i: number, g: FloorGeo): ChairRole | undefined =>
+  g.wide ? WIDE_CHAIRS[Math.min(i, WIDE_CHAIRS.length - 1)]!.role : undefined;
+/** Where the plate of guest `i` lies on the cloth, in front of their chair (the wide room only; the tall map keeps the offset above the seat). */
+export const plateSpotOf = (s: FloorSeat, i: number, g: FloorGeo): FloorPoint | undefined => {
+  if (!g.wide) return undefined;
+  const c = WIDE_CHAIRS[Math.min(i, WIDE_CHAIRS.length - 1)]!;
+  return { x: s.table.x + c.dx * 0.42, y: s.table.y + c.dy * 0.2 };
+};
 export function pathToSpotOf(s: FloorSeat, spot: FloorPoint, g: FloorGeo): FloorPoint[] {
   const lead = s.path.slice(0, -1);
   if (spot.y >= s.seat.y - 0.01) return [...lead, spot];

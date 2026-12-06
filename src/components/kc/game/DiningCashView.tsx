@@ -4,6 +4,7 @@ import {
   floorGeo,
   inViewOf,
   lookFor,
+  chairRoleOf,
   partySpotsOf,
   type FloorGeo,
   type FloorPoint,
@@ -105,7 +106,10 @@ export function DiningCashView({
             ? spots.map((s, i) => (
                 <div key={`m${i}`} className="sf-layer" style={at(s, g)}>
                   <div className={`sf-person ${takeaway ? "sf-pose-stand" : "sf-pose-sit"}`}>
-                    <GuestPoses {...lookFor(party.looks[i]!)} />
+                    <GuestPoses
+                      {...lookFor(party.looks[i]!)}
+                      chair={takeaway ? undefined : chairRoleOf(i, g)}
+                    />
                   </div>
                 </div>
               ))

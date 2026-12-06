@@ -10,8 +10,10 @@ import {
   inViewOf,
   lookFor,
   partyCompleteWith,
+  chairRoleOf,
   partySpotsOf,
   pathToSpotOf,
+  plateSpotOf,
   serveMsOf,
   waiterPathOf,
   waiterStandOf,
@@ -406,7 +408,10 @@ export function ServiceFloor({
                     key={`serve${i}`}
                     className="sf-layer"
                     style={at(
-                      { x: s.x + (takeaway ? 2.5 * k : 0), y: s.y - (takeaway ? 4.5 : 3.5) * k },
+                      (!takeaway && plateSpotOf(table, i, g)) || {
+                        x: s.x + (takeaway ? 2.5 * k : 0),
+                        y: s.y - (takeaway ? 4.5 : 3.5) * k,
+                      },
                       g,
                     )}
                   >
@@ -486,6 +491,7 @@ export function ServiceFloor({
                     outfit={look.outfit}
                     hair={look.hair}
                     look={look.look}
+                    chair={sitting && !takeaway ? chairRoleOf(i, g) : undefined}
                     face={
                       state === "walking"
                         ? {

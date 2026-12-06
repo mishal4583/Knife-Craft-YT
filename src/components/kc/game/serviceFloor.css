@@ -443,7 +443,7 @@
    a standing adult is about as tall as a table is wide. Everything that rises above a head is measured in the VIEW's height (`--h`, set on `.sf-view`), so it follows the picture. */
 .sf[data-wide] .sf-person,
 .sf[data-wide] .sf-diner {
-  width: 5.2%;
+  width: 6.4%; /* 2026-12-06: was 5.2 %: the guests looked small beside the painted chairs */
 }
 .sf[data-wide] .sf-plate {
   width: 3.2%;

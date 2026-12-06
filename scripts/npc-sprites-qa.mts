@@ -341,7 +341,7 @@ console.log("F. Wiring");
   assert(
     /img\.onerror/.test(sheets) &&
       /"fail"/.test(sheets) &&
-      /!== "ok"\) return <SvgPoses/.test(poses.replace(/\s+/g, " ")) && // RULE CHANGE 2026-12-05: a sheet still loading shows the puppet too (never an empty chair)
+      /!== "ok"\)\s*return\s*\(?\s*<div className=\{[^}]*guest-puppet-late[^}]*\}>\s*<SvgPoses/.test(poses) && // RULE CHANGE 2026-12-05: a sheet still loading shows the puppet too (never an empty chair); RULE CHANGE 2026-12-06: only after a short wait (the flat puppet flashed at the door), through .guest-puppet-late
       /info\.work && sheetB\(info\.id\) === "fail"/.test(map.replace(/\s+/g, " ")),
     "F2: a sheet that fails to load is noticed (Image probe) and leaves the SVG puppet (a worker needs both of its sheets)",
   );

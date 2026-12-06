@@ -15,18 +15,27 @@ export function GuestPoses({
   hair,
   look,
   face,
+  chair,
 }: {
   outfit: string;
   hair: string;
   look?: string | undefined;
   /** For a walker: the name of the walk's keyframes and its timing (`2000ms linear 0ms both`): the figure turns to face its way. */
   face?: { name: string; timing: string } | undefined;
+  /** The wide dining room's chair this guest sits in: the figure is drawn in the real seated pose for that chair (front: from behind, far: facing us, sides: in profile). */
+  chair?: "front" | "back" | "left" | "right" | undefined;
 }) {
   const info = look ? PEOPLE_LOOKS[look] : undefined;
   const status = usePeopleSheets(info ? [info.id] : [], "a");
   // A figure is ALWAYS on the floor (developer 2026-12-05, "the NPC is not visible"): while the painted sheet is still loading (or never loads on a slow link) the old
   // SVG puppet stands in, and the painted person replaces it when the sheet arrives. It used to draw nothing while loading, leaving an empty chair.
-  if (!info || status(info.id) !== "ok") return <SvgPoses outfit={outfit} hair={hair} />;
+  // While the painted sheet is still loading the stand-in puppet stays hidden for a moment (developer 2026-12-06: the flat puppet flashed at the door); it shows only if the sheet is slow or fails.
+  if (!info || status(info.id) !== "ok")
+    return (
+      <div className={info && status(info.id) === "loading" ? "guest-puppet-late" : "contents"}>
+        <SvgPoses outfit={outfit} hair={hair} />
+      </div>
+    );
   const dirs = [
     { d: "down", row: 0, flip: false },
     { d: "up", row: 1, flip: false },
@@ -62,9 +71,20 @@ export function GuestPoses({
       {/* Developer 2026-11-08: a guest sits in the FRONT chair, so they face the table, away from the camera: the back view (the walk-up
           row), cut off at the waist so the chair hides the legs. (The sheets only draw the seated poses facing the viewer.) */}
       <div className="guest-pose guest-sitting-pose">
-        <div className="guest-back-view">
-          <PoseCell id={info.id} col={1} row={1} />
-        </div>
+        {chair ? (
+          <div className={`guest-seated guest-seated--${chair}`}>
+            <PoseCell
+              id={info.id}
+              col={5}
+              row={chair === "front" ? 1 : chair === "back" ? 0 : 2}
+              flip={chair === "right"}
+            />
+          </div>
+        ) : (
+          <div className="guest-back-view">
+            <PoseCell id={info.id} col={1} row={1} />
+          </div>
+        )}
       </div>
     </div>
   );
