@@ -270,7 +270,8 @@ const tiltBody = scene.slice(
   scene.indexOf("private settleTilt("),
   scene.indexOf("private tweenSettle("),
 );
-const tweenBody = methodBody(scene, "private tweenSettle(");
+// the whole method, to its closing brace (it grew past the 1400 characters `methodBody` reads)
+const tweenBody = /private tweenSettle\([\s\S]*?\r?\n {2}\}\r?\n/.exec(scene)?.[0] ?? "";
 assert(
   PIECE_SETTLE.TILT_RAD > 0 && PIECE_SETTLE.TILT_RAD <= 0.08,
   "H1: the peak tilt is a small lean (0 < TILT_RAD <= 0.08 rad, about 4.6 degrees)",
@@ -288,9 +289,11 @@ assert(
   /if \(this\.reducedMotion\(\)\) return 0;/.test(tiltBody),
   "H4: Reduced Motion keeps the original untilted parting",
 );
+// (2026-12-07: since the cut-feel hop, 2026-12-06, the landing point is named toX / toY and both ways of settling use it; the same pivot, the same formula)
 assert(
-  /x: centroid\.gx \+ dx \+ cos \* rx - sin \* ry,/.test(tweenBody) &&
-    /y: centroid\.gy \+ dy \+ sin \* rx \+ cos \* ry,/.test(tweenBody) &&
+  /const toX = centroid\.gx \+ dx \+ cos \* rx - sin \* ry;/.test(tweenBody) &&
+    /const toY = centroid\.gy \+ dy \+ sin \* rx \+ cos \* ry;/.test(tweenBody) &&
+    /x: toX,\s*y: toY,/.test(tweenBody) &&
     /rotation: img\.rotation \+ tilt,/.test(tweenBody),
   "H5: the lean pivots on the piece's own centroid (images have a top-left origin)",
 );

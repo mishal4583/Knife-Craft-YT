@@ -586,7 +586,12 @@ for (const fn of ["function serveCampaignOrder(", "function serveBatchGroupViewe
       /withPendingCash\(\s*\{[\s\S]*?levelProgress: withPaidOrder\([\s\S]*?amount: result\.coinsAwarded,\s*tip,\s*category: "campaign-settlement"/.test(
         b,
       ) &&
-      /persist\(applySharpnessDecay\(servedSave,/.test(b) &&
+      // (2026-12-07: a first service also lays the cut-feel chest, 2026-12-06, on the SAME served save before its one write)
+      (/persist\(applySharpnessDecay\(servedSave,/.test(b) ||
+        (/const sharpened = applySharpnessDecay\(servedSave,/.test(b) &&
+          /persist\(\s*YOUTUBE_OPENING\s*\?\s*withCutChestEarned\(sharpened,[^;]*:\s*sharpened,?\s*\);/.test(
+            b,
+          ))) &&
       /isTip \? "customer-tip"/.test(read("src/game/economy/pendingCash.ts")),
     `C10: ${fn.replace("function ", "").replace("(", "")}: the tip is computed only on a first payment and left on the table in the SAME save that marks the order paid; it enters the wallet as its own "customer-tip" entry when swept`,
   );
