@@ -3314,13 +3314,18 @@ export class PreparationScene extends Phaser.Scene {
       return;
     this.castAt = now;
     AudioManager.playCastVoice(mood, this.cuts.length, CAST_VOICE_RATE[who] ?? 1);
+    // The camera is zoomed in on the board (about its middle) while cutting, so a place on the SCREEN has to be turned into the camera's own: without this the head was pushed
+    // 8 % further out and a third of it left the screen (developer 2026-12-07, a picture of Captain Carrot cut off at the mouth).
     const vis = this.visibleArea();
-    const w = vis.w;
-    const h = vis.y1; // the bottom of what can be SEEN, not of the canvas
-    const cw = Math.min(w * 0.27, vis.h * 0.2);
+    const cam = this.cameras.main;
+    const z = cam.zoom || 1;
+    const w = vis.w / z;
+    const x0 = cam.scrollX + cam.width / 2 + (vis.x0 - cam.width / 2) / z;
+    const h = cam.scrollY + cam.height / 2 + (vis.y1 - cam.height / 2) / z; // the bottom of what can be SEEN, not of the canvas
+    const cw = Math.min(w * 0.27, (vis.h / z) * 0.2);
     const ch = cw; // the close-up heads are square
-    const x = vis.x0 + w * 0.04;
-    const home = h - ch * 0.86; // a fifth of the head stays below the canvas: it is peeking; the line sits ABOVE it, clear of the combo banner in the middle
+    const x = x0 + w * 0.04;
+    const home = h - ch * 0.96; // only the picture's flat lower edge stays below the screen: the whole face shows; the line sits ABOVE it, clear of the combo banner in the middle
     const card = this.add
       .image(x, h + 4, key)
       .setOrigin(0, 0)
@@ -3347,8 +3352,35 @@ export class PreparationScene extends Phaser.Scene {
     const tx = bb.x + Math.min(bb.width * 0.5, cw * 0.55);
     bubbleBg.fillTriangle(tx - 9, bb.bottom - 1, tx + 9, bb.bottom - 1, tx - 2, bb.bottom + 13);
     this.castObjs = [card, bubble, bubbleBg];
-    const hop = mood === "wince" ? 0 : -w * 0.03;
-    this.tweens.add({ targets: card, y: home, duration: 200, ease: Phaser.Math.Easing.Back.Out });
+    // Where the head stands, in window pixels (the canvas draws it, so the browser test `castpeek.mjs` could not see it otherwise): left, top, right, bottom; the canvas's own box.
+    const cr = this.game.canvas?.getBoundingClientRect();
+    if (cr && cr.width > 0) {
+      const sx = cr.width / this.scale.width;
+      const sy = cr.height / this.scale.height;
+      const cam = this.cameras.main; // where the camera really draws it (its zoom is about the middle)
+      const px = (wx: number) =>
+        cr.left + (this.scale.width / 2 + (wx - cam.scrollX - cam.width / 2) * cam.zoom) * sx;
+      const py = (wy: number) =>
+        cr.top + (this.scale.height / 2 + (wy - cam.scrollY - cam.height / 2) * cam.zoom) * sy;
+      this.game.canvas.dataset["castBox"] = [
+        px(x),
+        py(home),
+        px(x + cw),
+        py(home + ch),
+        cr.left,
+        cr.top,
+        cr.right,
+        cr.bottom,
+        px(bb.x),
+        py(bb.y),
+        px(bb.right),
+        py(bb.bottom),
+      ]
+        .map(Math.round)
+        .join(",");
+    }
+    const hop = mood === "wince" ? 0 : -ch * 0.035; // small enough that the flat lower edge never lifts into view
+    this.tweens.add({ targets: card, y: home, duration: 200, ease: Phaser.Math.Easing.Cubic.Out });
     this.tweens.add({ targets: [bubble, bubbleBg], alpha: 1, delay: 120, duration: 140 });
     if (hop)
       this.tweens.add({
@@ -3362,7 +3394,7 @@ export class PreparationScene extends Phaser.Scene {
     else
       this.tweens.add({
         targets: card,
-        angle: { from: -4, to: 4 },
+        angle: { from: -2, to: 2 },
         delay: 260,
         duration: 70,
         yoyo: true,

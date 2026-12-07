@@ -1534,10 +1534,11 @@ export function Preparation({
       {/* Phase 1 (B3) — the combo milestone. A small pill BELOW the board
           and above the hint line, so it covers neither the cutting
           surface nor the order card; pointer-events-none so it can never
-          swallow a cut. It auto-clears after COMBO.TOAST_MS. */}
+          swallow a cut. It auto-clears after COMBO.TOAST_MS. Right of centre:
+          the bottom-left is the cast's (developer 2026-12-07). */}
       {comboMilestone !== null && phase === "prep" ? (
         <div
-          className="pointer-events-none absolute inset-x-0 bottom-[19%] z-30 flex justify-center px-4"
+          className="pointer-events-none absolute inset-x-0 bottom-[19%] z-30 flex justify-center pl-[32%] pr-2"
           data-testid="combo-milestone"
         >
           <span className="anim-pop rounded-full border border-gold/40 bg-walnut-dark/80 px-3.5 py-1 font-ui text-[13px] font-extrabold uppercase tracking-[0.14em] text-gold shadow-lift backdrop-blur-[2px]">
@@ -1546,7 +1547,7 @@ export function Preparation({
         </div>
       ) : feverDone && phase !== "result" && phase !== "complete" ? (
         <div
-          className="pointer-events-none absolute inset-x-0 bottom-[19%] z-30 flex justify-center px-4"
+          className="pointer-events-none absolute inset-x-0 bottom-[19%] z-30 flex justify-center pl-[32%] pr-2"
           data-testid="fever-done"
         >
           <span className="anim-pop rounded-full border border-gold/40 bg-walnut-dark/80 px-3.5 py-1 font-ui text-[13px] font-extrabold uppercase tracking-[0.14em] text-gold shadow-lift backdrop-blur-[2px]">

@@ -1,0 +1,29 @@
+Create the images NOW with your image generation tool. Do not reply with a plan or a summary of this message. Do not edit, create or delete any code or other project file.
+
+Make 6 character sheets for the game KnifeCraft, one image per character, saved into the folder "Collection Assets/" with the file names given below.
+
+STYLE (every picture): exactly the same hand as the two attached reference pictures of the carrot captain: a cheerful food character with big glossy eyes, soft brown outline, gentle
+painted shading, warm top-left light, rich but not noisy colours. Friendly, funny, family-safe. Original characters only: no brand, film, game, meme or real person; nothing scary.
+NO text, letters, numbers, logos or watermarks anywhere. No drop shadow, no ground, no background scenery.
+
+SHEET LAYOUT (every image): square, 2048 x 2048 if possible, split into four equal quarters with wide empty gaps; nothing crosses from one quarter into another and every drawing keeps
+at least 8 % empty margin inside its quarter.
+ - Top left: FULL BODY of the character, standing, in their signature pose.
+ - Top right: HEAD AND SHOULDERS, cheering: huge open grin, sparkling eyes, both arms thrown up, a few little stars.
+ - Bottom left: HEAD AND SHOULDERS, amazed: eyes and mouth round and wide open, eyebrows high, hands on cheeks.
+ - Bottom right: HEAD AND SHOULDERS, cringing: eyes squeezed shut, teeth gritted in a wobbly grimace, one hand half over the face, one sweat drop.
+The same character, costume, colours and proportions in all four quarters. In the three close-ups the face is large and complete, fills most of the quarter and sits in its upper half,
+and any prop stays small and never covers the face.
+
+BACKGROUND: a real transparent alpha channel. If you cannot make real transparency, use one perfectly flat pure blue (#0000FF) background and use no pure blue in the character.
+Never paint a checkerboard.
+
+THE CHARACTERS:
+1. sheet-sensei-garlic.png: a plump white garlic bulb with purple streaks, a red headband with long tails, a dark brown martial-arts belt, a wooden spoon held like a staff. Calm, wise.
+2. sheet-rockstar-chili.png: a glossy red chili pepper with a curly green stem like a punk hairstyle, star-shaped sunglasses pushed up on the forehead, a black studded wristband, a guitar-shaped wooden whisk.
+3. sheet-queen-berry.png: a round red strawberry with a small gold crown on its leafy top, a cream ruffled collar, a short purple cape, a lollipop-like wooden sceptre. Regal and sweet.
+4. sheet-wizard-broccoli.png: a broccoli with a bushy green head, a tall purple star-patterned wizard hat, a long white beard of tiny cauliflower puffs, a wand made from a cinnamon stick with a small glow.
+5. sheet-dj-donut.png: a pink-iced donut with rainbow sprinkles (face on the lower ring, the hole above it), big black-and-orange headphones, a small gold chain with a cherry charm, one hand on a tiny record.
+6. sheet-auntie-avocado.png: a halved avocado with the round brown pit as its tummy, half-moon glasses, grey curly hair in a bun, a knitted yellow cardigan, holding a small ladle. Warm and fussy.
+
+When done, list the 6 files with their pixel sizes and say whether the background is real alpha or flat blue.
