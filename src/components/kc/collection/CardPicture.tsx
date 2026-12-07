@@ -16,6 +16,7 @@ export function CardPicture({
 }) {
   const src = (wide: boolean) => (castId ? cardArt(castId, wide) : lockedCardArt(wide));
   const label = castId && name ? name : null;
+  const long = (label?.length ?? 0) > 15; // "Detective Mushroom" ran past the ribbon's ends
   return (
     <span className={`block [container-type:inline-size] ${className}`} data-testid="card-picture">
       <span className="relative block landx:hidden">
@@ -29,7 +30,9 @@ export function CardPicture({
           className="block h-auto w-full"
         />
         {label ? (
-          <span className="absolute inset-x-[19%] top-[81.5%] flex h-[8%] items-center justify-center whitespace-nowrap text-center font-display text-[6cqw] font-black leading-[1.2] text-walnut-dark">
+          <span
+            className={`absolute inset-x-[19%] top-[81.5%] flex h-[8%] items-center justify-center whitespace-nowrap text-center font-display font-black leading-[1.2] text-walnut-dark ${long ? "text-[5cqw]" : "text-[6cqw]"}`}
+          >
             <span>{label}</span>
           </span>
         ) : null}
@@ -45,7 +48,9 @@ export function CardPicture({
           className="block h-auto w-full"
         />
         {label ? (
-          <span className="absolute inset-x-[33%] top-[85.5%] flex h-[9%] items-center justify-center whitespace-nowrap text-center font-display text-[3.7cqw] font-black leading-[1.2] text-walnut-dark">
+          <span
+            className={`absolute inset-x-[33%] top-[85.5%] flex h-[9%] items-center justify-center whitespace-nowrap text-center font-display font-black leading-[1.2] text-walnut-dark ${long ? "text-[3cqw]" : "text-[3.7cqw]"}`}
+          >
             <span>{label}</span>
           </span>
         ) : null}

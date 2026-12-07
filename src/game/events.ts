@@ -95,7 +95,7 @@ export type StartPreparationConfig = {
   knife: KnifeDefinition;
   board: BoardDefinition;
   /** The player's blade trail colour (collection/collection.ts, cut feel Step 5): the blade's motion trail and the combo's edge glow. Cosmetic. */
-  look?: { trail?: number; sound?: "bonk" | "pop" | "crunch" };
+  look?: { trail?: number; sound?: "bonk" | "pop" | "crunch"; reach?: number };
   /** Techniques whose steps are TAUGHT with the ghost demonstration (coaching.ts). Every other step only demonstrates after a longer pause without input. */
   teach?: TechniqueId[];
   /**

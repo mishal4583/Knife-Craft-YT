@@ -1,6 +1,6 @@
 # More cast characters: plan and Codex prompts (YouTube build, 2026-12-07)
 
-**Status: PLAN ONLY. No code or art yet.** Developer 2026-12-07: "make plan for adding more different characters like this and give codex prompt".
+**Status: BUILT 2026-12-07 (both batches, all 12). Awaiting the developer's phone check.** Developer 2026-12-07: "make plan for adding more different characters like this and give codex prompt".
 
 ## 1. Today
 

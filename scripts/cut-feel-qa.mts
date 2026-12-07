@@ -40,10 +40,9 @@ import {
 import { CAST } from "../src/game/collection/cast.ts";
 import {
   CAST_REACTIONS,
-  CAST_ROLES,
-  castForMood,
+  castArrived,
+  castTrio,
   CAST_VOICE_RATE,
-  castForSeed,
 } from "../src/game/collection/castReactions.ts";
 import { FEEL_AUDIO_FILES } from "../src/game/audio/feelAudioFiles.ts";
 import { feelCut, feelFrame, feelReport } from "../src/game/feelLab.ts";
@@ -299,7 +298,7 @@ console.log("H. Step 3: the cast reacts");
   assert(
     CAST.every((c) => moods.every((m) => (CAST_REACTIONS[c.id]?.[m] ?? "").length > 0)) &&
       Object.keys(CAST_REACTIONS).length === CAST.length,
-    "H1: every one of the six characters has a hype, a wow and a wince line",
+    "H1: every character has a hype, a wow and a wince line",
   );
   const lines = Object.values(CAST_REACTIONS).flatMap((r) => Object.values(r));
   assert(
@@ -314,12 +313,12 @@ console.log("H. Step 3: the cast reacts");
     "H3: no word that reads as another feature, money, a brand or anything scary (the same rule as the cast's own lines)",
     lines.filter((t) => banned.test(t)),
   );
-  const a = castForSeed("tomato,cucumber");
+  const a = castTrio("tomato,cucumber", 20);
   assert(
-    a === castForSeed("tomato,cucumber") &&
-      CAST.some((c) => c.id === a) &&
-      new Set(["a", "b", "c", "d", "e", "f", "g", "h"].map((s) => castForSeed(s))).size >= 3,
-    "H4: a dish always meets the same character (a hash, never a random), and different dishes meet different ones",
+    JSON.stringify(a) === JSON.stringify(castTrio("tomato,cucumber", 20)) &&
+      new Set([a.hype, a.wow, a.wince]).size === 3 &&
+      new Set(["a", "b", "c", "d", "e", "f", "g", "h"].map((s) => castTrio(s, 20).hype)).size >= 3,
+    "H4: a dish always meets the same three guests (a hash, never a random), three different ones, and different dishes meet different ones",
   );
   assert(
     CUT_JUICE.CAST[0] === 0 &&
@@ -335,7 +334,8 @@ console.log("H. Step 3: the cast reacts");
   assert(
     i0 > 0 &&
       /this\.juice\("CAST", 0\)/.test(body) &&
-      /castHeadArt\(c\.id, m\)/.test(body) &&
+      /castHeadArt\(trio\[m\], m\)/.test(body) &&
+      !/CAST\.flatMap/.test(body) && // only this dish's three guests are fetched (RULE CHANGE 2026-12-07, 18 characters)
       /faceArt\(n\)/.test(body) &&
       !/this\.save|credits|ledger|commitCut|Math\.random|setInteractive/.test(body),
     "H6: the cast reads the level through juice(), fetches the character's own close-up heads and the ingredient faces (RULE CHANGE 2026-12-06: the Codex art now exists, was the guest card), takes no input and touches no save, money, ledger, cut or random",
@@ -457,11 +457,11 @@ console.log("K. Step 5b: the cast's voices and the cut-sound packs (CC0 recordin
   );
   const rates = Object.values(CAST_VOICE_RATE);
   assert(
-    Object.keys(CAST_VOICE_RATE).length === 6 &&
-      new Set(rates).size === 6 &&
+    CAST.every((c) => CAST_VOICE_RATE[c.id] !== undefined) &&
+      new Set(rates).size === CAST.length &&
       Math.min(...rates) >= 0.6 &&
       Math.max(...rates) <= 1.4,
-    "K8: six different pitches inside a range that still sounds like a voice",
+    "K8: a different pitch for every character, inside a range that still sounds like a voice",
     rates,
   );
 }
@@ -518,17 +518,22 @@ console.log(
     CUT_JUICE.FINISH.join() === "0,0,1,1" && /if \(isFinalCut\) this\.finishPulse\(\)/.test(scene),
     "L6: the dish's last cut ends with a halo swell and a ring of sparkles (spicy and up)",
   );
-  const moods = ["hype", "wow", "wince"] as const;
-  const picks = moods.map(
-    (m) => new Set(Array.from({ length: 12 }, (_, i) => castForMood(m, "tomato,onion", i))),
+  const levels = Array.from({ length: 91 }, (_, i) => i + 1);
+  const seeds = ["tomato", "onion,bread", "carrot,cucumber,tomato", "salmon", "mango,coconut"];
+  assert(
+    levels.every((n) =>
+      seeds.every((s) => {
+        const t = Object.values(castTrio(s, n));
+        return new Set(t).size === 3 && t.every((id) => castArrived(n).includes(id));
+      }),
+    ),
+    "L7: at every level a dish meets three different guests, all of whom have arrived (RULE CHANGE 2026-12-07: was a fixed role list of the first six)",
   );
   assert(
-    moods.every((m) => CAST_ROLES[m].every((id) => CAST.some((c) => c.id === id))) &&
-      picks.every((p) => p.size >= 2) &&
-      castForMood("wow", "tomato,onion", 4) === castForMood("wow", "tomato,onion", 4) &&
-      new Set(CAST_ROLES.hype).size === 3 &&
-      CAST_ROLES.wince.includes("toasty"),
-    "L7: who reacts depends on the moment (cheerers, judges, the one who winces), varies cut to cut and is seeded, never random",
+    CAST.filter((c) => c.arrives > 1).every((c) =>
+      seeds.every((s) => castTrio(s, c.arrives).hype === c.id),
+    ),
+    "L7b: on their arrival level a newcomer cheers on every dish",
   );
   const feel = read("src/game/config/cutFeel.ts");
   assert(

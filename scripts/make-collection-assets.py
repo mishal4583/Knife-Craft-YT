@@ -10,7 +10,7 @@ A missing file stops the run. Run: python scripts/make-collection-assets.py
 import os
 import sys
 
-from PIL import Image
+from PIL import Image, ImageChops, ImageFilter
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 SRC = os.path.join(ROOT, "Collection Assets")
@@ -55,7 +55,7 @@ def parchment(w: int, h: int) -> Image.Image:
     return im
 
 
-def card(character: str, frame: str, wide: str) -> Image.Image:
+def card(character, frame: str, wide: str) -> Image.Image:
     w, h = CARD_SIZE[wide]
     # work at twice the output size, then shrink, so the edges stay clean
     W, H = w * 2, h * 2
@@ -63,7 +63,7 @@ def card(character: str, frame: str, wide: str) -> Image.Image:
     hx0, hy0, hx1, hy1 = HOLE[wide]
     box = (hx0 * W, hy0 * H, hx1 * W, hy1 * H)
     bw, bh = box[2] - box[0], box[3] - box[1]
-    ch = load(character)
+    ch = load(character) if isinstance(character, str) else character
     ch = ch.crop(ch.split()[3].point(lambda v: 255 if v > 20 else 0).getbbox())
     k = min(bw * (1 - 2 * PAD) / ch.width, bh * (1 - 2 * PAD) / ch.height)
     ch = ch.resize((max(1, round(ch.width * k)), max(1, round(ch.height * k))), Image.LANCZOS)
@@ -96,6 +96,53 @@ resize("quickcut-tile", "tile-quickcut", (96, 96), 88)
 resize("collection-tile", "tile-collection", (96, 96), 88)
 resize("book-header", "book-header", (1200, 270), 80)
 resize("book-header-portrait", "book-header-portrait", (800, 311), 80)
+
+# ── The cast's second wave (developer 2026-12-07; docs/planning/CAST-WAVE-2-PLAN-AND-CODEX-PROMPTS-2026-12-07.md) ──
+# One 2048 x 2048 sheet a character: full body (top left) for the guest card, then the hype, wow and wince heads.
+WAVE_2 = [
+    "sensei-garlic", "rockstar-chili", "queen-berry", "wizard-broccoli", "dj-donut", "auntie-avocado",
+    "detective-mushroom", "cowboy-corn", "viking-potato", "astro-lemon", "skater-radish", "sleepy-cheese",
+]
+BUST_TRIM = 0.06  # the sheets' busts end in an arc; cut it off so the lower edge is flat, as the first six heads' is
+
+
+def unblue(im: Image.Image) -> Image.Image:
+    """The enclosed gaps (a donut's hole, between an arm and the body) came out flat pure blue: make them clear and take the blue off their rim."""
+    r, g, b, a = im.split()
+    low = lambda ch, top: ch.point(lambda v: 255 if v < top else 0)
+    gap = ImageChops.multiply(ImageChops.multiply(low(r, 60), low(g, 60)), b.point(lambda v: 255 if v > 200 else 0))
+    rim = gap.filter(ImageFilter.MaxFilter(7))
+    other = ImageChops.lighter(r, g)
+    spill = ImageChops.subtract(b, other).point(lambda v: 255 if v > 30 else 0)
+    b = Image.composite(other, b, ImageChops.multiply(rim, spill))
+    a = ImageChops.subtract(a, gap.filter(ImageFilter.MaxFilter(3)))
+    return Image.merge("RGBA", (r, g, b, a))
+
+
+def painted(im: Image.Image) -> Image.Image:
+    return im.crop(im.split()[3].point(lambda v: 255 if v > 20 else 0).getbbox())
+
+
+def head(im: Image.Image) -> Image.Image:
+    """A 320 x 320 close-up standing on the picture's lower edge."""
+    im = painted(im)
+    im = im.crop((0, 0, im.width, round(im.height * (1 - BUST_TRIM))))
+    k = 320 / max(im.width, im.height)
+    im = im.resize((max(1, round(im.width * k)), max(1, round(im.height * k))), Image.LANCZOS)
+    out = Image.new("RGBA", (320, 320))
+    out.alpha_composite(im, ((320 - im.width) // 2, 320 - im.height))
+    return out
+
+
+for c in WAVE_2:
+    sheet = unblue(load(f"sheet-{c}"))
+    half = sheet.width // 2
+    quarter = lambda col, row: sheet.crop((col * half, row * half, (col + 1) * half, (row + 1) * half))
+    body = quarter(0, 0)
+    for wide in ("", "-wide"):
+        save(card(body, f"card-frame{wide}", wide), f"card-{c}{wide}", 80)
+    for mood, at in (("hype", (1, 0)), ("wow", (0, 1)), ("wince", (1, 1))):
+        save(head(quarter(*at)), f"react-{c}-{mood}", 82)
 
 total = sum(sizes.values())
 for n in sorted(sizes, key=sizes.get, reverse=True)[:6]:

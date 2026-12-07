@@ -194,7 +194,7 @@ export function Preparation({
   ovenCooking,
 }: {
   /** The player's blade trail (cut feel, Step 5): how the cutting looks. Cosmetic. */
-  look?: { trail?: number; sound?: "bonk" | "pop" | "crunch" };
+  look?: { trail?: number; sound?: "bonk" | "pop" | "crunch"; reach?: number };
   level?: LevelDefinition;
   /** The campaign level being played for the FIRST time (App decides) — which techniques it teaches (coaching.ts). Omitted for replays, Today's Special, Endless, Restaurant Service and Business: no coaching there. */
   coachLevelId?: string;

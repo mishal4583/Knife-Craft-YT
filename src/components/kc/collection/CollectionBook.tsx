@@ -4,6 +4,7 @@ import { collectionArt, itemArt } from "@/game/collection/art";
 import { CAST } from "@/game/collection/cast";
 import {
   COLLECTION_ITEMS,
+  castReachOf,
   collectionOf,
   type CollectionItem,
   type CollectionKind,
@@ -180,7 +181,9 @@ export function CollectionBook({
                         <span className="mt-1 block font-hand text-[14px] leading-snug text-walnut-dark">
                           {owned && cast
                             ? `“${cast.line}” Order: ${cast.order}.`
-                            : "❔ Not found yet"}
+                            : cast && cast.arrives > castReachOf(save)
+                              ? "❔ Arrives as you cook on"
+                              : "❔ Not found yet"}
                         </span>
                       </>
                     ) : owned ? (

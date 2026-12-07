@@ -55,11 +55,11 @@ const nextDay = (s: SaveData): SaveData => ({
 console.log("C. The collection");
 {
   assert(
-    COLLECTION_ITEMS.length === 22,
-    "C1: twenty-two collectibles (5 splashes, 4 belts, 4 blade trails, 3 cut sounds, 6 cards) (RULE CHANGE 2026-12-06: trails and cut sounds are new, were fifteen)",
+    COLLECTION_ITEMS.length === 34,
+    "C1: thirty-four collectibles (5 splashes, 4 belts, 4 blade trails, 3 cut sounds, 18 cards) (RULE CHANGE 2026-12-07: twelve more guests, was twenty-two)",
   );
   assert(
-    new Set(COLLECTION_ITEMS.map((i) => i.id)).size === 22,
+    new Set(COLLECTION_ITEMS.map((i) => i.id)).size === 34,
     "C2: every collectible has its own id",
   );
   const s0 = fresh();
@@ -221,7 +221,37 @@ console.log("S. Save");
 
 console.log("K. The cast");
 {
-  assert(CAST.length === 6 && new Set(CAST.map((c) => c.id)).size === 6, "K1: six characters");
+  assert(
+    CAST.length === 18 && new Set(CAST.map((c) => c.id)).size === 18,
+    "K1: eighteen characters (RULE CHANGE 2026-12-07: was six)",
+  );
+  assert(
+    CAST.slice(0, 6).every((c) => c.arrives === 1) &&
+      CAST.slice(6)
+        .map((c) => c.arrives)
+        .join() === "4,7,10,14,18,23,28,34,41,49,58,68",
+    "K6: the first six are there from Level 1; the twelve arrive at their planned levels",
+  );
+  {
+    // every chest a Level 1 player could ever open, then the same player at the last level
+    const everything = (level: number) => {
+      const base = fresh();
+      let s = {
+        ...base,
+        levelProgress: { ...base.levelProgress, highestUnlockedLevelId: `level-${level}` },
+      };
+      for (let i = 0; i < 80; i++) {
+        s = nextDay(s);
+        s = withChestOpened(withChestEarned(s)).save;
+      }
+      return collectionOf(s).owned.filter((id) => id.startsWith("card-")).length;
+    };
+    assert(
+      everything(1) === 6 && everything(10) === 9 && everything(91) === 18,
+      "K7: a chest never gives a guest who has not arrived (6 at Level 1, 9 at Level 10, 18 at the end)",
+      [everything(1), everything(10), everything(91)],
+    );
+  }
   const lines = CAST.flatMap((c) => [c.name, c.line, c.order]);
   assert(
     lines.every((t) => t.length > 0 && t.length <= 46),
@@ -289,8 +319,8 @@ console.log("A. The art");
   );
   const total = [...have].reduce((n, f) => n + fs.statSync(path.join(dir, f)).size, 0);
   assert(
-    total < 2.5 * 1024 * 1024,
-    "A3: the whole collection art stays under 2.5 MB (RULE CHANGE 2026-12-06: was 1.5 MB; the cut feel's faces, heads and icons add 0.7 MB)",
+    total < 4 * 1024 * 1024,
+    "A3: the whole collection art stays under 4 MB (RULE CHANGE 2026-12-07: was 2.5 MB; twelve more guests add 2.1 MB, fetched three heads a dish and cards only in the book)",
     Math.round(total / 1024),
   );
   assert(

@@ -5,8 +5,7 @@ import {
   CAST_FACE,
   CAST_REACTIONS,
   CAST_VOICE_RATE,
-  castForMood,
-  castForSeed,
+  castTrio,
   type CastMood,
 } from "../collection/castReactions";
 import {
@@ -1146,7 +1145,9 @@ export class PreparationScene extends Phaser.Scene {
   private escGlow?: Phaser.GameObjects.Image | undefined;
   private escOff = false;
   /** Cut feel, Step 3 (the cast): this dish's character, whether its card is loaded, when it last spoke and what is on screen. */
-  private castId = "";
+  private castOnDish: Record<CastMood, string> | null = null;
+  /** The campaign level the player has reached: who of the cast has arrived (cast.ts). 0 until the order has arrived, so nobody is chosen for a dish not yet known. */
+  private castReach = 0;
   private castReady = false;
   private castAt = -1e9;
   private castObjs: Phaser.GameObjects.GameObject[] = [];
@@ -1229,7 +1230,8 @@ export class PreparationScene extends Phaser.Scene {
     this.escAhead = 0;
     this.escOff = false;
     this.escGlow = undefined;
-    this.castId = "";
+    this.castOnDish = null;
+    this.castReach = 0;
     this.castReady = false;
     this.castAt = -1e9;
     this.castObjs = [];
@@ -1363,6 +1365,7 @@ export class PreparationScene extends Phaser.Scene {
     this.trailColor = config.look?.trail ?? null;
     this.soundPack = config.look?.sound ?? null;
     this.knifeFx?.setTrailColor(this.trailColor);
+    this.castReach = config.look?.reach ?? 1;
     this.chooseCast();
     this.coachTeach = new Set(config.teach ?? []);
     this.closedSegments = [];
@@ -3177,7 +3180,7 @@ export class PreparationScene extends Phaser.Scene {
         tier * this.juice("MUSIC_RATE", 0),
       );
     }
-    if (!this.castId) this.chooseCast(); // fetch the cast and the faces while the dish begins
+    if (!this.castOnDish) this.chooseCast(); // fetch the cast and the faces while the dish begins
     // ANTICIPATION: one cut before a ladder tier, or before the seeded golden cut, the halo starts to glow in what is coming (never shown in the last cut's finish).
     let ahead = 0;
     let aheadColor = 0;
@@ -3266,18 +3269,17 @@ export class PreparationScene extends Phaser.Scene {
       .setAlpha(this.escAlpha);
   }
 
-  /** This dish's character (cut feel, Step 3): chosen from the dish's own ingredients, and its card is fetched in the background once, only where the cast is on. */
+  /** This dish's three guests (cut feel, Step 3): chosen from its ingredients and who has arrived; their three heads are fetched in the background once, only where the cast is on. */
   private chooseCast(): void {
-    if (this.castId || !this.juice("CAST", 0)) return;
-    this.castId = castForSeed(this.steps.map((st) => st.ingredientId).join());
-    // Every character's three close-up heads (who reacts depends on the moment) and the six ingredient faces: small painted files, fetched once in the background.
+    if (this.castOnDish || !this.castReach || !this.juice("CAST", 0)) return;
+    const trio = castTrio(this.steps.map((st) => st.ingredientId).join(), this.castReach);
+    this.castOnDish = trio;
+    // One close-up head a mood and the six ingredient faces: small painted files, fetched once in the background.
     const wanted: [string, string][] = [
-      ...CAST.flatMap((c) =>
-        (["hype", "wow", "wince"] as const).map((m): [string, string] => [
-          `cast-${c.id}-${m}`,
-          castHeadArt(c.id, m),
-        ]),
-      ),
+      ...(["hype", "wow", "wince"] as const).map((m): [string, string] => [
+        `cast-${trio[m]}-${m}`,
+        castHeadArt(trio[m], m),
+      ]),
       ...(["idle", "ow", "wince", "happy", "golden", "dizzy"] as const).map(
         (n): [string, string] => [`face-${n}`, faceArt(n)],
       ),
@@ -3300,8 +3302,9 @@ export class PreparationScene extends Phaser.Scene {
    */
   private castReact(mood: CastMood): void {
     if (!this.juice("CAST", 0) || this.escOff) return;
-    if (!this.castId) this.chooseCast();
-    const who = castForMood(mood, this.castId, this.cuts.length);
+    if (!this.castOnDish) this.chooseCast();
+    const who = this.castOnDish?.[mood];
+    if (!who) return;
     const key = `cast-${who}-${mood}`;
     const line = CAST_REACTIONS[who]?.[mood];
     const now = this.time.now;

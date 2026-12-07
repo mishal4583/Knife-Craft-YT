@@ -10,6 +10,7 @@
 import type { SaveData } from "../SaveManager";
 import { playDayOf } from "../business/playDay";
 import { CAST } from "./cast";
+import { levelNumber } from "../levels/levelMastery";
 
 export type CollectionKind = "splash" | "belt" | "card" | "trail" | "sound";
 
@@ -168,15 +169,25 @@ const withCollection = (save: SaveData, c: CollectionState): SaveData => ({
 export const itemOf = (id: string): CollectionItem | undefined =>
   COLLECTION_ITEMS.find((i) => i.id === id);
 
-/** What is still missing. */
-export const missingItems = (c: CollectionState): CollectionItem[] =>
-  COLLECTION_ITEMS.filter((i) => !c.owned.includes(i.id));
+/** The highest campaign level reached: who of the cast has arrived. */
+export const castReachOf = (save: SaveData): number =>
+  levelNumber(save.levelProgress.highestUnlockedLevelId);
+
+/** A guest card can be found only once its guest has arrived; everything else any time. */
+export const canTurnUp = (item: CollectionItem, reach: number): boolean =>
+  item.kind !== "card" ||
+  (CAST.find((c) => c.id === item.cast)?.arrives ?? 1) <= Math.max(1, reach);
+
+/** What is still missing and can be found now. */
+export const missingItems = (c: CollectionState, reach: number): CollectionItem[] =>
+  COLLECTION_ITEMS.filter((i) => !c.owned.includes(i.id) && canTurnUp(i, reach));
 
 /** A 3-star Quick Cut run: one chest a game day, while something is still missing and the stash has room. */
 export function withChestEarned(save: SaveData): SaveData {
   const c = collectionOf(save);
   const day = playDayOf(save);
-  if (c.earnedDay === day || c.chests >= CHESTS_KEPT || missingItems(c).length === 0) return save;
+  if (c.earnedDay === day || c.chests >= CHESTS_KEPT) return save;
+  if (missingItems(c, castReachOf(save)).length === 0) return save;
   return withCollection(save, { ...c, chests: c.chests + 1, earnedDay: day });
 }
 
@@ -188,7 +199,8 @@ export function withCutChestEarned(save: SaveData, quality: string): SaveData {
   if (quality !== "Masterful") return save;
   const c = collectionOf(save);
   const day = playDayOf(save);
-  if (c.cutDay === day || c.chests >= CHESTS_KEPT || missingItems(c).length === 0) return save;
+  if (c.cutDay === day || c.chests >= CHESTS_KEPT) return save;
+  if (missingItems(c, castReachOf(save)).length === 0) return save;
   return withCollection(save, { ...c, chests: c.chests + 1, cutDay: day });
 }
 
@@ -203,7 +215,7 @@ function seeded(seed: number): number {
 /** The item the next chest holds (never one already owned), or null when there is nothing left or no chest. */
 export function nextChestItem(save: SaveData): CollectionItem | null {
   const c = collectionOf(save);
-  const left = missingItems(c);
+  const left = missingItems(c, castReachOf(save));
   if (c.chests <= 0 || left.length === 0) return null;
   return left[Math.floor(seeded(c.opened * 7919 + c.owned.length) * left.length)] ?? null;
 }
@@ -266,9 +278,14 @@ export function quickLookOf(save: SaveData): QuickLook {
 export function cutLookOf(save: SaveData): {
   trail?: number;
   sound?: "bonk" | "pop" | "crunch";
+  reach: number;
 } {
   const c = collectionOf(save);
   const trail = c.equipped.trail ? itemOf(c.equipped.trail)?.look?.trail : undefined;
   const sound = c.equipped.sound ? itemOf(c.equipped.sound)?.look?.pack : undefined;
-  return { ...(trail === undefined ? {} : { trail }), ...(sound ? { sound } : {}) };
+  return {
+    ...(trail === undefined ? {} : { trail }),
+    ...(sound ? { sound } : {}),
+    reach: castReachOf(save),
+  };
 }
