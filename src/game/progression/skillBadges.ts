@@ -71,8 +71,10 @@ export type BadgeState = {
   flow: { day: number; cut: boolean; sort: boolean; clean: boolean; counted: boolean };
   /** Service Streak: good services in a row now. */
   run: number;
-  /** The Wall of Fame: up to three badge ids. */
+  /** The Wall of Fame as the player set it: up to three badge ids. Read the wall through `wallOf`. */
   pins: string[];
+  /** The player has pinned or taken down a badge: from then on the wall is theirs (absent: the game hangs the best three). */
+  chosen?: boolean;
   /** How many badges a save from before them already held at its first reading, until the player has been told (BadgeNews). */
   welcome?: number;
 };
@@ -112,6 +114,7 @@ export function badgesOf(save: SaveData): BadgeState {
     pins: Array.isArray(raw.pins)
       ? raw.pins.filter((p): p is string => typeof p === "string").slice(0, WALL_SIZE)
       : [],
+    ...(raw.chosen === true ? { chosen: true } : {}),
     ...(whole(raw.welcome) > 0 ? { welcome: whole(raw.welcome) } : {}),
   };
 }
@@ -557,13 +560,37 @@ export function badgeViews(save: SaveData, level: number): BadgeView[] {
   });
 }
 
-/** Pins a badge on the Wall of Fame, or takes it down. Only an earned one; the wall holds three. */
+/** How fine a medal is for the automatic wall: gold, then a hidden badge, silver, bronze; the Prep Cook's own badge last among its equals. */
+const worth = (badge: Badge, tier: number): number =>
+  (badge.hidden ? 2.5 : tier) - (badge.noReputation ? 0.1 : 0);
+
+/** The three best badges held, finest first (equals keep the catalogue's order). */
+export function bestBadges(state: BadgeState): string[] {
+  return BADGES.filter((b) => (state.got[b.id] ?? 0) > 0)
+    .sort((a, b) => worth(b, state.got[b.id]!) - worth(a, state.got[a.id]!))
+    .slice(0, WALL_SIZE)
+    .map((b) => b.id);
+}
+
+/** The wall is the player's own once they have touched it (an older save with pins already had). */
+export const wallIsChosen = (state: BadgeState): boolean => !!state.chosen || state.pins.length > 0;
+
+/** What hangs on the Wall of Fame now: the player's choice, or until then the best three (developer 2026-12-07). */
+export const wallOf = (state: BadgeState): string[] =>
+  wallIsChosen(state) ? state.pins : bestBadges(state);
+
+/**
+ * Pins a badge on the Wall of Fame, or takes it down: only an earned one, and the wall holds three. The first change starts from what is hanging,
+ * and while the game still fills the wall a new pin takes the place of the least fine one (so the player never has to take one down first).
+ */
 export function togglePin(save: SaveData, id: string): SaveData {
   const state = badgesOf(save);
-  if (state.pins.includes(id))
-    return withBadges(save, { ...state, pins: state.pins.filter((p) => p !== id) });
-  if (!(state.got[id] ?? 0) || state.pins.length >= WALL_SIZE) return save;
-  return withBadges(save, { ...state, pins: [...state.pins, id] });
+  const wall = wallOf(state);
+  const set = (pins: string[]) => withBadges(save, { ...state, pins, chosen: true });
+  if (wall.includes(id)) return set(wall.filter((p) => p !== id));
+  if (!(state.got[id] ?? 0)) return save;
+  if (wall.length < WALL_SIZE) return set([...wall, id]);
+  return wallIsChosen(state) ? save : set([...wall.slice(0, WALL_SIZE - 1), id]);
 }
 
 /** The frame a held tier wears (a hidden badge wears the gold one). */

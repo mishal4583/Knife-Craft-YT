@@ -24,6 +24,7 @@ import {
   tierFor,
   tierReputation,
   togglePin,
+  wallOf,
   withoutBadgeWelcome,
   withBadgeEvent,
   type BadgeEvent,
@@ -398,6 +399,68 @@ console.log("E. Old saves and the Wall of Fame");
       n(garbage, "blade") === 0 &&
       badgesOf(garbage).pins.length === 0,
     "E6: a damaged record reads safely",
+  );
+}
+
+console.log("G. The wall fills itself until the player chooses (developer 2026-12-07)");
+{
+  const holding = (got: Record<string, number>, extra: object = {}) => ({
+    ...fresh(),
+    business: {
+      ...fresh().business,
+      badges: { ...badgesOf(fresh()), got, ...extra },
+    },
+  });
+  const wall = (s: ReturnType<typeof fresh>) => wallOf(badgesOf(s)).join();
+  const four = holding({
+    "speed-slicer": 1,
+    "prep-pro": 3,
+    "busy-owner": 2,
+    "prepcook-extraordinaire": 3,
+  });
+  assert(
+    wall(four) === "prep-pro,prepcook-extraordinaire,busy-owner" &&
+      badgesOf(four).pins.length === 0,
+    "G1: the best three hang by themselves: gold first (the Prep Cook's badge behind a gold of equal tier), then silver; nothing is stored",
+    wall(four),
+  );
+  assert(
+    wall(holding({ "dishwasher-nightmare": 1, "busy-owner": 2, "prep-pro": 3 })) ===
+      "prep-pro,dishwasher-nightmare,busy-owner",
+    "G2: a hidden badge hangs between gold and silver",
+  );
+  assert(
+    wall(holding({ "speed-slicer": 1 })) === "speed-slicer" && wall(fresh()) === "",
+    "G3: fewer than three, or none, hang as they are",
+  );
+  const better = holding({ ...badgesOf(four).got, "speed-slicer": 3 });
+  assert(wall(better).startsWith("speed-slicer,prep-pro"), "G4: a better medal takes its place");
+  const mine = togglePin(four, "speed-slicer");
+  assert(
+    wall(mine) === "prep-pro,prepcook-extraordinaire,speed-slicer" &&
+      badgesOf(mine).chosen === true,
+    "G5: pinning while the wall is automatic swaps out the least fine one, and the wall is now the player's",
+    wall(mine),
+  );
+  const later = holding({ ...badgesOf(mine).got, "service-streak": 3 }, badgesOf(mine));
+  const kept = {
+    ...later,
+    business: {
+      ...later.business,
+      badges: { ...badgesOf(later), got: { ...badgesOf(mine).got, "service-streak": 3 } },
+    },
+  };
+  assert(wall(kept) === wall(mine), "G6: a chosen wall never changes by itself", wall(kept));
+  const down = togglePin(four, "prep-pro");
+  const empty = togglePin(togglePin(down, "prepcook-extraordinaire"), "busy-owner");
+  assert(
+    wall(down) === "prepcook-extraordinaire,busy-owner" && wall(empty) === "",
+    "G7: taking one down keeps the others, and a wall emptied by the player stays empty",
+    [wall(down), wall(empty)],
+  );
+  assert(
+    wall(holding(badgesOf(four).got, { pins: ["speed-slicer"] })) === "speed-slicer",
+    "G8: a wall pinned before this change stays as it was",
   );
 }
 

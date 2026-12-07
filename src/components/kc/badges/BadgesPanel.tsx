@@ -10,6 +10,8 @@ import {
   WALL_SIZE,
   badgeViews,
   badgesOf,
+  wallIsChosen,
+  wallOf,
   tierReputation,
   type BadgeView,
 } from "@/game/progression/skillBadges";
@@ -39,7 +41,8 @@ export function BadgesPanel({
 }) {
   const u = useUnlockText();
   const views = badgeViews(save, restaurantLevelOf(save.levelProgress));
-  const pins = badgesOf(save).pins;
+  const state = badgesOf(save);
+  const pins = wallOf(state);
   const [openId, setOpenId] = useState<string | null>(null);
   const open = views.find((v) => v.badge.id === openId) ?? null;
   const held = views.filter((v) => v.tier > 0).length;
@@ -108,7 +111,8 @@ export function BadgesPanel({
             <BadgeDetail
               view={open}
               pinned={pins.includes(open.badge.id)}
-              wallFull={pins.length >= WALL_SIZE}
+              // while the game still fills the wall, a pin takes the least fine badge's place
+              wallFull={wallIsChosen(state) && pins.length >= WALL_SIZE}
               opens={u.when(open.badge.opensAt)}
               onPin={() => onTogglePin(open.badge.id)}
               onClose={() => setOpenId(null)}

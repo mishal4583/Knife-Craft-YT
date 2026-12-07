@@ -1,5 +1,5 @@
 import type { SaveData } from "@/game/SaveManager";
-import { WALL_SIZE, badgeById, badgesOf } from "@/game/progression/skillBadges";
+import { WALL_SIZE, badgeById, badgesOf, wallOf } from "@/game/progression/skillBadges";
 import { BadgeArt } from "./BadgeArt";
 import { badgeUrl } from "./badgeUrl";
 
@@ -11,12 +11,12 @@ const HOOKS: readonly { x: number; y: number }[] = [
 ];
 
 /**
- * The Wall of Fame (developer 2026-11-29): the painted board with up to three badges the player pinned, on Restaurant Progress. Pinning and taking
- * down is done on the badge itself (Achievements, Skill Badges tab).
+ * The Wall of Fame (developer 2026-11-29): the painted board with up to three badges, on Restaurant Progress: the best three held until the player
+ * chooses their own (developer 2026-12-07). Pinning and taking down is done on the badge itself (Achievements, Skill Badges tab).
  */
 export function BadgeWall({ save, onOpenBadges }: { save: SaveData; onOpenBadges: () => void }) {
   const state = badgesOf(save);
-  const pinned = state.pins.flatMap((id) => {
+  const pinned = wallOf(state).flatMap((id) => {
     const badge = badgeById(id);
     return badge && (state.got[id] ?? 0) > 0 ? [{ badge, tier: state.got[id]! }] : [];
   });

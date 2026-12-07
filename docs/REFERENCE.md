@@ -3345,6 +3345,8 @@ build): `Knifecraft vegetables/`, `Knifecraft Phase 1 review/`, `Shop UI/`,
 
 ## Skill badges (developer 2026-11-29)
 
+Wall of Fame (2026-12-07): read it through `wallOf` (never `pins` alone): the player's own pins once they have changed it (`chosen`), otherwise `bestBadges`. Pinning while it is automatic replaces the least fine badge.
+
 - **Rules** `progression/skillBadges.ts` (pure): `BADGES` (19, six groups, tiers, `opensAt`, asks), `settleBadges` (called in App `persist`: new tiers and their Reputation in the same
   write; the first reading of an older save earns without cards and leaves `welcome`), `withBadgeEvent` (the counts nothing else keeps), `badgeViews`, `togglePin`. Save: nested
   `business.badges`, absent = not read yet (no default, so it can be told from a read one).
