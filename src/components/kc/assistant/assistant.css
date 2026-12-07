@@ -97,6 +97,12 @@
    with its tail at her mouth; the words are 17-24 px; every button is 48 px. ── */
 .paige-stage {
   --paige-h: clamp(220px, 46vh, 420px);
+  /* HER PLACE AND THE BUBBLE'S (developer 2026-12-07, a picture: the bubble covered half her face; "move Paige a little left and the bubble a little more right, for all Paige
+     interactions"). One width for her (the cutouts are 802 x 1088 and her head ends at 74 % of it); she stands a little past the left edge (that part of the picture is empty), and
+     the bubble begins just right of her head. Every place she talks uses this stage, so they all move together. */
+  --paige-w: min(calc(var(--paige-h) * 0.737), 54%, 292px);
+  --paige-x: calc(var(--paige-w) * -0.14);
+  max-width: 600px;
   height: var(--paige-h);
   padding: 0 12px;
   box-sizing: border-box;
@@ -115,11 +121,11 @@
 }
 .paige-cutout {
   height: 100%;
-  width: auto;
-  max-width: 56%;
+  width: var(--paige-w);
+  /* (this unlayered rule beats the Tailwind `left-0` on the element) */
+  left: var(--paige-x);
   object-fit: contain;
   object-position: left bottom;
-  margin-left: 2px;
   filter: drop-shadow(0 8px 16px rgba(20, 10, 4, 0.55));
   /* The first set of poses ends at the waist: fade that edge out when she is not standing on the screen's edge. */
   -webkit-mask-image: linear-gradient(to bottom, #000 86%, transparent 100%);
@@ -143,7 +149,7 @@
 .kc-reduced-motion .paige-stage[data-edge="bottom"] { animation: none; }
 
 .paige-speech {
-  left: clamp(112px, 35%, 215px);
+  left: calc(var(--paige-x) + var(--paige-w) * 0.75 + 14px);
   right: 8px;
   top: 4%;
   padding: 22px 14px 12px;
