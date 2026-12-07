@@ -605,9 +605,9 @@ console.log("Z. Mini-game sounds");
   const card = read("src/components/kc/common/CelebrationCard.tsx");
   const files = AUDIO_FILES as Record<string, { file: string; loop?: boolean }>;
   assert(
-    /steep_lowpass\(read\(find\(RPG, "cloth-heavy"\)\), 1500\)/.test(make) &&
+    /steep_lowpass\(read\(find\(RPG, "cloth-heavy"\)\), 1200\)/.test(make) &&
       /wipe_bed = highpass\(smooth\(level_out\(wipe_mix\)\), 110\)/.test(make),
-    "H1: the cutting board's cloth is cut steeply above 1.5 kHz and its grain pressed down (it sounded like sand paper)",
+    "H1: the cutting board's cloth is cut steeply above 1.2 kHz and its grain pressed down (it sounded like sand paper)",
   );
   assert(
     files["wash-sizzle"]?.loop === true &&

@@ -314,7 +314,7 @@ def steep_lowpass(x: np.ndarray, hi: float) -> np.ndarray:
     return sosfilt(butter(4, hi, btype="low", fs=SR, output="sos"), x)
 
 
-def smooth(x: np.ndarray, amount: float = 0.7, win: float = 0.005, floor: float = 0.18, follow_hz: float = 120.0) -> np.ndarray:
+def smooth(x: np.ndarray, amount: float = 0.85, win: float = 0.004, floor: float = 0.14, follow_hz: float = 160.0) -> np.ndarray:
     """Presses down the grain: a very fast gain toward the median loudness (the `level_out` idea on a few milliseconds instead of 200)."""
     k = int(win * SR)
     e = np.sqrt(np.convolve(x**2, np.ones(k) / k, "same"))
@@ -322,14 +322,15 @@ def smooth(x: np.ndarray, amount: float = 0.7, win: float = 0.005, floor: float 
     return x * lowpass((ref / np.maximum(e, ref * floor)) ** amount, follow_hz)
 
 
-cloth_wipe = [steep_lowpass(read(find(RPG, "cloth-heavy")), 1500), steep_lowpass(read(find(RPG, "cloth")), 1725)]
+# (a second pass the same day, "make it little more smooth": 1.2 kHz instead of 1.5, a firmer press on the grain, a touch quieter)
+cloth_wipe = [steep_lowpass(read(find(RPG, "cloth-heavy")), 1200), steep_lowpass(read(find(RPG, "cloth")), 1400)]
 # (the recordings have gaps between their strokes, so the copies are shifted and in a different order, to make the bed steady, like one cloth that never lifts)
 wipe_mix = sum(
     np.roll(joined(cloth_wipe if i % 2 == 0 else cloth_wipe[::-1], 4.0, 0.08)[: int(4.3 * SR)], int(i * (4.0 / 6) * SR + i * 0.11 * SR)) * 10 ** (-(i % 3) / 20)
     for i in range(6)
 )
 wipe_bed = highpass(smooth(level_out(wipe_mix)), 110)
-emit("wash-wipe", rms_to(loop_of(wipe_bed, 0.3, 3.7, 0.3), -22.5, peak_cap_db=-3.0), 64, loop=True)  # the cutting board's cloth
+emit("wash-wipe", rms_to(loop_of(wipe_bed, 0.3, 3.7, 0.3), -23.0, peak_cap_db=-3.0), 64, loop=True)  # the cutting board's cloth
 emit("wash-scrub", soft_bed([(rub, 0.0), (joined(water(["water_splash-03", "water_splash-06"], 3000), 4.0), -7.0)], 4.0, -21.0), 64, loop=True)  # the soapy sponge
 emit(
     "wash-rinse",
