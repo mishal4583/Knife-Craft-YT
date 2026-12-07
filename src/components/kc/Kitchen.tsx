@@ -446,7 +446,11 @@ export function Kitchen({
         {/* Portrait (developer 2026-11-17: "move the ranking container to top and move the assistant and settings icons down"): the city ranking is the
             first thing at the top, the wallet beside it; Settings and Paige sit in the shortcut column on the right. Landscape keeps its one row. */}
         {stacked ? null : (
-          <div className="flex w-full items-start gap-2" data-testid="kitchen-top-row">
+          <div
+            className="flex w-full items-start gap-2"
+            data-testid="kitchen-top-row"
+            data-keep-clear
+          >
             <div className="flex min-w-0 flex-1">{rankButton}</div>
             <Coin n={save.credits} gold />
           </div>
@@ -471,7 +475,7 @@ export function Kitchen({
           ) : null}
         </div>
         {stacked ? (
-          <div className="flex shrink-0 items-center gap-2 self-end land:self-auto">
+          <div className="flex shrink-0 items-center gap-2 self-end land:self-auto" data-keep-clear>
             <AskPaigeButton />
             <Coin n={save.credits} gold />
             {settingsButton}
@@ -785,6 +789,7 @@ export function Kitchen({
           details and the order board expand on demand. */}
       <div
         ref={orderWrapRef}
+        data-keep-clear
         className="absolute inset-x-0 bottom-[104px] z-20 px-6 land:bottom-3 land:left-[92px] land:right-[92px] land:!mx-auto land:!max-w-[760px] land:px-0 landx:left-[132px] landx:!max-w-[1040px]"
       >
         {clock ? (

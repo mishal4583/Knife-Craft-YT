@@ -28,6 +28,7 @@ import {
   sleep,
   shot,
   SAVE_KEY,
+  plant,
 } from "./harness.mjs";
 
 const results = [];
@@ -55,17 +56,7 @@ const GAME = '[data-testid="kitchen-dispatch-game"]';
 async function open(level, w = 390, h = 844, save = saveAt(level)) {
   await page.setViewport({ width: w, height: h, deviceScaleFactor: 1 });
   const base = (process.env.KC_URL || "http://localhost:4173/").split("?")[0];
-  await page.goto(`${base}?kitchenDispatch=${level}`, { waitUntil: "domcontentloaded" });
-  await page.waitForFunction(() => window.bridge, { timeout: 20000 });
-  await page.evaluate(
-    async (s, key) => {
-      localStorage.clear();
-      await window.bridge.storage.set([key], [JSON.stringify(s)]);
-    },
-    save,
-    SAVE_KEY,
-  );
-  await page.reload({ waitUntil: "networkidle0" });
+  await plant(page, save, `${base}?kitchenDispatch=${level}`);
   await page.waitForSelector(GAME, { timeout: 20000 });
   // The Playgama loading overlay covers the screen for the first moments; taps before it goes miss.
   await page.waitForFunction(

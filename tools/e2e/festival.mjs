@@ -34,6 +34,7 @@ import {
   sleep,
   shot,
   SAVE_KEY,
+  plant,
 } from "./harness.mjs";
 import { nextAction } from "../../src/game/festival/bot.ts";
 import { burgerRound } from "../../src/game/festival/burger.ts";
@@ -76,17 +77,7 @@ const text = (sel) => page.$eval(sel, (e) => e.textContent.replace(/\s+/g, " ").
 
 async function open(query, level, w = 390, h = 844, save = saveAt(level)) {
   await page.setViewport({ width: w, height: h, deviceScaleFactor: 1 });
-  await page.goto(`${base}${query}`, { waitUntil: "domcontentloaded" });
-  await page.waitForFunction(() => window.bridge?.storage, { timeout: 20000 });
-  await page.evaluate(
-    async (s, key) => {
-      localStorage.clear();
-      await window.bridge.storage.set([key], [JSON.stringify(s)]);
-    },
-    save,
-    SAVE_KEY,
-  );
-  await page.reload({ waitUntil: "networkidle0" });
+  await plant(page, save, `${base}${query}`);
   await page.waitForFunction(
     () => document.elementFromPoint(5, 5)?.closest("#loading-overlay") === null,
     { timeout: 20000 },
@@ -524,7 +515,8 @@ check(
 await open("?festival=1", 12);
 await page.waitForSelector(q("fest-start"), { timeout: 15000 });
 await page.click(q("fest-start"));
-await page.waitForSelector(q("fest-result"), { timeout: 120_000 }).catch(() => {});
+// (RULE CHANGE 2026-12-07, the gentler first festival: customers come further apart and wait 40 s, so an untouched round ends after about 137 s; it was under 120)
+await page.waitForSelector(q("fest-result"), { timeout: 180_000 }).catch(() => {});
 await sleep(900);
 await shot(page, "festival-lost");
 const lostWon = await page.$eval(q("fest-result"), (e) => e.dataset.won).catch(() => null);

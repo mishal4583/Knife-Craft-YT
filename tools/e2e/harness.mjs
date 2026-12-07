@@ -124,7 +124,7 @@ export async function launch({ nameCard = false } = {}) {
     // YouTube / Mediacube fork (2026-12-04): KC_YOUTUBE_STANDIN=1 answers the Playables SDK script with a stand-in `ytgame` that records its calls in
     // window.__yt (log, saved sizes, ads, scores) and keeps its save in localStorage ("__yt_store"); a save seeded under "knifecraft_save" is handed
     // to the game through loadData the first time, so the seeded tests still start from their state.
-    const YT_STUB = `(function(){var L=[];var Y=window.__yt={log:L,saved:[],loadedBeforeSave:true,ads:[],scores:[]};var K="__yt_store",loaded=false;window.ytgame={IN_PLAYABLES_ENV:true,SDK_VERSION:"stand-in",game:{firstFrameReady:function(){L.push("firstFrameReady")},gameReady:function(){L.push("gameReady")},loadData:function(){return new Promise(function(res){setTimeout(function(){loaded=true;L.push("loadData");var s=localStorage.getItem(K);if(!s){var seed=localStorage.getItem("knifecraft_save");s=seed?JSON.stringify({knifecraft_save:seed}):""}res(s)},30)})},saveData:function(d){if(!loaded){Y.loadedBeforeSave=false;return new Promise(function(res){var w=setInterval(function(){if(loaded){clearInterval(w);Y.saved.push(d.length);localStorage.setItem(K,d);res()}},10)})}Y.saved.push(d.length);localStorage.setItem(K,d);return Promise.resolve()}},system:{isAudioEnabled:function(){return true},onAudioEnabledChange:function(){},onPause:function(){},onResume:function(){},getLanguage:function(){return Promise.resolve("en")}},ads:{requestInterstitialAd:function(){Y.ads.push("i");return Promise.resolve()},requestRewardedAd:function(id){Y.ads.push("r:"+id);return Promise.resolve(true)}},engagement:{sendScore:function(s){Y.scores.push(s.value);return Promise.resolve()}},health:{logError:function(){L.push("logError")},logWarning:function(){L.push("logWarning")}}}})();`;
+    const YT_STUB = `(function(){var L=[];var Y=window.__yt={log:L,saved:[],loadedBeforeSave:true,ads:[],scores:[]};var K="__yt_store",loaded=false;window.ytgame={IN_PLAYABLES_ENV:true,SDK_VERSION:"stand-in",game:{firstFrameReady:function(){L.push("firstFrameReady")},gameReady:function(){L.push("gameReady")},loadData:function(){return new Promise(function(res){setTimeout(function(){loaded=true;L.push("loadData");var s=localStorage.getItem(K);if(!s){var seed=localStorage.getItem("knifecraft_save");s=seed?JSON.stringify({knifecraft_save:seed}):""}res(s)},30)})},saveData:function(d){if(!loaded){Y.loadedBeforeSave=false;return new Promise(function(res){var w=setInterval(function(){if(loaded){clearInterval(w);Y.saved.push(d.length);localStorage.setItem(K,d);res()}},10)})}Y.saved.push(d.length);localStorage.setItem(K,d);return Promise.resolve()}},system:{isAudioEnabled:function(){return true},onAudioEnabledChange:function(){},onPause:function(cb){Y.pause=cb},onResume:function(cb){Y.resume=cb},getLanguage:function(){return Promise.resolve("en")}},ads:{requestInterstitialAd:function(){Y.ads.push("i");return Promise.resolve()},requestRewardedAd:function(id){Y.ads.push("r:"+id);return Promise.resolve(true)}},engagement:{sendScore:function(s){Y.scores.push(s.value);return Promise.resolve()}},health:{logError:function(){L.push("logError")},logWarning:function(){L.push("logWarning")}}}})();`;
     await page.setRequestInterception(true);
     page.on("request", (r) =>
       /www\.youtube\.com\/game_api/.test(r.url()) && process.env.KC_YOUTUBE_STANDIN
@@ -188,6 +188,18 @@ export const MOVED_IN_BUSINESS = {
   supplies: {
     stock: Object.fromEntries(KITCHEN_TOOLS.map((id) => [id, { units: 4, costBasis: 400 }])),
   },
+};
+
+/**
+ * The "Before you open" steps that come back every business day (the sauce and the car park, business/deliveryFlow.ts) already done on a seeded
+ * save's first day, so "Open for service" goes to the Pre-Service Check. For a test about something else.
+ */
+export const ROUTINE_DONE_DAY_1 = { sauceStation: { doneDay: 1 }, carPark: { doneDay: 1 } };
+
+/** The one-time required first plays (business/requiredPlays.ts) already done, for a test that seeds a level in the first 15 and is about something else. */
+export const REQUIRED_PLAYS_DONE = {
+  firstPlays: ["stockroom", "inspection", "fridge-sort", "fridge-check", "car-park"],
+  festivals: { v: 1, record: { burger: { plays: 3, wins: 3, best: 900, stars: 3, cleared: 3 } } },
 };
 
 /** The ledger entry that says today's free daily gift was taken (adBonuses.ts dailyGiftId). */
@@ -325,19 +337,30 @@ export async function freshPlayer(page) {
   await page.goto(GAME_URL, { waitUntil: "networkidle0" });
 }
 
-/** Loads the game with `save` in Bridge storage. */
-export async function boot(page, save) {
-  await page.goto(GAME_URL, { waitUntil: "domcontentloaded" });
-  await waitForBridge(page);
+/**
+ * Puts `save` in storage while NO game is running, then loads `url`. Writing it from the running game (as this did until 2026-12-07) raced the
+ * YouTube opening, which saves a new player at once: that save could land after the seeded one and the test started as a new player. The
+ * stand-in hands a "knifecraft_save" found in localStorage to the game on its first load.
+ */
+export async function plant(page, save, url = GAME_URL) {
+  await page.goto("about:blank");
+  await page.goto(new URL("favicon.ico", url).href, { waitUntil: "domcontentloaded" });
   await page.evaluate(
-    async (s, key) => {
+    (raw, key) => {
       localStorage.clear();
-      await window.bridge.storage.set([key], [JSON.stringify(s)]);
+      localStorage.setItem(key, raw);
+      localStorage.setItem(`stub:${key}`, raw); // (the KC_OFFLINE_BRIDGE stand-in's name for it)
     },
-    save,
+    JSON.stringify(save),
     SAVE_KEY,
   );
-  await page.reload({ waitUntil: "networkidle0" });
+  await page.goto(url, { waitUntil: "networkidle0" });
+  await waitForBridge(page);
+}
+
+/** Loads the game with `save` in Bridge storage. */
+export async function boot(page, save) {
+  await plant(page, save);
   await page.waitForFunction(() => document.querySelectorAll("button").length > 3, {
     timeout: 20000,
   });
@@ -362,6 +385,13 @@ export const writeSave = (page, s) =>
     s,
     SAVE_KEY,
   );
+
+/** The platform pausing and resuming the game: the stand-in `ytgame` calls what the game registered (or, on the Playgama mock Bridge, its own switch). */
+export const setPlatformPause = (page, on) =>
+  page.evaluate((v) => {
+    if (window.__yt) (v ? window.__yt.pause : window.__yt.resume)();
+    else window.bridge.platform._platformBridge._setPauseState(v);
+  }, on);
 
 export const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 

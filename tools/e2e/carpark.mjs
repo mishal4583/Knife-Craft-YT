@@ -23,6 +23,7 @@ import {
   openShortcut,
   shot,
   SAVE_KEY,
+  plant,
 } from "./harness.mjs";
 
 const results = [];
@@ -49,17 +50,7 @@ const { browser, page, logs } = await launch();
 async function open(level, w = 390, h = 844, carPark) {
   await page.setViewport({ width: w, height: h, deviceScaleFactor: 1 });
   const base = (process.env.KC_URL || "http://localhost:4173/").split("?")[0];
-  await page.goto(`${base}?carPark=${level}`, { waitUntil: "domcontentloaded" });
-  await page.waitForFunction(() => window.bridge, { timeout: 20000 });
-  await page.evaluate(
-    async (s, key) => {
-      localStorage.clear();
-      await window.bridge.storage.set([key], [JSON.stringify(s)]);
-    },
-    saveAt(level, carPark),
-    SAVE_KEY,
-  );
-  await page.reload({ waitUntil: "networkidle0" });
+  await plant(page, saveAt(level, carPark), `${base}?carPark=${level}`);
   await page.waitForSelector('[data-testid="car-park-game"] section button', { timeout: 20000 });
   // the loading screen fades out over the game; a click before it is gone lands on the overlay (stale timing, 2026-11-19)
   await page.waitForFunction(

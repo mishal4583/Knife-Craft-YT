@@ -1,7 +1,7 @@
 // THE MINI-GAMES' CLOCKS AND THE CAR PARK'S TOW AD in a real browser, restaurant build (deep check 2026-11-27).
 //   P1-P6 every timed mini-game stops its clock while the PLATFORM pauses the game (Playgama pause_state_changed: an ad, the player switching away)
 //         and goes on after: Fridge Sort, Stock the shelves, Check the delivery, Fridge Check, Sauce Station, Unload the Van. The pause is sent by the
-//         real Bridge (`platform._platformBridge._setPauseState`), the same call a platform makes.
+//         YouTube stand-in's onPause / onResume callbacks (harness setPlatformPause), the same calls YouTube makes.
 //   D1    Check the delivery: the "?" how-to opened in the middle of a round stops the clock
 //   C1    Car Park: with the two day counters apart (as for every player from Level 10), the tow ad is offered once a day
 //   C2    Car Park: an ad tow not yet used is still there after "Restart this lot"
@@ -18,6 +18,8 @@ import {
   readSave,
   sleep,
   openShortcut,
+  plant,
+  setPlatformPause,
 } from "./harness.mjs";
 
 const results = [];
@@ -122,17 +124,7 @@ async function sheet(game) {
   await tap(`[data-testid="minigame-${game}"]`, 1500);
 }
 async function byQuery(query, save) {
-  await page.goto(`${GAME_URL.split("?")[0]}?${query}`, { waitUntil: "domcontentloaded" });
-  await page.waitForFunction(() => window.bridge?.storage, { timeout: 20000 });
-  await page.evaluate(
-    async (s, k) => {
-      localStorage.clear();
-      await window.bridge.storage.set([k], [JSON.stringify(s)]);
-    },
-    save,
-    SAVE_KEY,
-  );
-  await page.reload({ waitUntil: "networkidle0" });
+  await plant(page, save, `${GAME_URL.split("?")[0]}?${query}`);
   await page.waitForFunction(
     () => document.elementFromPoint(5, 5)?.closest("#loading-overlay") === null,
     { timeout: 20000 },
@@ -149,8 +141,7 @@ const seconds = async (id) => {
   const parts = t.split(":").map(Number);
   return parts.length === 2 ? parts[0] * 60 + parts[1] : parts[0];
 };
-const platformPause = (on) =>
-  page.evaluate((v) => window.bridge.platform._platformBridge._setPauseState(v), on);
+const platformPause = (on) => setPlatformPause(page, on);
 
 const GAMES = [
   {

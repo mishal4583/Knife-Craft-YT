@@ -1,5 +1,5 @@
 // The finale (developer decisions #21 and #22):
-//   1. finishing the 75th level (the 150-level campaign's halfway, CLAUDE.md §9) plays the
+//   1. finishing the 56th level (the 91-level campaign's finale, CLAUDE.md §9; it was the 75th of 150) plays the
 //      finale once, after the level is paid;
 //   2. a platform pause stops its beat timer, freezes its animations and ignores
 //      taps; after the resume it carries on from where it was;
@@ -7,7 +7,17 @@
 //      the player on the Order Board), with nothing paid twice.
 // The platform pause is the mock Bridge's own pause state (PAUSE_STATE_CHANGED),
 // the same event Playgama sends. Prints PASS/FAIL per check and exits 1 on any failure.
-import { launch, boot, seedSave, sleep, clickButton, readSave, shot, text } from "./harness.mjs";
+import {
+  launch,
+  boot,
+  seedSave,
+  sleep,
+  clickButton,
+  readSave,
+  setPlatformPause,
+  shot,
+  text,
+} from "./harness.mjs";
 import { playToReport } from "./solver.mjs";
 
 const results = [];
@@ -19,26 +29,26 @@ const flat = async (page) => (await text(page)).replace(/\s+/g, " ");
 
 const { browser, page, logs } = await launch();
 
-// 74 levels done (2–75), Level 1 still open: finishing it is the 75th.
-const done = Array.from({ length: 74 }, (_, i) => `level-${i + 2}`);
+// 55 levels done (2–56), Level 1 still open: finishing it is the 56th.
+const done = Array.from({ length: 55 }, (_, i) => `level-${i + 2}`);
 await boot(
   page,
   seedSave({
     credits: 5000000,
     levelProgress: {
       currentLevelId: "level-1",
-      highestUnlockedLevelId: "level-76",
+      highestUnlockedLevelId: "level-57",
       completedLevelIds: done,
     },
     story: { introDone: true, milestoneMask: 127, finaleSeen: false },
   }),
 );
 
-// Kitchen → Order Board → First Slice.
+// Kitchen → Order Board → Garden Prep (Level 1).
 await clickButton(page, /^See all orders/);
 await sleep(700);
 await page.evaluate(() => {
-  const h = [...document.querySelectorAll("p")].find((p) => p.textContent.trim() === "First Slice");
+  const h = [...document.querySelectorAll("p")].find((p) => p.textContent.trim() === "Garden Prep");
   let n = h;
   for (let i = 0; i < 8 && n; i++) {
     n = n.parentElement;
@@ -73,20 +83,18 @@ await page
   .catch(() => undefined);
 const first = await flat(page);
 check(
-  "1 finishing the 75th level plays the finale after the level is saved",
+  "1 finishing the 56th level plays the finale after the level is saved",
   played.ok &&
     /keep a promise/.test(first) &&
-    paid.levelProgress.completedLevelIds.length === 75 &&
+    paid.levelProgress.completedLevelIds.length === 56 &&
     paid.story.finaleSeen === true,
   { played: played.ok, completed: paid.levelProgress.completedLevelIds.length },
 );
 await shot(page, "finale-1-first-beat");
 
 // ---------- 2. A platform pause holds the beat ----------
-const setPlatformPause = (p) =>
-  page.evaluate((v) => window.bridge.platform._platformBridge._setPauseState(v), p);
 await sleep(1000);
-await setPlatformPause(true);
+await setPlatformPause(page, true);
 await sleep(300);
 const pausedState = await page.evaluate(() => {
   const el = document.querySelector('[data-story-paused="true"]');
@@ -107,7 +115,7 @@ check(
   pausedState,
 );
 const resumedAt = Date.now();
-await setPlatformPause(false);
+await setPlatformPause(page, false);
 await page.waitForFunction(() => !/keep a promise/.test(document.body.innerText), {
   timeout: 8000,
 });

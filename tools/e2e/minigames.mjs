@@ -25,6 +25,7 @@ import {
   sleep,
   shot,
   SAVE_KEY,
+  plant,
 } from "./harness.mjs";
 
 const results = [];
@@ -69,17 +70,7 @@ const SHEET = '[data-testid="minigames-sheet"]';
 async function open(level, w = 390, h = 844) {
   await page.setViewport({ width: w, height: h, deviceScaleFactor: 1 });
   const base = (process.env.KC_URL || "http://localhost:4173/").split("?")[0];
-  await page.goto(base, { waitUntil: "domcontentloaded" });
-  await page.waitForFunction(() => window.bridge, { timeout: 20000 });
-  await page.evaluate(
-    async (s, key) => {
-      localStorage.clear();
-      await window.bridge.storage.set([key], [JSON.stringify(s)]);
-    },
-    saveAt(level),
-    SAVE_KEY,
-  );
-  await page.reload({ waitUntil: "networkidle0" });
+  await plant(page, saveAt(level), base);
   await page.waitForSelector(BTN, { timeout: 20000 });
   // The Playgama loading overlay covers the screen for the first moments; taps before it goes miss.
   await page.waitForFunction(
@@ -233,26 +224,20 @@ await openSheet();
 await page.click('[data-testid="minigames-close"]');
 await sleep(300);
 const c1 = !(await page.$(SHEET));
-// RULE CHANGE 2026-11-19 (Playgama 1.5.2: the game does not use the Esc key): Escape no longer closes the sheet, so it must leave it open.
+// RULE CHANGE, YouTube build (developer 2026-12-04, YouTube's certification): Escape closes dialogs (useEscapeClose); the Playgama build leaves it open.
 await openSheet();
 await page.keyboard.press("Escape");
 await sleep(300);
-const c2 = !!(await page.$(SHEET));
-await page.click('[data-testid="minigames-close"]');
-await sleep(300);
+const c2 = !(await page.$(SHEET));
 await openSheet();
 await page.mouse.click(195, 30); // above the sheet: the dim backdrop
 await sleep(300);
 const c3 = !(await page.$(SHEET));
-check(
-  "M7 the sheet closes with its button and with a tap outside, and ignores Escape",
-  c1 && c2 && c3,
-  {
-    c1,
-    c2,
-    c3,
-  },
-);
+check("M7 the sheet closes with its button, with Escape and with a tap outside", c1 && c2 && c3, {
+  c1,
+  c2,
+  c3,
+});
 
 // M8
 for (const [w, h] of [

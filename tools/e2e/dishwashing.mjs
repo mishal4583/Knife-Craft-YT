@@ -12,6 +12,7 @@
 // Prints PASS/FAIL per check and exits 1 on any failure.
 import {
   MOVED_IN_BUSINESS,
+  ROUTINE_DONE_DAY_1,
   launch,
   boot,
   seedSave,
@@ -35,6 +36,7 @@ const saveAt = (n, { soap = 2 } = {}) =>
     credits: 500_000,
     business: {
       ...MOVED_IN_BUSINESS,
+      ...ROUTINE_DONE_DAY_1,
       supplies: {
         stock: {
           ...MOVED_IN_BUSINESS.supplies.stock,

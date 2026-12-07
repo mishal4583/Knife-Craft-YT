@@ -7,9 +7,8 @@
 //   2. Floating cash: ~60 s on the Kitchen, a bag drifts in over the shelves (📺 +$X), clear of
 //      Today's Order; tapping opens the sheet;
 //      📺 pays $X with one entry, placement floating_cash.
-//   3. Level Complete: the interstitial comes first — Level 4's finish shows it and offers no
-//      bonus; Level 5 right after (inside the 150 s gap) offers +50% of its reward instead,
-//      placement level_bonus (developer 2026-10-18: interstitials must still show).
+//   3. Level Complete: the interstitial is asked for at every first clear and the +50% of its reward is offered after it, placement level_bonus
+//      (RULE CHANGE, developer 2026-11-19: the game adds no ad timer or counter of its own, interstitialPolicy.ts; it was "no bonus with an ad").
 //   4. Short by: $300 for the $350 Santoku shows "📺 Watch · +$50"; after the ad the knife can be
 //      bought.
 //   5. Second Floor ×2 (one staffed coffee machine, 12 h) → "📺 Collect ×2"; one automation-income + one rewarded-ad
@@ -30,6 +29,9 @@ import {
   readSave,
   openSection,
   shot,
+  doClosingChores,
+  REQUIRED_PLAYS_DONE,
+  ROUTINE_DONE_DAY_1,
 } from "./harness.mjs";
 import { playToReport } from "./solver.mjs";
 
@@ -250,10 +252,17 @@ check(
 // ---------- 3. Level Complete: the interstitial first, the +50% when it can't show ----------
 /** Prepare → START → every order → Finish Level. */
 async function playLevelThrough() {
+  // (the second service of a day ends in Closing Time: its chores, then Close)
+  if (await page.$('[data-testid="closing-time"]')) {
+    await doClosingChores(page);
+    await clickButton(page, /^Close for the night/);
+    await sleep(900);
+  }
   await page.evaluate(() => document.querySelector('[data-nav="kitchen"]')?.click());
   await sleep(700);
   // A guide sheet from Grandma may cover the kitchen ("Later"); then the service opens from "Open for service".
   await clickButton(page, /^Later$/);
+  await clickButton(page, /^Keep going/); // (a celebration card may lie over the Kitchen after a clear)
   await sleep(500);
   await clickButton(page, /^Open for service$/);
   await sleep(1200);
@@ -280,7 +289,18 @@ async function playLevelThrough() {
     // The last customer's "Next Customer" ends the level; it may wait a moment for the cash on the table or a dirty table.
     let moved = false;
     for (let k = 0; k < 8 && !moved; k++) {
-      if (await clickButton(page, /^(Next Customer|Back to Kitchen)$/)) return true;
+      // (the next customer of the level walks in by themself now: their order card is the way on)
+      if (await page.$('[data-testid="order-card-start"]')) {
+        moved = true;
+        break;
+      }
+      if (await clickButton(page, /^(Next Customer|Back to Kitchen)$/)) {
+        await sleep(1500);
+        // (a level with several customers says "Next Customer" after each: the level is over only when no further order card comes)
+        if (!(await page.$('[data-testid="order-card-start"]'))) return true;
+        moved = true;
+        break;
+      }
       if (await clickButton(page, /^Next (Customer|Order)/)) moved = true;
       else {
         await sweepCash(page);
@@ -299,31 +319,24 @@ const closeCard = async () => {
   await page.evaluate(() => document.querySelector('[data-testid="banner-close"]')?.click());
   await sleep(1200);
 };
-await boot(
-  page,
-  // The seed numbers are the 150-level ids: they migrate to the game's 148 levels (-2), so Level 6 here = 4 services done.
-  at(6, {
-    ledger: [giftTaken()],
-    business: { inventory: ALL_FOOD },
-  }),
-);
+const SERVING = { inventory: ALL_FOOD, ...REQUIRED_PLAYS_DONE, ...ROUTINE_DONE_DAY_1 };
+await boot(page, at(6, { ledger: [giftTaken()], business: SERVING }));
 await sleep(1200);
-const finished4 = await playLevelThrough();
+const finishedA = await playLevelThrough();
 await sleep(900);
-const inter4 = await page.evaluate(() => window.__interstitials.slice());
+const interA = await page.evaluate(() => window.__interstitials.slice());
 await closeCard();
-const sheet4 = await sheet();
+const sheetA = await sheet();
 check(
-  "3a Level 4's first clear (4 levels done, no ad yet): the interstitial shows (level_completed) and no Level bonus is offered with it",
-  finished4 && inter4.length === 1 && inter4[0] === "level_completed" && sheet4 === null,
-  { finished4, inter4, sheet4 },
+  "3a a first clear asks for the interstitial (level_completed) and then offers the Level bonus",
+  finishedA &&
+    interA.length === 1 &&
+    interA[0] === "level_completed" &&
+    sheetA?.kind === "level_double",
+  { finishedA, interA, sheetA },
 );
-// STALE (2026-11-02, found while checking the Second Floor rebuild): the second service of a day now ends in Closing Time
-// (chores, then Close) instead of "Next Customer", so playLevelThrough() reports false here and no Level bonus sheet can be
-// reached by this helper. The Level bonus path itself is unchanged by that rebuild (the same check fails on the committed
-// build; 3a, 4 and 5 were repaired and pass). Needs a Closing Time step in the helper (harness doClosingChores).
-// Level 5 straight after: inside the 150 s gap the interstitial can't show, so the bonus is offered.
-const finished5 = await playLevelThrough();
+await closeSheet(); // "No thanks": nothing is paid, the next level is not held up
+const finishedB = await playLevelThrough();
 await closeCard();
 const lv = await sheet();
 const b3 = await readSave(page);
@@ -332,27 +345,29 @@ const a3 = await readSave(page);
 await closeSheet();
 const completion = b3.economyLedger.filter((e) => e.category === "completion-reward").at(-1);
 check(
-  "3b Level 5 within 150 s of that ad: no second interstitial; after the card, +50% of its reward (placement level_bonus)",
-  finished5 &&
-    (await page.evaluate(() => window.__interstitials.length)) === 1 &&
+  "3b the next first clear: the interstitial again, and watching the offer pays +50% of its reward (placement level_bonus)",
+  finishedB &&
+    (await page.evaluate(() => window.__interstitials.length)) === 2 &&
     lv?.kind === "level_double" &&
     !!completion &&
     adEntries(a3).length === 1 &&
-    adEntries(a3)[0].amount === Math.round(completion.amount / 200) * 100 &&
+    // (+50 % of the clear, never above the $250 ceiling: adBonuses.ts LEVEL_DOUBLE_MAX)
+    adEntries(a3)[0].amount === Math.min(25_000, Math.round(completion.amount / 200) * 100) &&
     (await rewarded()).includes("level_bonus") &&
     balanced(b3, a3),
-  { finished5, lv, completion: completion?.amount, ads: adEntries(a3) },
+  { finishedB, lv, completion: completion?.amount, ads: adEntries(a3) },
 );
 
 // ---------- 3c. Flood (the Second Floor's surge after a first clear), in a real level ----------
 // A player who owns a machine upstairs: the first clear puts the free surge on the Pickup Counter (floor.bonus, once per level);
-// the next clear inside the 150 s interstitial gap offers the ad's bigger part as a "flood" sheet instead of the plain +50%.
+// the clear offers the ad's bigger part as a "flood" sheet instead of the plain +50%.
+// (RULE CHANGE: the floor opens at Level 11, it was 3, developer 2026-11-08; and no interstitial gap of the game's own since 2026-11-19.)
 await boot(
   page,
-  at(6, {
+  at(11, {
     ledger: [giftTaken()],
     business: {
-      inventory: ALL_FOOD,
+      ...SERVING,
       secondFloor: {
         stations: { coffee: { level: 1, lastCollectAt: Date.now() - 3600 * 1000 } },
       },
@@ -455,7 +470,7 @@ await boot(
 await page.evaluate(() => document.querySelector('[data-nav="restaurant-map"]')?.click());
 await sleep(1500);
 await page.evaluate(() =>
-  [...document.querySelectorAll("button")].find((b) => /2nd floor/.test(b.textContent))?.click(),
+  [...document.querySelectorAll("button")].find((b) => /2nd floor/i.test(b.textContent))?.click(),
 );
 await sleep(1500);
 await page.evaluate(() =>

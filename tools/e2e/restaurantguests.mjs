@@ -1,17 +1,18 @@
-// Unified Restaurant phase D — menu guests, in a real browser, on a RESTAURANT_MODE test build
-// (the default build — the restaurant is on unless VITE_RESTAURANT_MODE=0).
-//   1. Level 12: after its own order is served, the result shows Finish Level AND
-//      "Menu guest 1/1: <dish from the menu> · $price" (guests start when the menu opens, L11).
+// Menu guests, in a real browser, on a RESTAURANT_MODE build (the default build). Run with tsx, because the expected guest, price and count come from the
+// game's own rules:  npx tsx tools/e2e/restaurantguests.mjs
+// RULE CHANGES this test had missed (re-written 2026-12-07): the 91-level campaign (Level 12 is a batch order, which takes no menu guest) and the later
+// guest timetable (two guests a service from Level 11, it was one).
+//   1. Level 11: after its own order is served, the result shows Finish Level AND "Menu guest 1/N: <dish> · $price", as the game's rule says.
 //   2. Taking the guest brings a new order of that dish into the same service (cut as usual).
-//   3. Serving the guest pays exactly the shown price with ONE "business-revenue" entry and
-//      saves the guest count; the guest's dish is on the Level 12 menu; no guest button after it.
-//   4. Finish Level completes the level once (its own completion reward), the guest count is
-//      dropped, and a replay offers no guest.
-//   5. Level 19 (Italian Service Night; was Level 30 before the 150-level campaign) with an
-//      empty fridge: the guest button says the dish isn't in stock and is disabled.
+//   3. Serving the guest pays exactly the shown price with ONE "business-revenue" entry and saves the guest count; the next guest (2/N) is offered.
+//   4. Finish Level completes the level once (its own completion reward), the guest count is dropped, and a replay offers no guest.
+//   5. With only the level's own food in the fridge, the guest button says the dish isn't in stock and is disabled.
 // Prints PASS/FAIL per check and exits 1 on any failure.
 import {
   MOVED_IN_BUSINESS,
+  ROUTINE_DONE_DAY_1,
+  REQUIRED_PLAYS_DONE,
+  sweepCash,
   launch,
   boot,
   seedSave,
@@ -23,6 +24,9 @@ import {
   doClosingChores,
 } from "./harness.mjs";
 import { playToReport } from "./solver.mjs";
+import fs from "node:fs";
+import { getLevel } from "../../src/game/levels/LevelManager.ts";
+import { menuGuestQueue, nextMenuGuest } from "../../src/game/restaurant/menuGuests.ts";
 
 const results = [];
 const check = (id, ok, detail) => {
@@ -33,7 +37,6 @@ const flat = async () => (await text(page)).replace(/\s+/g, " ");
 const { browser, page, logs } = await launch();
 // GameShell draws the game at a fixed 540×960 logical size and scales it to the screen, so
 // the result panel wraps the same at every phone width; the solver needs the default viewport.
-const MENU_AT_12 = ["Caprese Salad", "Mushroom Bruschetta", "Garden Salad", "Garlic Bread"];
 
 async function prepare(title) {
   await page.evaluate(() =>
@@ -92,27 +95,33 @@ const guestButton = () =>
     );
     return b ? { text: b.textContent.trim(), disabled: b.disabled } : null;
   });
-// Stock is used from Level 3, and the free Mexican Chef is needed from Level 16 (hired here).
-const stocked = (ids) =>
-  Object.fromEntries(
-    ids.map((id) => [id, { ingredientId: id, quantity: 3, unitCost: 0, purchaseDay: 1 }]),
-  );
-// Level 12's own order and its menu's dishes, so a menu guest can be cooked.
-const LEVEL_12_FOOD = stocked([
-  "bread",
-  "tomato",
-  "garlic",
-  "basil",
-  "mozzarella",
-  "mushroom",
-  "cucumber",
-  "carrot",
-]);
+// A full fridge and shelves (as adbonuses.mjs does), so whatever the level and its guests order can be cooked.
+const idsIn = (file, re) =>
+  [...fs.readFileSync(new URL(file, import.meta.url), "utf8").matchAll(re)].map((m) => m[1]);
+const ALL_FOOD = Object.fromEntries(
+  idsIn("../../src/game/definitions.ts", /^\s{2}"?([a-z][a-z-]*)"?: \{\s*$/gm).map((id) => [
+    id,
+    { ingredientId: id, quantity: 40, unitCost: 0, purchaseDay: 1 },
+  ]),
+);
+const SUPPLIES = Object.fromEntries(
+  [
+    ...fs
+      .readFileSync(new URL("../../src/game/business/businessSupplies.ts", import.meta.url), "utf8")
+      .split("export type SupplyId =")[1]
+      .split(";")[0]
+      .matchAll(/\|\s*"([a-z-]+)"/g),
+  ].map((m) => [m[1], { units: 60, costBasis: 100 }]),
+);
 const saveAt = (n, credits, inventory = {}) =>
   seedSave({
     business: {
       ...MOVED_IN_BUSINESS,
+      ...ROUTINE_DONE_DAY_1,
+      ...REQUIRED_PLAYS_DONE,
       inventory,
+      supplies: { stock: SUPPLIES },
+      refrigerator: { refrigeratorId: "professional-refrigerator" },
       restaurantStaff: { specialists: ["mexican-chef"] },
       // The Server and the Cashier are required for a service (2026-11-03).
       staff: { hiredRoles: ["server", "cashier"] },
@@ -126,26 +135,37 @@ const saveAt = (n, credits, inventory = {}) =>
     story: { introDone: true, milestoneMask: 127, finaleSeen: false },
   });
 
-// ---------- 1. Level 12: the guest is offered after the level's own order ----------
-await boot(page, saveAt(12, 5000, LEVEL_12_FOOD));
-await prepare("Bruschetta for the House");
+// ---------- 1. Level 11: the guest is offered after the level's own order ----------
+const LEVEL = getLevel("level-11");
+await boot(page, saveAt(11, 5000, ALL_FOOD));
+await prepare("Beetroot & Orange Plate");
 const own = await cookAndServe();
 const offer = await guestButton();
-const finishShown = /Next Customer/.test(await flat());
+const finishShown = /Next Customer|Back to Kitchen/.test(await flat());
 await shot(page, "restaurant-guest-offer");
+const atOffer = await readSave(page);
+const expected = nextMenuGuest(atOffer, LEVEL);
+const total = menuGuestQueue(atOffer, LEVEL).length;
 const dishName = /: (.+) · \$/.exec(offer?.text ?? "")?.[1];
 const price = Math.round(
   Number((/\$([\d,]+\.\d\d)/.exec(offer?.text ?? "")?.[1] ?? "0").replace(/,/g, "")) * 100,
 );
 check(
-  "1 after Level 12's own order: Finish Level and 'Menu guest 1/1: <menu dish> · $price'",
+  "1 after Level 11's own order: Finish Level and 'Menu guest 1/N: <dish> · $price', the guest the game's rule brings",
   own &&
     finishShown &&
     !!offer &&
     !offer.disabled &&
-    /Menu guest 1\/1/.test(offer.text) &&
-    MENU_AT_12.includes(dishName),
-  { offer, dishName, finishShown },
+    total >= 2 &&
+    offer.text.includes(`Menu guest 1/${total}`) &&
+    dishName === expected?.dish.name &&
+    price === expected?.pays,
+  {
+    own,
+    finishShown,
+    offer,
+    expected: expected && { dish: expected.dish.name, pays: expected.pays, total },
+  },
 );
 
 const fit = await page.evaluate(() => {
@@ -165,7 +185,8 @@ check(
 );
 
 // ---------- 2. Taking the guest ----------
-await clickButton(page, /Menu guest 1\/1/);
+await sweepCash(page); // the level's own order is paid first, so the ledger below holds the guest's money alone
+await clickButton(page, /Menu guest 1\//);
 await sleep(1200);
 const inOrder = await flat();
 check(
@@ -176,19 +197,23 @@ check(
 // ---------- 3. Serving the guest ----------
 const before = await readSave(page);
 const cooked = await cookAndServe();
+// the guest's money lies on the table until it is taken (economy/pendingCash.ts, developer 2026-11-01)
+await sweepCash(page);
 const after = await readSave(page);
 const entries = after.economyLedger.slice(before.economyLedger.length);
 const afterOffer = await guestButton();
 check(
-  "3 the guest pays exactly the shown price with ONE business-revenue entry; the count is saved; no more guests",
+  "3 the guest pays exactly the shown price with ONE business-revenue entry; the count is saved; the next guest is offered",
   cooked &&
-    entries.length === 1 &&
-    entries[0].category === "business-revenue" &&
-    entries[0].amount === price &&
-    after.credits - before.credits === price &&
-    after.levelProgress.menuGuests?.["level-12"] === 1 &&
-    afterOffer === null &&
-    /Next Customer/.test(await flat()),
+    entries.filter((e) => e.category === "business-revenue").length === 1 &&
+    entries.find((e) => e.category === "business-revenue").amount === price &&
+    // (a happy guest may leave a tip beside the price, in its own entry; the wallet moves by exactly the entries)
+    entries.every((e) => ["business-revenue", "customer-tip"].includes(e.category)) &&
+    after.credits - before.credits === entries.reduce((t, e) => t + e.amount, 0) &&
+    after.levelProgress.menuGuests?.["level-11"] === 1 &&
+    !!afterOffer &&
+    afterOffer.text.includes(`Menu guest 2/${total}`) &&
+    /Next Customer|Back to Kitchen/.test(await flat()),
   { entries, price, guests: after.levelProgress.menuGuests, afterOffer },
 );
 
@@ -219,13 +244,13 @@ await page.evaluate(() =>
 await sleep(800);
 const done = await readSave(page);
 const reward = done.economyLedger.filter(
-  (e) => e.category === "completion-reward" && e.description === "level-12",
+  (e) => e.category === "completion-reward" && e.description === "level-11",
 ).length;
 check(
-  "4a Finish Level completes Level 12 once and drops the guest count",
-  done.levelProgress.completedLevelIds.includes("level-12") &&
+  "4a Finish Level completes Level 11 once and drops the guest count",
+  done.levelProgress.completedLevelIds.includes("level-11") &&
     reward === 1 &&
-    done.levelProgress.menuGuests?.["level-12"] === undefined,
+    done.levelProgress.menuGuests?.["level-11"] === undefined,
   { reward, menuGuests: done.levelProgress.menuGuests },
 );
 const closing = await page.evaluate(() => !!document.querySelector('[data-testid="closing-time"]'));
@@ -234,52 +259,20 @@ if (closing) {
   await clickButton(page, /^Close for the night/);
   await sleep(600);
 }
-await prepare("Bruschetta for the House");
+await prepare("Beetroot & Orange Plate");
 await cookAndServe();
 check("4b a replay offers no menu guest", (await guestButton()) === null);
 
-// ---------- 5. Level 19, empty fridge: guest not in stock ----------
-await boot(page, saveAt(19, 5000));
-await prepare("Italian Service Night");
-// The check is open with an empty fridge: restock exactly what the level's own orders need.
-const rows = await page.evaluate(() =>
-  [...document.querySelectorAll("[data-psc-ingredient]")].map((r) =>
-    r.getAttribute("data-psc-ingredient"),
-  ),
-);
-for (const id of rows) {
-  // The row's Restock (its ⓘ may come first).
-  await page.evaluate(
-    (x) =>
-      [...document.querySelectorAll(`[data-psc-ingredient="${x}"] button`)]
-        .find((b) => /Restock/.test(b.textContent))
-        ?.click(),
-    id,
-  );
-  await sleep(800);
-  await page.evaluate((x) => {
-    const card = document.querySelector(`[data-ingredient="${x}"]`);
-    [...(card?.querySelectorAll("button") ?? [])]
-      .find((b) => /^Buy /.test(b.textContent.trim()))
-      ?.click();
-  }, id);
-  await sleep(400);
-  await page.evaluate(() => document.querySelector('[data-testid="psc-back"]')?.click());
-  await sleep(700);
-}
-await clickButton(
-  page,
-  /^((?:OPEN THE RESTAURANT|🚪 Open restaurant)|(?:START SERVICE|🔥 Start service))$/,
-);
-await sleep(900);
-await cookAndServe();
-await clickButton(page, /^(Next Customer|Back to Kitchen)$/);
-await sleep(900);
+// ---------- 5. Level 11 again, only the own order's food in the fridge: the guest's dish is not in stock ----------
+// (RULE CHANGE: the game now offers another dish you do have when it can, so the fridge holds nothing any menu dish is made of)
+const OWN_FOOD = Object.fromEntries(["beetroot", "orange"].map((id) => [id, ALL_FOOD[id]]));
+await boot(page, saveAt(11, 5000, OWN_FOOD));
+await prepare("Beetroot & Orange Plate");
 await cookAndServe();
 const stockOffer = await guestButton();
 await shot(page, "restaurant-guest-nostock");
 check(
-  "5 Level 19 with only its own stock: the guest's dish isn't in stock, the button says so and is disabled",
+  "5 with only the own order's food: the guest's dish isn't in stock, the button says so and is disabled",
   !!stockOffer && stockOffer.disabled && /not in stock/.test(stockOffer.text),
   stockOffer,
 );
