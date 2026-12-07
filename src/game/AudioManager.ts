@@ -62,7 +62,17 @@ const note = (hz: number, at: number, gain: number): Part => ({ hz, at, gain });
 
 /** The looped, recorded beds that follow a cleaning hand (`wash-<kind>`), and how loud each gets at full speed (all soft: it is a background of the touch). */
 export type WashKind =
-  "wipe" | "scrub" | "rinse" | "mop" | "sweep" | "scrape" | "brush" | "glass" | "stir" | "whisk";
+  | "wipe"
+  | "scrub"
+  | "rinse"
+  | "mop"
+  | "sweep"
+  | "scrape"
+  | "brush"
+  | "glass"
+  | "stir"
+  | "whisk"
+  | "sizzle";
 const WASH_PEAK: Record<WashKind, number> = {
   wipe: 0.5,
   scrub: 0.45,
@@ -74,6 +84,8 @@ const WASH_PEAK: Record<WashKind, number> = {
   glass: 0.5,
   stir: 0.55,
   whisk: 0.65,
+  // the festival's food on the heat (developer 2026-12-07): a background under the game's own sounds
+  sizzle: 0.28,
 };
 
 /** The saved music volume as a whole number 0-100; a save without one plays at 100. */
@@ -306,6 +318,16 @@ class AudioManagerImpl {
     }
     return { src, gain: g };
   }
+
+  /** A short, small applause for an achievement card (developer 2026-12-07: a recording, same gate as every other effect). At most one each 2.5 s. */
+  playApplause(): void {
+    if (!this.enabled) return;
+    if (!this.ensureContext()) return;
+    const nowMs = typeof performance !== "undefined" ? performance.now() : Date.now();
+    if (nowMs - this.lastApplauseAt < 2500) return;
+    if (this.play("applause", { gain: 0.45 })) this.lastApplauseAt = nowMs;
+  }
+  private lastApplauseAt = -Infinity;
 
   /** Plays the parts of a sound together. A note is played from the recorded voice whose pitch is nearest to it. */
   private playParts(parts: readonly Part[]): void {

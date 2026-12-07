@@ -597,6 +597,34 @@ console.log("Z. Mini-game sounds");
   );
 }
 
+// developer 2026-12-07: the smoother cloth, the festival's sizzle and the achievement cards' applause
+{
+  const make = read("scripts/make-audio-assets.py");
+  const credits = read("docs/AUDIO-CREDITS.md");
+  const fest = read("src/components/kc/festival/FestivalGame.tsx");
+  const card = read("src/components/kc/common/CelebrationCard.tsx");
+  const files = AUDIO_FILES as Record<string, { file: string; loop?: boolean }>;
+  assert(
+    /steep_lowpass\(read\(find\(RPG, "cloth-heavy"\)\), 1500\)/.test(make) &&
+      /wipe_bed = highpass\(smooth\(level_out\(wipe_mix\)\), 110\)/.test(make),
+    "H1: the cutting board's cloth is cut steeply above 1.5 kHz and its grain pressed down (it sounded like sand paper)",
+  );
+  assert(
+    files["wash-sizzle"]?.loop === true &&
+      !!files["applause"] &&
+      ["wash-sizzle", "applause", "753538", "462362", "CC BY-NC is not allowed"].every((w) =>
+        credits.includes(w),
+      ),
+    "H2: the sizzle (a loop) and the applause are built files, and their CC0 pages are in docs/AUDIO-CREDITS.md",
+  );
+  assert(
+    /washStroke\("sizzle"/.test(fest) &&
+      /const SIZZLES = \["Grill", "Griddle", "Wok", "Tawa", "Pan", "Fryer"\]/.test(fest) &&
+      /AudioManager\.playApplause\(\)/.test(card),
+    "H3: food on the heat sizzles in a festival (not in an oven, a pot or a smoker) and an achievement card applauds",
+  );
+}
+
 AudioManager.setMusicMood("off");
 console.log(failures ? `\nAUDIO QA: ${failures} FAILURE(S)` : "\nAUDIO QA: ALL PASS");
 process.exit(failures ? 1 : 0);

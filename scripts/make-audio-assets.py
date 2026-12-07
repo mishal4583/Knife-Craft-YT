@@ -305,12 +305,31 @@ def water(stems: list[str], top_hz: float) -> list[np.ndarray]:
 rub = joined(friction([1, 3, 2, 5, 4]), 4.0)  # the peel recordings' friction: the soapy sponge and the others still use it, the cutting board's cloth no longer does
 # The cutting board's cloth (developer 2026-11-25: "while wiping the cutting board there is a cutting type sound in the background along with the wiping sound, remove that cutting sound"):
 # it used to carry the peel recordings' friction (pumpkin peeling) under the cloth, which is what sounded like cutting. It is now the two cloth recordings ONLY, drawn over wood, softly.
-cloth_wipe = [lowpass(read(find(RPG, "cloth-heavy")), 2600), lowpass(read(find(RPG, "cloth")), 3200)]
-# (the recordings have gaps between their strokes, so three copies are laid over each other, shifted and in a different order, to make the bed steady, like one cloth that never lifts)
-wipe_a = joined(cloth_wipe, 4.0, 0.08)
-wipe_b = np.roll(joined(cloth_wipe[::-1], 4.0, 0.08), int(1.3 * SR))
-wipe_c = np.roll(joined(cloth_wipe, 4.0, 0.08), int(2.55 * SR))
-emit("wash-wipe", soft_bed([(wipe_a, 0.0), (wipe_b, -2.0), (wipe_c, -3.0)], 4.0, -21.0), 64, loop=True)  # the cutting board's cloth
+# Smoothed (developer 2026-12-07: "it feels like sand paper rubbing ... just reduce the harshness and make it smooth like cloth rubbing"): the same two recordings, but the top is cut
+# steeply above 1.5 kHz (it was a gentle 2.6-3.2 kHz roll-off), six shifted copies are laid over each other (their grain averages out; there were three), and the fast spikes are
+# pressed down (`smooth`), so what is left is one soft, even cloth.
+
+
+def steep_lowpass(x: np.ndarray, hi: float) -> np.ndarray:
+    return sosfilt(butter(4, hi, btype="low", fs=SR, output="sos"), x)
+
+
+def smooth(x: np.ndarray, amount: float = 0.7, win: float = 0.005, floor: float = 0.18, follow_hz: float = 120.0) -> np.ndarray:
+    """Presses down the grain: a very fast gain toward the median loudness (the `level_out` idea on a few milliseconds instead of 200)."""
+    k = int(win * SR)
+    e = np.sqrt(np.convolve(x**2, np.ones(k) / k, "same"))
+    ref = np.median(e[e > 0]) if (e > 0).any() else 1.0
+    return x * lowpass((ref / np.maximum(e, ref * floor)) ** amount, follow_hz)
+
+
+cloth_wipe = [steep_lowpass(read(find(RPG, "cloth-heavy")), 1500), steep_lowpass(read(find(RPG, "cloth")), 1725)]
+# (the recordings have gaps between their strokes, so the copies are shifted and in a different order, to make the bed steady, like one cloth that never lifts)
+wipe_mix = sum(
+    np.roll(joined(cloth_wipe if i % 2 == 0 else cloth_wipe[::-1], 4.0, 0.08)[: int(4.3 * SR)], int(i * (4.0 / 6) * SR + i * 0.11 * SR)) * 10 ** (-(i % 3) / 20)
+    for i in range(6)
+)
+wipe_bed = highpass(smooth(level_out(wipe_mix)), 110)
+emit("wash-wipe", rms_to(loop_of(wipe_bed, 0.3, 3.7, 0.3), -22.5, peak_cap_db=-3.0), 64, loop=True)  # the cutting board's cloth
 emit("wash-scrub", soft_bed([(rub, 0.0), (joined(water(["water_splash-03", "water_splash-06"], 3000), 4.0), -7.0)], 4.0, -21.0), 64, loop=True)  # the soapy sponge
 emit(
     "wash-rinse",
@@ -331,6 +350,13 @@ emit("wash-glass", soft_bed([(joined(friction([4, 5, 3], 1500, 6500), 4.0), 0.0)
 bubbles = lowpass(read(find(RPG, "bubble")), 1400)
 emit("wash-stir", soft_bed([(joined(water(["water_splash-04", "water_splash-01"], 1800), 4.0), 0.0), (joined(friction([3, 4, 2], 300, 2000), 4.0), -7.0), (joined([fade(trim(bubbles), 20, 40)], 4.0, 0.1), -9.0)], 4.0, -21.0), 64, loop=True)  # a wooden spoon turning thick sauce
 emit("wash-whisk", soft_bed([(joined(water(["water_splash-02", "water_splash-04", "water_splash-01"], 5200), 4.0), 0.0), (joined(friction([5, 1], 1500, 5200), 4.0), -9.0)], 4.0, -22.0), 64, loop=True)  # a whisk beating a thin dressing
+
+# ---- developer 2026-12-07: the sizzle while food is on a festival's grill, griddle or fryer, and a small applause for the achievement cards (docs/AUDIO-CREDITS.md) ----
+# (the sizzle's sharp crackle is rounded off above 5 kHz so a long round stays easy on the ear)
+sizzle = steep_lowpass(highpass(read(find("fx", "753538")), 200), 5000)
+emit("wash-sizzle", rms_to(loop_of(level_out(sizzle, amount=0.5), 0.4, 5.0, 0.4), -24.0, peak_cap_db=-3.0), 64, loop=True)
+applause = trim(read(find("fx", "462362")))[: int(2.8 * SR)]
+emit("applause", fade(peak_to(applause, -5.0), 5, 900), 80)
 
 # ---- the music: four calm moods, each a seamless loop --------------------------------------------------------------------------------------
 LEVEL = -21.0  # RMS of every track; the game's own faders set how loud each mood is

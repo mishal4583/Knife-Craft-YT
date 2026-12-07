@@ -82,7 +82,7 @@ site's own public high-quality preview file of each sound (`scripts/fetch-audio-
 
 Nothing new was fetched. Every festival sound is built (`SFX` in `AudioManager.ts`) from recordings already listed above, all CC0: cooking (`festGrill`, `festFry`, `festPour`), the round starting (`festGo`),
 the Patience and Cook-now powers (`festPatience`, `festInstant`; Freeze keeps `crateFreeze`), a plate picked (`festSelect`), a streak of five (`festHot`), the prize and a first champion (`festPrize`,
-`festChampion`), the rival taking the lead (`festRivalAhead`). Not in the game: a looped sizzle, a crowd bed and festival music (they would need new CC0 recordings, each licence read on its own page first).
+`festChampion`), the rival taking the lead (`festRivalAhead`). Not in the game: a crowd bed and festival music (they would need new CC0 recordings, each licence read on its own page first). The looped sizzle was added on 2026-12-07 (below).
 
 ## Quick Cut's pitched hits (YouTube build, developer 2026-12-04)
 
@@ -117,3 +117,22 @@ public-domain-zero link (the same check on a CC-BY page returns nothing, so it t
 How the game uses them: the six cast characters share the six voice recordings and each plays them at its own pitch (`CAST_VOICE_RATE`, only the playback speed changes); a cut-sound pack
 is a Collection item whose three recordings play one after the other under every cut of the normal cutting (`AudioManager.playCutPack`). They are human vocal sounds and cartoon effects:
 none is a recognisable person, a brand or a meme clip. No sound is made in code (`audio-qa` Y1).
+
+## The sizzle, the applause and the smoother cloth (developer 2026-12-07)
+
+Two new recordings, both **Freesound CC0 uploads** (the site's own high-quality preview files). Each page was read on 2026-12-07: it carries the public-domain-zero link and the author named here.
+
+| Game file | Freesound sound | Author | Licence page |
+| --- | --- | --- | --- |
+| `wash-sizzle` (loop) | Frying Bacon, Seamless Loop | HECKFRICKER | https://freesound.org/people/HECKFRICKER/sounds/753538/ |
+| `applause` | Small applause | Breviceps | https://freesound.org/people/Breviceps/sounds/462362/ |
+
+- The sizzle plays only while something is on a festival's grill, griddle, wok, tawa, pan or fryer (never an oven, a pot, a smoker or a drink machine); a pause or the round's end stops it.
+- The applause plays once when an achievement card opens (`CelebrationCard`: a dare won, the city ranking, a title, a prestige tier).
+- The cutting board's cloth (`wash-wipe`) is the same two CC0 cloth recordings, filtered steeper and evened out so it no longer sounds like sand paper.
+
+**Site licences, read 2026-12-07** (use only per-file CC0 unless the developer decides otherwise):
+- **Freesound:** each sound has its own licence (CC0, CC BY 4.0 or CC BY-NC 4.0). CC0 needs no credit; CC BY needs one; **CC BY-NC is not allowed** in this game (it earns money).
+- **Pixabay:** its own Content License (free for commercial use, no credit), not CC0 for uploads since 2019, and it forbids distributing a file "on a Standalone basis" in the form it was downloaded. A game's mp3s are easy to extract, so **nothing is taken from Pixabay**.
+- **OpenGameArt:** licences differ per asset (its FAQ page refused the automated read); take only an asset whose own page says CC0.
+- Raw sound effects can be wrongly matched by YouTube's Content ID (Freesound's FAQ says so); a claim on a CC0 recording is disputed with the licence page above.

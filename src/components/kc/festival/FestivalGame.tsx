@@ -436,12 +436,15 @@ export function FestivalGame({
           setView(step.state);
         }
         if (step.state.done) finish(step.state);
+        // food on the heat sizzles (developer 2026-12-07): the bed lives only while this is called, so a pause or the round's end stops it by itself
+        const heating = sizzlingOn(menu, step.state);
+        if (heating > 0) AudioManager.washStroke("sizzle", Math.min(1, 0.35 + heating * 0.2));
       }
       frame = requestAnimationFrame(loop);
     };
     frame = requestAnimationFrame(loop);
     return () => cancelAnimationFrame(frame);
-  }, [round, take, finish]);
+  }, [round, take, finish, menu]);
 
   // what the rival says as the race goes
   const rivalNow = view.done
@@ -1419,6 +1422,24 @@ const withoutMain = (menu: FestivalMenu, parts: readonly FoodId[]): FoodId[] => 
   const main = mainOf(menu, parts);
   return main ? parts.filter((p) => p !== main.id) : [...parts];
 };
+
+/** The stations that sizzle by name; an oven, a pot, a smoker and a drink machine do not. */
+const SIZZLES = ["Grill", "Griddle", "Wok", "Tawa", "Pan", "Fryer"];
+/** How many things are sizzling right now (a pizza in an oven carries a `dish` and never counts). */
+const sizzlingOn = (menu: FestivalMenu, state: RoundState): number =>
+  (
+    [
+      ["grill", menu.hot],
+      ["fryer", menu.fry],
+    ] as const
+  ).reduce(
+    (n, [id, name]) =>
+      n +
+      (SIZZLES.includes(name)
+        ? (state.cookers[id] ?? []).filter((slot) => slot && !slot.dish).length
+        : 0),
+    0,
+  );
 
 const countParts = (parts: readonly FoodId[]): [FoodId, number][] => [
   ...parts.reduce((seen, p) => seen.set(p, (seen.get(p) ?? 0) + 1), new Map<FoodId, number>()),

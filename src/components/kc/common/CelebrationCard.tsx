@@ -1,6 +1,7 @@
 import { badgeById } from "@/game/progression/skillBadges";
 import { BadgeArt } from "../badges/BadgeArt";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { AudioManager } from "@/game/AudioManager";
 import { cn } from "@/lib/utils";
 import type { Celebration } from "@/game/restaurant/celebrations";
 import { sharingAllowed } from "@/game/PlayablesSDK";
@@ -39,6 +40,8 @@ export function CelebrationCard({
         ? prestigeEmblemPath(picture.tier)
         : null;
   const dareVariant = celebration.kind === "dare" && !!celebration.dare;
+  // an achievement is heard as well as seen (developer 2026-12-07); keyed on what the card says, since the dare card's object is rebuilt on every render
+  useEffect(() => AudioManager.playApplause(), [celebration.kind, celebration.title]);
   return (
     <div
       data-testid="celebration"
