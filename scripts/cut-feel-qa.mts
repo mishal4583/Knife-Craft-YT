@@ -43,7 +43,6 @@ import {
   SAGE_FOODS,
   STAGE_LOOKS,
   WINE_FOODS,
-  stageHat,
   stageNow,
   themeForFood,
 } from "../src/game/config/cutThemes.ts";
@@ -602,12 +601,17 @@ console.log("M. 2026-12-07: the dressed board's colours (plan CUTTING-STAGE-THEM
   );
   assert(
     STAGE_LOOKS.every((l, i) => !i || (l.shade > STAGE_LOOKS[i - 1]!.shade && l.shade <= 0.5)) &&
-      STAGE_LOOKS.map((l) => l.leaves).join() === "false,false,true,false" &&
-      stageHat(2, "wine") &&
-      !stageHat(1, "wine") &&
-      !stageHat(2, "garden") &&
-      !stageHat(3, "neon"),
-    "M4: more with each tier, leaves at x7, the chef's hat only for a main course, and the board is never more than half shaded",
+      STAGE_LOOKS.map((l) => l.leaves).join() === "false,false,true,false",
+    "M4: more with each tier, leaves at x7, and the board is never more than half shaded",
+  );
+  const scene = read("src/game/scenes/PreparationScene.ts");
+  assert(
+    !/ribbon|stageHat|chef.s hat/i.test(
+      read("src/game/scenes/cutStage.ts").replace(/peelRibbon/g, ""),
+    ) &&
+      /const free = Math\.max\(0, this\.boardQuad\.yt - room\.y0\);/.test(scene) &&
+      /this\.boardQuad\.yt - free \* 0\.1 - \(tall \* fit\) \/ 2/.test(scene),
+    "M4b: RULE CHANGE 2026-12-07 - the milestone word is plain lettering with no ribbon or hat, placed above the board's far edge",
   );
   assert(Object.keys(CUT_THEMES).length === 4, "M5: four themes");
   const code = (p: string) =>

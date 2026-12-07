@@ -53,9 +53,12 @@ const GRADE_TONE: Record<InspectorGrade, string> = {
 function Rows({
   rows,
   onFix,
+  cleanerShort = false,
 }: {
   rows: readonly InspectorRow[];
   onFix?: (id: InspectorCheckId) => void;
+  /** A Cleaner is on duty but out of something: the cleaning row's fix is the Market. */
+  cleanerShort?: boolean;
 }) {
   return (
     <ul className="mt-2 grid gap-1.5" data-testid="psc-inspector-rows">
@@ -89,7 +92,7 @@ function Rows({
               data-testid={`psc-inspector-fix-${r.id}`}
               onClick={() => onFix(r.id)}
             >
-              {FIX[r.id]} →
+              {r.id === "cleaning" && cleanerShort ? "Buy" : FIX[r.id]} →
             </KButton>
           ) : null}
         </li>
@@ -106,10 +109,12 @@ export function HealthInspectorCard({
   view,
   onLetIn,
   onFix,
+  cleanerShort = false,
 }: {
   view: InspectorView;
   onLetIn: () => void;
   onFix: (id: InspectorCheckId) => void;
+  cleanerShort?: boolean;
 }) {
   if (view.status === "done") {
     const v = view.visit;
@@ -189,7 +194,7 @@ export function HealthInspectorCard({
           </p>
         </div>
       </div>
-      <Rows rows={view.rows} onFix={onFix} />
+      <Rows rows={view.rows} onFix={onFix} cleanerShort={cleanerShort} />
       <KButton
         full
         variant="copper"

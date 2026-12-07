@@ -1143,6 +1143,8 @@ export class PreparationScene extends Phaser.Scene {
   /** The halo's anticipation strength (it eases in and out). */
   private escAhead = 0;
   private cutStage: CutStage | null = null;
+  /** The milestone word on screen (popWord). */
+  private cutWord: Phaser.GameObjects.Text | null = null;
   private goldenAt = -Infinity;
   private escOff = false;
   /** Cut feel, Step 3 (the cast): this dish's character, whether its card is loaded, when it last spoke and what is on screen. */
@@ -1230,6 +1232,7 @@ export class PreparationScene extends Phaser.Scene {
     this.escAhead = 0;
     this.escOff = false;
     this.cutStage = null;
+    this.cutWord = null;
     this.goldenAt = -Infinity;
     this.castOnDish = null;
     this.castReach = 0;
@@ -1391,6 +1394,7 @@ export class PreparationScene extends Phaser.Scene {
     this.feverUsed = false;
     this.escOff = false;
     this.cutStage?.destroy();
+    this.clearCutWord();
     this.goldenStep = -1;
     this.maybeOfferCleanup();
     // Phase 3 (C): the avalanche lands as the order begins (never with the cloth — kitchenChaos.ts).
@@ -1427,6 +1431,7 @@ export class PreparationScene extends Phaser.Scene {
     this.feverUsed = false;
     this.escOff = false;
     this.cutStage?.destroy();
+    this.clearCutWord();
     this.goldenStep = -1;
     this.maybeOfferCleanup();
   }
@@ -3162,14 +3167,14 @@ export class PreparationScene extends Phaser.Scene {
 
   /**
    * Cut feel, Step 2 (plan 2026-12-06): the combo's ladder, read from the cut count every frame. The board is dressed up (cutStage.ts, 2026-12-07),
-   * the cutting music swells, and a word pops in on a ribbon as a tier is reached. Looks and sounds only; off at calm, juicy, under Reduced motion and once the dish is plated.
+   * the cutting music swells, and a word pops in above it as a tier is reached. Looks and sounds only; off at calm, juicy, under Reduced motion and once the dish is plated.
    */
   private updateEscalation(delta: number): void {
     const scale = this.juice("GLOW", 0);
     const combo = this.cuts.length - this.stepCutsAtStart;
     const tier = scale > 0 && !this.escOff ? escalationTier(combo) : 0;
     if (tier !== this.escTier) {
-      // (a golden cut on the same cut keeps the ribbon)
+      // (a golden cut on the same cut keeps its own word)
       if (
         tier > this.escTier &&
         this.juice("WORDS", 0) > 0 &&
@@ -3217,7 +3222,7 @@ export class PreparationScene extends Phaser.Scene {
     // The dressed-up board (config/cutThemes.ts): coloured by the food, purple in Fever. A worn blade trail still colours the edge light.
     const look = stageNow(tier, this.ingredientId);
     this.knifeFx?.setStageColor(look.tier >= 2 ? CUT_THEMES[look.theme].glow : null);
-    this.cutStage ??= this.makeCutStage();
+    this.cutStage ??= new CutStage(this);
     this.cutStage.update(delta, {
       quad: this.boardQuad,
       tier: look.tier,
@@ -3229,18 +3234,14 @@ export class PreparationScene extends Phaser.Scene {
     });
   }
 
-  private makeCutStage(): CutStage {
-    return new CutStage(this, (up) => this.bus.emit(EVT.RIBBON, { up }));
-  }
-
   /** What the camera really shows, in the scene's own coordinates (it is zoomed in on the board while cutting). */
-  private visibleWorld(): { x0: number; x1: number; y0: number; w: number } {
+  private visibleWorld(): { x0: number; x1: number; y0: number; w: number; h: number } {
     const vis = this.visibleArea();
     const cam = this.cameras.main;
     const z = cam.zoom || 1;
     const x = (v: number) => cam.scrollX + cam.width / 2 + (v - cam.width / 2) / z;
     const y0 = cam.scrollY + cam.height / 2 + (vis.y0 - cam.height / 2) / z;
-    return { x0: x(vis.x0), x1: x(vis.x1), y0, w: vis.w / z };
+    return { x0: x(vis.x0), x1: x(vis.x1), y0, w: vis.w / z, h: vis.h / z };
   }
 
   /** This dish's three guests (cut feel, Step 3): chosen from its ingredients and who has arrived; their three heads are fetched in the background once, only where the cast is on. */
@@ -3477,7 +3478,7 @@ export class PreparationScene extends Phaser.Scene {
       now - this.tierWordAt > 900
     ) {
       this.perfectWordAt = now;
-      this.popWord(1, "PERFECT!", 0.2, 0.62);
+      this.popWord(1, "PERFECT!", 0.62);
     }
     void combo;
   }
@@ -3560,25 +3561,20 @@ export class PreparationScene extends Phaser.Scene {
     return true;
   }
 
-  /** The milestone word of a tier: a big one rides the stage's ribbon, a small one (PERFECT!) just pops in over the board (none with Reduced motion; the caller already checked the level). */
-  private popWord(tier: number, text?: string, yFrac = 0.27, sizeMul = 1): void {
+  /**
+   * The milestone word of a tier (and PERFECT!, GOLDEN CUT!): plain lettering that pops in ABOVE the board, holds a beat and floats off (developer 2026-12-07:
+   * "remove the background green thing ... just like old effects, and place it on top, do not overlap the cutting board"). One at a time. It is sized to the room above
+   * the board's far edge, so it can never cover the board however the window is shaped. (None with Reduced motion: the caller already checked the level.)
+   */
+  private popWord(tier: number, text?: string, sizeMul = 1): void {
     const list = CUT_WORDS[tier];
     if (!text && !list?.length) return;
     const word = text ?? list![this.cuts.length % list!.length]!;
-    if (sizeMul >= 1) {
-      // GOLDEN CUT! is always on the gold ribbon
-      const look = text
-        ? { tier: 2 as const, theme: "garden" as const }
-        : stageNow(Math.max(tier, this.escTier), this.ingredientId);
-      this.cutStage ??= this.makeCutStage();
-      this.cutStage.say(word, { quad: this.boardQuad, ...look, room: this.visibleWorld() });
-      return;
-    }
-    const vis = this.visibleArea();
-    const w = vis.w;
-    const u = Math.min(w, vis.h * 0.56); // type is sized by the board's width, but never taller than a wide window can hold two lines of
+    this.clearCutWord();
+    const room = this.visibleWorld();
+    const u = Math.min(room.w, room.h * 0.56); // type is sized by the board's width, but never taller than a wide window can hold two lines of
     const txt = this.add
-      .text((vis.x0 + vis.x1) / 2, vis.y0 + vis.h * yFrac, word, {
+      .text((room.x0 + room.x1) / 2, 0, word, {
         fontFamily: "Fraunces, Nunito, sans-serif",
         fontSize: `${Math.round(u * (0.075 + 0.01 * tier) * sizeMul)}px`,
         fontStyle: "900",
@@ -3588,10 +3584,29 @@ export class PreparationScene extends Phaser.Scene {
       })
       .setOrigin(0.5)
       .setDepth(36)
-      .setScale(0.5)
       .setAngle(this.cuts.length % 2 === 0 ? -4 : 4)
       .setAlpha(0);
-    const fit = Math.min(1, (w * 0.88) / txt.width); // a long word shrinks to stay on the screen, however the window is shaped
+    // the tilted word's own height, and the room between the top of the screen and the board (a tenth of it kept clear for the pop's overshoot)
+    const tall = txt.height + txt.width * 0.07;
+    const free = Math.max(0, this.boardQuad.yt - room.y0);
+    const fit = Math.min(1, (room.w * 0.88) / txt.width, (free * 0.8) / tall);
+    txt.setPosition(txt.x, this.boardQuad.yt - free * 0.1 - (tall * fit) / 2).setScale(fit * 0.5);
+    this.cutWord = txt;
+    this.bus.emit(EVT.CUT_WORD, { up: true });
+    // Where the word stands against the board, in window pixels, for the browser test `cutword.mjs`: the word's top and bottom, the board's far edge.
+    const cr = this.game.canvas?.getBoundingClientRect();
+    if (cr && cr.height > 0) {
+      const sy = cr.height / this.scale.height;
+      const cam = this.cameras.main;
+      const py = (wy: number) =>
+        cr.top + (this.scale.height / 2 + (wy - cam.scrollY - cam.height / 2) * cam.zoom) * sy;
+      this.game.canvas.dataset["wordBox"] = [
+        Math.round(py(txt.y - (tall * fit) / 2)),
+        Math.round(py(txt.y + (tall * fit) / 2)),
+        Math.round(py(this.boardQuad.yt)),
+        word,
+      ].join(",");
+    }
     this.tweens.add({
       targets: txt,
       alpha: 1,
@@ -3602,11 +3617,21 @@ export class PreparationScene extends Phaser.Scene {
     this.tweens.add({
       targets: txt,
       alpha: 0,
-      y: txt.y - u * 0.06,
-      delay: 520,
-      duration: 320,
-      onComplete: () => txt.destroy(),
+      y: Math.max(room.y0 + (tall * fit) / 2, txt.y - u * 0.06),
+      delay: 620,
+      duration: 300,
+      onComplete: () => {
+        if (this.cutWord === txt) this.clearCutWord();
+        else txt.destroy();
+      },
     });
+  }
+
+  private clearCutWord(): void {
+    if (!this.cutWord) return;
+    this.cutWord.destroy();
+    this.cutWord = null;
+    this.bus.emit(EVT.CUT_WORD, { up: false });
   }
 
   /**

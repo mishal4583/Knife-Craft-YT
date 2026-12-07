@@ -115,6 +115,8 @@ export type BusinessState = {
    * absent = nothing owed.
    */
   supplierCredit?: SupplierCreditState;
+  /** The service at which the last REQUIRED upgrade was bought (restaurant/requiredUpgrades.ts: one a service). Optional. */
+  expansion?: { paidLevel: number };
   /**
    * Unified Restaurant (RESTAURANT_MODE): Grandma's old kitchen tools, given
    * once when the Market opens (restaurant/kitchenTools.ts). Optional;

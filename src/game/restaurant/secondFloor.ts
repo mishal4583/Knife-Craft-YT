@@ -25,6 +25,7 @@
  * saves read as one table, no polish, branch 0. Times are epoch milliseconds passed in by the caller.
  */
 import type { SaveData } from "../SaveManager";
+import { takeOnCredit } from "./supplierCredit";
 import { appendLedgerEntry } from "../economy/EconomyLedger";
 import { debitWallet } from "../economy/wallet";
 import { dollars } from "../money";
@@ -337,7 +338,10 @@ export function secondFloorOf(save: SaveData): SecondFloorState {
     /^\d{4}-\d{2}-\d{2}$/.test(saved.streak.last)
       ? {
           streak: {
-            days: Math.min(FLOOR_STREAK.MAX_DAYS, Math.max(1, Math.floor(Number(saved.streak.days) || 1))),
+            days: Math.min(
+              FLOOR_STREAK.MAX_DAYS,
+              Math.max(1, Math.floor(Number(saved.streak.days) || 1)),
+            ),
             last: saved.streak.last,
           },
         }
@@ -683,6 +687,8 @@ export function buyStation(
   id: StationId,
   reachedLevel: number,
   now: number,
+  /** A REQUIRED machine a player is short for (requiredUpgrades.ts only): no money moves, the price is owed and repaid from earnings. */
+  opts: { onCredit?: boolean } = {},
 ): FloorResult {
   const def = stationDef(id);
   const floor = secondFloorOf(save);
@@ -692,7 +698,10 @@ export function buyStation(
   if (floor.stations[id]) return { ok: false, reason: "owned" };
   const price = machinePrice(def, floor.branch);
   // A new station changes who covers what, so the hours so far are banked first.
-  const paid = debitWallet(bankFloor(save, now), price);
+  const base = bankFloor(save, now);
+  const paid = opts.onCredit
+    ? { ok: true as const, save: takeOnCredit(base, price) }
+    : debitWallet(base, price);
   if (!paid.ok) return { ok: false, reason: "insufficientFunds" };
   const banked = secondFloorOf(paid.save);
   const next = withFloor(paid.save, {
@@ -702,7 +711,9 @@ export function buyStation(
   return {
     ok: true,
     amount: price,
-    save: appendLedgerEntry(next, "automation-purchase", -price, `${id}-buy`),
+    save: opts.onCredit
+      ? next
+      : appendLedgerEntry(next, "automation-purchase", -price, `${id}-buy`),
   };
 }
 

@@ -51,7 +51,7 @@ export const EVT = {
   /** Phase 3 (A) — Fever Mode lit or ended (fever.ts). The UI shows the vignette, the countdown bar and the cues from it. */
   FEVER: "evt:fever",
   /** The cutting stage's ribbon went up or came down (cutStage.ts): the HUD's progress dashes step aside for it. */
-  RIBBON: "evt:ribbon",
+  CUT_WORD: "evt:cut-word",
   /** Phase 3 (C/D) — this order's Kitchen Chaos event and special ingredient variant (or none), once per order as it starts. */
   SPECIALS: "evt:specials",
   /** Phase 3 (C) — the Vegetable Avalanche: on the board, a vegetable sliced, all cleared or skipped. */

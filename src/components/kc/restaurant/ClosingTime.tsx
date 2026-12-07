@@ -504,9 +504,8 @@ function CleanerOffer({ dayCleaner, credits }: { dayCleaner: DayCleanerOffer; cr
           <p className="flex items-center gap-1.5 font-display text-[15px] font-black leading-tight text-walnut-dark">
             Hire a Cleaner
             <InfoTip label="A Cleaner for tonight">
-              Totally optional. A Cleaner washes the dishes in the sink and does the routine chores;
-              spills and anything short of supplies stay yours, and so does the count. Hire one for
-              good in Staff.
+              Totally optional. A Cleaner washes the dishes and does the chores. They need the
+              supplies in stock; the count stays yours. Hire one for good in Staff.
             </InfoTip>
           </p>
           <p className="font-ui text-[12px] font-bold text-walnut/65">

@@ -3,6 +3,7 @@ import { ParAuditCard } from "./ParAuditCard";
 import {
   TASK_RULES,
   cleanlinessOf,
+  teamNeeds,
   isCleanlinessLive,
   type CleanlinessAction,
   type CleanlinessActionResult,
@@ -62,6 +63,7 @@ export function ServiceCheckLayer({
   onCoverWithCredit,
   onBuyFridge,
   onBuyFridgeWithAd,
+  onBuyUpgrade,
   onLetInspectorIn,
   cleanlinessAction,
   onCollectTableCash,
@@ -83,6 +85,8 @@ export function ServiceCheckLayer({
   /** The bigger fridge the check asks for (fridgeUpgradeNeed.ts): bought here, or with the ad's discount. */
   onBuyFridge?: () => boolean;
   onBuyFridgeWithAd?: () => Promise<CoverAdOutcome>;
+  /** The required kitchen or machine (requiredUpgrades.ts): buys it on the latest save; false when nothing changed. */
+  onBuyUpgrade?: (onCredit: boolean) => boolean;
   /** The health inspector's visit (healthInspector.ts): runs it on the latest save. */
   onLetInspectorIn?: () => void;
   /** A real restaurant's day: the opening / lull checklist's actions (App.cleanlinessAction). */
@@ -158,6 +162,7 @@ export function ServiceCheckLayer({
           ? cleanlinessOf(save).tasks.filter((t) => !TASK_RULES[t.kind].phase).length
           : 0
       }
+      cleanerNeeds={isCleanlinessLive(n) ? teamNeeds(save) : []}
       openingChores={plan.opening ? plan.chores : 0}
       chores={
         cleanlinessAction ? (
@@ -194,6 +199,9 @@ export function ServiceCheckLayer({
         openMarketSupplies(go, getSupplyItem(id)?.section ?? "cleaning", id)
       }
       fridgeNeed={plan.fridgeNeed}
+      upgradeNeed={plan.upgradeNeed}
+      upgradeSoon={plan.upgradeSoon}
+      {...(onBuyUpgrade ? { onBuyUpgrade } : {})}
       {...(onBuyFridge ? { onBuyFridge } : {})}
       {...(onBuyFridgeWithAd ? { onBuyFridgeWithAd } : {})}
       owed={supplierCreditOf(save).owed}

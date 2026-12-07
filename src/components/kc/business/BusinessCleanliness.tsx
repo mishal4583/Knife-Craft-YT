@@ -220,7 +220,6 @@ function WaitingLine({ save }: { save: SaveData }) {
     c.server ? `${c.server} for a Server` : "",
     c.supplies ? `${c.supplies} need supplies` : "",
     c["area-off"] ? `${c["area-off"]} outside their areas` : "",
-    c.yours ? `${c.yours} for you` : "",
   ].filter(Boolean);
   if (parts.length === 0) return null;
   return (
@@ -325,9 +324,9 @@ function DayCleanerCard({
       <p className="mt-1 flex items-center gap-1.5 font-ui text-[12.5px] font-extrabold text-walnut-dark">
         <CleanerFace className="h-7 w-7" today /> Hire a Cleaner for today
         <InfoTip label="A Cleaner for today">
-          Totally optional: you can always clean everything yourself. A Cleaner does the routine
-          tasks now and after each service until closing. Spills, and anything short of supplies,
-          stay yours. Hire one for good in Staff.
+          Totally optional: you can always clean everything yourself. A Cleaner cleans and washes
+          the dishes, now and after each service until closing. They need the supplies in stock.
+          Hire one for good in Staff.
         </InfoTip>
       </p>
       <div className="mt-1.5 grid grid-cols-2 gap-2">
@@ -553,7 +552,6 @@ function AreaCard({
                       {t.rule.uses.length
                         ? `Uses ${t.rule.uses.map((u) => getSupplyItem(u.id)?.name.split(" ·")[0]).join(", ")}`
                         : "No supplies"}
-                      {reasons[t.kind] === "yours" ? " · not a Cleaner's job" : ""}
                       {reasons[t.kind] === "prep-cook" ? " · the Prep Cook's job" : ""}
                       {reasons[t.kind] === "server" ? " · the Server's job" : ""}
                       {reasons[t.kind] === "area-off" ? " · your Cleaner is not on this area" : ""}
@@ -701,7 +699,7 @@ function StaffCard({
         </KButton>
       ) : null}
       <p className="mt-1 font-ui text-[12px] text-walnut/60">
-        🥤 Spills &amp; 🧴 missing supplies are yours
+        🧴 Your team needs the supplies in stock
       </p>
     </Panel>
   );

@@ -2,6 +2,8 @@
 //   P1 after a short wait on the Kitchen every guest and regular sheet has been fetched in the background (preloadPeopleSheets, peopleSheets.ts), even with each sheet slowed by 300 ms;
 //   P2 from the moment the service floor appears, EVERY person on it shows a figure (painted or the puppet), at no sample is anyone missing;
 //   P3 the figures are the painted ones straight away (no puppet stand-in) once the sheets were fetched.
+//   P0 THE REAL CAUSE (developer 2026-12-07, "still no customer is visible"): the Restaurant map is opened FIRST. Its stylesheet had a bare `.guest-sitting-pose { opacity: 0 }`
+//      that made every seated guest of every other screen invisible from then on. What is measured is the drawn picture itself with every ancestor's opacity, never only its box.
 // Needs KC_YOUTUBE_STANDIN=1. WAIT=0 DELAY=2500 reproduces the old behaviour (the check then fails).
 // A guest is ALWAYS on the floor (developer 2026-12-05: "the NPC is not visible"; src/components/kc/restaurantMap/GuestPoses.tsx, peopleSheets.ts):
 //   G1 with the painted people's sheets BLOCKED (a failed or stalled load) the service floor still shows the seated guest, as the SVG puppet, inside the room, with the order bubble;
@@ -66,6 +68,15 @@ page.on("request", (rq) => {
 });
 await openShortcut(page, "kitchen");
 await sleep(Number(process.env.WAIT ?? 15000));
+await page.evaluate(() => document.querySelector('[data-nav="restaurant-map"]')?.click());
+const mapSeen = await page
+  .waitForSelector(".restaurant-map-stage", { timeout: 15000 })
+  .then(() => true)
+  .catch(() => false);
+check("P0 the Restaurant map was opened before the service", mapSeen);
+await sleep(1500);
+await page.evaluate(() => document.querySelector('[data-nav="kitchen"]')?.click());
+await sleep(1000);
 await clickButton(page, /^Open for service$/).catch(() => null);
 for (let i = 0; i < 10 && !(await page.$('[data-testid="service-floor"]')); i++) {
   await sleep(700);
@@ -83,20 +94,21 @@ for (let n = 0; n < 40; n++) {
   const r = await page.evaluate(() => {
     const f = document.querySelector('[data-testid="service-floor"]');
     if (!f) return null;
-    const people = [...f.querySelectorAll(".sf-person")];
-    const vis = (el) => {
-      const r = el.getBoundingClientRect();
-      const cs = getComputedStyle(el);
-      return (
-        r.width > 8 &&
-        r.height > 8 &&
-        cs.visibility !== "hidden" &&
-        cs.display !== "none" &&
-        +cs.opacity > 0.05
-      );
+    const people = [...f.querySelectorAll(".sf-person, .sf-diner")];
+    // the drawn picture (a painted cell or the puppet), as the eye gets it: nothing above it hides it
+    const drawn = (el) => {
+      const box = el.getBoundingClientRect();
+      if (box.width <= 8 || box.height <= 8) return false;
+      let opacity = 1;
+      for (let e = el; e && e !== f; e = e.parentElement) {
+        const cs = getComputedStyle(e);
+        if (cs.display === "none" || cs.visibility === "hidden") return false;
+        opacity *= Number(cs.opacity);
+      }
+      return opacity > 0.5;
     };
     const shown = people.filter((p) =>
-      [...p.querySelectorAll(".guest-sprite, svg.guest-pose")].some((e) => vis(e)),
+      [...p.querySelectorAll(".cs-cell, svg.guest-pose")].some((e) => drawn(e)),
     );
     return {
       state: f.getAttribute("data-state"),

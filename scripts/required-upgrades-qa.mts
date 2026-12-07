@@ -1,0 +1,278 @@
+// REQUIRED UPGRADES (developer 2026-12-08: kitchens and Second Floor machines are mandatory). restaurant/requiredUpgrades.ts.
+//   A the schedule covers every machine and every paid kitchen, each on sale before it is asked for
+//   B the gate asks only when it should (level reached, not owned, restaurant build, first play)
+//   C a paid purchase: the store's own price and one ledger entry; one required purchase a service
+//   D never stuck: short of money it is built now and paid from earnings (no money, no entry); a franchise never asks again
+//   E the screens are wired (the check blocks START, says what is coming, the Kitchen and Second Floor count down)
+//   F a player who buys nothing optional can pay for every item when it is asked for
+// Run: npx tsx scripts/required-upgrades-qa.mts
+import fs from "node:fs";
+import { DEFAULT_SAVE, type SaveData } from "../src/game/SaveManager.ts";
+import {
+  REQUIRED_UPGRADES,
+  buyRequiredUpgrade,
+  neededText,
+  ownsUpgrade,
+  requiredIn,
+  upgradeNeedFor,
+  upgradePrice,
+  upgradeSoonFor,
+} from "../src/game/restaurant/requiredUpgrades.ts";
+import { STATIONS, secondFloorOf, stationDef } from "../src/game/restaurant/secondFloor.ts";
+import { KITCHEN_UPGRADE_CATALOG } from "../src/game/kitchen/kitchenUpgradeDefinitions.ts";
+import { repayFromEarnings, supplierCreditOf } from "../src/game/restaurant/supplierCredit.ts";
+import { servicePlanFor, servicePlanNeedsSheet } from "../src/game/restaurant/preServiceCheck.ts";
+import { getLevel } from "../src/game/levels/LevelManager.ts";
+import { dollars } from "../src/game/money.ts";
+import { run, freshRestaurantSave, $ } from "./restaurantCampaignSim.mts";
+
+let failures = 0;
+const assert = (ok: boolean, name: string, detail?: unknown) => {
+  if (!ok) failures++;
+  console.log(
+    `  ${ok ? "PASS" : "FAIL"} ${name}`,
+    ok || detail === undefined ? "" : JSON.stringify(detail),
+  );
+};
+
+/** A restaurant save about to play `level`. */
+function at(level: number, patch: Partial<SaveData> = {}): SaveData {
+  const s = freshRestaurantSave();
+  return {
+    ...s,
+    credits: dollars(100_000),
+    levelProgress: {
+      ...s.levelProgress,
+      currentLevelId: `level-${level}`,
+      highestUnlockedLevelId: `level-${level}`,
+      completedLevelIds: Array.from({ length: level - 1 }, (_, i) => `level-${i + 1}`),
+    },
+    ...patch,
+  };
+}
+const NOW = 1_800_000_000_000;
+const buy = (s: SaveData, level: number, credit = false) =>
+  buyRequiredUpgrade(s, level, level, NOW, credit);
+/** Owning everything on the schedule below `level`. */
+function upTo(level: number): SaveData {
+  let s = at(level);
+  for (const u of REQUIRED_UPGRADES.filter((x) => x.level < level)) {
+    const r = buy({ ...s, business: { ...s.business, expansion: { paidLevel: 0 } } }, u.level);
+    if (r.ok) s = { ...r.save, credits: dollars(100_000) };
+  }
+  return s;
+}
+
+console.log("A. The schedule");
+{
+  const machines = REQUIRED_UPGRADES.filter((u) => u.kind === "machine");
+  const kitchens = REQUIRED_UPGRADES.filter((u) => u.kind === "kitchen");
+  assert(
+    STATIONS.every((d) => machines.some((u) => u.id === d.id)) &&
+      machines.length === STATIONS.length,
+    "A1: every Second Floor machine is required",
+  );
+  assert(
+    kitchens.map((u) => u.id).join() ===
+      KITCHEN_UPGRADE_CATALOG.filter((k) => k.price > 0)
+        .map((k) => k.id)
+        .join(),
+    "A2: every paid kitchen is required, in the order they are built",
+  );
+  assert(
+    REQUIRED_UPGRADES.every((u, i) => i === 0 || u.level > REQUIRED_UPGRADES[i - 1]!.level),
+    "A3: one item per service, in rising order",
+  );
+  assert(
+    REQUIRED_UPGRADES.every((u) =>
+      u.kind === "machine"
+        ? u.level > stationDef(u.id).unlockLevel
+        : u.level > KITCHEN_UPGRADE_CATALOG.find((k) => k.id === u.id)!.unlockLevel,
+    ),
+    "A4: each is on sale at least one service before it is asked for",
+  );
+}
+
+console.log("B. When it asks");
+{
+  const first = REQUIRED_UPGRADES[0]!;
+  assert(
+    upgradeNeedFor(at(first.level - 1), first.level - 1) === null &&
+      upgradeNeedFor(at(first.level), first.level)?.upgrade.id === "growing-kitchen",
+    "B1: nothing before the first level on the schedule, then the Growing Kitchen",
+  );
+  const classic = { ...at(40), business: { ...at(40).business } };
+  delete (classic.business as { restaurantMigration?: unknown }).restaurantMigration;
+  assert(upgradeNeedFor(classic, 40) === null, "B2: the classic build never asks");
+  const level = getLevel("level-10")!;
+  const plan = servicePlanFor(at(10), level);
+  assert(
+    plan?.upgradeNeed?.upgrade.id === "growing-kitchen" && servicePlanNeedsSheet(plan),
+    "B3: the Pre-Service Check of Level 10 asks, and opens even when everything else is fine",
+  );
+  assert(servicePlanFor(at(11), level) === null, "B4: a replay of a finished level is never gated");
+  const soon = upgradeSoonFor(at(8), 8);
+  assert(
+    soon?.inServices === 2 &&
+      soon.price === dollars(6_000) &&
+      upgradeSoonFor(at(5), 5) === null &&
+      requiredIn(at(5), "kitchen", "growing-kitchen", 5) === 5 &&
+      neededText(0) === "Needed now" &&
+      neededText(1) === "Needed in 1 service",
+    "B5: it is announced ahead",
+    soon,
+  );
+}
+
+console.log("C. Paying");
+{
+  const s = at(10);
+  const r = buy(s, 10);
+  assert(
+    r.ok &&
+      r.save.ownedKitchenUpgradeIds.includes("growing-kitchen") &&
+      r.save.equippedKitchenUpgradeId === "growing-kitchen" &&
+      r.save.credits === s.credits - dollars(6_000) &&
+      r.kitchenPaid === dollars(6_000) &&
+      r.save.economyLedger.length === s.economyLedger.length &&
+      /withKitchenEntry\(result\.save, result\.kitchenPaid/.test(
+        fs.readFileSync("src/App.tsx", "utf8"),
+      ),
+    "C1: a kitchen costs its price, and App writes it at the Kitchen Upgrades' one ledger site",
+  );
+  const m = upTo(12);
+  const r2 = buy({ ...m, business: { ...m.business, expansion: { paidLevel: 0 } } }, 12);
+  assert(
+    r2.ok &&
+      !!secondFloorOf(r2.save).stations.coffee &&
+      r2.save.economyLedger.at(-1)!.category === "automation-purchase" &&
+      r2.save.economyLedger.length === m.economyLedger.length + 1,
+    "C2: a machine is the Second Floor's own purchase",
+  );
+  const behind = at(40);
+  const one = buy(behind, 40);
+  assert(
+    one.ok &&
+      upgradeNeedFor(one.save, 40) === null &&
+      upgradeNeedFor(one.save, 41)?.upgrade.id === "coffee",
+    "C3: a save far behind is asked for one thing a service",
+  );
+  assert(upgradeNeedFor(upTo(91), 91) === null, "C4: owning everything, nothing is ever asked");
+}
+
+console.log("D. Never stuck");
+{
+  const stuck: string[] = [];
+  for (const u of REQUIRED_UPGRADES) {
+    const base = upTo(u.level);
+    const broke = {
+      ...base,
+      credits: 0,
+      business: { ...base.business, expansion: { paidLevel: 0 } },
+    };
+    const need = upgradeNeedFor(broke, u.level);
+    const paid = buy(broke, u.level);
+    const later = buy(broke, u.level, true);
+    const owed = later.ok ? supplierCreditOf(later.save).owed : -1;
+    if (
+      !need ||
+      need.canPay ||
+      !need.onCredit ||
+      paid.ok ||
+      !later.ok ||
+      !ownsUpgrade(later.save, u) ||
+      later.save.credits !== 0 ||
+      later.kitchenPaid !== 0 ||
+      later.save.economyLedger.length !== broke.economyLedger.length ||
+      owed !== upgradePrice(broke, u) + supplierCreditOf(broke).owed
+    )
+      stuck.push(u.id);
+  }
+  assert(
+    stuck.length === 0,
+    "D1: with an empty wallet every item can still be built, to be paid later (no money, no entry)",
+    stuck,
+  );
+  const later = buy(at(10, { credits: 0 }), 10, true);
+  const earned = later.ok ? { ...later.save, credits: dollars(1_000) } : at(10);
+  const repaid = repayFromEarnings(earned, dollars(1_000));
+  assert(
+    repaid.repaid === dollars(1_000) &&
+      repaid.owed === dollars(5_000) &&
+      repaid.save.economyLedger.at(-1)!.category === "supplier-credit-repayment",
+    "D2: what is owed comes out of the next earnings, one entry each time",
+  );
+  assert(
+    !buy(at(10), 10, true).ok && upgradeNeedFor(at(10), 10)!.onCredit === false,
+    "D3: a player who can afford it and cook is not offered credit",
+  );
+  const tight = at(10, { credits: dollars(6_100) });
+  assert(
+    upgradeNeedFor(tight, 10, dollars(500))!.onCredit &&
+      upgradeNeedFor(tight, 10, dollars(500))!.canPay,
+    "D4: money for the item but not for today's food too: both ways are offered",
+  );
+  const franchise = at(40, {
+    ownedKitchenUpgradeIds: KITCHEN_UPGRADE_CATALOG.map((k) => k.id),
+  });
+  franchise.business = {
+    ...franchise.business,
+    secondFloor: { stations: {}, branch: 1 },
+  };
+  assert(upgradeNeedFor(franchise, 40) === null, "D5: a franchise branch never asks for machines");
+}
+
+console.log("E. The screens");
+{
+  const read = (p: string) => fs.readFileSync(p, "utf8");
+  const psc = read("src/components/kc/restaurant/PreServiceCheck.tsx");
+  assert(
+    /!upgradeNeed &&\s+inspector/.test(psc) &&
+      /<RequiredUpgradeCard/.test(psc) &&
+      /psc-upgrade-soon/.test(psc),
+    "E1: START waits for it; the card and the countdown are on the check",
+  );
+  assert(
+    /next-kitchen-due/.test(read("src/components/kc/Kitchen.tsx")) &&
+      /floor-required/.test(read("src/components/kc/restaurantMap/SecondFloorView.tsx")),
+    "E2: the Kitchen and the Second Floor say when it is needed",
+  );
+  assert(
+    /onBuyUpgrade=\{buyRequiredNow\}/.test(read("src/App.tsx")) &&
+      !/watchRewarded|requestRewardedAd/.test(read("src/game/restaurant/requiredUpgrades.ts")),
+    "E3: App buys it on the latest save, and no ad is ever needed",
+  );
+}
+
+console.log("F. Affordable for a player who buys nothing optional");
+{
+  const wallet: number[] = [];
+  run(
+    "saver",
+    freshRestaurantSave(),
+    1,
+    { profile: "diligent", onLevel: (n: number, x: SaveData) => (wallet[n] = x.credits) },
+    false,
+  );
+  let spent = 0;
+  const rows = REQUIRED_UPGRADES.map((u) => {
+    const price = upgradePrice(freshRestaurantSave(), u);
+    // what they hold after the service before, less what the earlier items already cost
+    const have = wallet[u.level - 1]! - spent;
+    spent += price;
+    return { item: u.id, level: u.level, price, have };
+  });
+  console.log(
+    rows.map((r) => `    L${r.level} ${r.item}: ${$(r.price)} of ${$(r.have)}`).join("\n"),
+  );
+  assert(
+    rows.every((r) => r.have >= r.price + dollars(500)),
+    "F1: every item can be paid in full when asked, with at least $500 left for food",
+    rows.filter((r) => r.have < r.price + dollars(500)),
+  );
+}
+
+console.log(
+  failures ? `\nREQUIRED UPGRADES QA: ${failures} FAILURE(S)` : "\nREQUIRED UPGRADES QA: ALL PASS",
+);
+process.exit(failures ? 1 : 0);

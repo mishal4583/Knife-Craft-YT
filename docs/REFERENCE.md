@@ -3412,3 +3412,28 @@ RULE CHANGE of the Quick Cut production rules ("no rewards or ads until the phon
 - **Guards:** `quick-cut-qa` (P, J, X), `collection-qa`, `reputation-qa` A2b, `early-engagement-qa` E1 (a seventh spot), browser `quickcut.mjs` (12), `collection.mjs` (10), `yt-noads.mjs` (6), `contrast.mjs` (WCAG AA on drawn pixels), `ytshots.mjs` (store screenshots into `youtube/screenshots/`).
 
 **The cast, 18 guests (developer 2026-12-07).** `collection/cast.ts` holds them, each with `arrives` (the first six 1; then 4, 7, 10, 14, 18, 23, 28, 34, 41, 49, 58, 68). "Reach" = the highest campaign level unlocked (`castReachOf`), passed to the cutting as `look.reach`. `castTrio(seed, reach)` picks one guest a mood from those arrived (seeded hash of the dish's ingredients and the reach); on a guest's arrival level they take `hype`. The scene fetches only those three heads, and chooses only once the order has arrived (`castReach` 0 until then). Chests: `canTurnUp` keeps a card out until its guest has arrived. The scene publishes the head's box in `canvas.dataset.castBox` for `tools/e2e/castpeek.mjs` (the camera's cutting zoom must be allowed for). Art per new guest: one 2048 square sheet (full body, hype, wow, wince) in `Collection Assets/`, cut by `scripts/make-collection-assets.py` (also removes the pure blue left in enclosed gaps).
+
+## YouTube fork: stylesheets, the Cleaner and the sauce (2026-12-07)
+
+- **Stylesheets are global once loaded.** A component stylesheet's rule must be scoped to its own screen when it names a class another screen draws (`css-scope-qa`). A guest test measures the drawn picture with every ancestor's opacity, never only its box.
+- **The Cleaner** (`cleanliness.ts cleanerRound`): the Server and the Prep Cook do their own chores; a Cleaner on duty does everything else in their areas (spills too) and washes the sink by hand (kitchen area, dish soap). `teamNeeds` names what stops them; the Pre-Service Check shows it with Buy. This replaces "spills stay the player's" and "washes only at closing" wherever older text says so.
+- **Sauce remake** (`sauceStation.ts remakeOf` / `finishRemake`): still one sauce a level; the same sauce may be made again while it has under three stars and pays only the improvement (state `bottledSauce`, `bottledStars`). Oil: `oilSafe` mirrors `splits`; the screen asks for non-oil items first, tags the oil "whisk" when unsafe, and holding it never repeats into a split.
+
+## Required upgrades (2026-12-08)
+
+Schedule and rules: `docs/planning/REQUIRED-UPGRADES-PLAN-2026-12-08.md`. Wiring:
+
+| Step | Where |
+|---|---|
+| Schedule, "is it due", purchase | `restaurant/requiredUpgrades.ts` (`REQUIRED_UPGRADES`, `upgradeNeedFor`, `upgradeSoonFor`, `buyRequiredUpgrade`) |
+| The check's data | `restaurant/preServiceCheck.ts servicePlanFor` (`upgradeNeed`, `upgradeSoon`); `servicePlanNeedsSheet` opens the sheet |
+| The block and the card | `PreServiceCheck.tsx` (`canStart` includes `!upgradeNeed`), `RequiredUpgradeCard.tsx`, passed by `ServiceCheckLayer.tsx` |
+| Buying | `App.buyRequiredNow` on the latest save; a kitchen's ledger entry through `App.withKitchenEntry` (its one site) |
+| Pay later | kitchen: lent, spent, `takeOnCredit`; machine: `buyStation(..., { onCredit: true })`; repaid by `supplierCredit.repayFromEarnings` |
+| Save | `business.expansion.paidLevel` (one required purchase a service); ownership is the stores' own |
+| Countdown | `Kitchen.tsx` next-upgrade strip, `SecondFloorView.tsx` card and pill, the check's `psc-upgrade-soon` line |
+| Analytics | `required_upgrade_shown`, `required_upgrade_bought` (`item`, `level`, `credit`) |
+
+To move or add a requirement, edit `REQUIRED_UPGRADES` only and run `required-upgrades-qa` (A and F).
+The header comment in `kitchenUpgradeDefinitions.ts` still says a tier "never gates play": that is out of date (`phase5-qa` A1 freezes the file, comments included).
+

@@ -74,6 +74,11 @@ import { dareProgressText, dareToday, type DareView } from "@/game/restaurant/sk
 import { DarePopup } from "./DarePopup";
 import { kitchenUpgradeOrDefault } from "@/game/kitchen/kitchenUpgradeDefinitions";
 import { nextKitchenUpgrade } from "@/game/kitchen/nextKitchenUpgrade";
+import {
+  REQUIRED_NOTICE_SERVICES,
+  neededText,
+  requiredIn,
+} from "@/game/restaurant/requiredUpgrades";
 import type { SaveData } from "@/game/SaveManager";
 import { ScrollCue } from "./common/ScrollCue";
 import { IngredientIcon } from "@/components/kc/common/IngredientIcon";
@@ -1744,6 +1749,8 @@ function NextKitchenStrip({ save, go }: { save: SaveData; go: (s: ScreenId) => v
   const next = nextKitchenUpgrade(save);
   if (!next) return null;
   const pct = Math.round(next.progress * 100);
+  // A tier the game will require says when (requiredUpgrades.ts).
+  const due = requiredIn(save, "kitchen", next.id, restaurantLevelOf(save.levelProgress));
   return (
     <button
       type="button"
@@ -1768,9 +1775,19 @@ function NextKitchenStrip({ save, go }: { save: SaveData; go: (s: ScreenId) => v
       {/* The price always shows in full; the status sits beside it (320 px: the name may truncate, never the price). */}
       <p className="mt-1 flex items-center justify-between gap-1.5 whitespace-nowrap font-ui text-[11px] font-bold leading-none text-ivory/80">
         <span>{formatUsd(next.price)}</span>
-        <span className={next.ready ? "text-gold" : undefined}>
-          {next.ready ? "✓ Ready" : next.state === "locked" ? u.badge(next.unlockLevel) : `${pct}%`}
-        </span>
+        {due !== null && due <= REQUIRED_NOTICE_SERVICES ? (
+          <span className="font-extrabold text-gold" data-testid="next-kitchen-due">
+            {due === 0 ? "Needed now" : `In ${due} service${due === 1 ? "" : "s"}`}
+          </span>
+        ) : (
+          <span className={next.ready ? "text-gold" : undefined}>
+            {next.ready
+              ? "✓ Ready"
+              : next.state === "locked"
+                ? u.badge(next.unlockLevel)
+                : `${pct}%`}
+          </span>
+        )}
       </p>
     </button>
   );

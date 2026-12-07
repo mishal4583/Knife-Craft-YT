@@ -67,6 +67,9 @@ import {
   rng,
   WHISK_ZONE,
   FILL_LINE,
+  remakeOf,
+  oilSafe,
+  BLEND_LOST_PER_SCOOP,
 } from "../src/game/business/sauceStation.ts";
 import {
   colorHint,
@@ -806,11 +809,13 @@ console.log("M. 2026-11-11: the pot's liquid, Play again, the Pour button");
       /\.sauce-pour-idle,\.sauce-pour-go\{animation:none\}/.test(parts),
     "M3: the Pour button shows the sauce rising in it, 'LET GO NOW!' on the line (a glow only: no buzz, no shaking), 'Too much!' past it, breathes when idle, and Reduced Motion turns its animation off",
   );
-  // RULE CHANGE (developer 2026-11-29, one sauce per level): there is no 'Play again' any more (it made the same sauce again for fun)
+  // RULE CHANGE (developer 2026-12-07: "there is no way to restart making sauce"; was: no 'Play again' at all, 2026-11-29): the level's OWN sauce may be made again, and
+  // the screen has a Start over button while mixing. Still one sauce a level: what a remake pays is section V.
   assert(
-    !/sameSauceId|onAgain|forcePractice/.test(gameSrc) &&
-      /onNext=\{\(\) => setAttempt\(\(n\) => n \+ 1\)\}/.test(gameSrc),
-    "M4: no 'Play again'; only a new batch (after one that earned no star) opens another round",
+    !/sameSauceId|forcePractice/.test(gameSrc) &&
+      /data-testid="sauce-start-over"\s+onClick=\{onRestart\}/.test(gameSrc) &&
+      /testId="sauce-again"/.test(gameSrc),
+    "M4: Start over is on the mixing screen, and the level's own sauce can be made again",
   );
   assert(
     // RULE CHANGE (bug report 2026-11-29, the pot was tiny on a real phone): 4 px under it, not 16: lower still, and the room goes to the pot.
@@ -1130,10 +1135,11 @@ console.log("R. 2026-11-17 audit: what the screen says always matches what happe
     "R5: the wax seal never shows the live match on the tiers that hide it",
   );
   assert(
-    /"Oil in slowly"/.test(game) &&
+    // RULE CHANGE (developer 2026-12-07: "Im not understanding how olive oil works"): the standing tip says how, was "Oil in slowly"
+    /"Oil: 1 scoop, whisk, next"/.test(game) &&
       /"Taste ↓"/.test(game) &&
       !/<span className="sr-only">\s*\{sauce\.emulsify/.test(game),
-    "R6: 'Oil in slowly' and 'Taste ↓' (where the hidden match would be) are visible words, not screen-reader-only",
+    "R6: the oil tip and 'Taste ↓' (where the hidden match would be) are visible words, not screen-reader-only",
   );
   assert(
     /oilLog\.current = oilLog\.current\.slice\(0, -1\)/.test(game),
@@ -1144,8 +1150,8 @@ console.log("R. 2026-11-17 audit: what the screen says always matches what happe
     !/Play again · just for fun/.test(game) &&
       /Try again · new batch/.test(game) &&
       /data-testid="sauce-made"/.test(game) &&
-      /if \(closed\) return <SauceMadeCard/.test(game),
-    "R8: no 'Play again'; a failed batch can be tried again, and once the level's sauce is made the station says so",
+      /if \(closed && !remake\)\s+return <SauceMadeCard/.test(game),
+    "R8: a failed batch can be tried again, and once the level's sauce is made the station says so",
   );
   assert(
     /shownSecRef/.test(game),
@@ -1230,6 +1236,71 @@ console.log("U. 2026-11-18 audit: the daily rounds reset before Level 10 too");
       roundsLeft(tomorrow, 8) === 1,
     "U2: after the restaurant closes a day (restaurantDay.day 2, the food calendar still on day 1) a sauce can be made again",
     { left: roundsLeft(tomorrow, 8), calendar: tomorrow.business.calendar.businessDay },
+  );
+}
+
+console.log("V. Make it again, and how the oil works (developer 2026-12-07)");
+{
+  const L = 23;
+  const run = (s: SaveData, stars: 0 | 1 | 2 | 3, score = 900) =>
+    finishRound(s, { ...outcome("vinaigrette", stars, score), level: L });
+  const first = run(saveAt(L), 1);
+  const same = run(first.save, 1);
+  const worse = run(first.save, 0);
+  const better = run(first.save, 3, 2000);
+  const after = sauceStationOf(better.save);
+  assert(
+    remakeOf(first.save, L)?.id === "vinaigrette" &&
+      remakeOf(better.save, L) === null &&
+      remakeOf(saveAt(L), L) === null &&
+      remakeOf(first.save, L + 1) === null,
+    "V1: only this level's own bottled sauce, under three stars, can be made again",
+  );
+  assert(
+    same.effects.hype === 0 &&
+      worse.effects.hype === 0 &&
+      sauceStationOf(worse.save).bottledStars === 1 &&
+      roundsLeft(same.save, L) === 0,
+    "V2: a remake that is no better pays nothing, keeps the best result and opens no new round",
+  );
+  assert(
+    better.effects.hype === HYPE_BY_STARS[3] - HYPE_BY_STARS[1] &&
+      first.effects.hype + better.effects.hype === HYPE_BY_STARS[3] &&
+      after.stars === 3 &&
+      after.rounds === sauceStationOf(first.save).rounds &&
+      after.today === sauceStationOf(first.save).today &&
+      isMastered(better.save, "vinaigrette") &&
+      better.save.credits === first.save.credits &&
+      better.save.economyLedger.length === first.save.economyLedger.length,
+    "V3: a better one pays only the difference (never more than one 3-star batch in all), counts no second round and moves no money",
+    better.effects,
+  );
+  // the oil: following the screen can never split a dressing, at any level
+  const vin = SAUCES.find((x) => x.id === "vinaigrette")!;
+  const bad: number[] = [];
+  for (let level = 7; level <= 91; level++) {
+    const tier = tierAt(level);
+    for (let blend = 0; blend <= 1.001; blend += 0.05)
+      for (const recent of [0, 1, 2, 3]) {
+        const ok = oilSafe(recent, blend, tier, vin);
+        const did = splits(recent + 1, Math.max(0, blend - BLEND_LOST_PER_SCOOP), tier, vin);
+        if (ok === did) bad.push(level);
+      }
+    // and one scoop with a clear 2 seconds before it is always safe
+    if (!oilSafe(0, 0, tier, vin)) bad.push(level);
+  }
+  assert(
+    bad.length === 0,
+    "V4: 'safe to pour' agrees with the split rule at every level, and a scoop after a pause never splits",
+    [...new Set(bad)].slice(0, 5),
+  );
+  const src = read("src/components/kc/sauce/SauceStationGame.tsx");
+  assert(
+    /data-testid="sauce-oil-wait"/.test(src) &&
+      /first, then more oil/.test(src) &&
+      /then \$\{toolName\}`/.test(src) &&
+      /item\.kind === "oil" && !oilReady\(\)\) return;/.test(src),
+    "V5: the screen says when to whisk before more oil, tags the oil bottle, and holding it never splits by itself",
   );
 }
 

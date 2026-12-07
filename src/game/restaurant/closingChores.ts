@@ -21,9 +21,9 @@
  * "Close for the night" opens once every row is done. A task short of a
  * supply or a tool never blocks it (it says what to buy and waits for the
  * morning, like any open task). The team does its routine tasks as ever
- * (`cleanerRound`, when the chores arrive), and a Cleaner on duty washes the
- * sink by hand at closing (`cleanerClosing`) — so with a Cleaner the owner
- * only counts the till.
+ * (`cleanerRound`), and a Cleaner on duty washes the sink by hand, in that
+ * round whenever there are dishes and again at closing (`cleanerClosing`) — so
+ * with a Cleaner the owner only counts the till.
  *
  * The count lives in `business.restaurantDay.closingDone` (a new day starts
  * with none). Pure; nothing reads RESTAURANT_MODE.
@@ -96,7 +96,7 @@ export function closingRows(save: SaveData, levelNumber: number): ClosingRow[] {
   const soap = bottleView(save, "dish-soap").status !== "empty";
   // Developer 2026-11-21 ("while closing why can't I hire a cleaner for washing dishes?"): with a Cleaner on duty (hired for the day from the closing card, or for good)
   // the dishes are theirs: the row is done and says so, and `cleanerClosing` washes the sink by hand just before `closeDay`.
-  const cleanerWashes = pieces > 0 && soap && cleanerOnDuty(save);
+  const cleanerWashes = soap && cleanerOnDuty(save);
   rows.unshift({
     id: "wash-up",
     type: "sink",

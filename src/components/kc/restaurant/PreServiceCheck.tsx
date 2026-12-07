@@ -31,6 +31,8 @@ import type { ToolRow, ToolsCheck } from "@/game/restaurant/kitchenTools";
 import { SupplyBottle } from "./SupplyBottle";
 import { CoverActions, type CoverAdOutcome } from "./CoverActions";
 import { FridgeNeedCard } from "./FridgeNeedCard";
+import { RequiredUpgradeCard } from "./RequiredUpgradeCard";
+import { neededText, type UpgradeNeed, type UpgradeSoon } from "@/game/restaurant/requiredUpgrades";
 import { HealthInspectorCard } from "./HealthInspectorCard";
 import type { InspectorView } from "@/game/restaurant/healthInspector";
 import type { FridgeNeed } from "@/game/restaurant/fridgeUpgradeNeed";
@@ -147,6 +149,9 @@ export function PreServiceCheck({
   onLetInspectorIn = () => {},
   onRestockCleaning = () => {},
   fridgeNeed = null,
+  upgradeNeed = null,
+  upgradeSoon = null,
+  onBuyUpgrade = () => false,
   onBuyFridge = () => false,
   onBuyFridgeWithAd = async () => ({ ok: false, reason: "nothingToCover" }),
   owed = 0,
@@ -172,6 +177,7 @@ export function PreServiceCheck({
   firstShoppingList = false,
   onBuyTool = () => {},
   cleaningOpen = 0,
+  cleanerNeeds = [],
   openingChores = 0,
   onOpenCleanliness = () => {},
   chores = null,
@@ -214,6 +220,10 @@ export function PreServiceCheck({
   onRestockCleaning?: (id: SupplyId) => void;
   /** The bigger fridge this service asks for (fridgeUpgradeNeed.ts); `required` blocks START. */
   fridgeNeed?: FridgeNeed | null;
+  /** The kitchen or machine this service cannot start without (requiredUpgrades.ts), and the next one coming. */
+  upgradeNeed?: UpgradeNeed | null;
+  upgradeSoon?: UpgradeSoon | null;
+  onBuyUpgrade?: (onCredit: boolean) => boolean;
   onBuyFridge?: () => boolean;
   onBuyFridgeWithAd?: () => Promise<CoverAdOutcome>;
   /** What the restaurant owes its supplier (supplierCredit.ts), cents. */
@@ -259,6 +269,8 @@ export function PreServiceCheck({
   onBuyTool?: (id: SupplyId, packs: number) => void;
   /** Cleanliness & Maintenance: cleaning tasks still open (never blocks START; it costs the spotless streak). */
   cleaningOpen?: number;
+  /** What a Cleaner on duty is out of (cleanliness.ts teamNeeds): said here, with the way to buy it. */
+  cleanerNeeds?: readonly SupplyId[];
   /** Opening-phase chores, counted in the day-start overview. */
   openingChores?: number;
   onOpenCleanliness?: () => void;
@@ -280,6 +292,7 @@ export function PreServiceCheck({
     (!kit || kit.ready) &&
     staff.every((r) => r.met) &&
     !fridgeNeed?.required &&
+    !upgradeNeed &&
     inspector?.status !== "due";
   const staffMissing = staff.filter((r) => !r.met);
   const urgentIngredientRows = stock?.missingRows.length ?? 0;
@@ -316,19 +329,21 @@ export function PreServiceCheck({
     !!stock && (!stock.ready || stock.rows.some((r) => r.expired > 0 && r.usable < r.needed));
   const blockedAction: (() => void) | null = canStart
     ? null
-    : stockBlocks
-      ? canBuy && onBuyAllInMarket && stock && !stock.ready && stock.affordable && !fridgeShort
-        ? onBuyAllInMarket
-        : () => jumpToRoutineSection("psc-ingredients")
-      : sup && !sup.ready
-        ? () => jumpToRoutineSection("psc-supplies")
-        : kit && !kit.ready
-          ? () => jumpToRoutineSection("psc-tools")
-          : fridgeNeed?.required
-            ? () => jumpToRoutineSection("psc-fridge-need")
-            : inspector?.status === "due"
-              ? () => jumpToRoutineSection("psc-inspector")
-              : null;
+    : upgradeNeed
+      ? () => jumpToRoutineSection("psc-upgrade-need")
+      : stockBlocks
+        ? canBuy && onBuyAllInMarket && stock && !stock.ready && stock.affordable && !fridgeShort
+          ? onBuyAllInMarket
+          : () => jumpToRoutineSection("psc-ingredients")
+        : sup && !sup.ready
+          ? () => jumpToRoutineSection("psc-supplies")
+          : kit && !kit.ready
+            ? () => jumpToRoutineSection("psc-tools")
+            : fridgeNeed?.required
+              ? () => jumpToRoutineSection("psc-fridge-need")
+              : inspector?.status === "due"
+                ? () => jumpToRoutineSection("psc-inspector")
+                : null;
   return (
     <div
       className="absolute inset-0 z-40 flex items-end justify-center"
@@ -514,17 +529,61 @@ export function PreServiceCheck({
               <NameChips names={staffMissing.map((r) => r.title)} />
             </div>
           ) : null}
+          {upgradeNeed ? (
+            <RequiredUpgradeCard
+              key={upgradeNeed.upgrade.id}
+              need={upgradeNeed}
+              onBuy={onBuyUpgrade}
+            />
+          ) : upgradeSoon ? (
+            <p
+              className="mb-2 rounded-2xl border border-copper/30 bg-gold/10 px-3 py-2 font-ui text-[12.5px] font-bold text-walnut-dark"
+              data-testid="psc-upgrade-soon"
+            >
+              🔜 {upgradeSoon.name} · {formatUsd(upgradeSoon.price)} ·{" "}
+              {neededText(upgradeSoon.inServices).toLowerCase()}
+            </p>
+          ) : null}
           {inspector ? (
             <HealthInspectorCard
               view={inspector}
               onLetIn={onLetInspectorIn}
+              cleanerShort={cleanerNeeds.length > 0}
               onFix={(id) => {
-                if (id === "cleaning") onOpenCleanliness();
+                if (id === "cleaning" && cleanerNeeds[0]) onRestockCleaning(cleanerNeeds[0]);
+                else if (id === "cleaning") onOpenCleanliness();
                 else if (id === "expired") onThrowOutExpired();
                 else if (id === "fridge-room") onUpgradeFridge();
                 else onRestockCleaning(id);
               }}
             />
+          ) : null}
+          {cleanerNeeds.length > 0 ? (
+            <div
+              className="mb-2 flex items-center gap-2 rounded-2xl border border-tomato/30 bg-tomato/10 p-2"
+              data-testid="psc-cleaner-needs"
+            >
+              <span className="text-[22px]" aria-hidden>
+                🧴
+              </span>
+              <div className="min-w-0 flex-1">
+                <p className="font-ui text-[13px] font-extrabold leading-snug text-walnut-dark">
+                  Your Cleaner is out of:
+                </p>
+                <NameChips
+                  names={cleanerNeeds.map((id) => getSupplyItem(id)?.name.split(" ·")[0] ?? id)}
+                />
+              </div>
+              <KButton
+                size="sm"
+                variant="copper"
+                className="min-h-12 shrink-0"
+                data-testid="psc-cleaner-buy"
+                onClick={() => onRestockCleaning(cleanerNeeds[0]!)}
+              >
+                Buy ›
+              </KButton>
+            </div>
           ) : null}
           {fridgeNeed ? (
             <FridgeNeedCard
@@ -1305,13 +1364,17 @@ export function PreServiceCheck({
                   ? opening
                     ? "🚪 Open restaurant"
                     : "🔥 Start service"
-                  : stockOrSuppliesShort
-                    ? "🛒 Restock to start"
-                    : staffMissing.length > 0
-                      ? "👥 Hire staff to start"
-                      : fridgeNeed?.required
-                        ? "❄️ Buy the fridge to start"
-                        : "🕵️ Let the inspector in"}
+                  : upgradeNeed
+                    ? upgradeNeed.upgrade.kind === "kitchen"
+                      ? "🏠 Build it to start"
+                      : "⚙️ Buy it to start"
+                    : stockOrSuppliesShort
+                      ? "🛒 Restock to start"
+                      : staffMissing.length > 0
+                        ? "👥 Hire staff to start"
+                        : fridgeNeed?.required
+                          ? "❄️ Buy the fridge to start"
+                          : "🕵️ Let the inspector in"}
               </KButton>
             </div>
           )}

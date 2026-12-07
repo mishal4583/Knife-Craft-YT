@@ -285,7 +285,10 @@ Release zip: the CONTENTS of `dist/` →
 - **Daily supplies and wear** (developer 2026-11-29, `restaurant/dailySupplies.ts`): from Level 12 one pack of a daily supply lasts 3 business days; an
   essential that has run out blocks the Pre-Service Check (ad / supplier-credit cover as usual); tableware and kitchen items wear out, seeded by the day.
 - **One sauce per level** (developer 2026-11-29): the Sauce Station gives one sauce per level (a 0-star batch can be remade; a new day brings one);
-  its `sauce_rounds` ad is off (`SAUCE_AD_ROUNDS = 0`).
+  its `sauce_rounds` ad is off (`SAUCE_AD_ROUNDS = 0`). RULE CHANGE (developer 2026-12-07): that one sauce may also be made again while it has under
+  three stars, paying only the improvement.
+- **Stylesheets stay loaded** (developer 2026-12-07, guests invisible): a component stylesheet never styles another screen's class unscoped
+  (`css-scope-qa`).
 - **City Reputation** (developer 2026-11-29, `restaurant/reputation.ts`, never called a second "Hype"): 40 a level and 5 an Endless star as
   before, plus happy-guest service stars, three-star mini-games (once a game day each) and festival stages, dares, Grade A inspections, bought
   kitchens and floor branches, rewarded ads and the daily gift. It never falls and moves no money. **The Prep Cook's work gives none** (nor moves a
@@ -301,6 +304,10 @@ Release zip: the CONTENTS of `dist/` →
 - **Daily gift:** 10 % of the level's pay, $20-$150 (was $60 until 2026-11-29).
 - **Menu price cap:** a dish sells for at most 1.5 × its suggested price
   (`menuPriceCap`; old saves read at the cap).
+- **Required upgrades** (RULE CHANGE, developer 2026-12-08; `restaurant/requiredUpgrades.ts`, the exception to "the campaign never requires a
+  Business system"): every kitchen tier and every Second Floor machine must be owned by its set service (L10 to L70); the Pre-Service Check blocks
+  START. One a service; short of money it is built now and paid from earnings (supplier credit); never an ad. Guard: `required-upgrades-qa`
+  (F proves a player who buys nothing optional can pay each one), `tools/e2e/requiredupgrades.mjs`.
 - **Never negative:** credits, inventory, capacity, menu price, equipment
   condition, popularity.
 

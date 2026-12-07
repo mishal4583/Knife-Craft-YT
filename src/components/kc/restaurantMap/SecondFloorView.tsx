@@ -58,6 +58,7 @@ import {
   floorStreakBonus,
   floorStreakView,
   isStationUnlocked,
+  stationDef,
   STATIONS_OPEN_AT,
   SECOND_FLOOR_TEST_UNLOCK,
   floorPerHour,
@@ -66,6 +67,12 @@ import {
   type FloorResult,
   type StationId,
 } from "@/game/restaurant/secondFloor";
+import {
+  REQUIRED_UPGRADES,
+  neededText,
+  ownsUpgrade,
+  upgradeName,
+} from "@/game/restaurant/requiredUpgrades";
 import { SHORT, nextFloorGoal } from "@/game/restaurant/floorGoal";
 import {
   PURCHASE_HELP,
@@ -256,6 +263,15 @@ export function SecondFloorView({
   const goalShort = goal ? Math.max(0, goal.price - (save.credits + waiting)) : 0;
   // The first machine, step by step (game/restaurant/floorGuide.ts): save up, then buy it with money left to carry on.
   const firstGuide = firstMachineGuide(save, playerLevel, save.credits + waiting);
+  // The next machine the game will require (requiredUpgrades.ts), once it is on sale: it says when.
+  const dueMachine = (() => {
+    for (const u of REQUIRED_UPGRADES) {
+      if (u.kind !== "machine" || ownsUpgrade(save, u)) continue;
+      if (!isStationUnlocked(stationDef(u.id), playerLevel)) return null;
+      return { name: upgradeName(u), inServices: Math.max(0, u.level - playerLevel) };
+    }
+    return null;
+  })();
 
   const hype = floor.hype ?? 0;
   const rushOn = rushActive(floor, tick);
@@ -474,9 +490,9 @@ export function SecondFloorView({
                     ? "Collect today to start a floor streak"
                     : `Day ${streak.days} streak · +${streak.pct}% if you collect today`}
                 <InfoTip label="How the floor streak works">
-                  Collect the Pickup Counter on days in a row. From the second day every collect adds
-                  2% more, up to +12% on day 7. Miss a day and it starts again; nothing you earned
-                  is lost.
+                  Collect the Pickup Counter on days in a row. From the second day every collect
+                  adds 2% more, up to +12% on day 7. Miss a day and it starts again; nothing you
+                  earned is lost.
                 </InfoTip>
               </p>
             ) : null}
@@ -620,10 +636,15 @@ export function SecondFloorView({
               </div>
             </div>
           ) : (floor.branch ?? 0) > 0 ? (
-            <div className="mt-2 flex items-center gap-2" data-testid="branch-line" data-branch={floor.branch ?? 0}>
+            <div
+              className="mt-2 flex items-center gap-2"
+              data-testid="branch-line"
+              data-branch={floor.branch ?? 0}
+            >
               <BranchBadge branch={floor.branch ?? 0} />
               <p className="min-w-0 font-ui text-[12px] leading-snug text-walnut/65">
-                Branch {(floor.branch ?? 0) + 1} · {look.name} look · +{(floor.branch ?? 0) * 50}% income
+                Branch {(floor.branch ?? 0) + 1} · {look.name} look · +{(floor.branch ?? 0) * 50}%
+                income
                 {(floor.branch ?? 0) >= MAX_BRANCH ? " · 🏆 final branch" : ""}
               </p>
             </div>
@@ -838,6 +859,12 @@ export function SecondFloorView({
           >
             {rushOn ? `⚡ ${formatUsd(perHour * RUSH_SPEED)}` : formatUsd(perHour)}/h
           </span>
+          {/* with the first-machine card up, the card says it (a pill here would sit under it) */}
+          {dueMachine && !firstGuide ? (
+            <span className="legend-pill hub-pill" data-testid="floor-required">
+              ⚙️ {dueMachine.name} · {neededText(dueMachine.inServices).toLowerCase()}
+            </span>
+          ) : null}
           {SECOND_FLOOR_TEST_UNLOCK ? <span className="legend-pill">Test: floor open</span> : null}
         </div>
         <button
@@ -1087,6 +1114,12 @@ export function SecondFloorView({
         >
           <p className="font-ui text-[11px] font-extrabold uppercase tracking-[0.14em] text-copper">
             Your first machine
+            {dueMachine ? (
+              <span className="text-tomato" data-testid="floor-required">
+                {" "}
+                · {neededText(dueMachine.inServices)}
+              </span>
+            ) : null}
           </p>
           {firstGuide.stage === "save" ? (
             <>
@@ -1255,9 +1288,13 @@ function BranchBadge({ branch, size = 40 }: { branch: number; size?: number }) {
   );
   const path = branchEmblemPath(branch);
   return path ? (
-    <PaintedPortrait path={path} width={size} data-portrait={`branch-${branch}`} fallback={plaque} />
+    <PaintedPortrait
+      path={path}
+      width={size}
+      data-portrait={`branch-${branch}`}
+      fallback={plaque}
+    />
   ) : (
     plaque
   );
 }
-

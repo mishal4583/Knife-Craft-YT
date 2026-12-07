@@ -43,6 +43,12 @@ import { getLevel } from "../levels/LevelManager";
 import { restaurantQuote } from "./restaurantEconomy";
 import { fridgeStuckFor } from "./serviceCover";
 import { fridgeNeedFor, type FridgeNeed } from "./fridgeUpgradeNeed";
+import {
+  upgradeNeedFor,
+  upgradeSoonFor,
+  type UpgradeNeed,
+  type UpgradeSoon,
+} from "./requiredUpgrades";
 import { inspectorAt, type InspectorView } from "./healthInspector";
 import type { IngredientId } from "../definitions";
 import { serviceShape, staffRequirementsFor, type StaffRequirement } from "./staffRequirements";
@@ -94,6 +100,10 @@ export type ServicePlan = {
   fridgeStuck: boolean;
   /** The bigger fridge this service asks for, before the kitchen gets stuck (fridgeUpgradeNeed.ts); `required` blocks START. */
   fridgeNeed: FridgeNeed | null;
+  /** The kitchen or machine this service cannot start without (requiredUpgrades.ts); it blocks START. */
+  upgradeNeed: UpgradeNeed | null;
+  /** The next required one, a few services ahead. */
+  upgradeSoon: UpgradeSoon | null;
   /** The health inspector at the door, or this level's visit (healthInspector.ts); "due" blocks START until he is let in. */
   inspector: InspectorView | null;
   progress: LevelProgress;
@@ -202,6 +212,19 @@ export function servicePlanFor(
   const remaining = tickets.slice(paid);
   const services = remaining.map((r, i) => orderServiceFor(n, paid + i, r));
   const check = serviceStockCheck(save, n, remaining, { ownOrders: true });
+  const supplies = serviceSuppliesCheck(save, n, services, {
+    recipes: remaining,
+    guests: remainingMenuGuests(save, level).length,
+    firstCover: paid,
+    guestRecipes: remainingMenuGuests(save, level),
+    firstGuestCover: 100 + (save.levelProgress.menuGuests?.[level.id] ?? 0),
+  });
+  const tools = toolsCheck(save, n, serviceRecipes(save, remaining));
+  // What today's shopping still costs: a required upgrade must never leave the player unable to cook.
+  const todayCost =
+    (check.applies && !check.ready ? check.missingCost : 0) +
+    (supplies.applies && !supplies.ready ? supplies.missingCost : 0) +
+    (tools.applies && !tools.ready ? tools.missingCost : 0);
   return {
     level,
     levelNumber: n,
@@ -209,24 +232,20 @@ export function servicePlanFor(
     check,
     fridgeStuck: fridgeStuckFor(save, check),
     fridgeNeed: fridgeNeedFor(save, n, check, now),
+    upgradeNeed: upgradeNeedFor(save, n, todayCost),
+    upgradeSoon: upgradeSoonFor(save, n),
     inspector: inspectorAt(save, level, n),
     progress,
     day: restaurantDayOf(save).day,
     opening: opensNewDay(save) ? todaysServices(save, n) : null,
     services,
-    supplies: serviceSuppliesCheck(save, n, services, {
-      recipes: remaining,
-      guests: remainingMenuGuests(save, level).length,
-      firstCover: paid,
-      guestRecipes: remainingMenuGuests(save, level),
-      firstGuestCover: 100 + (save.levelProgress.menuGuests?.[level.id] ?? 0),
-    }),
+    supplies,
     news: restaurantNewsAt(n),
     staff: staffRequirementsFor(save, n, serviceShape(save, n, remaining, services)),
     welcome: unseenStarterCrate(save),
     guests: guestStockFor(save, level, n, remaining),
     firstStockService: isFirstStockService(save, n),
-    tools: toolsCheck(save, n, serviceRecipes(save, remaining)),
+    tools,
     toolsSoon:
       n >= FIRST_PURCHASE_LEVEL
         ? toolsComingUp(
@@ -258,6 +277,8 @@ export function servicePlanNeedsSheet(plan: ServicePlan | null): boolean {
   // Pass 2 review: the first service on real stock always opens the sheet (never blocking).
   if (plan.firstStockService) return true;
   if (!staffReady(plan)) return true;
+  // A required kitchen or machine (requiredUpgrades.ts).
+  if (plan.upgradeNeed) return true;
   // The health inspector is at the door (healthInspector.ts).
   if (plan.inspector?.status === "due") return true;
   // The bigger fridge (fridgeUpgradeNeed.ts): required, or within reach with the ad's discount.

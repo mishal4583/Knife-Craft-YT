@@ -49,6 +49,7 @@ import {
   restaurantSuppliesOf,
   sinkPieces,
   tablesFor,
+  sinkLines,
 } from "./serviceSupplies";
 import { isAuditDay } from "./parAudit";
 import { remapCampaignThreshold } from "../levels/campaignSelection";
@@ -129,7 +130,7 @@ export type TaskRule = {
   uses: readonly { id: SupplyId; n: number }[];
   /** Durable tools that must be owned (never used up). */
   tools: readonly SupplyId[];
-  /** The Cleaner may do it; false = the player's (spills). */
+  /** The team may do it (every task today; spills too since 2026-12-07). */
   routine: boolean;
   /** A shift chore: the phase that brings it (absent = left by a service). */
   phase?: ShiftPhase;
@@ -212,7 +213,7 @@ export const TASK_RULES: Record<TaskKind, TaskRule> = {
       { id: "sponges-cloths", n: 1 },
     ],
     tools: ["mop-bucket"],
-    routine: false,
+    routine: true,
   },
   toilet: {
     area: "restroom",
@@ -1072,69 +1073,90 @@ export function refillNapkins(save: SaveData): SaveData {
 const staffFor = (kind: TaskKind): ChoreStaff => TASK_RULES[kind].staff ?? "cleaner";
 
 /**
- * The team's round (after a service, and when a phase's chores arrive): every
- * routine task whose role is hired — the Cleaner in their assigned areas, the
- * Server the dining room's chores, the Prep Cook the line's. Spills, and
- * anything short of supplies, stay the player's. No new wage: these are the
- * existing Restaurant Team roles (businessStaff.ts).
+ * The team's round (after a service, when a phase's chores arrive, and after every change to the save): the Server does the dining room's own chores and the Prep Cook the
+ * line's; a CLEANER ON DUTY does everything else in their areas, spills and an unhired role's chores included, and washes the sink by hand (developer 2026-12-07: "a cleaner
+ * is hired right now and why are these cleaning tasks not automatically being completed ... why is the dishes not done after hiring the cleaner"). Only a missing supply or
+ * tool stops them (`teamNeeds` says which). No new wage: these are the existing Restaurant Team roles (businessStaff.ts).
  */
-export function cleanerRound(save: SaveData): { save: SaveData; cleaned: TaskKind[] } {
+export function cleanerRound(save: SaveData): {
+  save: SaveData;
+  cleaned: TaskKind[];
+  /** Pieces the Cleaner washed. */
+  washed: number;
+} {
   const hired = save.business.staff.hiredRoles as readonly string[];
   const st = cleanlinessOf(save);
   let s = save;
   const cleaned: TaskKind[] = [];
-  const cleanerToday = cleanerOnDuty(save);
-  // Only TODAY's hourly Cleaners count: `st.hourly` is kept after the day ends (hourlyAreas checks the day).
-  const hourlyToday = hourlyAreas(save);
   for (const t of st.tasks) {
     const rule = TASK_RULES[t.kind];
     if (!rule.routine) continue;
-    const role = staffFor(t.kind);
-    const hourlyHere = role === "cleaner" && hourlyToday.includes(rule.area);
-    if (!hourlyHere) {
-      if (role === "cleaner" ? !cleanerToday : !hired.includes(role)) continue;
-      if (role === "cleaner" && !st.cleanerAreas.includes(rule.area)) continue;
-    }
+    const ownHand = !!rule.staff && hired.includes(rule.staff);
+    if (!ownHand && !areaCovered(save, rule.area)) continue;
     const r = cleanTask(s, t.kind, "cleaner");
     if (r.ok) {
       s = r.save;
       cleaned.push(t.kind);
     }
   }
-  return { save: s, cleaned };
+  // The dishes are a kitchen job: washed by hand (nothing breaks), as soon as there are any and there is soap.
+  let washed = 0;
+  const lines = areaCovered(s, "kitchen") ? sinkLines(s) : [];
+  if (lines.length > 0) {
+    const w = handWash(
+      s,
+      lines.map((l) => l.id),
+    );
+    s = w.save;
+    washed = w.washed;
+  }
+  return { save: s, cleaned, washed };
+}
+
+/** What a Cleaner on duty is short of right now: the supplies and tools that stop an open task of their areas, or the washing. Empty with no Cleaner. */
+export function teamNeeds(save: SaveData): SupplyId[] {
+  const out = new Set<SupplyId>();
+  for (const t of cleanlinessOf(save).tasks)
+    if (areaCovered(save, TASK_RULES[t.kind].area))
+      for (const id of taskNeeds(save, t.kind)) out.add(id);
+  const lines = areaCovered(save, "kitchen") ? sinkLines(save) : [];
+  if (
+    lines.length > 0 &&
+    handWash(
+      save,
+      lines.map((l) => l.id),
+    ).noSoap
+  )
+    out.add("dish-soap");
+  return [...out];
 }
 
 /**
  * Why an OPEN task is still open although the team exists (developer 2026-11-07: "cleaner already hired but it still shows needs cleaning
  * in every section"). Pure and read-only, the same rules as `cleanerRound`:
- *  - "yours": a spill, always the player's;
- *  - "prep-cook" / "server": the chore is that role's and nobody of that role is hired (a Cleaner does not do it);
+ *  - "prep-cook" / "server": the chore is that role's, nobody of that role is hired and no Cleaner is on duty;
  *  - "area-off": the Cleaner is on duty but not set to this area (the chips on this screen);
  *  - "supplies": the person is there but a tool or a supply is missing (the Market button on the row);
  *  - null: nobody is assigned at all (no Cleaner) or the task is not open.
  */
-export type WaitingReason = "yours" | "prep-cook" | "server" | "area-off" | "supplies" | null;
+export type WaitingReason = "prep-cook" | "server" | "area-off" | "supplies" | null;
 
 export function waitingReason(save: SaveData, kind: TaskKind): WaitingReason {
   const st = cleanlinessOf(save);
   if (!st.tasks.some((t) => t.kind === kind)) return null;
   const rule = TASK_RULES[kind];
-  if (!rule.routine) return "yours";
-  const role = staffFor(kind);
   const hired = save.business.staff.hiredRoles as readonly string[];
-  const hourlyHere = role === "cleaner" && hourlyAreas(save).includes(rule.area);
-  if (!hourlyHere) {
-    if (role === "cleaner") {
-      if (!cleanerOnDuty(save)) return null;
-      if (!st.cleanerAreas.includes(rule.area)) return "area-off";
-    } else if (!hired.includes(role)) return role;
+  const ownHand = !!rule.staff && hired.includes(rule.staff);
+  if (!ownHand && !areaCovered(save, rule.area)) {
+    if (cleanerOnDuty(save)) return "area-off";
+    return rule.staff === "prep-cook" || rule.staff === "server" ? rule.staff : null;
   }
   return taskNeeds(save, kind).length > 0 ? "supplies" : null;
 }
 
 /** How many open tasks wait for each reason (the Cleanliness card's one-line summary). */
 export function waitingCounts(save: SaveData): Record<Exclude<WaitingReason, null>, number> {
-  const out = { yours: 0, "prep-cook": 0, server: 0, "area-off": 0, supplies: 0 };
+  const out = { "prep-cook": 0, server: 0, "area-off": 0, supplies: 0 };
   for (const t of cleanlinessOf(save).tasks) {
     const r = waitingReason(save, t.kind);
     if (r) out[r]++;
@@ -1305,10 +1327,11 @@ export function tipHygieneShare(save: SaveData, levelNumber: number): number {
 }
 
 /** Level Complete's cleaning line: what the Cleaner did and what's left (empty before the section). */
-export function cleaningLines(save: SaveData, byCleaner: number): string[] {
+export function cleaningLines(save: SaveData, byCleaner: number, washed = 0): string[] {
   const open = cleanlinessOf(save).tasks.length;
-  if (byCleaner === 0 && open === 0) return [];
+  if (byCleaner === 0 && open === 0 && washed === 0) return [];
   const parts = [
+    ...(washed > 0 ? [`🫧 Your Cleaner washed ${washed}`] : []),
     ...(byCleaner > 0
       ? [`🧑‍🔧 Your team did ${byCleaner} ${byCleaner === 1 ? "task" : "tasks"}`]
       : []),

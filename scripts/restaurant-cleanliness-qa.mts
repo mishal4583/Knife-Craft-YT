@@ -66,7 +66,10 @@ import {
   waitingCounts,
   waitingReason,
   type CleaningTask,
+  teamNeeds,
+  hireHourlyCleaner,
 } from "../src/game/restaurant/cleanliness.ts";
+import { restaurantSuppliesOf, sinkPieces } from "../src/game/restaurant/serviceSupplies.ts";
 import { closeServiceReport, restaurantRecordOf } from "../src/game/restaurant/serviceReport.ts";
 import { restaurantDayOf } from "../src/game/restaurant/restaurantDay.ts";
 import { BUSINESS_STAFF_CATALOG } from "../src/game/business/businessStaff.ts";
@@ -293,13 +296,13 @@ console.log("S. The Cleaner");
   );
   assert(
     none.cleaned.length === 0 &&
-      all.cleaned.sort().join() === "equipment,floor,toilet" &&
-      kinds(all.save) === "spill" &&
+      all.cleaned.sort().join() === "equipment,floor,spill,toilet" &&
+      kinds(all.save) === "" &&
       onlyKitchen.cleaned.join() === "equipment" &&
-      cleanlinessOf(all.save).byCleaner === 3 &&
+      cleanlinessOf(all.save).byCleaner === 4 &&
       cleanerRound(all.save).cleaned.length === 0 &&
       dailyPayroll(all.save.business.staff.hiredRoles) === dailyPayroll(["cleaner"]),
-    "S1: no Cleaner = nothing; a hired Cleaner does the routine tasks of their areas (spills stay the player's), once; payroll unchanged",
+    "S1: no Cleaner = nothing; a hired Cleaner does every task of their areas, spills too (RULE CHANGE 2026-12-07), once; payroll unchanged",
     { all: all.cleaned, kitchen: onlyKitchen.cleaned },
   );
 }
@@ -460,10 +463,10 @@ console.log("D. A Cleaner for today (developer 2026-10-17: instead of Clean ever
       r.cleaned.includes("equipment") &&
       r.cleaned.includes("bins") &&
       r.cleaned.includes("toilet") &&
-      left === "spill" &&
+      left === "" &&
       r.save.credits === base.credits &&
       r.save.economyLedger.length === base.economyLedger.length,
-    "D1: hiring a Cleaner for today cleans the routine tasks at once (spills stay yours); the pure action moves no money (App charges)",
+    "D1: hiring a Cleaner for today cleans every task at once, the spill too (RULE CHANGE 2026-12-07); the pure action moves no money (App charges)",
     { cleaned: r.ok ? r.cleaned : null, left },
   );
   const again = r.ok ? hireDayCleaner(r.save, 40) : null;
@@ -566,7 +569,7 @@ console.log(
 {
   const T = (kind: string, since = 41) => ({ kind, count: 1, since }) as CleaningTask;
   const reason = (s: SaveData, k: string) => waitingReason(s, k as never);
-  // Q1: with only a Cleaner hired, the Prep Cook's and the Server's chores wait, and the screen can say who they wait for
+  // Q1: a Cleaner does the chores of a role nobody holds (RULE CHANGE 2026-12-07); with no Cleaner the screen says who they wait for
   const only = saveAt(
     41,
     FULL,
@@ -575,11 +578,11 @@ console.log(
   );
   const done = cleanerRound(only).save;
   assert(
-    kinds(done) === "lay-tables,spill,stations" &&
-      reason(done, "stations") === "prep-cook" &&
-      reason(done, "lay-tables") === "server" &&
-      reason(done, "spill") === "yours",
-    "Q1: a Cleaner alone leaves the Prep Cook's chore, the Server's chore and spills; waitingReason names each",
+    kinds(done) === "" &&
+      reason(saveAt(41, FULL, [T("stations")]), "stations") === "prep-cook" &&
+      reason(saveAt(41, FULL, [T("lay-tables")]), "lay-tables") === "server" &&
+      reason(saveAt(41, FULL, [T("spill")]), "spill") === null,
+    "Q1: a Cleaner alone does the Prep Cook's chore, the Server's chore and spills; with no Cleaner the first two name their role",
     kinds(done),
   );
   const both = saveAt(
@@ -657,6 +660,70 @@ console.log("R. Hire a Cleaner opens at Level 10 (developer 2026-12-05)");
     (app.match(/cleanerHireOpen\(restaurantLevelOf\(save\.levelProgress\)\)/g) ?? []).length ===
       2 && /hired \|\| cleanerHireOpen\(level\)/.test(screen),
     "R3: the closing card's and the Cleanliness page's offers are passed only from Level 10, and the 'Hire a Cleaner' link shows only then (or when one is already hired)",
+  );
+}
+
+console.log("W. The Cleaner washes the dishes, and says what he is out of (developer 2026-12-07)");
+{
+  const dirty = (s: SaveData): SaveData => ({
+    ...s,
+    business: {
+      ...s.business,
+      restaurantSupplies: {
+        ...restaurantSuppliesOf(s),
+        dirty: { "dinner-plates": 8, "water-glasses": 5 },
+      },
+    },
+  });
+  const none = dirty(saveAt(41, FULL));
+  const hired = dirty(saveAt(41, FULL, [], ["cleaner"]));
+  const day = hireDayCleaner(none, 41);
+  const hourly = hireHourlyCleaner(none, "kitchen", 41);
+  const dining = hireHourlyCleaner(none, "dining", 41);
+  const round = cleanerRound(hired);
+  assert(
+    sinkPieces(none) === 13 &&
+      cleanerRound(none).washed === 0 &&
+      round.washed === 13 &&
+      sinkPieces(round.save) === 0 &&
+      restaurantSuppliesOf(round.save).brokenTotal === restaurantSuppliesOf(hired).brokenTotal &&
+      round.save.credits === hired.credits &&
+      day.ok &&
+      sinkPieces(day.save) === 0 &&
+      hourly.ok &&
+      sinkPieces(hourly.save) === 0 &&
+      dining.ok &&
+      sinkPieces(dining.save) === 13,
+    "W1: a Cleaner on duty (hired, for the day, or by the hour in the kitchen) washes the sink at once, by hand (nothing breaks, no money)",
+    { washed: round.washed },
+  );
+  const noSoap = dirty(saveAt(41, { ...FULL, "dish-soap": 0 }, [], ["cleaner"]));
+  assert(
+    cleanerRound(noSoap).washed === 0 && teamNeeds(noSoap).join() === "dish-soap",
+    "W2: with no dish soap the dishes wait and the Cleaner says so",
+    teamNeeds(noSoap),
+  );
+  const tasks = [
+    { kind: "equipment", count: 1, since: 41 },
+    { kind: "bins", count: 1, since: 41 },
+  ] as CleaningTask[];
+  const short = saveAt(41, { ...FULL, disinfectant: 0, "bin-liners": 0 }, tasks, ["cleaner"]);
+  assert(
+    teamNeeds(short).sort().join() === "bin-liners,disinfectant" &&
+      teamNeeds(saveAt(41, { ...FULL, disinfectant: 0 }, tasks)).length === 0 &&
+      teamNeeds(saveAt(41, FULL, [], ["cleaner"])).length === 0,
+    "W3: what stops the Cleaner is named; nothing is named with no Cleaner or nothing waiting",
+    teamNeeds(short),
+  );
+  const check = read("src/components/kc/restaurant/PreServiceCheck.tsx");
+  assert(
+    /data-testid="psc-cleaner-needs"/.test(check) &&
+      /data-testid="psc-cleaner-buy"/.test(check) &&
+      /cleanerNeeds=\{isCleanlinessLive\(n\) \? teamNeeds\(save\) : \[\]\}/.test(
+        read("src/components/kc/restaurant/ServiceCheckLayer.tsx"),
+      ) &&
+      /round\.cleaned\.length > 0 \|\| round\.washed > 0/.test(read("src/App.tsx")),
+    "W4: the Pre-Service Check shows it with a Buy button, and App saves a round that only washed",
   );
 }
 

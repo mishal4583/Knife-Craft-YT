@@ -3,7 +3,7 @@
 The developer sent four pictures (a glowing board with a ribbon) and asked for the cutting effects to look like them, with a plan for which colour
 goes with which ingredient and when.
 
-**Status:** built and in the game, drawn by code. The painted art below is an optional upgrade.
+**Status:** built and in the game, drawn by code. **Changed 2026-12-07 (developer):** no ribbon and no chef's hat; the word is plain lettering above the board. The ribbon rows, the hat and the Codex art for them below no longer apply (the leaf sprigs on the board stay).
 
 ## The one rule
 

@@ -709,6 +709,20 @@ export function splits(
   return sauce.emulsify && blend < 0.4 && recentOil > tier.oilLimit;
 }
 
+/** Every scoop takes this much of the blend per unit of its size (the new thing has to be mixed in). */
+export const BLEND_LOST_PER_SCOOP = 0.1;
+
+/** Whether one more scoop of oil would be safe NOW (the screen says "whisk first" when it would not, developer 2026-12-07). */
+export function oilSafe(
+  recentOil: number,
+  blend: number,
+  tier: SauceTier,
+  sauce: SauceDef,
+  scoop = 1,
+): boolean {
+  return !splits(recentOil + scoop, Math.max(0, blend - BLEND_LOST_PER_SCOOP * scoop), tier, sauce);
+}
+
 // ── Grading a mix ────────────────────────────────────────────────────────────
 
 export type ThickState = "in" | "near" | "out";
@@ -883,6 +897,9 @@ export type SauceStationState = {
   /** The level whose sauce has been made (one star or more), and the business day it was made on. */
   bottledLevel?: number;
   bottledDay?: number;
+  /** That sauce (its index + 1) and the best stars it has had: it may be made again for a better result. */
+  bottledSauce?: number;
+  bottledStars?: number;
   /** The rewarded ad's extra rounds (SAUCE_AD_ROUNDS) and the business day they were given for (one ad a day; a new day starts at 3 again). */
   extra?: number;
   extraDay?: number;
@@ -911,6 +928,8 @@ export function sauceStationOf(save: SaveData): SauceStationState {
     today: whole(raw?.today, 99),
     bottledLevel: whole(raw?.bottledLevel),
     bottledDay: whole(raw?.bottledDay),
+    bottledSauce: whole(raw?.bottledSauce, SAUCES.length),
+    bottledStars: whole(raw?.bottledStars, 3),
     extra: whole(raw?.extra, SAUCE_AD_ROUNDS),
     extraDay: whole(raw?.extraDay),
     howto: whole(raw?.howto, 1),
@@ -1059,6 +1078,12 @@ export function finishRound(
   if (o.practice) return { save, effects: NO_EFFECTS };
   const st = sauceStationOf(save);
   const day = playDayOf(save);
+  if (
+    o.level !== undefined &&
+    bottled(save, o.level) &&
+    sauceIndex(o.sauceId) + 1 === st.bottledSauce
+  )
+    return finishRemake(save, o);
   const perfect = st.perfect! + (o.stars === 3 ? 1 : 0);
   const pin =
     Math.min(MAX_PINS, Math.floor(perfect / PERFECTS_PER_PIN)) >
@@ -1081,14 +1106,59 @@ export function finishRound(
     day,
     today: (st.day === day ? st.today! : 0) + 1,
     ...(o.stars >= 1 && o.level !== undefined
-      ? { bottledLevel: o.level, bottledDay: day }
-      : { bottledLevel: st.bottledLevel!, bottledDay: st.bottledDay! }),
+      ? { bottledLevel: o.level, bottledDay: day, bottledSauce: i + 1, bottledStars: o.stars }
+      : {
+          bottledLevel: st.bottledLevel!,
+          bottledDay: st.bottledDay!,
+          bottledSauce: st.bottledSauce!,
+          bottledStars: st.bottledStars!,
+        }),
     howto: st.howto!,
   };
   const hype = HYPE_BY_STARS[o.stars];
   let out = withState(save, next);
   if (hype > 0) out = addHype(out, hype);
   return { save: out, effects: { hype, pin, newBest, streak, mastered, shelved } };
+}
+
+/**
+ * THE LEVEL'S SAUCE MADE AGAIN (developer 2026-12-07: "there is no way to restart making sauce"). A level still has one sauce: a remake only pays what it IMPROVES (the
+ * extra stars, their Hype, the shelf and the gold seal), so making it again and again gives nothing. No round or day is counted twice. NEVER touches money or stock.
+ */
+function finishRemake(save: SaveData, o: RoundOutcome): { save: SaveData; effects: RoundEffects } {
+  const st = sauceStationOf(save);
+  const i = sauceIndex(o.sauceId);
+  const had = st.bottledStars as 0 | 1 | 2 | 3;
+  const better = o.stars > had;
+  const firstPerfect = better && o.stars === 3;
+  const perfect = st.perfect! + (firstPerfect ? 1 : 0);
+  const pin =
+    Math.min(MAX_PINS, Math.floor(perfect / PERFECTS_PER_PIN)) >
+    Math.min(MAX_PINS, Math.floor(st.perfect! / PERFECTS_PER_PIN));
+  const mastered = firstPerfect && (st.mastered! & (1 << i)) === 0;
+  const newBest = o.score > st.best!;
+  const streak = firstPerfect ? st.streak! + 1 : st.streak!;
+  const next: SauceStationState = {
+    ...(save.business.sauceStation ?? {}),
+    ...st,
+    mastered: mastered ? st.mastered! | (1 << i) : st.mastered!,
+    best: newBest ? o.score : st.best!,
+    stars: st.stars! + (better ? o.stars - had : 0),
+    perfect,
+    streak,
+    bottledStars: better ? o.stars : had,
+  };
+  const hype = better ? HYPE_BY_STARS[o.stars] - HYPE_BY_STARS[had] : 0;
+  let out = withState(save, next);
+  if (hype > 0) out = addHype(out, hype);
+  return { save: out, effects: { hype, pin, newBest, streak, mastered, shelved: false } };
+}
+
+/** The sauce this level may make again: its own, already bottled, with fewer than three stars. Null otherwise. */
+export function remakeOf(save: SaveData, level: number): SauceDef | null {
+  const st = sauceStationOf(save);
+  if (!isSauceStationOpen(level) || !bottled(save, level) || st.bottledStars! >= 3) return null;
+  return SAUCES[st.bottledSauce! - 1] ?? null;
 }
 
 /** Today's duty is met: a rewarded round was played, or the Prep Cook / the ad skip covered it. */

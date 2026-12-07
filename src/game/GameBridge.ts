@@ -42,7 +42,7 @@ export type GameBridgeEvent =
   | { type: "PEEL_PROGRESS"; payload: PeelProgressPayload }
   | { type: "CLEANUP"; payload: CleanupPayload }
   | { type: "FEVER"; payload: FeverPayload }
-  | { type: "RIBBON"; payload: { up: boolean } }
+  | { type: "CUT_WORD"; payload: { up: boolean } }
   | { type: "SPECIALS"; payload: SpecialsPayload }
   | { type: "AVALANCHE"; payload: AvalanchePayload };
 
@@ -86,8 +86,8 @@ export class GameBridge {
       this.publish({ type: "CLEANUP", payload }),
     );
     this.bus.on(EVT.FEVER, (payload: FeverPayload) => this.publish({ type: "FEVER", payload }));
-    this.bus.on(EVT.RIBBON, (payload: { up: boolean }) =>
-      this.publish({ type: "RIBBON", payload }),
+    this.bus.on(EVT.CUT_WORD, (payload: { up: boolean }) =>
+      this.publish({ type: "CUT_WORD", payload }),
     );
     this.bus.on(EVT.SPECIALS, (payload: SpecialsPayload) =>
       this.publish({ type: "SPECIALS", payload }),

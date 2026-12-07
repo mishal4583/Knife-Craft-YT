@@ -1,15 +1,14 @@
 import Phaser from "phaser";
-import { CUT_THEMES, NEON_BLUE, STAGE_LOOKS, stageHat, type CutThemeId } from "../config/cutThemes";
+import { CUT_THEMES, NEON_BLUE, STAGE_LOOKS, type CutThemeId } from "../config/cutThemes";
 import type { BoardQuad } from "../textures/boardTexture";
 
 /**
  * THE CUTTING STAGE (developer 2026-12-07; colours and timing in config/cutThemes.ts): the dressed-up board of a good run. A dark tint over the player's
- * own board, a glowing edge, two light swirls round the food, twinkles, leaf sprigs, and a ribbon behind the milestone word (with a chef's hat for a
- * main course). Everything is painted once into small canvases and then only faded, scaled and moved. Presentation only: no input, no rule reads it.
+ * own board, a glowing edge, two light swirls round the food, twinkles and leaf sprigs. (The milestone word is the scene's own, above the board.) Everything is painted once into small canvases and then only faded, scaled and moved. Presentation only: no input, no rule reads it.
  */
 
-/** Behind the food (20) and the guides (15); the ribbon sits over the knife (30). */
-const DEPTH = { SHADE: 0.5, RIM: 3, SWIRL: 13, LEAF: 13.5, SPARK: 14, RIBBON: 36 } as const;
+/** Behind the food (20) and the guides (15). */
+const DEPTH = { SHADE: 0.5, RIM: 3, SWIRL: 13, LEAF: 13.5, SPARK: 14 } as const;
 /** Room round the board for the edge light's blur, in scene px. */
 const PAD = 40;
 const SPARKS = 10;
@@ -65,17 +64,12 @@ export class CutStage {
   private swirls: Phaser.GameObjects.Image | null = null;
   private sprigs: Phaser.GameObjects.Image[] = [];
   private sparks: Phaser.GameObjects.Image[] = [];
-  private ribbon: Phaser.GameObjects.Container | null = null;
   private size = "";
   private theme: CutThemeId = "garden";
   private alpha = { shade: 0, rim: 0, swirl: 0, leaf: 0 };
   private kick = 0;
 
-  /** `onRibbon` tells the screen when a ribbon is up, so the cut-progress dashes can step aside. */
-  constructor(
-    private scene: Phaser.Scene,
-    private onRibbon: (up: boolean) => void = () => {},
-  ) {}
+  constructor(private scene: Phaser.Scene) {}
 
   /** A canvas texture painted once (and again only when the board's size changes). */
   private paint(
@@ -257,91 +251,6 @@ export class CutStage {
     });
   }
 
-  private ribbonKey(theme: CutThemeId): string {
-    const t = CUT_THEMES[theme];
-    return this.paint(`kc-stage-ribbon-${theme}`, 600, 190, (ctx) => {
-      const grad = (top: number, bottom: number) => {
-        const g = ctx.createLinearGradient(0, top, 0, bottom);
-        g.addColorStop(0, t.ribbon[0]);
-        g.addColorStop(0.55, t.ribbon[1]);
-        g.addColorStop(1, t.ribbon[2]);
-        return g;
-      };
-      ctx.lineJoin = "round";
-      ctx.strokeStyle = t.trim;
-      // the two tails, behind and lower
-      for (const side of [1, -1]) {
-        ctx.save();
-        ctx.translate(300, 0);
-        ctx.scale(side, 1);
-        ctx.beginPath();
-        ctx.moveTo(-196, 62);
-        ctx.lineTo(-292, 82);
-        ctx.lineTo(-258, 116);
-        ctx.lineTo(-288, 158);
-        ctx.lineTo(-190, 150);
-        ctx.closePath();
-        ctx.fillStyle = t.ribbon[2];
-        ctx.fill();
-        ctx.lineWidth = 5;
-        ctx.stroke();
-        ctx.restore();
-      }
-      // the arched band
-      const band = (inset: number) => {
-        ctx.beginPath();
-        ctx.moveTo(56 + inset, 52 + inset);
-        ctx.quadraticCurveTo(300, 4 + inset * 2, 544 - inset, 52 + inset);
-        ctx.lineTo(550 - inset, 150 - inset);
-        ctx.quadraticCurveTo(300, 108 - inset * 0.4, 50 + inset, 150 - inset);
-        ctx.closePath();
-      };
-      ctx.shadowColor = "rgba(30,12,0,0.55)";
-      ctx.shadowBlur = 12;
-      ctx.shadowOffsetY = 7;
-      band(0);
-      ctx.fillStyle = grad(28, 150);
-      ctx.fill();
-      ctx.shadowColor = "transparent";
-      ctx.lineWidth = 8;
-      ctx.stroke();
-      ctx.lineWidth = 2;
-      ctx.globalAlpha = 0.8;
-      band(10);
-      ctx.stroke();
-    });
-  }
-
-  private hatKey(): string {
-    return this.paint("kc-stage-hat", 160, 140, (ctx) => {
-      const puff = ctx.createLinearGradient(0, 10, 0, 100);
-      puff.addColorStop(0, "#ffffff");
-      puff.addColorStop(1, "#e9ddc8");
-      ctx.lineWidth = 7;
-      ctx.strokeStyle = "#8a5b22";
-      ctx.fillStyle = puff;
-      const puffs = () => {
-        ctx.beginPath();
-        ctx.arc(48, 62, 32, 0, Math.PI * 2);
-        ctx.moveTo(150, 62);
-        ctx.arc(112, 62, 32, 0, Math.PI * 2);
-        ctx.moveTo(122, 48);
-        ctx.arc(80, 48, 40, 0, Math.PI * 2);
-      };
-      puffs();
-      ctx.stroke();
-      puffs();
-      ctx.fill();
-      ctx.fillRect(46, 62, 68, 44);
-      ctx.beginPath();
-      ctx.roundRect(40, 92, 80, 38, 8);
-      ctx.fill();
-      ctx.stroke();
-      ctx.fillStyle = "#f3c55c";
-      ctx.fillRect(44, 108, 72, 9);
-    });
-  }
-
   /** A cut landed while the stage is lit: the swirls and edge swell for a moment. */
   pulse(big = false): void {
     this.kick = Math.max(this.kick, big ? 1 : 0.45);
@@ -429,114 +338,6 @@ export class CutStage {
     for (const sp of this.sprigs) show(sp, a.leaf);
   }
 
-  /** The milestone word on its ribbon at the board's top edge: one at a time, popping in, holding a beat and floating off. */
-  say(
-    word: string,
-    s: {
-      quad: BoardQuad;
-      tier: 0 | 1 | 2 | 3;
-      theme: CutThemeId;
-      room: { x0: number; x1: number; y0: number; w: number };
-    },
-  ): void {
-    this.ribbon?.destroy();
-    const t = CUT_THEMES[s.theme];
-    const q = s.quad;
-    const look = STAGE_LOOKS[s.tier]!;
-    const hat = stageHat(s.tier, s.theme);
-    const w = Math.min((q.xt1 - q.xt0) * (s.tier >= 2 ? 0.74 : 0.68), s.room.w * 0.86);
-    const h = (w * 190) / 600;
-    // the ribbon straddles the board's far edge, and stays on screen (its hat too) however the window is shaped
-    const y = Math.max(q.yt + h * 0.12, s.room.y0 + h * (hat ? 1.15 : 0.6));
-    const x = Phaser.Math.Clamp((q.xt0 + q.xt1) / 2, s.room.x0 + w / 2, s.room.x1 - w / 2);
-    const parts: Phaser.GameObjects.GameObject[] = [];
-    if (look.leaves) {
-      const key = this.sprigKey(s.theme);
-      for (const side of [-1, 1])
-        parts.push(
-          this.scene.add
-            .image(side * w * 0.44, -h * 0.28, key)
-            .setDisplaySize(h * 0.72, h * 1.25)
-            .setFlipX(side > 0)
-            .setAngle(side * 24),
-        );
-    } else {
-      // the first tier: three little bursts of light off each end
-      const burst = this.scene.add.graphics();
-      burst.fillStyle(0xffd23f, 1);
-      for (const side of [-1, 1])
-        for (const [deg, len] of [
-          [-150, 0.2],
-          [-120, 0.27],
-          [-92, 0.2],
-        ] as const) {
-          const a = Phaser.Math.DegToRad(side < 0 ? deg : -180 - deg);
-          const ox = side * w * 0.43;
-          const oy = -h * 0.26;
-          const c = Math.cos(a);
-          const sn = Math.sin(a);
-          const r0 = h * 0.14;
-          const r1 = r0 + h * len;
-          const half = h * 0.035;
-          burst.fillTriangle(
-            ox + c * r0,
-            oy + sn * r0,
-            ox + c * r1 - sn * half,
-            oy + sn * r1 + c * half,
-            ox + c * r1 + sn * half,
-            oy + sn * r1 - c * half,
-          );
-        }
-      parts.push(burst);
-    }
-    parts.push(this.scene.add.image(0, 0, this.ribbonKey(s.theme)).setDisplaySize(w, h));
-    if (hat)
-      parts.push(
-        this.scene.add.image(0, -h * 0.62, this.hatKey()).setDisplaySize(h * 0.82, h * 0.72),
-      );
-    const text = this.scene.add
-      .text(0, -h * 0.05, word, {
-        fontFamily: "Fraunces, Nunito, sans-serif",
-        fontSize: `${Math.round(h * 0.44)}px`,
-        fontStyle: "900",
-        color: t.word,
-        stroke: t.wordEdge,
-        strokeThickness: Math.max(3, Math.round(h * 0.07)),
-        padding: { x: 6, y: 4 },
-      })
-      .setOrigin(0.5)
-      .setShadow(0, Math.round(h * 0.045), "rgba(0,0,0,0.45)", 0);
-    text.setScale(Math.min(1, (w * 0.74) / text.width));
-    parts.push(text);
-    const ribbon = this.scene.add
-      .container(x, y, parts)
-      .setDepth(DEPTH.RIBBON)
-      .setScale(0.55)
-      .setAlpha(0);
-    this.ribbon = ribbon;
-    this.onRibbon(true);
-    this.scene.tweens.add({
-      targets: ribbon,
-      alpha: 1,
-      scale: 1,
-      duration: 170,
-      ease: Phaser.Math.Easing.Back.Out,
-    });
-    this.scene.tweens.add({
-      targets: ribbon,
-      alpha: 0,
-      y: y - h * 0.3,
-      delay: 760,
-      duration: 260,
-      onComplete: () => {
-        ribbon.destroy();
-        if (this.ribbon !== ribbon) return;
-        this.ribbon = null;
-        this.onRibbon(false);
-      },
-    });
-  }
-
   private clearBoardLayers(): void {
     const painted = this.size;
     for (const o of [this.shade, this.rim, this.rimCore, this.swirls]) o?.destroy();
@@ -553,9 +354,6 @@ export class CutStage {
   /** The order restarted or the scene ended. */
   destroy(): void {
     this.clearBoardLayers();
-    if (this.ribbon) this.onRibbon(false);
-    this.ribbon?.destroy();
-    this.ribbon = null;
     this.alpha = { shade: 0, rim: 0, swirl: 0, leaf: 0 };
     this.kick = 0;
   }

@@ -14,11 +14,6 @@ export type CutTheme = {
   glow: number;
   core: number;
   shade: number;
-  /** The ribbon (top to bottom), its trim and its word. */
-  ribbon: readonly [string, string, string];
-  trim: string;
-  word: string;
-  wordEdge: string;
   /** The two leaf colours of the sprigs. */
   leaves: readonly [string, string];
 };
@@ -30,10 +25,6 @@ export const CUT_THEMES: Record<CutThemeId, CutTheme> = {
     glow: 0xffc23d,
     core: 0xfff0b0,
     shade: 0x2a1604,
-    ribbon: ["#357f49", "#215a32", "#123a20"],
-    trim: "#eac562",
-    word: "#fff3c8",
-    wordEdge: "#0f2f1a",
     leaves: ["#f0c75a", "#77ab45"],
   },
   sage: {
@@ -42,10 +33,6 @@ export const CUT_THEMES: Record<CutThemeId, CutTheme> = {
     glow: 0xa9e15f,
     core: 0xf1ffd0,
     shade: 0x18220a,
-    ribbon: ["#86ad6a", "#5e874a", "#3b5b2f"],
-    trim: "#ece6aa",
-    word: "#fbffe6",
-    wordEdge: "#27401c",
     leaves: ["#e6e2a0", "#8bbe55"],
   },
   wine: {
@@ -54,10 +41,6 @@ export const CUT_THEMES: Record<CutThemeId, CutTheme> = {
     glow: 0xff9a2e,
     core: 0xffe2a0,
     shade: 0x3a0412,
-    ribbon: ["#a42c48", "#761630", "#47091c"],
-    trim: "#f3c55c",
-    word: "#ffe9be",
-    wordEdge: "#3c0717",
     leaves: ["#f6d378", "#c8932f"],
   },
   neon: {
@@ -66,10 +49,6 @@ export const CUT_THEMES: Record<CutThemeId, CutTheme> = {
     glow: 0xc44dff,
     core: 0xf4e6ff,
     shade: 0x17042f,
-    ribbon: ["#3b78ee", "#2149b8", "#10286e"],
-    trim: "#f3c55c",
-    word: "#fff6da",
-    wordEdge: "#0c1f58",
     leaves: ["#7fd8ff", "#b66bff"],
   },
 };
@@ -124,7 +103,7 @@ export type StageLook = {
   swirl: number;
   /** How many sparkles twinkle round the food. */
   sparkles: number;
-  /** Leaf sprigs on the board and behind the ribbon (without them the ribbon has little bursts of light). */
+  /** Leaf sprigs on the board. */
   leaves: boolean;
 };
 
@@ -147,6 +126,3 @@ export function stageNow(
   const t = Math.max(0, Math.min(3, tier)) as 0 | 1 | 2 | 3;
   return { tier: t, theme: t === 3 ? "neon" : themeForFood(ingredientId) };
 }
-
-/** The chef's hat on the ribbon: the mark of a main course (meat, fish and the jewel produce), from x7. */
-export const stageHat = (tier: number, theme: CutThemeId): boolean => tier >= 2 && theme === "wine";

@@ -301,6 +301,7 @@ import { ticketsFor } from "@/game/restaurant/serviceTickets";
 import { consumeCampaignOrderStock } from "@/game/restaurant/campaignStock";
 import { purchaseParts } from "@/game/restaurant/purchaseParts";
 import { servicePlanFor, servicePlanNeedsSheet } from "@/game/restaurant/preServiceCheck";
+import { buyRequiredUpgrade } from "@/game/restaurant/requiredUpgrades";
 import { buyNeededFridge, newFridgeDiscountRewardId } from "@/game/restaurant/fridgeUpgradeNeed";
 import { runInspectorVisit } from "@/game/restaurant/healthInspector";
 import {
@@ -1916,6 +1917,11 @@ export function App() {
     if (result.ok) persist(result.save);
   }
 
+  /** The one place a kitchen paid from the wallet is written to the ledger (its own screen, and the required upgrade). */
+  function withKitchenEntry(s: SaveData, price: number, id: string): SaveData {
+    return appendLedgerEntry(s, "kitchen-investment-purchase", -price, id);
+  }
+
   function buildKitchenUpgrade(id: string) {
     // The latest persisted save (not the render closure): a double tap
     // before re-render sees the tier already built and buys nothing.
@@ -1923,7 +1929,7 @@ export function App() {
     if (!current) return { ok: false as const, reason: "unknownUpgrade" as const };
     const result = purchaseKitchenUpgrade(current, id);
     if (result.ok) {
-      persist(appendLedgerEntry(result.save, "kitchen-investment-purchase", -result.price, id));
+      persist(withKitchenEntry(result.save, result.price, id));
       // Phase 5 (A): the before-and-after of the kitchen just built — only
       // after the purchase is saved; one at a time (a second build while one
       // shows just updates the kitchen behind it).
@@ -2925,6 +2931,39 @@ export function App() {
         .join(","),
     });
   }
+  /**
+   * The Pre-Service Check's required kitchen or machine (requiredUpgrades.ts, developer 2026-12-08), bought on the LATEST save: paid (one ledger
+   * entry, the store's own) or on credit (no money; repaid from the next earnings). A kitchen shows its before-and-after as from its own screen.
+   */
+  function buyRequiredNow(onCredit: boolean): boolean {
+    const latest = saveRef.current;
+    const level = serviceCheckRef.current ? getLevel(serviceCheckRef.current) : undefined;
+    const plan = latest && level ? servicePlanFor(latest, level) : null;
+    if (!latest || !plan?.upgradeNeed) return false;
+    const result = buyRequiredUpgrade(
+      latest,
+      plan.levelNumber,
+      restaurantLevelOf(latest.levelProgress),
+      Date.now(),
+      onCredit,
+      plan.upgradeNeed.todayCost,
+    );
+    if (!result.ok) return false;
+    persist(
+      result.kitchenPaid > 0
+        ? withKitchenEntry(result.save, result.kitchenPaid, result.need.upgrade.id)
+        : result.save,
+    );
+    const from = latest.equippedKitchenUpgradeId;
+    const to = result.save.equippedKitchenUpgradeId;
+    if (from !== to) setRestorationReveal((r) => r ?? { from, to });
+    sendAnalyticsEvent("required_upgrade_bought", {
+      item: result.need.upgrade.id,
+      level: plan.levelNumber,
+      credit: onCredit ? 1 : 0,
+    });
+    return true;
+  }
   function fridgeNeedNow(latest: SaveData | null) {
     const level = serviceCheckRef.current ? getLevel(serviceCheckRef.current) : undefined;
     return latest && level ? (servicePlanFor(latest, level)?.fridgeNeed ?? null) : null;
@@ -3238,6 +3277,11 @@ export function App() {
         if (pending.progress !== base.levelProgress || base !== save)
           persist({ ...base, levelProgress: pending.progress });
         setServiceCheckLevelId(levelId);
+        if (pending.upgradeNeed)
+          sendAnalyticsEvent("required_upgrade_shown", {
+            item: pending.upgradeNeed.upgrade.id,
+            level: pending.levelNumber,
+          });
         // The check shows over the Order Board / Kitchen (e.g. after "Next Level").
         if (screen !== "board" && screen !== "kitchen") go("board");
         return;
@@ -4167,7 +4211,7 @@ export function App() {
       nextSave = round.save;
       serviceLines = [
         ...serviceLines,
-        ...cleaningLines(nextSave, round.cleaned.length),
+        ...cleaningLines(nextSave, round.cleaned.length, round.washed),
         ...sinkNoticeLines(nextSave),
       ];
       // Phase 8C (developer 2026-11-01): from dine-in the service gets its star report (numbers, never money).
@@ -4891,7 +4935,7 @@ export function App() {
     // Always from the LATEST save (persist keeps saveRef current), so two changes in one tick can never be overwritten by an older copy.
     const latest = saveRef.current ?? save;
     const round = cleanerRound(latest);
-    if (round.cleaned.length > 0) persist(round.save);
+    if (round.cleaned.length > 0 || round.washed > 0) persist(round.save);
   }, [save]);
 
   // A new player is interactive once the intro is on screen (SKIP, taps):
@@ -6101,6 +6145,7 @@ export function App() {
             onCoverWithAd={coverServiceWithAd}
             onCoverWithCredit={coverServiceWithCredit}
             onLetInspectorIn={letInspectorIn}
+            onBuyUpgrade={buyRequiredNow}
             onBuyFridge={buyNeededFridgeNow}
             onBuyFridgeWithAd={buyNeededFridgeWithAd}
             cleanlinessAction={cleanlinessAction}

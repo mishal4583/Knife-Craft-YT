@@ -41,6 +41,9 @@ import {
   sauceOfTheDay,
   speedOf,
   splits,
+  oilSafe,
+  remakeOf,
+  BLEND_LOST_PER_SCOOP,
   targetOf,
   thickOf,
   tierAt,
@@ -169,14 +172,29 @@ export function SauceStationGame(props: {
   const [attempt, setAttempt] = useState(0);
   /** Restart from the pause card: the same sauce, the same pantry, from the top (no new attempt, so nothing is dealt again). */
   const [restarts, setRestarts] = useState(0);
-  if (closed) return <SauceMadeCard onShelf={props.onShelf} onExit={props.onExit} />;
+  /** "Make it again": the level's own bottled sauce, for a better result (sauceStation remakeOf; it pays only what it improves). */
+  const [remake, setRemake] = useState<SauceDef | null>(null);
+  const again = remakeOf(props.save, props.playerLevel);
+  const onRemake = again
+    ? () => {
+        setRemake(again);
+        setRestarts((n) => n + 1);
+      }
+    : undefined;
+  if (closed && !remake)
+    return <SauceMadeCard onRemake={onRemake} onShelf={props.onShelf} onExit={props.onExit} />;
   return (
     <Round
       key={`${attempt}-${restarts}`}
       {...props}
       attempt={attempt}
+      remake={remake}
+      onRemake={onRemake}
       onRestart={() => setRestarts((n) => n + 1)}
-      onNext={() => setAttempt((n) => n + 1)}
+      onNext={() => {
+        setRemake(null);
+        setAttempt((n) => n + 1);
+      }}
     />
   );
 }
@@ -193,6 +211,8 @@ function Round({
   attempt,
   onRestart,
   onNext,
+  remake,
+  onRemake,
 }: {
   save: SaveData;
   playerLevel: number;
@@ -205,12 +225,15 @@ function Round({
   attempt: number;
   onRestart: () => void;
   onNext: () => void;
+  remake: SauceDef | null;
+  onRemake: (() => void) | undefined;
 }) {
   const tier = tierAt(level);
   const tierN = tierNumberAt(level);
   // With the extra rounds' ad on, a round past the level's own is free play until the ad is watched: it scores, but gives nothing. Latched.
-  const [practice] = useState(() => roundsLeft(save, level) === 0);
+  const [practice] = useState(() => !remake && roundsLeft(save, level) === 0);
   const sauce: SauceDef = useMemo(() => {
+    if (remake) return remake;
     if (!practice) return sauceOfTheDay(save, level);
     const open = unlockedSauces(level);
     return open[Math.floor(rng(roundSeed(save, level, attempt + 7))() * open.length)] ?? open[0]!;
@@ -245,6 +268,7 @@ function Round({
     };
   }, []);
   const [splitFlag, setSplitFlag] = useState(false);
+  const [oilOk, setOilOk] = useState(true);
   const [auto, setAuto] = useState(false);
   const [note, setNote] = useState<Note | null>(null);
   const [tastesLeft, setTastesLeft] = useState(tier.tastes);
@@ -375,6 +399,7 @@ function Round({
           setMsLeft(msRef.current);
         }
         if (nb >= 0.5) setSplitFlag(false);
+        setOilOk(oilReady());
         if (msRef.current <= 0) endMix(true);
       } else if (ph === "bottle" && pourRef.current.on) {
         pourRef.current.held += TICK_MS;
@@ -419,6 +444,12 @@ function Round({
   const resume = () => phase === "paused" && setPhaseBoth(pausedFrom);
 
   // ── pouring into the bowl ──
+  /** Whether one more scoop of oil is safe right now (a dressing splits if the oil comes faster than it is whisked in). */
+  const oilReady = () => {
+    const now = performance.now();
+    const recent = oilLog.current.reduce((s, o) => (now - o.t < 2000 ? s + o.v : s), 0);
+    return oilSafe(recent, blendRef.current, tier, sauce);
+  };
   const noteTimer = useRef<number | null>(null);
   const say = (text: string, tone: Note["tone"] = "info") => {
     setNote({ text, tone });
@@ -454,7 +485,7 @@ function Round({
               : "sauceJar",
       );
       // new things need mixing in
-      blendRef.current = Math.max(0, blendRef.current - 0.1 * item.scoop);
+      blendRef.current = Math.max(0, blendRef.current - BLEND_LOST_PER_SCOOP * item.scoop);
       setBlend(blendRef.current);
       if (item.kind === "oil") {
         const now = performance.now();
@@ -469,7 +500,7 @@ function Round({
           setBlend(0);
           setSplitFlag(true);
           oilLog.current = [];
-          say("It split! Whisk it smooth.", "bad");
+          say("Split! 1 oil, whisk, then the next", "bad");
           AudioManager.playSfx("sortWrong");
         }
       }
@@ -497,6 +528,8 @@ function Round({
     if (holdTimer.current) window.clearInterval(holdTimer.current);
     const t0 = performance.now();
     holdTimer.current = window.setInterval(() => {
+      // holding the oil never splits a dressing by itself: it waits until another scoop is safe
+      if (item.kind === "oil" && !oilReady()) return;
       if (performance.now() - t0 > 380) addScoop(item);
     }, HOLD_REPEAT_MS);
   };
@@ -728,33 +761,49 @@ function Round({
   const needLeft: Record<string, number | null> = Object.fromEntries(
     needs.map((x) => [x.id, overOf(x) ? null : x.left]),
   );
-  const toAdd = needs.filter((x) => x.left > 0);
+  // A dressing is made as a cook makes it: everything else first, the oil last.
+  const isOil = (id: string) => PANTRY_BY_ID[id]?.kind === "oil";
+  const toAdd = needs
+    .filter((x) => x.left > 0)
+    .sort((a, b) => (sauce.emulsify ? Number(isOil(a.id)) - Number(isOil(b.id)) : 0));
+  const oilTurn = sauce.emulsify && toAdd.length > 0 && isOil(toAdd[0]!.id);
+  const oilWaits = sauce.emulsify && !oilOk && needs.some((x) => x.left > 0 && isOil(x.id));
   const step: { n: 1 | 2 | 3; text: string } = splitFlag
     ? { n: 2, text: `Split! Circle the ${toolName} slowly to smooth it` }
     : tooMuch.length > 0
       ? { n: 1, text: `Too much ${tooMuch[0]}: tap ↶ to take one back` }
-      : blend >= 0.9 && volume > 0 && toAdd.length === 0
-        ? { n: 3, text: "Looks good! Tap Bottle it" }
-        : volume > 0 && toAdd.length === 0
+      : oilTurn
+        ? oilOk
           ? {
-              n: 2,
-              text: sauce.chunks
-                ? `Stir the ${toolName} gently, keep the pieces`
-                : `Now circle the ${toolName} in the green zone`,
+              n: 1,
+              text:
+                blend >= 0.5
+                  ? `Pour: ${toAdd[0]!.name} ×${toAdd[0]!.left}`
+                  : `Pour 1 ${toAdd[0]!.name}, then ${toolName}`,
             }
-          : toAdd.length > 0
+          : { n: 2, text: `${toolName === "whisk" ? "Whisk" : "Stir"} first, then more oil` }
+        : blend >= 0.9 && volume > 0 && toAdd.length === 0
+          ? { n: 3, text: "Looks good! Tap Bottle it" }
+          : volume > 0 && toAdd.length === 0
             ? {
-                n: 1,
-                text: `Pour: ${toAdd
-                  .slice(0, 3)
-                  .map((x) => `${x.name} ${x.left < 1 ? "a pinch" : `×${x.left}`}`)
-                  .join(" · ")}${toAdd.length > 3 ? " …" : ""}`,
+                n: 2,
+                text: sauce.chunks
+                  ? `Stir the ${toolName} gently, keep the pieces`
+                  : `Now circle the ${toolName} in the green zone`,
               }
-            : volume > 0 && blend >= 0.9
-              ? { n: 3, text: "Match the colour, then tap Bottle it" }
-              : volume > 0
-                ? { n: 1, text: `Match the colour, then circle the ${toolName}` }
-                : { n: 1, text: "Tap the ingredients to pour them in" };
+            : toAdd.length > 0
+              ? {
+                  n: 1,
+                  text: `Pour: ${toAdd
+                    .slice(0, 3)
+                    .map((x) => `${x.name} ${x.left < 1 ? "a pinch" : `×${x.left}`}`)
+                    .join(" · ")}${toAdd.length > 3 ? " …" : ""}`,
+                }
+              : volume > 0 && blend >= 0.9
+                ? { n: 3, text: "Match the colour, then tap Bottle it" }
+                : volume > 0
+                  ? { n: 1, text: `Match the colour, then circle the ${toolName}` }
+                  : { n: 1, text: "Tap the ingredients to pour them in" };
   // What the idle hint lights up: the next ingredient (only while the tier shows the recipe), else the whisk, else Bottle it.
   const hintAt: string | null =
     !idle || phase !== "mix"
@@ -976,12 +1025,15 @@ function Round({
                   </span>
                 ) : (
                   <span className="text-[11.5px] font-bold text-walnut/75">
-                    {sauce.emulsify ? "Oil in slowly" : "Stir it smooth"}
+                    {sauce.emulsify ? "Oil: 1 scoop, whisk, next" : "Stir it smooth"}
                   </span>
                 )}
                 <InfoTip tone="copper" label="How to mix">
                   Tap the pantry to add. Match the colour swatch and keep the thickness in the green
                   band. Circle the {toolName} in the green zone to blend.
+                  {sauce.emulsify
+                    ? ` Oil: add one scoop, ${toolName} a little, then the next (or wait 2 seconds). Poured faster, it splits. Once the blend bar is past half, pour freely.`
+                    : ""}
                 </InfoTip>
               </div>
             </div>
@@ -1155,6 +1207,19 @@ function Round({
                 >
                   ↶
                 </button>
+                <button
+                  type="button"
+                  data-testid="sauce-start-over"
+                  onClick={onRestart}
+                  disabled={phase !== "mix"}
+                  className="press flex h-12 w-12 flex-col items-center justify-center rounded-2xl border border-walnut/30 bg-ivory/85 font-ui font-extrabold leading-none text-walnut disabled:opacity-40"
+                  aria-label="Start the sauce over"
+                >
+                  <span className="text-[18px]" aria-hidden>
+                    ↻
+                  </span>
+                  <span className="text-[8.5px]">Restart</span>
+                </button>
               </div>
             </>
           )}
@@ -1308,6 +1373,7 @@ function Round({
                         item={it}
                         count={scoops[it.id] ?? 0}
                         need={needLeft[it.id] ?? null}
+                        wait={oilWaits && it.kind === "oil"}
                         hint={hintAt === `item:${it.id}` && !reducedMotion}
                         disabled={phase !== "mix"}
                         onDown={() => holdStart(it)}
@@ -1377,7 +1443,7 @@ function Round({
               <SortButton onClick={start} testId="sauce-start">
                 Start
               </SortButton>
-              {hasPrepCook && !practice ? (
+              {hasPrepCook && !practice && !remake ? (
                 <SortButton
                   quiet
                   testId="sauce-auto-cook"
@@ -1445,6 +1511,7 @@ function Round({
           sauce={sauce}
           practice={practice}
           left={roundsLeft(save, level)}
+          onRemake={result.stars < 3 ? onRemake : undefined}
           onWatchAd={canOfferRoundsAd(save, level) ? onWatchAd : undefined}
           pins={pinsOf(save)}
           alreadyMade={isMade(save, sauce.id)}
@@ -1488,6 +1555,7 @@ function PantryTile({
   item,
   count,
   need,
+  wait = false,
   hint = false,
   disabled,
   onDown,
@@ -1499,6 +1567,8 @@ function PantryTile({
   count: number;
   /** Scoops of this item the recipe still wants (null = not in the recipe, or the tier does not show the recipe). */
   need: number | null;
+  /** Oil that would split the dressing if poured now: the tile says to whisk first. */
+  wait?: boolean;
   disabled: boolean;
   onDown: () => void;
   onUp: () => void;
@@ -1539,6 +1609,14 @@ function PantryTile({
             aria-hidden
             className="absolute inset-x-1 bottom-3 top-1 rounded-2xl bg-[radial-gradient(ellipse_at_center,rgba(255,214,102,0.55),rgba(255,214,102,0)_70%)] ring-2 ring-[#ffd25a]/90"
           />
+        ) : null}
+        {wait ? (
+          <span
+            data-testid="sauce-oil-wait"
+            className="pointer-events-none absolute left-1/2 top-[42%] z-10 -translate-x-1/2 whitespace-nowrap rounded-full bg-[#a8321f] px-1.5 py-0.5 font-ui text-[9.5px] font-extrabold text-ivory shadow-soft"
+          >
+            ⏳ whisk
+          </span>
         ) : null}
         {hint ? (
           <span
@@ -1622,6 +1700,14 @@ function PantryTile({
         hint && "sauce-hint !overflow-visible",
       )}
     >
+      {wait ? (
+        <span
+          data-testid="sauce-oil-wait"
+          className="pointer-events-none absolute left-1/2 top-[42%] z-10 -translate-x-1/2 whitespace-nowrap rounded-full bg-[#a8321f] px-1.5 py-0.5 font-ui text-[9.5px] font-extrabold text-ivory shadow-soft"
+        >
+          ⏳ whisk
+        </span>
+      ) : null}
       {hint ? (
         <span
           aria-hidden
@@ -1980,6 +2066,7 @@ function ResultPanel({
   sauce,
   practice,
   left,
+  onRemake,
   onWatchAd,
   pins,
   alreadyMade,
@@ -2000,6 +2087,8 @@ function ResultPanel({
   sauce: SauceDef;
   practice: boolean;
   left: number;
+  /** "Make it again" (the level's own sauce, under three stars). */
+  onRemake?: (() => void) | undefined;
   onWatchAd?: (() => Promise<"ok" | "no">) | undefined;
   pins: number;
   /** The sauce was on the shelf before this round (a zero-star round does not take it off). */
@@ -2125,6 +2214,11 @@ function ResultPanel({
               {result.stars === 0 ? "Try again · new batch" : `Next sauce · ${left} left`}
             </SortButton>
           ) : null}
+          {!practice && left === 0 && onRemake ? (
+            <SortButton onClick={onRemake} testId="sauce-again">
+              ↻ Make it again
+            </SortButton>
+          ) : null}
           {!practice && left === 0 && onWatchAd ? <RoundsAdButton onWatch={onWatchAd} /> : null}
           <SortButton quiet={!practice && left > 0} onClick={onShelf} testId="sauce-shelf-btn">
             Sauce Shelf
@@ -2139,7 +2233,15 @@ function ResultPanel({
 }
 
 /** This level's sauce is made: the station is closed until the next level (one sauce per level, bug report 2026-11-29). */
-function SauceMadeCard({ onShelf, onExit }: { onShelf: () => void; onExit: () => void }) {
+function SauceMadeCard({
+  onRemake,
+  onShelf,
+  onExit,
+}: {
+  onRemake: (() => void) | undefined;
+  onShelf: () => void;
+  onExit: () => void;
+}) {
   const wide = useLandscape();
   return (
     // The station's own painting behind the card (the same picture the mixing table uses).
@@ -2173,7 +2275,12 @@ function SauceMadeCard({ onShelf, onExit }: { onShelf: () => void; onExit: () =>
           A new one after your next level
         </p>
         <div className="relative mt-3 grid gap-2">
-          <SortButton onClick={onExit} testId="sauce-done">
+          {onRemake ? (
+            <SortButton onClick={onRemake} testId="sauce-again">
+              ↻ Make it again
+            </SortButton>
+          ) : null}
+          <SortButton quiet={!!onRemake} onClick={onExit} testId="sauce-done">
             Done
           </SortButton>
           <SortButton quiet onClick={onShelf} testId="sauce-shelf-btn">
@@ -2239,7 +2346,7 @@ function HowTo({ tool, onDone }: { tool: string; onDone: () => void }) {
     {
       icon: "🥣",
       title: "Blend",
-      line: `Circle the ${tool} in the green zone. Oil too fast makes a dressing split.`,
+      line: `Circle the ${tool} in the green zone. Dressings: 1 oil, ${tool}, repeat.`,
     },
     { icon: "🍾", title: "Bottle", line: "Hold to pour, let go at the dashed line." },
   ];

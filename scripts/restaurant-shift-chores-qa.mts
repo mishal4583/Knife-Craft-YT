@@ -198,12 +198,12 @@ console.log("S. Staff");
       "clear-tables,condiments,degrease,mop-all,polish-cutlery,restroom-disinfect,spoiled-out,wipe-boards,wrap-fridge" &&
       closingWith(["server"]) ===
         "degrease,mop-all,restroom-disinfect,spoiled-out,wipe-boards,wrap-fridge" &&
-      closingWith(["cleaner"]) ===
-        "clear-tables,condiments,polish-cutlery,spoiled-out,wrap-fridge" &&
-      closingWith(["cleaner", "server"]) === "spoiled-out,wrap-fridge" &&
+      // RULE CHANGE 2026-12-07: a Cleaner also does the chores of a role nobody holds.
+      closingWith(["cleaner"]) === "" &&
+      closingWith(["cleaner", "server"]) === "" &&
       closingWith(["cleaner", "server", "prep-cook"]) === "" &&
       TASK_RULES.stations.staff === "prep-cook",
-    "S1: the Server does the dining room's chores, the Cleaner the cleaning, the Prep Cook the line's; nobody hired = all the player's",
+    "S1: the Server does the dining room's chores, the Prep Cook the line's, a Cleaner everything left; nobody hired = all the player's",
   );
 }
 
