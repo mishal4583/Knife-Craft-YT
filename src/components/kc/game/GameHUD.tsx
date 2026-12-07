@@ -63,6 +63,7 @@ export function GameHUD({
   guide,
   onPause,
   fever = false,
+  ribbonUp = false,
 }: {
   order: DailyOrder;
   gameplay: GameplayState;
@@ -87,6 +88,8 @@ export function GameHUD({
   onPause: () => void;
   /** Phase 3 (A): Fever Mode is on — the combo chip shows it. */
   fever?: boolean;
+  /** The cutting stage's ribbon is up: the progress dashes fade, so they never run through its word. */
+  ribbonUp?: boolean;
 }) {
   const pipRows = counts
     ? [
@@ -272,7 +275,11 @@ export function GameHUD({
       ) : null}
 
       <div
-        className={cn("flex flex-col items-center gap-1.5", peelFraction !== undefined && "hidden")}
+        className={cn(
+          "flex flex-col items-center gap-1.5 transition-opacity duration-150",
+          ribbonUp && "opacity-0",
+          peelFraction !== undefined && "hidden",
+        )}
       >
         {pipRows.map((row, ri) => (
           <div key={ri} className="flex justify-center gap-1.5">

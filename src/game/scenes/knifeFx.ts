@@ -70,6 +70,8 @@ export class KnifeFx {
   private trail: { pts: Pt[]; t: number }[] = [];
   /** The player's blade trail colour (a Collection item, cut feel Step 5); null = the plain white / hot gold. */
   private trailColor: number | null = null;
+  /** The cutting stage's colour (config/cutThemes.ts) while the board is dressed up; null = the blade's own gold. */
+  private stageColor: number | null = null;
   private lastEmberAt = 0;
   private last: { g: Phaser.GameObjects.Graphics; p: KnifeProfile } | null = null;
   private lastSparkAt = 0;
@@ -95,6 +97,10 @@ export class KnifeFx {
     this.trailColor = color;
   }
 
+  setStageColor(color: number | null): void {
+    this.stageColor = color;
+  }
+
   /** The ingredient changed or the order restarted: the blade cools and dries. */
   reset(): void {
     this.tier = 0;
@@ -108,13 +114,13 @@ export class KnifeFx {
   /**
    * One cut landed: what it gets comes from knifeFeel.cutMoment. `juice` = the
    * ingredient's juice colour (juicy ones splash and bead the blade), `at` =
-   * where the blade went through, `fleck` = its flesh's colour for the splash.
+   * where the blade went through, `fleck` = its flesh's colour for the splash, `chips` = dry food breaks into little chunks.
    */
   onCut(
     m: CutMoment,
     liquid: { color: number; amount: number } | null,
     at?: Pt,
-    colours: { fleck?: number } = {},
+    colours: { fleck?: number; chips?: boolean } = {},
   ): void {
     const now = this.scene.time.now;
     this.tier = m.tier;
@@ -140,6 +146,7 @@ export class KnifeFx {
         );
     }
     if (at && !still) this.splash(at, liquid, colours.fleck ?? 0xf2e6c8);
+    if (at && !still && colours.chips && liquid === null) this.chips(at, colours.fleck ?? 0xf2e6c8);
     // Beads only from a properly juicy cut, more the juicier.
     if (juice !== null && !still && (liquid?.amount ?? 0) >= 0.35) {
       const r = () => Phaser.Math.FloatBetween(0, 1);
@@ -236,6 +243,52 @@ export class KnifeFx {
         const f = s.add.circle(at.x, at.y, w * R(0.003, 0.006), fleck, 0.85).setDepth(23);
         fly(f, a, w * R(0.03, 0.07), R(260, 380));
       }
+  }
+
+  /** Dry food (bread, cheese, a hard vegetable) also breaks into a few angular chunks that hop out, lie on the board a moment and go. */
+  private chips(at: Pt, color: number): void {
+    const s = this.scene;
+    const w = s.scale.width;
+    const R = (a: number, b: number) => Phaser.Math.FloatBetween(a, b);
+    // warmed towards a crust's gold: a pale flesh colour alone reads as scraps of paper
+    const mix = (shift: number, to: number) =>
+      Math.round(((color >> shift) & 255) * 0.55 + to * 0.45) << shift;
+    const warm = mix(16, 0xe8) | mix(8, 0xa8) | mix(0, 0x38);
+    for (let i = 0; i < 4; i++) {
+      const size = w * R(0.007, 0.014);
+      const corners = Array.from({ length: 5 }, (_, k) => {
+        const a = (k / 5) * Math.PI * 2 + R(-0.35, 0.35);
+        const r = size * R(0.6, 1.1);
+        return new Phaser.Math.Vector2(Math.cos(a) * r, Math.sin(a) * r);
+      });
+      const chip = s.add.graphics({ x: at.x, y: at.y }).setDepth(23);
+      chip.fillStyle(0x5a3410, 0.3);
+      chip.fillPoints(
+        corners.map((c) => new Phaser.Math.Vector2(c.x + size * 0.2, c.y + size * 0.3)),
+        true,
+      );
+      chip.fillStyle(warm, 1);
+      chip.fillPoints(corners, true);
+      chip.lineStyle(Math.max(1, size * 0.14), 0xffffff, 0.5);
+      chip.lineBetween(corners[2]!.x, corners[2]!.y, corners[3]!.x, corners[3]!.y);
+      const side = i % 2 ? 1 : -1;
+      const x1 = at.x + side * w * R(0.04, 0.12);
+      const y1 = at.y + w * R(-0.1, 0.12);
+      s.tweens.add({ targets: chip, x: x1, angle: side * R(60, 200), duration: 300 });
+      s.tweens.add({
+        targets: chip,
+        y: { from: at.y, to: y1 },
+        duration: 300,
+        ease: Phaser.Math.Easing.Back.Out,
+      });
+      s.tweens.add({
+        targets: chip,
+        alpha: 0,
+        delay: 620,
+        duration: 220,
+        onComplete: () => chip.destroy(),
+      });
+    }
   }
 
   /**
@@ -335,18 +388,19 @@ export class KnifeFx {
     this.glow.strokePoints(edge, false);
     const t = TIER_EDGE[this.tier];
     if (t.alpha > 0) {
+      const tint = this.stageColor ?? t.color;
       const pulse = this.tier >= 3 && !still ? 0.8 + 0.2 * Math.sin(now / 90) : 1;
-      this.glow.fillStyle(t.color, t.aura * pulse);
+      this.glow.fillStyle(tint, t.aura * pulse);
       this.glow.fillPoints(p.outline, true);
-      this.glow.lineStyle(line * 10, t.color, t.glow * 0.5 * pulse);
+      this.glow.lineStyle(line * 10, tint, t.glow * 0.5 * pulse);
       this.glow.strokePoints(edge, false);
-      this.glow.lineStyle(line * 4.5, t.color, t.glow * pulse);
+      this.glow.lineStyle(line * 4.5, tint, t.glow * pulse);
       this.glow.strokePoints(edge, false);
       this.glow.lineStyle(line * 1.5, 0xfff8e8, t.alpha * pulse);
       this.glow.strokePoints(edge, false);
       if (t.ember > 0 && !still && alpha > 0.5 && now - this.lastEmberAt > t.ember) {
         this.lastEmberAt = now;
-        this.ember(this.toWorld(g, along(edge, Phaser.Math.FloatBetween(0.15, 1))), t.color);
+        this.ember(this.toWorld(g, along(edge, Phaser.Math.FloatBetween(0.15, 1))), tint);
       }
       if (this.tier >= 3 && !still && now - this.lastSparkAt > 200) {
         this.lastSparkAt = now;

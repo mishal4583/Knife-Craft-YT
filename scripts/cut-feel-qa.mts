@@ -12,6 +12,7 @@
 //   L Review 2026-12-06: faces only on vegetables and fruit at the special moments, the food's sound before the pack's, perfect seam, anticipation, finish, roles, Calm cuts
 //   K The cast's voices and the three cut-sound packs: fifteen recorded CC0 files, credited, small, played from files at each character's own pitch
 //   F Step 1, the juicier cut: the table is calm/juicy-neutral and only grows with the level; the scene reads it as looks and sounds only, never in a rule
+//   M 2026-12-07, the dressed board: the colour follows the food (wine, sage, garden gold), purple from x10, more of it with each tier; looks only
 // Run: npx tsx scripts/cut-feel-qa.mts
 import fs from "node:fs";
 import {
@@ -23,7 +24,6 @@ import {
   faceAllowed,
   packForMaterial,
   setCalmCuts,
-  ESCALATION_COLORS,
   escalationTier,
   isGoldenCut,
   cutJuice,
@@ -38,6 +38,16 @@ import {
   setFeelLevel,
 } from "../src/game/config/cutFeel.ts";
 import { CAST } from "../src/game/collection/cast.ts";
+import {
+  CUT_THEMES,
+  SAGE_FOODS,
+  STAGE_LOOKS,
+  WINE_FOODS,
+  stageHat,
+  stageNow,
+  themeForFood,
+} from "../src/game/config/cutThemes.ts";
+import { INGREDIENTS } from "../src/game/definitions.ts";
 import {
   CAST_REACTIONS,
   castArrived,
@@ -260,7 +270,10 @@ console.log("G. Step 2: the ladder");
       CUT_JUICE.GLOW[3]! > CUT_JUICE.GLOW[2]!,
     "G5: calm and juicy have no ladder; spicy has it and unhinged has it stronger",
   );
-  assert(ESCALATION_COLORS.length === 4 && ESCALATION_AT.length === 3, "G6: one colour per tier");
+  assert(
+    STAGE_LOOKS.length === ESCALATION_AT.length + 1,
+    "G6: one look of the dressed board per tier (RULE CHANGE 2026-12-07: the colour follows the food, was one colour per tier)",
+  );
   const scene = read("src/game/scenes/PreparationScene.ts");
   const body = scene.slice(
     scene.indexOf("private updateEscalation"),
@@ -402,7 +415,8 @@ console.log("J. Step 5: the blade trail in the cutting");
   const app = read("src/App.tsx");
   assert(
     /this\.trailColor = config\.look\?\.trail \?\? null/.test(scene) &&
-      /this\.trailColor \?\? ESCALATION_COLORS/.test(scene) &&
+      /glow: this\.trailColor,/.test(scene) &&
+      /s\.glow \?\? t\.glow/.test(read("src/game/scenes/cutStage.ts")) &&
       /setTrailColor\(this\.trailColor\)/.test(scene) &&
       /this\.trailColor \?\? \(this\.tier >= 2/.test(fx),
     "J1: the worn trail colours the blade's motion trail and the ladder's glow, and nothing else",
@@ -558,6 +572,56 @@ console.log(
       /label="Calm cuts"/.test(journal) &&
       /calmCuts\?: boolean/.test(save),
     "L10: the switch is in Settings, is read when a save loads, and lives inside the existing settings object (absent = off)",
+  );
+}
+
+console.log("M. 2026-12-07: the dressed board's colours (plan CUTTING-STAGE-THEMES)");
+{
+  const all = Object.values(INGREDIENTS);
+  const unknown = [...SAGE_FOODS, ...WINE_FOODS].filter((id) => !all.some((i) => i.id === id));
+  assert(
+    unknown.length === 0 && !SAGE_FOODS.some((id) => WINE_FOODS.includes(id)),
+    "M1: every named food is a real ingredient and has one colour",
+    unknown,
+  );
+  assert(
+    all.filter((i) => i.category === "Protein").every((i) => themeForFood(i.id) === "wine") &&
+      all.filter((i) => i.category === "Herb").every((i) => themeForFood(i.id) === "sage") &&
+      all
+        .filter((i) => i.category === "Bakery" || i.category === "Dairy")
+        .every((i) => themeForFood(i.id) === "garden") &&
+      all.every((i) => themeForFood(i.id) !== "neon"),
+    "M2: meat and fish are wine, herbs sage, bread and dairy garden gold; no food is purple",
+  );
+  assert(
+    stageNow(0, "bread").tier === 0 &&
+      stageNow(2, "steak").theme === "wine" &&
+      stageNow(2, "cucumber").theme === "sage" &&
+      ["steak", "cucumber", "bread"].every((id) => stageNow(3, id).theme === "neon"),
+    "M3: nothing before x4; the food's own colour at x4 and x7; purple from x10 whatever the food",
+  );
+  assert(
+    STAGE_LOOKS.every((l, i) => !i || (l.shade > STAGE_LOOKS[i - 1]!.shade && l.shade <= 0.5)) &&
+      STAGE_LOOKS.map((l) => l.leaves).join() === "false,false,true,false" &&
+      stageHat(2, "wine") &&
+      !stageHat(1, "wine") &&
+      !stageHat(2, "garden") &&
+      !stageHat(3, "neon"),
+    "M4: more with each tier, leaves at x7, the chef's hat only for a main course, and the board is never more than half shaded",
+  );
+  assert(Object.keys(CUT_THEMES).length === 4, "M5: four themes");
+  const code = (p: string) =>
+    read(p)
+      .replace(/\/\*[\s\S]*?\*\//g, "")
+      .replace(/\/\/.*$/gm, "");
+  assert(
+    ["src/game/config/cutThemes.ts", "src/game/scenes/cutStage.ts"].every(
+      (f) =>
+        !/localStorage|SaveManager|economyLedger|credits|wallet|Math\.random|fetch\(|setInteractive/.test(
+          code(f),
+        ),
+    ),
+    "M6: looks only: no save, money, random, network or input",
   );
 }
 

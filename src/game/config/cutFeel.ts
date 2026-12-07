@@ -146,8 +146,8 @@ export const CUT_JUICE = {
   SLOW_MS: [0, 0, 220, 360],
   SLOW_FACTOR: [1, 1, 0.4, 0.25],
   /** The soft white flash on a dish's last cut: opacity (0 = none) and real milliseconds. */
-  FLASH_ALPHA: [0, 0, 0.2, 0.36],
-  /** Step 2, the ladder: how strong the board's edge glow and wash are (0 = none). */
+  FLASH_ALPHA: [0, 0, 0.1, 0.18], // (halved 2026-12-07: the stronger flash washed the food out)
+  /** Step 2, the ladder: how strong the dressed-up board is (config/cutThemes.ts; 0 = none). */
   GLOW: [0, 0, 1, 1.5],
   /** Step 2: how much louder the cutting music gets per tier (a share of its own level), and how much faster it plays per tier. */
   MUSIC_SWELL: [0, 0, 0.18, 0.3],
@@ -187,9 +187,6 @@ export function escalationTier(combo: number): 0 | 1 | 2 | 3 {
   for (const at of ESCALATION_AT) if (combo >= at) t++;
   return t as 0 | 1 | 2 | 3;
 }
-
-/** The glow's colour per tier (index 0 unused): gold, orange, hot pink. */
-export const ESCALATION_COLORS = [0xffffff, 0xffc94d, 0xff8a3d, 0xff4fa0] as const;
 
 /**
  * Milestone words, an original short list (developer 2026-12-06: catchphrases written by Claude, for approval). A few words, English only; none names a dish, a plate or a to-do.

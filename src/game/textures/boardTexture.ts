@@ -196,9 +196,10 @@ export function paintBoardTexture(
   const px = 0.4037 * w;
   const py = 0.3125 * h;
   const pool = ctx.createRadialGradient(px, py, 60, px, py, 1.2 * w);
-  pool.addColorStop(0, "rgba(255,241,213,0.4)");
-  pool.addColorStop(0.42, "rgba(255,238,208,0.29)");
-  pool.addColorStop(1, "rgba(255,232,200,0.14)");
+  // (lighter since 2026-12-07: the stronger pool turned every board a pale, greyed beige)
+  pool.addColorStop(0, "rgba(255,241,213,0.22)");
+  pool.addColorStop(0.42, "rgba(255,238,208,0.14)");
+  pool.addColorStop(1, "rgba(255,232,200,0.05)");
   ctx.fillStyle = pool;
   ctx.fillRect(q.xb0 - 30, q.yt - 30, q.xb1 - q.xb0 + 60, q.yb - q.yt + 60);
 

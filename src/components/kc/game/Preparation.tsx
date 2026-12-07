@@ -466,6 +466,7 @@ export function Preparation({
   // Phase 3 (A): Fever Mode, straight from the scene's EVT.FEVER (fever.ts) — the
   // vignette, the countdown bar (it pauses with the game) and the end cue.
   const [fever, setFever] = useState<{ ms: number } | null>(null);
+  const [ribbonUp, setRibbonUp] = useState(false);
   const [feverDone, setFeverDone] = useState(false);
   const feverDoneTimer = useRef<number | null>(null);
   // Phase 3 (C/D): this order's chaos event and variant (EVT.SPECIALS, once per
@@ -765,6 +766,8 @@ export function Preparation({
       } else if (event.type === "COACH") {
         setCoachVisible(event.payload.visible);
         if (event.payload.visible) setShowHint(false);
+      } else if (event.type === "RIBBON") {
+        setRibbonUp(event.payload.up);
       } else if (event.type === "FEVER") {
         if (event.payload.state === "start") {
           setFever({ ms: event.payload.ms });
@@ -1303,6 +1306,7 @@ export function Preparation({
           : {})}
         {...(stepLabel ? { stepLabel } : {})}
         {...(service?.batchHint ? { batchHint: service.batchHint } : {})}
+        ribbonUp={ribbonUp}
         {...(levelGuide
           ? {
               guide: {

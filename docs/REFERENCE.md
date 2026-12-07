@@ -3392,6 +3392,10 @@ Step 5 (collect it): a Masterful dish earns a chest once a game day of its own (
 Cut feel audio: fifteen CC0 recordings (`voice-*`, `pack-*`, `feelAudioFiles.ts`, `scripts/make-feel-audio.py`): each cast character speaks its reaction at its own pitch (`CAST_VOICE_RATE`), and three cut-sound packs are Collection items of kind `sound` (`playCutPack`). The Collection has 22 items. Guard: `cut-feel-qa` K, `collection-qa` T12. Art prompts: `docs/planning/CUT-FEEL-ART-PROMPTS-2026-12-06.md`.
 Step 6 (clips): `tools/e2e/feelclip.mjs [portrait|wide] [level]` and `docs/youtube/FEEL-CLIPS-GUIDE-2026-12-06.md`; tooling only, nothing in the game.
 
+### YouTube fork: the cutting stage (2026-12-07)
+
+`config/cutThemes.ts` (four themes, which ingredient gets which, what each tier shows) and `scenes/cutStage.ts` (canvas-painted tint, edge light, swirls, sparkles, sprigs, ribbon, hat). It replaced the ladder's soft halo and its gold-orange-pink colours. The scene emits `EVT.RIBBON` so the HUD's cut dashes fade under a ribbon. Looks only; off at calm, juicy and Reduced motion. Spec: `docs/planning/CUTTING-STAGE-THEMES-PLAN-2026-12-07.md`. Guard `cut-feel-qa` G, J, M.
+
 ### YouTube fork: Quick Cut rewards, juice, chaos and the Collection (2026-12-04, developer "do all the tasks")
 
 RULE CHANGE of the Quick Cut production rules ("no rewards or ads until the phone test"): the developer said to do the whole checklist, so these are built; the phone test is still the developer's to do.

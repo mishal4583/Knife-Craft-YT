@@ -12,7 +12,6 @@ import {
   cutJuice,
   CUT_JUICE,
   CUT_WORDS,
-  ESCALATION_COLORS,
   escalationTier,
   isGoldenCut,
   feelCalm,
@@ -74,6 +73,8 @@ import {
 import { paintCloth, paintDebrisPiece, paintPoolBody } from "../textures/boardMess";
 import { cutMoment } from "../knifeFeel";
 import { KnifeFx } from "./knifeFx";
+import { CutStage } from "./cutStage";
+import { CUT_THEMES, stageNow, themeForFood } from "../config/cutThemes";
 
 /** Phase 2: the one CanvasTexture all the cutting debris is painted into, and the cloth's. */
 const DEBRIS_TEXTURE = "board-debris";
@@ -1139,10 +1140,10 @@ export class PreparationScene extends Phaser.Scene {
   private unsubscribePause?: () => void;
   /** Cut feel, Step 2 (the ladder): the tier the combo has reached, the glow's eased opacity, its image, and whether the dish is done (the ladder is off from plating on). */
   private escTier = 0;
-  private escAlpha = 0;
   /** The halo's anticipation strength (it eases in and out). */
   private escAhead = 0;
-  private escGlow?: Phaser.GameObjects.Image | undefined;
+  private cutStage: CutStage | null = null;
+  private goldenAt = -Infinity;
   private escOff = false;
   /** Cut feel, Step 3 (the cast): this dish's character, whether its card is loaded, when it last spoke and what is on screen. */
   private castOnDish: Record<CastMood, string> | null = null;
@@ -1226,10 +1227,10 @@ export class PreparationScene extends Phaser.Scene {
     this.slowLeftMs = 0;
     this.tweens.timeScale = 1;
     this.escTier = 0;
-    this.escAlpha = 0;
     this.escAhead = 0;
     this.escOff = false;
-    this.escGlow = undefined;
+    this.cutStage = null;
+    this.goldenAt = -Infinity;
     this.castOnDish = null;
     this.castReach = 0;
     this.castReady = false;
@@ -1389,6 +1390,7 @@ export class PreparationScene extends Phaser.Scene {
     this.endFever("restart");
     this.feverUsed = false;
     this.escOff = false;
+    this.cutStage?.destroy();
     this.goldenStep = -1;
     this.maybeOfferCleanup();
     // Phase 3 (C): the avalanche lands as the order begins (never with the cloth — kitchenChaos.ts).
@@ -1424,6 +1426,7 @@ export class PreparationScene extends Phaser.Scene {
     this.endFever("restart");
     this.feverUsed = false;
     this.escOff = false;
+    this.cutStage?.destroy();
     this.goldenStep = -1;
     this.maybeOfferCleanup();
   }
@@ -3158,15 +3161,20 @@ export class PreparationScene extends Phaser.Scene {
   }
 
   /**
-   * Cut feel, Step 2 (plan 2026-12-06): the combo's ladder, read from the cut count every frame. The board's edge glows (a soft ring plus a faint warm wash, additive, from one small
-   * texture), the cutting music swells, and a word pops in as a tier is reached. Looks and sounds only; off at calm, juicy, under Reduced motion and once the dish is plated.
+   * Cut feel, Step 2 (plan 2026-12-06): the combo's ladder, read from the cut count every frame. The board is dressed up (cutStage.ts, 2026-12-07),
+   * the cutting music swells, and a word pops in on a ribbon as a tier is reached. Looks and sounds only; off at calm, juicy, under Reduced motion and once the dish is plated.
    */
   private updateEscalation(delta: number): void {
     const scale = this.juice("GLOW", 0);
     const combo = this.cuts.length - this.stepCutsAtStart;
     const tier = scale > 0 && !this.escOff ? escalationTier(combo) : 0;
     if (tier !== this.escTier) {
-      if (tier > this.escTier && this.juice("WORDS", 0) > 0) {
+      // (a golden cut on the same cut keeps the ribbon)
+      if (
+        tier > this.escTier &&
+        this.juice("WORDS", 0) > 0 &&
+        this.time.now - this.goldenAt > 700
+      ) {
         this.popWord(tier);
         this.tierWordAt = this.time.now;
       }
@@ -3188,7 +3196,7 @@ export class PreparationScene extends Phaser.Scene {
       const next = anticipatedTier(combo);
       if (next > tier) {
         ahead = 0.14;
-        aheadColor = ESCALATION_COLORS[next]!;
+        aheadColor = CUT_THEMES[themeForFood(this.ingredientId)].glow;
       }
       const every = this.juice("GOLDEN_EVERY", 0);
       if (
@@ -3206,67 +3214,33 @@ export class PreparationScene extends Phaser.Scene {
       }
     }
     this.escAhead += (ahead - this.escAhead) * Math.min(1, delta / 160);
-    const baseStrength = tier === 0 ? 0 : (0.2 + 0.1 * tier) * scale;
-    const strength = Math.max(baseStrength, this.escAhead * scale);
-    const pulse = tier === 0 ? 1 : 0.88 + 0.12 * Math.sin(this.time.now / (260 - 40 * tier));
-    this.escAlpha += (strength * pulse - this.escAlpha) * Math.min(1, delta / 200);
-    if (this.escAlpha < 0.004 && tier === 0 && ahead === 0) {
-      this.escGlow?.setVisible(false);
-      return;
-    }
-    if (!this.escGlow) {
-      const key = "kc-edge-glow";
-      if (!this.textures.exists(key)) {
-        // One soft frame, painted once: each edge glows inward and fades to nothing at the canvas's own edge (so no hard line against the page behind), plus a faint wash. White, so the tint colours it.
-        const tex = this.textures.createCanvas(key, 128, 128);
-        const c = tex?.getContext();
-        if (c) {
-          // A HALO round the board, painted pixel by pixel (white, only the alpha varies): empty in the middle (the food stays clean), brightest just outside the board's edge and
-          // fading to nothing at the texture's own edge, so it never ends in a hard line however the window is shaped. (A glow along the CANVAS edges framed the canvas as a tinted
-          // rectangle in a wide window, and an additive blend ignores a texel's alpha, so the ring is shown with an ordinary blend.)
-          const img = c.createImageData(128, 128);
-          for (let y = 0; y < 128; y++) {
-            for (let x = 0; x < 128; x++) {
-              const r = Math.hypot((x - 63.5) / 64, (y - 63.5) / 64);
-              const a =
-                r < 0.4
-                  ? 0
-                  : r < 0.72
-                    ? (r - 0.4) / 0.32
-                    : r < 1
-                      ? Math.pow(1 - (r - 0.72) / 0.28, 1.6)
-                      : 0;
-              const i = (y * 128 + x) * 4;
-              img.data[i] = img.data[i + 1] = img.data[i + 2] = 255;
-              img.data[i + 3] = Math.round(255 * a * a);
-            }
-          }
-          c.putImageData(img, 0, 0);
-          tex?.refresh();
-        }
-      }
-      this.escGlow = this.add.image(0, 0, key).setOrigin(0, 0).setDepth(14);
-    }
+    // The dressed-up board (config/cutThemes.ts): coloured by the food, purple in Fever. A worn blade trail still colours the edge light.
+    const look = stageNow(tier, this.ingredientId);
+    this.knifeFx?.setStageColor(look.tier >= 2 ? CUT_THEMES[look.theme].glow : null);
+    this.cutStage ??= this.makeCutStage();
+    this.cutStage.update(delta, {
+      quad: this.boardQuad,
+      tier: look.tier,
+      theme: look.theme,
+      strength: this.escOff ? 0 : scale,
+      glow: this.trailColor,
+      ahead: this.escAhead,
+      aheadColor,
+    });
+  }
+
+  private makeCutStage(): CutStage {
+    return new CutStage(this, (up) => this.bus.emit(EVT.RIBBON, { up }));
+  }
+
+  /** What the camera really shows, in the scene's own coordinates (it is zoomed in on the board while cutting). */
+  private visibleWorld(): { x0: number; x1: number; y0: number; w: number } {
     const vis = this.visibleArea();
-    const q = this.boardQuad;
-    const bw = Math.max(q.xt1 - q.xt0, q.xb1 - q.xb0) || vis.w * 0.85;
-    const bh = q.yb - q.yt || vis.h * 0.6;
-    const gw = Math.min(bw * 1.5, vis.w);
-    const gh = Math.min(bh * 1.5, vis.h);
-    this.escGlow
-      .setVisible(true)
-      .setOrigin(0.5)
-      .setPosition(
-        Phaser.Math.Clamp((q.xt0 + q.xt1 + q.xb0 + q.xb1) / 4, vis.x0 + gw / 2, vis.x1 - gw / 2),
-        Phaser.Math.Clamp((q.yt + q.yb) / 2, vis.y0 + gh / 2, vis.y1 - gh / 2),
-      )
-      .setDisplaySize(gw, gh)
-      .setTint(
-        ahead > 0 && baseStrength < this.escAhead * scale
-          ? aheadColor
-          : (this.trailColor ?? ESCALATION_COLORS[Math.max(tier, this.escTier, 1)]!),
-      )
-      .setAlpha(this.escAlpha);
+    const cam = this.cameras.main;
+    const z = cam.zoom || 1;
+    const x = (v: number) => cam.scrollX + cam.width / 2 + (v - cam.width / 2) / z;
+    const y0 = cam.scrollY + cam.height / 2 + (vis.y0 - cam.height / 2) / z;
+    return { x0: x(vis.x0), x1: x(vis.x1), y0, w: vis.w / z };
   }
 
   /** This dish's three guests (cut feel, Step 3): chosen from its ingredients and who has arrived; their three heads are fetched in the background once, only where the cast is on. */
@@ -3512,6 +3486,7 @@ export class PreparationScene extends Phaser.Scene {
   private finishPulse(): void {
     if (!this.juice("FINISH", 0) || this.escOff) return;
     this.escAhead = Math.max(this.escAhead, 0.5);
+    this.cutStage?.pulse(true);
     const n = 9;
     for (let i = 0; i < n; i++) {
       const a = (i / n) * Math.PI * 2;
@@ -3549,7 +3524,9 @@ export class PreparationScene extends Phaser.Scene {
     if (!isGoldenCut(seed, combo, this.requiredCuts, every)) return false;
     this.goldenStep = stepKey;
     AudioManager.playComboHit(8, 0.55);
-    this.popWord(2, "GOLDEN CUT!", 0.37); // lower than the tier words, so both can be read
+    this.goldenAt = this.time.now;
+    this.tierWordAt = this.time.now;
+    this.popWord(2, "GOLDEN CUT!");
     this.castReact("wow");
     const ring = this.add
       .circle(at.x, at.y, this.scale.width * 0.05, PALETTE.gold, 0.55)
@@ -3583,11 +3560,20 @@ export class PreparationScene extends Phaser.Scene {
     return true;
   }
 
-  /** The milestone word of a tier: it pops in over the board, holds a beat and floats away (none with Reduced motion; the caller already checked the level). */
+  /** The milestone word of a tier: a big one rides the stage's ribbon, a small one (PERFECT!) just pops in over the board (none with Reduced motion; the caller already checked the level). */
   private popWord(tier: number, text?: string, yFrac = 0.27, sizeMul = 1): void {
     const list = CUT_WORDS[tier];
     if (!text && !list?.length) return;
     const word = text ?? list![this.cuts.length % list!.length]!;
+    if (sizeMul >= 1) {
+      // GOLDEN CUT! is always on the gold ribbon
+      const look = text
+        ? { tier: 2 as const, theme: "garden" as const }
+        : stageNow(Math.max(tier, this.escTier), this.ingredientId);
+      this.cutStage ??= this.makeCutStage();
+      this.cutStage.say(word, { quad: this.boardQuad, ...look, room: this.visibleWorld() });
+      return;
+    }
     const vis = this.visibleArea();
     const w = vis.w;
     const u = Math.min(w, vis.h * 0.56); // type is sized by the board's width, but never taller than a wide window can hold two lines of
@@ -6284,8 +6270,15 @@ export class PreparationScene extends Phaser.Scene {
           }
         : null,
       cutPoint,
-      { fleck: this.cutFleckColor() },
+      {
+        fleck: this.cutFleckColor(),
+        chips:
+          this.juice("GLOW", 0) > 0 &&
+          this.ingredient.category !== "Protein" &&
+          this.ingredient.category !== "Herb",
+      },
     );
+    this.cutStage?.pulse(stepDone);
     if (stepDone) AudioManager.playBladeRing();
 
     // visibleSeamSpanFor (§13): this feeds the CutResultPanel/KnifeReport
