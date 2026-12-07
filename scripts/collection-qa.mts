@@ -26,6 +26,8 @@ import {
   quickLookOf,
   withChestEarned,
   withChestOpened,
+  canTurnUp,
+  openableChests,
   withCutChestEarned,
   withEquipped,
 } from "../src/game/collection/collection";
@@ -276,6 +278,43 @@ console.log("K. The cast");
       book.includes("onEquip") &&
       !/credits|ledger|price|\$/.test(book.replace(/\$\{/g, "")),
     "K5: the book only shows cards and switches splashes and belts; it has no price or money",
+  );
+}
+
+console.log("O. Chests that can be opened");
+{
+  // three chests stashed at Level 1 with a single thing left to find there
+  const base = fresh();
+  const reach1 = COLLECTION_ITEMS.filter((i) => canTurnUp(i, 1)).map((i) => i.id);
+  const stuck = {
+    ...base,
+    business: {
+      ...base.business,
+      collection: { ...emptyCollection(), chests: 3, owned: reach1.slice(1) },
+    },
+  };
+  const after = withChestOpened(stuck).save;
+  assert(
+    openableChests(stuck) === 1 && openableChests(after) === 0 && collectionOf(after).chests === 2,
+    "O1: only a chest with something inside is offered; the rest stay saved",
+    [openableChests(stuck), openableChests(after), collectionOf(after).chests],
+  );
+  const later = {
+    ...after,
+    levelProgress: { ...after.levelProgress, highestUnlockedLevelId: "level-4" },
+  };
+  assert(
+    openableChests(later) === 1 && withChestOpened(later).item?.id === "card-sensei-garlic",
+    "O2: when the next guest arrives, a saved chest can be opened and gives their card",
+  );
+  const ui = [
+    "src/components/kc/collection/CollectionBook.tsx",
+    "src/components/kc/Kitchen.tsx",
+    "src/ScreensRouter.tsx",
+  ];
+  assert(
+    ui.every((f) => read(f).includes("openableChests(") && !/\.chests/.test(read(f))),
+    "O3: the book, the Kitchen tile and Quick Cut offer only openable chests",
   );
 }
 

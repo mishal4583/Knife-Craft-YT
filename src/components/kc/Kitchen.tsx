@@ -1,4 +1,4 @@
-import { collectionOf } from "@/game/collection/collection";
+import { openableChests } from "@/game/collection/collection";
 import { collectableTotal } from "@/game/progression/achievements";
 import { REPUTATION } from "@/game/restaurant/reputation";
 import { useUnlockText } from "./navLevel";
@@ -1155,8 +1155,8 @@ export function OrderBoard({
                     Collection
                   </span>
                   <span className="block font-hand text-[13px] text-walnut-dark">
-                    {collectionOf(save).chests > 0
-                      ? `${collectionOf(save).chests} chest${collectionOf(save).chests === 1 ? "" : "s"} waiting!`
+                    {openableChests(save) > 0
+                      ? `${openableChests(save)} chest${openableChests(save) === 1 ? "" : "s"} waiting!`
                       : "chests, splashes, trails and silly guests"}
                   </span>
                 </span>

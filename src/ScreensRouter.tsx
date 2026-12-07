@@ -24,7 +24,7 @@ import { isMiniGameScreen } from "@/game/business/miniGames";
 import { isRequiredNow, type RequiredPlayId } from "@/game/business/requiredPlays";
 import type { PlayedRound } from "@/game/business/firstPlayReward";
 import type { GameAdsApi } from "@/game/ads/gameAds";
-import { collectionOf, quickLookOf, type CollectionItem } from "@/game/collection/collection";
+import { openableChests, quickLookOf, type CollectionItem } from "@/game/collection/collection";
 import { CollectionBook } from "@/components/kc/collection/CollectionBook";
 import { FESTIVAL_EVENTS } from "@/game/festival/events";
 import { Kitchen, OrderBoard, BottomNav } from "@/components/kc/Kitchen";
@@ -849,7 +849,7 @@ export function ScreensRouter({
                     ads={gameAds}
                     onQuickDone={quickCutDone}
                     look={quickLookOf(save)}
-                    chests={collectionOf(save).chests}
+                    chests={openableChests(save)}
                     onOpenChest={openChest}
                     onBook={() => routeGo("collection")}
                   />

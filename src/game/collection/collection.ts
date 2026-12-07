@@ -182,6 +182,15 @@ export const canTurnUp = (item: CollectionItem, reach: number): boolean =>
 export const missingItems = (c: CollectionState, reach: number): CollectionItem[] =>
   COLLECTION_ITEMS.filter((i) => !c.owned.includes(i.id) && canTurnUp(i, reach));
 
+/**
+ * The chests that can be OPENED now: never more than there is left to find (2026-12-07: with nothing left to find, "Open a chest" was a button that did nothing; it happens
+ * with several chests stashed and little missing, and now also while the next guest has not arrived). The others stay in the save and open later.
+ */
+export const openableChests = (save: SaveData): number => {
+  const c = collectionOf(save);
+  return Math.min(c.chests, missingItems(c, castReachOf(save)).length);
+};
+
 /** A 3-star Quick Cut run: one chest a game day, while something is still missing and the stash has room. */
 export function withChestEarned(save: SaveData): SaveData {
   const c = collectionOf(save);

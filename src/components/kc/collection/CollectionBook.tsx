@@ -6,6 +6,7 @@ import {
   COLLECTION_ITEMS,
   castReachOf,
   collectionOf,
+  openableChests,
   type CollectionItem,
   type CollectionKind,
 } from "@/game/collection/collection";
@@ -42,6 +43,7 @@ export function CollectionBook({
 }) {
   const [found, setFound] = useState<CollectionItem | null>(null);
   const c = collectionOf(save);
+  const waiting = openableChests(save);
   const total = COLLECTION_ITEMS.length;
   return (
     <div
@@ -65,7 +67,7 @@ export function CollectionBook({
               height={96}
               className="h-6 w-6"
             />
-            <span aria-label="Chests waiting">{c.chests}</span>
+            <span aria-label="Chests waiting">{waiting}</span>
           </Panel>
         </div>
         <div className="relative mt-1" data-testid="collection-header">
@@ -96,7 +98,7 @@ export function CollectionBook({
         <p className="mt-1 text-center font-ui text-[12.5px] font-bold text-walnut-dark">
           A 3-star Quick Cut or a Masterful dish earns a daily chest.
         </p>
-        {c.chests > 0 && onOpenChest ? (
+        {waiting > 0 && onOpenChest ? (
           <KButton
             className="mt-2"
             full
@@ -112,7 +114,7 @@ export function CollectionBook({
                 height={96}
                 className="h-6 w-6"
               />
-              Open a chest ({c.chests})
+              Open a chest ({waiting})
             </span>
           </KButton>
         ) : null}
