@@ -36,7 +36,7 @@ GAMES = [
     "fridge-check",
     "dishwashing",
     "delivery-inspection",
-    "stockroom",
+    # "stockroom": its wide room is built by scripts/make-shelf-assets.py (developer 2026-12-09)
     "fridge-sort",
 ]
 STORY = [

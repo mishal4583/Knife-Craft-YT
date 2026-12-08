@@ -10,6 +10,8 @@
  * affluent diner, and a family of four (father, mother, child and grandmother). Pure; seeded by nothing (the cast is fixed per stage); never
  * touches the save.
  */
+import { mapSeat, type MapSeat } from "./diningSeats";
+import type { KitchenMapArtStage } from "../kitchen/kitchenMapArt";
 import type { FloorActor, Stop } from "./floorLife";
 import {
   geoOf,
@@ -77,7 +79,7 @@ const PARTIES: readonly Party[] = [
   },
 ];
 
-type Seat = { table: StageTable; chair: Pt };
+type Seat = { table: StageTable; chair: Pt; painted: MapSeat };
 
 /** Every chair of the stage's tables that a guest can walk to from the door (a packed room leaves some tables out). */
 function reachableChairs(stage: WalkStage): Map<string, Seat | null> {
@@ -86,13 +88,22 @@ function reachableChairs(stage: WalkStage): Map<string, Seat | null> {
   tables.forEach((t, ti) => {
     for (const slot of ["bottom", "left", "right", "top"] as const) {
       const chair = chairOf(t, slot, stage);
+      // only a chair the painting really has (developer 2026-12-08)
+      const painted = mapSeat(
+        stage.replace("@wide", "") as KitchenMapArtStage,
+        stage.endsWith("@wide"),
+        ti,
+        slot,
+        t,
+      );
       out.set(
         `${ti}:${slot}`,
-        t.booth ||
+        !painted ||
+          t.booth ||
           blockedAt(stage, chair, t) ||
           !canWalk(stage, { x: doorLanes(stage, 1)[0]!, y: geoOf(stage).insideY }, chair, t)
           ? null
-          : { table: t, chair },
+          : { table: t, chair, painted },
       );
     }
   });
@@ -181,6 +192,7 @@ function actorOf(stage: WalkStage, m: Member, seat: Seat, taken: number[]): Floo
     outfit: "#a16b3f",
     hair: "#35271f",
     look: m.look,
+    seat: seat.painted,
     stops,
     // A lap starts at the door with a long pause there; start it after the pause so the first guest walks in `delay` seconds after opening.
     delay: m.delay - m.away,

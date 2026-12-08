@@ -3438,3 +3438,39 @@ Schedule and rules: `docs/planning/REQUIRED-UPGRADES-PLAN-2026-12-08.md`. Wiring
 To move or add a requirement, edit `REQUIRED_UPGRADES` only and run `required-upgrades-qa` (A and F).
 The header comment in `kitchenUpgradeDefinitions.ts` still says a tier "never gates play": that is out of date (`phase5-qa` A1 freezes the file, comments included).
 
+
+## Dining room seating (2026-12-08)
+
+- **The chairs are paintings**, so where a guest sits is measured, not computed: `restaurant/diningSeats.ts` holds, for each of the 6 wide rooms
+  (`landscape-art/true/dining-0N.webp`) and 6 upright maps, each party table's four chairs (facing, x, and the line the chair back or table edge
+  draws across the sitter) and the table top for the plates. `restaurant/ambientDiners.ts` holds each other diner's own chair.
+- **A seated guest** is clipped along that line (`seatedFit`, `GuestPoses` `Seated`). Facing us and in profile it is the sheet's sitting cell
+  from behind it is a standing frame. A child is raised so their head shows.
+- **The nine guests of 2026-11-08** had furniture painted into their sheet, so their sitting, eating, drinking and delighted cells come from
+  `NPC Assets/<id>-seat.png` (2026-12-09, prompt `docs/planning/CAST-SEATED-POSES-PASTE-INTO-CODEX.txt`). `scripts/make-npc-assets.py` handles
+  what arrived wrong: the two women's files are under each other's names, `international-tourist-m`'s profile is mirrored, and the white edge
+  of `family-mother`'s sheet A is peeled off.
+- **Low sitting pictures** (Tobias showed only hair): `SEATED_HEAD` holds where each guest's head starts, `seatedLift` raises the low ones. A
+  new guest look needs its two numbers there.
+- **A repainted room must be measured again** (nothing detects chairs). Check by screenshot with a party of four.
+- Walkers switch facing with `step-end` (four facing layers cross-faded into a see-through figure). Seated members are drawn farthest first.
+- Wide order card: on the side away from the party's table. Upright order bubble: lifted above the guest behind the speaker.
+- **Restaurant map and Second Floor:** other paintings, same file (`mapSeat`, `floorSeat`). Walkers keep their routes; while they sit, their
+  figure is drawn on the painted chair (`FloorLife.tsx` `.floor-seated`, sized in percent of the picture). A map table's chair that is not
+  measured is never used as a seat, so each plan must offer at least seven reachable ones.
+- Guard: `dining-seats-qa`.
+- **Vegetable Avalanche** (first at Level 6, then in the chaos rotation after Level 10): `paintAvalanche` draws `business/ingredients/*.webp`
+  with a shadow (the code-drawn shapes stay if a picture cannot be fetched); the order's food fades off while they are there and drops back
+  (`dropFoodIn`, shared with the board cloth). Guard `phase3-qa` C15b.
+
+## Stock the shelves cabinet (2026-12-09)
+
+- **Art** (`scripts/make-shelf-assets.py` from `Shelf Assets/`): an upright room (`business/stockroom/backdrop.webp`), a wide room
+  (`landscape-art/true/game-stockroom.webp`) and five cabinet parts: `cubby` (tiled edge to edge, its half dividers make the uprights),
+  `unit-top`, `unit-plinth`, `unit-post` (mirrored; only its shaft stretches) and `unit-sign` (blank: the game writes the name).
+- **Shape** (`StockroomSortGame.tsx` `unitShape`): one picture set serves every column count. A wide window takes the count that makes a
+  compartment biggest; an upright phone has two.
+- **Floor** (`FLOOR_WIDE` 0.12, `FLOOR_TALL` 0.11): the cabinet's feet, as a share of the room picture's height from its bottom edge. A
+  repainted room must be measured again. A short phone stands the bare compartments at the very bottom.
+- The hint glow is drawn inside a compartment (they touch, so an outer shadow would hide under the neighbour).
+- Guards: `stockroom-sort-qa` J4 / J6, `tools/e2e/stockroomwide.mjs` (floor line, wide and upright, the name), `stockroomsort.mjs`.

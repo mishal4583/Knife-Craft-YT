@@ -37,8 +37,22 @@ import { usePaused } from "@/components/kc/story/usePausableTimeout";
 import { useWindowSize } from "@/components/kc/game/useWindowSize";
 import { landscapeGameArt } from "@/game/landscapeArt";
 
-/** Where the painted counter's top edge is in the wide stockroom picture (`game-stockroom.webp`, 16:9): this fraction of the picture's height up from its bottom edge. */
-const COUNTER_FROM_BOTTOM = 0.195;
+/**
+ * THE CABINET STANDS ON THE FLOOR (developer 2026-12-09, their picture of a wooden "Restaurant Inventory" cabinet). Where its feet go in each
+ * room, as a share of the picture's height up from the bottom edge: `game-stockroom.webp` (16:9) and `business/stockroom/backdrop.webp` (9:16),
+ * both drawn `cover` from their bottom edge. Measure again after a repaint.
+ */
+const FLOOR_WIDE = 0.12;
+const FLOOR_TALL = 0.11;
+/** The cabinet's own shape, as shares of its width: crown (with the name board) and base together, then each side's pillar. */
+const CROWN_AND_BASE = 0.25;
+const SIDE = 0.06;
+const CUBBY_ASPECT = 520 / 236;
+/** The cabinet's height as a share of its width. A short upright phone draws the compartments alone (their room is worth more than the trim). */
+const unitShape = (cols: number, rows: number, bare: boolean) =>
+  bare
+    ? rows / (cols * CUBBY_ASPECT)
+    : CROWN_AND_BASE + (rows * (1 - 2 * SIDE)) / (cols * CUBBY_ASPECT);
 
 /**
  * STOCKROOM SORT — the screen of the "Stock the shelves" mini-game (rules: business/stockroomSort.ts, plan: docs/planning/STOCKROOM-SORT-MINIGAME-PLAN-2026-11-06.md).
@@ -545,38 +559,35 @@ export function StockroomSortGame({
   const hintMode = round.tier.hint;
   const hintOn = hintMode === "always" || (hintMode === "after-miss" && idle);
   const selPiece = selected ? (board.cubbies[selected.c]?.front[selected.slot] ?? null) : null;
-  const dense = board.cubbies.length >= 8;
-  // LANDSCAPE (developer 2026-11-20: every game in full landscape): the shelf unit is four cubbies wide (not two) in the middle at the window's height, the HUD and the note in a
-  // column on the left, the wide room behind. Portrait is as it was.
-
-  // The unit's height is 0.22 of its width (top and plinth) plus 0.464 / columns of its width for each row of cubbies: pick the number of columns that makes the unit
-  // biggest in the space the window leaves it (a window is wider than tall, so more columns than the phone's two, but never a short strip).
-
+  // LANDSCAPE (developer 2026-11-20: every game in full landscape): the cabinet in the middle at the window's height, the HUD and the note in a column on the left, the
+  // wide room behind. A phone has two compartments across; a wide window takes the number that makes each compartment biggest (three, as in the developer's picture).
   const unitCols = (() => {
     if (!wide) return 2;
     const availW = Math.max(240, viewport.w - Math.min(620, Math.max(300, viewport.w * 0.45)));
     const availH = Math.max(
       300,
-      viewport.h - 24 - COUNTER_FROM_BOTTOM * Math.max((viewport.w * 9) / 16, viewport.h),
+      viewport.h - 24 - FLOOR_WIDE * Math.max((viewport.w * 9) / 16, viewport.h),
     );
     let best = 2;
-    let bestW = 0;
+    let bestCubby = 0;
     for (let c = 2; c <= 6; c++) {
-      const w = Math.min(
-        availW,
-        availH / (0.22 + (0.464 / c) * Math.ceil(board.cubbies.length / c)),
-      );
-      if (w > bestW + 1) {
+      const w = Math.min(availW, availH / unitShape(c, Math.ceil(board.cubbies.length / c), false));
+      if (w / c > bestCubby + 0.5) {
         best = c;
-        bestW = w;
+        bestCubby = w / c;
       }
     }
     return best;
   })();
   const unitRows = Math.ceil(board.cubbies.length / unitCols);
-  // A SHORT upright phone (developer 2026-11-29, six rows always): the shelf's decorative top plank and base give their room to the rows
+  // A SHORT upright phone (developer 2026-11-29, six rows always): the cabinet's crown, pillars and base give their room to the rows, and it stands at the very bottom
   const shortUnit = !wide && viewport.h <= 640;
-  const unitRatio = (shortUnit ? 0 : 0.22) + (0.464 / unitCols) * unitRows;
+  const unitRatio = unitShape(unitCols, unitRows, shortUnit);
+  const floorGap = wide
+    ? `calc(max(100cqw * 0.5625, 100cqh) * ${FLOOR_WIDE})`
+    : shortUnit
+      ? undefined
+      : `calc(max(100cqw * ${(16 / 9).toFixed(4)}, 100cqh) * ${FLOOR_TALL})`;
   const boards = boardsLeft(save, playerLevel);
   void tick;
   void setTick;
@@ -648,7 +659,7 @@ export function StockroomSortGame({
           width: `${PIECE_W}%`,
           minWidth: 50, // a touch target is never smaller than 48 px (the shell scales a little), even in a narrow cubby
           aspectRatio: "1 / 1",
-          bottom: "17%",
+          bottom: "13%",
           transform: isSel ? undefined : "translateX(-50%)",
           marginLeft: isSel ? `-${PIECE_W / 2}%` : undefined,
           zIndex: isSel || hinted ? 20 : 2,
@@ -690,10 +701,7 @@ export function StockroomSortGame({
           if (phaseRef.current !== "ready" && phaseRef.current !== "playing") return;
           if (selected) doMove(selected, c);
         }}
-        className={cn(
-          "relative aspect-[520/236] w-full",
-          glow && "drop-shadow-[0_0_10px_rgba(255,214,90,0.95)]",
-        )}
+        className="relative aspect-[520/236] w-full"
       >
         <SrArt name="cubby" className="absolute inset-0 h-full w-full object-fill" />
         {/* the hidden second row: dark shapes behind the front pieces, until the front row is stocked */}
@@ -706,7 +714,7 @@ export function StockroomSortGame({
               left: `${SLOT_X[k]}%`,
               width: `${PIECE_W * 0.84}%`,
               aspectRatio: "1 / 1",
-              bottom: "27%",
+              bottom: "23%",
               transform: "translateX(-50%)",
               filter: "brightness(0.22) saturate(0.4)",
               opacity: 0.7,
@@ -721,12 +729,19 @@ export function StockroomSortGame({
         <SrArt
           name="cubby"
           className="absolute inset-0 h-full w-full object-fill"
-          style={{ clipPath: "inset(78% 0 0 0)", zIndex: 10 }}
+          style={{ clipPath: "inset(87% 0 0 0)", zIndex: 10 }}
         />
+        {/* the glow of a compartment that would take the piece: drawn inside it, since the compartments touch */}
+        {glow ? (
+          <span
+            aria-hidden
+            className="pointer-events-none absolute inset-x-[4%] bottom-[11%] top-[7%] z-[11] rounded-md shadow-[inset_0_0_0_3px_rgba(255,214,90,0.95),inset_0_0_18px_6px_rgba(255,214,90,0.55)]"
+          />
+        ) : null}
         {locked ? (
-          <span className="absolute inset-0 z-30 grid place-items-center rounded-[10%] bg-black/45">
-            <SrArt name="lock-closed" className="h-[46%] w-auto" />
-            <span className="absolute bottom-[10%] rounded-full bg-walnut-dark px-2 py-0.5 font-ui text-[11px] font-extrabold leading-none text-ivory">
+          <span className="absolute inset-x-[3%] bottom-[5%] top-[5%] z-30 flex flex-col items-center justify-center gap-0.5 rounded-lg bg-black/55">
+            <SrArt name="lock-closed" className="h-[50%] min-h-0 w-auto" />
+            <span className="rounded-full bg-walnut-dark px-2 py-0.5 font-ui text-[11px] font-extrabold leading-none text-ivory">
               after {cb.lockAt} stocked
             </span>
           </span>
@@ -898,36 +913,73 @@ export function StockroomSortGame({
         </div>
       </div>
 
-      {/* the shelf unit */}
+      {/* the cabinet */}
       <div
-        className="mx-auto mt-1 min-h-0 w-full max-w-[460px] flex-1 overflow-y-auto px-3 pb-1 no-scrollbar land:col-start-2 land:row-span-3 land:row-start-1 land:mt-0 land:flex land:h-full land:w-[min(calc(100cqw-clamp(300px,45cqw,620px)),calc(100cqh*1.7))] land:max-w-none land:flex-col land:justify-end land:pt-3"
-        // LANDSCAPE (developer 2026-12-04, a Playgama screenshot: the shelf floated mid-wall): the unit STANDS on the painted counter. The board's picture covers it from the bottom,
-        // so the counter's top sits COUNTER_FROM_BOTTOM of the picture's height above the bottom edge (`cq` units here are the board's own: the nearest ancestor container).
-        style={{
-          containerType: "size",
-          ...(wide
-            ? { paddingBottom: `calc(max(100cqw * 0.5625, 100cqh) * ${COUNTER_FROM_BOTTOM})` }
-            : null),
-        }}
+        className="mx-auto mt-1 flex min-h-0 w-full max-w-[460px] flex-1 flex-col overflow-y-auto px-3 pb-1 no-scrollbar land:col-start-2 land:row-span-3 land:row-start-1 land:mt-0 land:h-full land:w-[min(calc(100cqw-clamp(300px,45cqw,620px)),calc(100cqh*1.7))] land:max-w-none land:pt-3"
+        // It STANDS on the painted floor (developer 2026-12-04: it floated mid-wall; 2026-12-09: "let the shelf sit on the floor"). The room covers the board from its bottom
+        // edge, so the floor line is a share of the picture's height (`cq` units here are the board's own: the nearest ancestor container).
+        style={{ containerType: "size", ...(floorGap ? { paddingBottom: floorGap } : null) }}
       >
-        {/* The whole unit fits the height it has (developer 2026-11-13: boards grew to six rows): its width follows the room, so a tall
-            board gets a little narrower instead of scrolling, but never under 290 px (a piece stays about 47 px wide: a very small phone scrolls). The unit is its top (0.12 of its width), the rows (0.23 each) and the plinth (0.1). */}
+        {/* The whole cabinet fits the height it has (developer 2026-11-13: boards grew to six rows): its width follows the room, so a tall
+            board gets a little narrower instead of scrolling, but never under 290 px (a piece stays about 47 px wide: a very small phone scrolls). Its shape is `unitShape`. */}
         <div
-          className="mx-auto"
+          className="relative mx-auto mt-auto shrink-0"
           style={{
-            width: `min(100%, max(${wide ? 200 : shortUnit ? 272 : 290}px, calc((100cqh - ${shortUnit ? 2 : 12}px) / ${unitRatio.toFixed(3)})))`,
+            width: `min(100%, max(${wide ? 200 : shortUnit ? 272 : 290}px, calc((100cqh - 2px) / ${unitRatio.toFixed(3)})))`,
+            containerType: "inline-size",
           }}
           data-testid="stock-unit"
         >
-          {shortUnit ? null : <SrArt name="unit-top" className="mx-auto block w-full" />}
-          <div
-            className={cn("grid gap-x-1.5", dense || shortUnit ? "gap-y-0" : "gap-y-1")}
-            style={{ gridTemplateColumns: `repeat(${unitCols}, minmax(0, 1fr))` }}
-            data-testid="stock-shelf"
-          >
-            {board.cubbies.map((_, c) => cubbyBox(c))}
+          {shortUnit ? null : (
+            <>
+              <span
+                aria-hidden
+                className="pointer-events-none absolute inset-x-0 bottom-[-1.4cqw] h-[3.4cqw] rounded-[50%] bg-black/60 blur-[5px]"
+              />
+              {/* the crown, and the name board standing on it (the words are the game's, never painted) */}
+              <div className="relative pt-[2.2cqw]">
+                <SrArt name="unit-top" className="block w-full" />
+                <div className="absolute left-1/2 top-0 w-[56%] -translate-x-1/2">
+                  <SrArt name="unit-sign" className="block w-full" />
+                  <span
+                    data-testid="stock-sign"
+                    className="absolute inset-x-[9%] bottom-[6%] top-[40%] grid place-items-center whitespace-nowrap font-display font-extrabold leading-none text-[#f8dc96] [text-shadow:0_1px_2px_rgba(0,0,0,0.8)]"
+                    style={{ fontSize: "max(11px, 3.45cqw)" }}
+                  >
+                    Restaurant Inventory
+                  </span>
+                </div>
+              </div>
+            </>
+          )}
+          <div className="relative" style={shortUnit ? undefined : { padding: `0 ${SIDE * 100}%` }}>
+            {shortUnit
+              ? null
+              : (["left", "right"] as const).map((side) => (
+                  // one painted pillar, mirrored; only its fluted shaft stretches
+                  <span
+                    key={side}
+                    aria-hidden
+                    data-stock-post={side}
+                    className="pointer-events-none absolute bottom-0 top-0 w-[4.4%]"
+                    style={{
+                      [side]: "1.6%",
+                      borderStyle: "solid",
+                      borderWidth: "5.5cqw 0 5.8cqw 0",
+                      borderImage: `url(${srUrl("unit-post")}) 70 0 74 0 fill stretch`,
+                      transform: side === "right" ? "scaleX(-1)" : undefined,
+                    }}
+                  />
+                ))}
+            <div
+              className="grid"
+              style={{ gridTemplateColumns: `repeat(${unitCols}, minmax(0, 1fr))` }}
+              data-testid="stock-shelf"
+            >
+              {board.cubbies.map((_, c) => cubbyBox(c))}
+            </div>
           </div>
-          {shortUnit ? null : <SrArt name="unit-plinth" className="mx-auto mb-2 block w-full" />}
+          {shortUnit ? null : <SrArt name="unit-plinth" className="relative block w-full" />}
         </div>
       </div>
 

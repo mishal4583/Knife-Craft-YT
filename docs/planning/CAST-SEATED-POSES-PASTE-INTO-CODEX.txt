@@ -1,0 +1,45 @@
+Create the images NOW with your image generation tool. Do not reply with a plan or a summary of this message. Do not edit, create or delete any code or other project file.
+
+Make 9 SITTING-POSE SHEETS for the game KnifeCraft, one image per character. These are new poses of characters that already exist. For each one, first open that character's existing sheet
+(listed below, in the folder "NPC Assets/") and use it as the reference: the SAME person, face, hair, skin, body proportions, clothes, colours, painting style and light. Do not redesign anyone
+and do not blend two characters. If you cannot open a reference file, stop and say so; do not guess what the character looks like.
+
+THE ONE RULE THAT MATTERS: THE PERSON SITS ON AN INVISIBLE CHAIR. No chair, no stool, no bench, no table, no tablecloth, no floor, no rug, no shadow, no other person, no animal, no scenery.
+The game already has the chairs and tables painted in its rooms and puts these figures on them. Any furniture in your picture makes the image unusable.
+
+SHEET LAYOUT (every image): 1536 x 1024, six equal cells of 512 x 512 (3 across, 2 down). No lines or borders between cells, nothing crosses from one cell into another.
+ Top row:
+  1. SITTING, FACING THE VIEWER: upright on a chair, knees together toward us, feet on the ground, hands resting on the thighs, friendly relaxed face.
+  2. SITTING, SEEN FROM BEHIND: the same sitting position, we see the back of the head, the back and the shoulders. No face.
+  3. SITTING, IN PROFILE FACING RIGHT: thighs level, lower legs straight down, back upright, forearms forward at table height.
+ Bottom row, all facing the viewer, in the same sitting position as picture 1:
+  4. EATING: a fork lifting a small bite to the mouth, the other hand holding a small plate at lap height.
+  5. DRINKING: both hands bringing a small cup to the mouth, eyes happily closed.
+  6. DELIGHTED: a big happy smile, both hands lifted a little near the chest.
+Plate, fork and cup are small and held in the hands. Nothing else is held.
+
+SAME SIZE AND SAME PLACE IN EVERY CELL (important, the game swaps these pictures in place):
+ - The WHOLE body from the top of the hair to the bottom of the shoes is visible in every cell. Never a half body, a head-and-shoulders or a close-up.
+ - The head is exactly the same size in all six cells. Never zoom in on any pose.
+ - The top of the head is at the same height in all six cells (about 90 px below the top of the cell) and the soles of the shoes are at the same height (about 470 px below the top).
+ - The body is centred left to right in the cell, with at least 30 px of empty margin on every side.
+
+Bags and props from the reference sheet (briefcase, handbag, guide map, phone): leave them out. Things worn on the body stay (glasses, hair clips, a camera or shoulder strap, a backpack
+for the child).
+
+BACKGROUND: a real transparent alpha channel. If you cannot make real transparency, use one perfectly flat pure magenta (#FF00FF) background and no magenta anywhere in the character.
+Never paint a checkerboard, a glow or a haze around the figure. No text, letters, numbers, logos or watermarks.
+
+THE CHARACTERS (save each into "NPC Assets/" under the new name; never overwrite an existing file):
+ 1. reference international-tourist-f-a.png  ->  international-tourist-f-seat.png
+ 2. reference international-tourist-m-a.png  ->  international-tourist-m-seat.png
+ 3. reference food-blogger-f-a.png           ->  food-blogger-f-seat.png
+ 4. reference food-blogger-m-a.png           ->  food-blogger-m-seat.png
+ 5. reference businessman-a.png              ->  businessman-seat.png
+ 6. reference affluent-diner-f-a.png         ->  affluent-diner-f-seat.png
+ 7. reference family-mother-a.png            ->  family-mother-seat.png      (the mother ALONE, without the child)
+ 8. reference family-father-a.png            ->  family-father-seat.png      (the father ALONE, without the child)
+ 9. reference family-child-a.png             ->  family-child-seat.png       (the little girl ALONE; her feet may hang above the ground line, as a child's do on a grown-up chair)
+
+Make number 1 first, check it against the rules above (no furniture, full body, same head size in all six cells), then make the others the same way.
+When done, list the 9 files with their pixel sizes and say whether the background is real alpha or flat magenta.

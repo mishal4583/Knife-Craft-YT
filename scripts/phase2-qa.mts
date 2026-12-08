@@ -258,13 +258,18 @@ assert(
   );
 }
 const endBody = body(scene, "private endCleanup(");
+// (2026-12-08: setting the food down moved into `dropFoodIn`, which the Vegetable Avalanche uses too; A16 follows it there)
+const dropBody = body(scene, "private dropFoodIn(");
 assert(
   /c\.img\.destroy\(\)/.test(endBody) &&
     /c\.shadow\.destroy\(\)/.test(endBody) &&
     /this\.tweens\.killTweensOf\(\[c\.img, c\.shadow\]\)/.test(endBody) &&
     /this\.knifeGfx\.setVisible\(true\)/.test(endBody) &&
     /this\.guideGfx\.setVisible\(true\)/.test(endBody) &&
-    /for \(const im of this\.pieceImages\.values\(\)\)/.test(endBody),
+    /this\.dropFoodIn\(\)/.test(endBody) &&
+    /for \(const im of this\.pieceImages\.values\(\)\)/.test(dropBody) &&
+    /alpha: 1,/.test(dropBody) &&
+    /else im\.setAlpha\(1\)/.test(dropBody),
   "A16: ending the cleanup puts the cloth away, stops its tweens, gives the knife back and sets the ingredient down",
 );
 // Developer 2026-10-24: "do not show the next ingredient before cleaning the cutting board".

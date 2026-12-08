@@ -73,6 +73,33 @@
   filter: none;
 }
 
+/* A guest in a painted chair (diningSeats.ts): a box of the painting's own scale, the figure inside it moved and cut onto the chair. */
+.floor-seated {
+  position: absolute;
+  aspect-ratio: 1;
+  pointer-events: none;
+}
+
+.floor-seated .guest-seated {
+  position: absolute;
+  inset: 0;
+}
+
+.floor-seated-eat {
+  position: absolute;
+  inset: 0;
+  animation: floor-seated-eat 3.2s ease-in-out infinite;
+}
+
+@keyframes floor-seated-eat {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-1.5%); }
+}
+
+.kc-reduced-motion .floor-seated-eat {
+  animation: none;
+}
+
 /* A soft contact shadow under the feet, so the figure sits on the floor of the painted map instead of floating above it. */
 .floor-person.floor-person--sprite::before {
   content: "";
@@ -84,6 +111,7 @@
   transform: translateX(-50%);
   border-radius: 50%;
   background: radial-gradient(ellipse at center, rgba(38, 22, 8, .5), rgba(38, 22, 8, 0) 70%);
+  animation: var(--cs-shadow, none);
 }
 
 /* ON A PHONE the people are bigger (bug report 2026-11-29: "the NPC size very small in the mobile phones including staffs, customers and chefs ...
@@ -206,29 +234,8 @@
   to { opacity: 1; }
 }
 
-/* WIDE dining room (developer 2026-12-06: "they are not sitting properly"): a guest sits in the real seated pose of sheet A (front chair from behind, far chair facing us, side
-   chairs in profile), not a standing figure cut at the waist. The figure is drawn over the painted chair, so it is cut where the chair back (front guest) or the table's far edge
-   (far guest) would hide it, and raised behind that cut line so head and shoulders stand clear. */
+/* A seated guest in the dining views: each chair gives its own cut line and move as inline style (diningSeats.ts `seatedFit`), over the plain back view below. */
 .guest-sprite .guest-seated {
   position: absolute;
   inset: 0;
-}
-.guest-sprite .guest-seated--front {
-  clip-path: inset(0 0 42% 0);
-}
-.guest-sprite .guest-seated--front .cs-cell {
-  transform: translateY(-9%);
-}
-.guest-sprite .guest-seated--back {
-  clip-path: inset(0 0 40% 0);
-}
-.guest-sprite .guest-seated--back .cs-cell {
-  transform: translateY(-4%);
-}
-/* The profile cell draws the figure left of its middle, so a side guest is moved onto the chair's seat. */
-.guest-sprite .guest-seated--left {
-  transform: translateX(9%);
-}
-.guest-sprite .guest-seated--right {
-  transform: translateX(-9%);
 }

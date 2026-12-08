@@ -1,0 +1,62 @@
+Create the images NOW with your image generation tool. Do not reply with a plan or a summary of this message. Do not edit, create or delete any code or other project file.
+
+Make 7 pictures for the "Stock the shelves" mini-game of the game KnifeCraft, saved into the folder "Shelf Assets/" with the file names given below.
+
+THE ATTACHED PICTURE (the "Restaurant Inventory" pantry) is the target. Match its style exactly: warm painted rustic restaurant storeroom, dark polished wood with brass studs, golden
+lamp light, soft shadows, rich but not noisy. Paint it smooth: no dithering, no colour banding, no grain.
+
+The game does NOT use that picture as one image. It builds the cabinet out of separate parts, so that the same parts can make a tall narrow cabinet on a phone (2 compartments wide,
+6 high) and a wide one on a computer (3 wide x 4 high, or 4 x 3, or 6 x 2). So you paint (A) two EMPTY ROOMS with no cabinet in them, and (B) five CABINET PARTS on transparent backgrounds.
+
+NO text, letters, numbers, logos or watermarks anywhere. The game writes "Restaurant Inventory" itself. No people, no animals.
+
+====================  A. THE TWO ROOMS (full pictures, no transparency)  ====================
+
+1. shelf-room-wide.png , 1672 x 941 (landscape)
+The room of the attached picture WITHOUT the big central cabinet and without its sign.
+ - Where the cabinet stood: a plain, calm stone-and-plaster wall with gentle lamp light. The middle 60 % of the width has NO object at all: no shelf, picture, lamp, pot, plant, window
+   or furniture, from the ceiling beams down to the floor.
+ - Left 20 %: the pantry corner (copper pans, jar rack, crates of vegetables, barrels, potato sack, hanging herbs, chalkboard with drawings only, wall lantern).
+ - Right 20 %: the arched window with sunlight, green cupboards with a wooden counter, cutting boards, herb pots, wall lantern.
+ - Top: dark wooden ceiling beams, a little ivy at the corners, and the single hanging lamp at the very top centre (it must stay inside the top 10 % of the picture).
+ - Floor: dark polished wooden floor boards across the whole width, straight and level, seen only slightly from above. THE WALL MEETS THE FLOOR AT 82 % OF THE HEIGHT, and the floor in the
+   middle is clear down to the bottom edge, except the woven rug from the attached picture lying flat in the lowest 10 %. The cabinet will stand with its feet at 88 % of the height.
+ - The picture must still look good if 12 % is cut off the left and the right side.
+
+2. shelf-room-tall.png , 941 x 1672 (phone, upright)
+The same room, composed for an upright phone. The cabinet will cover almost the whole middle, so keep it simple.
+ - Plain stone wall from side to side in the middle; only narrow details in the outer 12 % on the left (hanging herbs, a bit of the jar rack low down) and on the right (edge of the arched
+   window, a trailing vine).
+ - Top 20 %: ceiling beams, ivy and soft lamp light, calm and fairly dark, because the game's clock and score sit there.
+ - Floor: the same wooden boards in the bottom 14 %, the wall meeting the floor at 86 % of the height; low props (a barrel on the left, a sack on the right) only in the outer 12 %.
+   The cabinet will stand with its feet at 92 % of the height.
+ - The picture must still look good if 6 % is cut off the left and the right side.
+
+====================  B. THE FIVE CABINET PARTS (transparent background)  ====================
+
+All parts: seen STRAIGHT FROM THE FRONT with no perspective (vertical lines vertical, horizontal lines horizontal), the same dark wood, brass and light, nothing around the part,
+no drop shadow outside it, no wall or floor behind it. A real transparent alpha channel; if you cannot make real transparency, use one perfectly flat pure magenta (#FF00FF) background.
+Never paint a checkerboard.
+
+3. shelf-cell.png , 1536 x 1024, ONE EMPTY COMPARTMENT, as large as possible and centred, exactly 2.2 times as wide as it is high.
+   The game puts copies side by side and on top of each other with no gap, so they must join into one cabinet:
+ - a thin vertical wooden divider on the left edge and on the right edge, each HALF as wide as a full divider (two neighbours make one), with a half brass stud at the shelf;
+ - the back: vertical wooden boards, softly lit from above, medium-dark in the middle (never black: the goods must stand out against it);
+ - one small round warm lamp at the top centre, no taller than the top 12 %;
+ - the shelf plank across the bottom: its front edge is the lowest 14 %, and above it the top surface of the plank is visible up to 24 %. Goods stand on that surface.
+ - straight, flat left, right, top and bottom outer edges, so copies fit exactly. The compartment is EMPTY.
+
+4. shelf-crown.png , 1536 x 1024, the cabinet's TOP BEAM (cornice) WITHOUT any sign: one long horizontal carved wooden moulding as in the picture, about 7 times as wide as it is high,
+   centred. Both ends have their carved corner blocks; everything BETWEEN the ends is plain, even moulding with no ornament, so the game can stretch the middle.
+
+5. shelf-sign.png , 1536 x 1024, ONLY the SIGN PLAQUE: the dark framed name board with the brass border, the small arched top with the brass serving-dome (cloche) icon, and the brass
+   laurel sprigs on both sides. The name board is completely BLANK (plain dark wood, no letters). About 3.5 times as wide as it is high, centred.
+
+6. shelf-post.png , 1024 x 1536, the cabinet's LEFT OUTER PILLAR: the fluted wooden column with its small carved block and brass detail at the top and at the bottom, standing upright,
+   about 14 times as high as it is wide, centred. Between the top and bottom details it is plain and even, so the game can stretch it. (The game mirrors it for the right side.)
+
+7. shelf-plinth.png , 1536 x 1024, the cabinet's BASE: a long low wooden plinth with the two square block feet at the ends, as in the picture, about 12 times as wide as it is high,
+   centred, with a perfectly flat bottom edge. Between the feet it is plain and even, so the game can stretch the middle.
+
+Make number 3 first and check it (front view, empty, 2.2 : 1, half dividers on both sides, plank at the bottom), then the other parts to match it, then the two rooms.
+When done, list the 7 files with their pixel sizes and say whether the part backgrounds are real alpha or flat magenta.

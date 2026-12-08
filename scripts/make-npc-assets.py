@@ -8,7 +8,9 @@ Run:  python scripts/make-npc-assets.py               (needs Pillow, numpy and s
       python scripts/make-npc-assets.py --all         also the four specialists (not used on the map yet)
 
 Input (LOCAL ONLY, gitignored): NPC Assets/<id>-a.png (1536 x 1024, 6 x 4 cells of 256), <id>-b.png (1536 x 512, 6 cells of 256 x 512),
-<id>-bust.png (1536 x 1024, 3 x 2 cells of 512), props.png (6 x 4 cells of 256).
+<id>-bust.png (1536 x 1024, 3 x 2 cells of 512), props.png (6 x 4 cells of 256), and for the nine guests whose sheet A has painted
+furniture in the way, <id>-seat.png (1536 x 1024, 3 x 2 cells of 512: sitting front, back, profile right | eating, drinking, delighted):
+those six pictures replace cells 5, 11, 17, 20, 21 and 22 of the guest's a.webp.
 
 Output (small WebP files, committed), all lazy-loaded by the map:
   public/people/<id>/a.webp     960 x 640: 6 x 4 cells of 160 x 160, EVERY cell on one baseline (y = 148) and one scale, the torso on the
@@ -123,6 +125,25 @@ def cut_rects(arr: np.ndarray, cols: int, rows: int, lo: int, hi: int, min_blob:
     return out
 
 
+# Cut out of a white background: its edge keeps a ragged white line (seen on every walking frame).
+WHITE_EDGE = {"family-mother"}
+
+
+def peel_white(a: np.ndarray, lo: int, rounds: int = 6) -> np.ndarray:
+    """Removes near-white pixels from the OUTSIDE edge inwards only, so eye whites and a cream cardigan stay."""
+    rgb = a[..., :3].astype(np.int16)
+    whitish = (rgb.min(axis=2) > 185) & (rgb.max(axis=2) - rgb.min(axis=2) < 48)
+    solid = a[..., 3] >= lo
+    for _ in range(rounds):
+        gone = solid & whitish & ndimage.binary_dilation(~solid)
+        if not gone.any():
+            break
+        solid &= ~gone
+    out = a.copy()
+    out[~solid, 3] = 0
+    return out
+
+
 def bbox(arr: np.ndarray) -> tuple[int, int, int, int] | None:
     ys, xs = np.nonzero(arr[..., 3] > 40)
     if ys.size == 0:
@@ -180,10 +201,41 @@ def head_width(arr: np.ndarray, box: tuple[int, int, int, int], band: float) -> 
 
 SEATED = {5, 11, 17}  # the seated cell of each row; guests also have eating (20) and drinking (21), drawn seated too
 
+# The sitting sheets (developer 2026-12-09, CAST-SEATED-POSES-PASTE-INTO-CODEX.txt). Which a.webp cell each of its six pictures becomes:
+SEAT_CELLS = (5, 11, 17, 20, 21, 22)
+# A seat sheet is drawn at twice the size of sheet A with a slightly smaller head: this brings the head back to the standing one.
+SEAT_ZOOM = 0.57
+# The two women's sheets arrived under each other's names (checked by outfit and hair against their sheet A).
+SEAT_FILE = {"affluent-diner-f": "family-mother", "family-mother": "affluent-diner-f"}
+SEAT_MIRROR = {"international-tourist-m": {2}}  # this profile was drawn facing left; sheet A's side row faces right
+
+
+def seat_cells(pid: str, scale: float) -> tuple[dict[int, Image.Image], int]:
+    """The guest's furniture-free sitting pictures by a.webp cell index (empty without a seat sheet), and the pixels clipped."""
+    path = os.path.join(SRC, f"{SEAT_FILE.get(pid, pid)}-seat.png")
+    if not os.path.exists(path):
+        return {}, 0
+    a = load(path)
+    lo, hi = thresholds(a[..., 3])
+    cells = cut_blobs(a, 3, 2, lo, hi)
+    if len(cells) != 6:
+        print(f"  !! {pid}-seat: {len(cells)} cells found, expected 6")
+    out: dict[int, Image.Image] = {}
+    lost = 0
+    for i, cell in cells.items():
+        if i in SEAT_MIRROR.get(pid, set()):
+            cell = cell[:, ::-1].copy()
+        img, clipped = place(cell, scale * SEAT_ZOOM)
+        lost += clipped
+        out[SEAT_CELLS[i]] = img
+    return out, lost
+
 
 def sheet_a(pid: str, preview: list) -> tuple[int, int, float]:  # (bytes, clipped pixels, scale)
     a = load(os.path.join(SRC, f"{pid}-a.png"))
     lo, hi = thresholds(a[..., 3])
+    if pid in WHITE_EDGE:
+        a = peel_white(a, lo)
     cells = cut_rects(a, 6, 4, lo, hi) if lo > 200 else cut_blobs(a, 6, 4, lo, hi)
     if len(cells) != 24:
         print(f"  !! {pid}-a: {len(cells)} cells found, expected 24")
@@ -217,6 +269,10 @@ def sheet_a(pid: str, preview: list) -> tuple[int, int, float]:  # (bytes, clipp
         img, l = place(cells[i], s_i, top=top)
         lost += l
         sheet.paste(img, ((i % 6) * CELL, (i // 6) * CELL))
+    sitting, clipped = seat_cells(pid, scale)
+    lost += clipped
+    for i, img in sitting.items():
+        sheet.paste(img, ((i % 6) * CELL, (i // 6) * CELL))  # no mask: the old cell is replaced, not drawn over
     size = save(sheet, os.path.join(OUT, pid, "a.webp"))
     preview.append(sheet)
     return size, lost, scale

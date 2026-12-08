@@ -10,7 +10,8 @@ import {
   inViewOf,
   lookFor,
   partyCompleteWith,
-  chairRoleOf,
+  chairOf,
+  roomSize,
   partySpotsOf,
   pathToSpotOf,
   plateSpotOf,
@@ -68,6 +69,21 @@ const at = (p: FloorPoint, g: FloorGeo) => {
   const v = inViewOf(p, g);
   return { transform: `translate(${pct(v.x)},${pct(v.y)})` };
 };
+/**
+ * Where a still guest's layer lies. By `left` / `top`, never a transform: a transform would trap the figure's depth inside its own layer, and a nearer
+ * guest must be drawn over a farther one while every order bubble stays over every guest.
+ */
+const stillAt = (p: FloorPoint, g: FloorGeo) => {
+  const v = inViewOf(p, g);
+  return {
+    left: pct(v.x),
+    top: pct(v.y),
+    right: "auto",
+    bottom: "auto",
+    width: "100%",
+    height: "100%",
+  };
+};
 /** The painted walker turns to face its way: one opacity track per direction (down, up, right, left), on the walk's own timing. */
 const faceKeyframes = (name: string, path: readonly FloorPoint[], g: FloorGeo) => {
   const frames = walkFramesOf(path, g);
@@ -75,7 +91,8 @@ const faceKeyframes = (name: string, path: readonly FloorPoint[], g: FloorGeo) =
   return (["down", "up", "r", "l"] as const)
     .map(
       (d) =>
-        `@keyframes ${name}-${d}{${frames.map((f, i) => `${f.at}%{opacity:${dirs[i] === d ? 1 : 0}}`).join("")}}`,
+        // `step-end`: the figure turns at once. Without it the four pictures faded into each other along every leg, and a walker was see-through.
+        `@keyframes ${name}-${d}{${frames.map((f, i) => `${f.at}%{opacity:${dirs[i] === d ? 1 : 0};animation-timing-function:step-end}`).join("")}}`,
     )
     .join("");
 };
@@ -265,6 +282,12 @@ export function ServiceFloor({
     faceKeyframes(`sfwback${uid}`, [...wPath].reverse(), g) +
     `@keyframes sfgone${uid}{0%,85%{opacity:1}100%{opacity:0}}`;
   const sitting = state !== "walking";
+  // How far the farthest seat of the party is above this guest's own (view percent): the order bubble rises just past that head.
+  const mySpot = spots[slot] ?? spots[0]!;
+  const bubbleLift = Math.max(
+    0,
+    inViewOf(mySpot, g).y - Math.min(...spots.map((s) => inViewOf(s, g).y)) - 1.5,
+  );
   const face = quality ? REACTION_FACE[quality] : "🙂";
 
   return (
@@ -304,7 +327,7 @@ export function ServiceFloor({
         </button>
       ) : null}
       <div className="sf-stage relative min-h-0 flex-1 land:min-w-0">
-        <div className="sf-view" aria-hidden="true">
+        <div className="sf-view" aria-hidden="true" style={roomSize(g, stage)}>
           <img
             className="sf-map"
             src={wide ? landscapeDiningArt(stage) : mapUrl}
@@ -317,7 +340,10 @@ export function ServiceFloor({
             ? ambientDiners(stage).map((d) => (
                 <div key={d.id} className="sf-layer" data-testid="floor-diner" style={at(d.at, g)}>
                   <div className="sf-diner sf-pose-sit">
-                    <GuestPoses {...lookFor(d.id)} />
+                    <GuestPoses
+                      {...lookFor(d.id)}
+                      seat={{ chair: d.chair, spot: d.at, cell: g.cell(stage), aspect: g.aspect }}
+                    />
                   </div>
                 </div>
               ))
@@ -325,11 +351,7 @@ export function ServiceFloor({
           {/* Plates of the members already served stay on the table. */}
           {spots.map((s, i) =>
             i !== slot && party.served[i] ? (
-              <div
-                key={`plate${i}`}
-                className="sf-layer"
-                style={at({ x: s.x, y: s.y - 3.5 * k }, g)}
-              >
+              <div key={`plate${i}`} className="sf-layer" style={at(plateSpotOf(table, i), g)}>
                 <PlateFace
                   emoji={party.served[i]!.emoji}
                   id={party.dishes[i]?.id}
@@ -351,7 +373,7 @@ export function ServiceFloor({
           ) : null}
           {mode === "deliver" && !reducedMotion && !bagByCashier ? (
             <div
-              className="sf-layer"
+              className="sf-layer sf-layer--walk"
               data-testid="service-floor-waiter"
               data-waiter={waiter}
               style={
@@ -408,10 +430,7 @@ export function ServiceFloor({
                     key={`serve${i}`}
                     className="sf-layer"
                     style={at(
-                      (!takeaway && plateSpotOf(table, i, g)) || {
-                        x: s.x + (takeaway ? 2.5 * k : 0),
-                        y: s.y - (takeaway ? 4.5 : 3.5) * k,
-                      },
+                      takeaway ? { x: s.x + 2.5 * k, y: s.y - 4.5 * k } : plateSpotOf(table, i),
                       g,
                     )}
                   >
@@ -437,7 +456,7 @@ export function ServiceFloor({
           {leavers.map((l, i) => (
             <div
               key={`leave${i}`}
-              className="sf-layer"
+              className="sf-layer sf-layer--walk"
               {...(i === 0 ? { "data-testid": "service-floor-leaving" } : {})}
               style={{
                 animation: `sfleave${uid}_${i} ${walkMsOf(l.path, g)}ms linear both, sfgone${uid} ${walkMsOf(l.path, g)}ms linear both`,
@@ -455,102 +474,134 @@ export function ServiceFloor({
               <div className="sf-face sf-face--small">{l.face}</div>
             </div>
           ))}
-          {spots.map((s, i) => {
-            const look = lookFor(party.looks[i]!);
-            const isMe = i === slot;
-            const theirs = party.dishes[i];
-            const served = party.served[i];
-            return (
-              <div
-                key={`m${i}`}
-                className={isMe ? "sf-layer sf-layer--me" : "sf-layer"}
-                style={
-                  state === "walking"
-                    ? {
-                        animation: `sfwalk${uid}_${i} ${walkMsOf(paths[i]!, g)}ms linear ${waitMs + i * FILE_GAP_MS}ms both`,
-                      }
-                    : state === "leaving" && partyLeaves
-                      ? {
-                          animation: `sfexit${uid}_${i} ${LEAVE_MS}ms linear ${i * FILE_GAP_MS}ms both, sfgone${uid} ${LEAVE_MS}ms linear ${i * FILE_GAP_MS}ms both`,
-                        }
-                      : at(s, g)
-                }
-              >
+          {/* farthest first, so a nearer guest is drawn over a farther one */}
+          {[...spots.keys()]
+            .sort((a, b) => spots[a]!.y - spots[b]!.y)
+            .map((i) => {
+              const s = spots[i]!;
+              const moving = state === "walking" || (state === "leaving" && partyLeaves);
+              const look = lookFor(party.looks[i]!);
+              const isMe = i === slot;
+              const theirs = party.dishes[i];
+              const served = party.served[i];
+              return (
                 <div
-                  className={`sf-person ${
-                    state === "leaving" && partyLeaves
-                      ? "sf-pose-walk"
-                      : sitting
-                        ? takeaway
-                          ? "sf-pose-stand"
-                          : "sf-pose-sit"
-                        : "sf-pose-walk"
-                  }`}
-                >
-                  <GuestPoses
-                    outfit={look.outfit}
-                    hair={look.hair}
-                    look={look.look}
-                    chair={sitting && !takeaway ? chairRoleOf(i, g) : undefined}
-                    face={
-                      state === "walking"
+                  key={`m${i}`}
+                  className={`sf-layer${isMe ? " sf-layer--me" : ""}${moving ? " sf-layer--walk" : ""}`}
+                  style={
+                    state === "walking"
+                      ? {
+                          animation: `sfwalk${uid}_${i} ${walkMsOf(paths[i]!, g)}ms linear ${waitMs + i * FILE_GAP_MS}ms both`,
+                        }
+                      : state === "leaving" && partyLeaves
                         ? {
-                            name: `sfwalk${uid}_${i}`,
-                            timing: `${walkMsOf(paths[i]!, g)}ms linear ${waitMs + i * FILE_GAP_MS}ms both`,
+                            animation: `sfexit${uid}_${i} ${LEAVE_MS}ms linear ${i * FILE_GAP_MS}ms both, sfgone${uid} ${LEAVE_MS}ms linear ${i * FILE_GAP_MS}ms both`,
                           }
-                        : state === "leaving" && partyLeaves
+                        : stillAt(s, g)
+                  }
+                >
+                  <div
+                    className={`sf-person ${
+                      state === "leaving" && partyLeaves
+                        ? "sf-pose-walk"
+                        : sitting
+                          ? takeaway
+                            ? "sf-pose-stand"
+                            : "sf-pose-sit"
+                          : "sf-pose-walk"
+                    }`}
+                  >
+                    <GuestPoses
+                      outfit={look.outfit}
+                      hair={look.hair}
+                      look={look.look}
+                      seat={
+                        sitting && !takeaway
                           ? {
-                              name: `sfexit${uid}_${i}`,
-                              timing: `${LEAVE_MS}ms linear ${i * FILE_GAP_MS}ms both`,
+                              chair: chairOf(table, i),
+                              spot: s,
+                              cell: g.cell(stage),
+                              aspect: g.aspect,
                             }
                           : undefined
-                    }
-                  />
-                </div>
-                {/* The outer box places the bubble / face; the inner one pops (anim-pop's
+                      }
+                      face={
+                        state === "walking"
+                          ? {
+                              name: `sfwalk${uid}_${i}`,
+                              timing: `${walkMsOf(paths[i]!, g)}ms linear ${waitMs + i * FILE_GAP_MS}ms both`,
+                            }
+                          : state === "leaving" && partyLeaves
+                            ? {
+                                name: `sfexit${uid}_${i}`,
+                                timing: `${LEAVE_MS}ms linear ${i * FILE_GAP_MS}ms both`,
+                              }
+                            : undefined
+                      }
+                    />
+                  </div>
+                  {/* The outer box places the bubble / face; the inner one pops (anim-pop's
                     own transform would otherwise replace the placement). */}
-                {isMe && state === "seated" ? (
-                  <div className="sf-bubble" data-testid="service-floor-order">
-                    <div className="sf-bubble-body anim-pop">
-                      <span className="text-[26px] leading-none">{dish.emoji}</span>
-                      <span className="sf-bubble-name">
-                        {takeaway ? "🥡 " : ""}
-                        {dish.name}
-                      </span>
+                  {isMe && state === "seated" ? (
+                    // above the whole table, not just above the speaker: it used to sit on whoever sat across from them
+                    <div
+                      className="sf-bubble"
+                      data-testid="service-floor-order"
+                      style={{ top: pct(-bubbleLift) }}
+                    >
+                      <div className="sf-bubble-body anim-pop">
+                        <span className="text-[26px] leading-none">{dish.emoji}</span>
+                        <span className="sf-bubble-name">
+                          {takeaway ? "🥡 " : ""}
+                          {dish.name}
+                        </span>
+                      </div>
                     </div>
-                  </div>
-                ) : null}
-                {deliverers[i] && (state === "reacting" || state === "leaving") ? (
-                  <div
-                    className="sf-face"
-                    {...(isMe ? { "data-testid": "service-floor-face" } : {})}
-                  >
-                    <div className="anim-pop">{isMe ? face : party.held[i]!.face}</div>
-                  </div>
-                ) : null}
-                {!isMe && !deliverers[i] && sitting && served ? (
-                  <div className="sf-face sf-face--small">{served.face}</div>
-                ) : null}
-                {!isMe && sitting && !served && theirs ? (
-                  <div className="sf-bubble sf-bubble--small" data-testid="service-floor-waiting">
-                    <div className="sf-bubble-body">
-                      <span className="text-[16px] leading-none">{theirs.emoji}</span>
+                  ) : null}
+                  {deliverers[i] && (state === "reacting" || state === "leaving") ? (
+                    <div
+                      className="sf-face"
+                      {...(isMe ? { "data-testid": "service-floor-face" } : {})}
+                    >
+                      <div className="anim-pop">{isMe ? face : party.held[i]!.face}</div>
                     </div>
-                  </div>
-                ) : null}
-              </div>
-            );
-          })}
+                  ) : null}
+                  {!isMe && !deliverers[i] && sitting && served ? (
+                    <div className="sf-face sf-face--small">{served.face}</div>
+                  ) : null}
+                  {!isMe && sitting && !served && theirs ? (
+                    <div
+                      // a guest behind the speaker holds their little bubble beside their head, clear of the order above
+                      className={`sf-bubble sf-bubble--small${
+                        s.y < mySpot.y - 0.5
+                          ? s.x < table.table.x
+                            ? " sf-bubble--aside-l"
+                            : " sf-bubble--aside-r"
+                          : ""
+                      }`}
+                      data-testid="service-floor-waiting"
+                    >
+                      <div className="sf-bubble-body">
+                        <span className="text-[16px] leading-none">{theirs.emoji}</span>
+                      </div>
+                    </div>
+                  ) : null}
+                </div>
+              );
+            })}
         </div>
       </div>
       {mode === "arrive" ? (
-        // THE STARTING CARD (developer 2026-11-21, his mock-up): centred over the dining room in a wide window; under the picture on an upright phone (compact, no plate)
+        // THE STARTING CARD (developer 2026-11-21, his mock-up): over the dining room in a wide window; under the picture on an upright phone (compact, no plate).
+        // Developer 2026-12-08: in a wide window it stands on the side AWAY from the party's table (centred, it hid the guest it was about, and in two rooms the
+        // whole table), so the door they walk in by and the chairs they sit on stay in view.
         <div
           className={
             wide
-              ? "pointer-events-none absolute inset-x-0 top-[4.5cqh] z-10 flex justify-center px-2"
+              ? `pointer-events-none absolute inset-x-0 top-[9cqh] z-10 flex px-[1.5cqw] ${spots[0]!.x < 50 ? "justify-end" : "justify-start"}`
               : "relative z-10 flex justify-center px-2 pb-3 pt-1"
           }
+          data-testid="order-card-place"
         >
           <div className={wide ? "pointer-events-auto" : ""}>
             <OrderArrivalCard
@@ -572,7 +623,7 @@ export function ServiceFloor({
                   em={2}
                 />
               }
-              size={wide ? "clamp(8px, min(2.4cqh, 1.4cqw), 30px)" : "clamp(8px, 2.5cqw, 15px)"}
+              size={wide ? "clamp(8px, min(2.4cqh, 1.12cqw), 30px)" : "clamp(8px, 2.5cqw, 15px)"}
             />
           </div>
         </div>

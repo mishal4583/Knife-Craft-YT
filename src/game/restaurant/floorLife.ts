@@ -10,6 +10,7 @@
  * second-floor image) with how long the person stays there; `timeline`
  * turns a route into keyframe percentages for the view (FloorLife.tsx).
  */
+import { floorSeat, type MapSeat } from "./diningSeats";
 import { makeSeededRand } from "../business/businessDeterministicRandom";
 import {
   FLOOR_CLEANER_LOOKS,
@@ -50,6 +51,8 @@ export type FloorActor = {
    * (outfit and hair) is drawn instead.
    */
   look?: string;
+  /** A guest's painted chair: while they sit, their figure is drawn on it (diningSeats.ts). */
+  seat?: MapSeat | undefined;
   stops: Stop[];
   /** Seconds before the first lap starts (staggers the cast). */
   delay: number;
@@ -349,6 +352,7 @@ export function floorCast(floor: SecondFloorState, wide = false): FloorActor[] {
       outfit: pick(OUTFITS),
       hair: pick(HAIRS),
       look: guestLooks[i]!,
+      seat: floorSeat(wide, i),
       stops: [
         { ...S.door },
         { x: S.aisleX, y: S.aisleBottom },

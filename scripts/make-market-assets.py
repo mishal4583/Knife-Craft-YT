@@ -378,7 +378,7 @@ SR_UI = [
     ("I26-badges.png", 4, 3, [(i, f"badge-{i + 1:02d}", 112) for i in range(12)]),
 ]
 SR_SINGLE = [("I23-stamp.png", "stamp", 176), ("I25-delivery-truck.png", "truck", 240),
-             ("I03-cubby.png", "cubby", 520), ("I04-unit-top.png", "unit-top", 640), ("I05-unit-plinth.png", "unit-plinth", 640)]
+             ]  # the cabinet and the room are built by scripts/make-shelf-assets.py (developer 2026-12-09)
 
 
 def build_stockroom() -> int:
@@ -420,22 +420,10 @@ def build_stockroom() -> int:
             print("missing image:", src)
             return 1
         img = Image.open(src).convert("RGBA")
-        if name in ("unit-top", "unit-plinth", "cubby"):
-            # crop to the VISIBLE wood (alpha over 40): the faint shadow around it would make the picture bigger than the cubby it shows
-            ys, xs = np.where(np.array(img)[..., 3] > 40)
-            img = img.crop((int(xs.min()), int(ys.min()), int(xs.max()) + 1, int(ys.max()) + 1))
-        else:
-            cells = _cells_by_shape(img, 1, 1)
-            img = cells[0]
+        cells = _cells_by_shape(img, 1, 1)
+        img = cells[0]
         img = img.resize((width, max(1, round(img.height * width / img.width))), Image.LANCZOS)
         total += _save(img, name, SR_OUT)
-    # the supplies room behind the board (opaque)
-    for fname, name in (("I01-backdrop-supplies.png", "backdrop"),):
-        im = Image.open(os.path.join(SR_SRC, fname)).convert("RGB")
-        im = im.resize((540, round(im.height * 540 / im.width)), Image.LANCZOS)
-        path = os.path.join(SR_OUT, name + ".webp")
-        im.save(path, "WEBP", quality=70, method=6)
-        total += os.path.getsize(path)
     print(f"stockroom sort art: {count} goods ({goods / 1024:.0f} KB), {total / 1024:.0f} KB in all")
     return 0
 

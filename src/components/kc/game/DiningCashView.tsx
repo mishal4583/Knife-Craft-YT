@@ -4,7 +4,8 @@ import {
   floorGeo,
   inViewOf,
   lookFor,
-  chairRoleOf,
+  chairOf,
+  roomSize,
   partySpotsOf,
   type FloorGeo,
   type FloorPoint,
@@ -87,7 +88,7 @@ export function DiningCashView({
       data-wide={wide ? "" : undefined}
     >
       <div className="sf-stage relative h-full min-h-0">
-        <div className="sf-view touch-none" aria-hidden="true">
+        <div className="sf-view touch-none" aria-hidden="true" style={roomSize(g, stage)}>
           <img
             className="sf-map"
             src={wide ? landscapeDiningArt(stage) : mapUrl}
@@ -103,16 +104,28 @@ export function DiningCashView({
             </div>
           ) : null}
           {party
-            ? spots.map((s, i) => (
-                <div key={`m${i}`} className="sf-layer" style={at(s, g)}>
-                  <div className={`sf-person ${takeaway ? "sf-pose-stand" : "sf-pose-sit"}`}>
-                    <GuestPoses
-                      {...lookFor(party.looks[i]!)}
-                      chair={takeaway ? undefined : chairRoleOf(i, g)}
-                    />
+            ? // farthest first, so a nearer guest is drawn over a farther one
+              [...spots.keys()]
+                .sort((a, b) => spots[a]!.y - spots[b]!.y)
+                .map((i) => (
+                  <div key={`m${i}`} className="sf-layer" style={at(spots[i]!, g)}>
+                    <div className={`sf-person ${takeaway ? "sf-pose-stand" : "sf-pose-sit"}`}>
+                      <GuestPoses
+                        {...lookFor(party.looks[i]!)}
+                        seat={
+                          takeaway
+                            ? undefined
+                            : {
+                                chair: chairOf(table, i),
+                                spot: spots[i]!,
+                                cell: g.cell(stage),
+                                aspect: g.aspect,
+                              }
+                        }
+                      />
+                    </div>
                   </div>
-                </div>
-              ))
+                ))
             : null}
           {cents > 0 ? (
             <TableCash

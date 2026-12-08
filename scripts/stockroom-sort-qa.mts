@@ -786,6 +786,9 @@ console.log("J. Wiring");
     "cubby",
     "unit-top",
     "unit-plinth",
+    // the cabinet of 2026-12-09 (scripts/make-shelf-assets.py): its pillar and name board
+    "unit-post",
+    "unit-sign",
     "lock-closed",
     "lock-open",
     "parcel-closed",

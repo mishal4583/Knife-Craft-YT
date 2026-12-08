@@ -60,7 +60,8 @@
   position: absolute;
   left: 0;
   top: 0;
-  width: 8.5%;
+  /* a person is sized by the furniture of the room (`roomSize` sets `--box`, serviceFloor.ts) */
+  width: var(--box, 14%);
   aspect-ratio: 3 / 4;
   transform: translate(-50%, -82%);
   filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.7));
@@ -131,13 +132,18 @@
   top: 0;
   max-width: 34cqw;
   min-width: 64px;
-  transform: translate(-50%, calc(-100% - 11cqw));
+  transform: translate(-50%, calc(-100% - 15.5cqw));
+  z-index: 10;
 }
 
-/* the customer being cooked for stands over the neighbours' layers, so their order reads over the small bubbles (2026-11-29: a party's bubble
-   hid half the dish's name) */
-.sf .sf-layer.sf-layer--me {
-  z-index: 4;
+/* the order of the customer being cooked for reads over the neighbours' small bubbles (2026-11-29: a party's bubble hid half the dish's name) */
+.sf .sf-layer--me .sf-bubble {
+  z-index: 11;
+}
+
+/* people on their feet pass in front of the seated ones */
+.sf .sf-layer.sf-layer--walk {
+  z-index: 5;
 }
 
 .sf .sf-bubble-body {
@@ -185,7 +191,8 @@
   top: 0;
   font-size: 30px;
   line-height: 1;
-  transform: translate(-50%, calc(-100% - 10cqw));
+  z-index: 10;
+  transform: translate(-50%, calc(-100% - 14.5cqw));
   filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.45));
 }
 
@@ -233,7 +240,7 @@
 .sf .sf-bubble--small {
   min-width: 0;
   max-width: none;
-  transform: translate(-50%, calc(-100% - 9cqw));
+  transform: translate(-50%, calc(-100% - 14cqw));
 }
 .sf .sf-bubble--small .sf-bubble-body {
   padding: 3px 6px;
@@ -363,7 +370,7 @@
 }
 /* The waiter's tray: the plate(s) in his hands, held out on the side he faces. `--pw` is the width of a person on this plan (set below); the hand is about 0.62 of it above the feet. */
 .sf {
-  --pw: 8.5cqw;
+  --pw: 14cqw;
 }
 .sf .sf-carry {
   position: absolute;
@@ -396,29 +403,6 @@
   transform: translate(-50%, -50%);
 }
 
-/* ON AN UPRIGHT PHONE the dining hall's people are bigger (bug report 2026-11-29: "the NPC size very small in the mobile phones ... don't make
-   them too big"): 14 % of the view's width, was 8.5 % (on a 393 px screen a standing figure is about 44 px tall, was 27: the painted figure is
-   8 tenths of its box's width, so a standing adult is about as tall as a table is wide, as in the wide room). Everything that rises above a head rises with it.
-   A wide window keeps its own sizes below; a tablet upright keeps the old ones. */
-@media (max-width: 600px) {
-  .sf:not([data-wide]) .sf-person,
-  .sf:not([data-wide]) .sf-diner {
-    width: 14%;
-  }
-  .sf:not([data-wide]) .sf-bubble {
-    transform: translate(-50%, calc(-100% - 15.5cqw));
-  }
-  .sf:not([data-wide]) .sf-bubble--small {
-    transform: translate(-50%, calc(-100% - 14cqw));
-  }
-  .sf:not([data-wide]) .sf-face {
-    transform: translate(-50%, calc(-100% - 14.5cqw));
-  }
-  .sf:not([data-wide]) {
-    --pw: 14cqw;
-  }
-}
-
 /* THE WIDE DINING ROOM (developer 2026-11-20): in a landscape window the view is the stage's whole wide picture (landscape-art/true/dining-0N.webp), covering the stage with the
    door and the front tables in view (the crop comes off the top 12 % and the bottom, never the sides), no blurred backdrop, and smaller people. */
 .sf[data-wide] .sf-view {
@@ -439,12 +423,8 @@
   width: 100%;
   height: 100%;
 }
-/* The people are drawn at the size of the picture's furniture (developer 2026-11-20: "the customers are not integrated properly": they were 63 px tall beside 100 px chairs):
-   a standing adult is about as tall as a table is wide. Everything that rises above a head is measured in the VIEW's height (`--h`, set on `.sf-view`), so it follows the picture. */
-.sf[data-wide] .sf-person,
-.sf[data-wide] .sf-diner {
-  width: 6.4%; /* 2026-12-06: was 5.2 %: the guests looked small beside the painted chairs */
-}
+/* The people are drawn at the size of the picture's furniture (developer 2026-11-20: "the customers are not integrated properly"; 2026-12-08: by each room's own
+   chairs, `--box`). Everything that rises above a head is measured in the VIEW's height (`--h`, set on `.sf-view`) times the figure's (`--cell-h`). */
 .sf[data-wide] .sf-plate {
   width: 3.2%;
   font-size: 24px;
@@ -454,10 +434,10 @@
 }
 .sf[data-wide] .sf-bubble {
   max-width: 30cqh;
-  transform: translate(-50%, calc(-100% - 0.098 * var(--h)));
+  transform: translate(-50%, calc(-100% - 0.82 * var(--cell-h) * var(--h)));
 }
 .sf[data-wide] .sf-bubble--small {
-  transform: translate(-50%, calc(-100% - 0.088 * var(--h)));
+  transform: translate(-50%, calc(-100% - 0.76 * var(--cell-h) * var(--h)));
 }
 .sf[data-wide] .sf-face {
   font-size: 34px;
@@ -465,17 +445,36 @@
   border-radius: 999px;
   background: #fffaf0;
   border: 1px solid rgba(201, 162, 92, 0.65);
-  transform: translate(-50%, calc(-100% - 0.088 * var(--h)));
+  transform: translate(-50%, calc(-100% - 0.76 * var(--cell-h) * var(--h)));
 }
 .sf[data-wide] .sf-face--small {
   font-size: 24px;
   padding: 4px;
 }
 .sf[data-wide] .sf-view {
-  --pw: calc(0.0924 * var(--h));
+  --pw: calc(0.64 * var(--cell-h) * var(--h));
 }
-/* a seated guest is seen from behind and cut at the waist (the tall map's chair hid the legs); in the wide picture the chair is part of the painting, so the waist is put down
-   on its seat: the figure is moved down by the cut-off share of its height */
-.sf[data-wide] .sf-pose-sit .guest-back-view {
-  transform: translateY(24%);
+
+/* a little bubble beside the head of a guest who sits behind the one whose order is shown (2026-12-08) */
+.sf .sf-bubble.sf-bubble--aside-l {
+  transform: translate(calc(-100% - 3cqw), calc(-100% - 8cqw));
+}
+.sf .sf-bubble.sf-bubble--aside-r {
+  transform: translate(3cqw, calc(-100% - 8cqw));
+}
+.sf .sf-bubble--aside-l .sf-bubble-body::after,
+.sf .sf-bubble--aside-r .sf-bubble-body::after {
+  display: none;
+}
+.sf[data-wide] .sf-bubble.sf-bubble--aside-l {
+  transform: translate(
+    calc(-100% - 0.22 * var(--cell-h) * var(--h)),
+    calc(-100% - 0.45 * var(--cell-h) * var(--h))
+  );
+}
+.sf[data-wide] .sf-bubble.sf-bubble--aside-r {
+  transform: translate(
+    calc(0.22 * var(--cell-h) * var(--h)),
+    calc(-100% - 0.45 * var(--cell-h) * var(--h))
+  );
 }

@@ -3815,9 +3815,60 @@ export class PreparationScene extends Phaser.Scene {
       items.push({ img, kind, r: r * 1.1, cut: false, u, v });
     }
     this.avalanche = { items, halves: [], swipe: null, left: items.length, finishing: false };
+    this.paintAvalanche(2 * r);
+    // The order's food waits, as it does for the cloth (developer 2026-12-08, "what is this thing": the vegetables lay on the bread).
+    // (after a moment, so the wince shows on the food before it leaves)
+    this.tweens.add({
+      targets: [...this.pieceImages.values()],
+      alpha: 0,
+      delay: reduced ? 0 : 420,
+      duration: reduced ? 1 : 220,
+    });
+    this.guideGfx.setVisible(false);
     this.knifeGfx.setVisible(false);
     this.setCoachVisible(false);
     this.bus.emit(EVT.AVALANCHE, { state: "start", left: items.length, total: items.length });
+  }
+
+  /**
+   * The game's own painted vegetables (public/business/ingredients), each with a soft shadow, in place of the flat drawn ones (developer
+   * 2026-12-08). The drawn ones stay if a picture cannot be fetched. `size`: the width of one on screen.
+   */
+  private paintAvalanche(size: number): void {
+    const apply = () => {
+      for (const kind of AVALANCHE_KINDS) {
+        const from = `avalanche-file-${kind}`;
+        const key = `avalanche-art-${kind}-${Math.round(size)}`;
+        if (!this.textures.exists(from)) continue;
+        if (!this.textures.exists(key)) {
+          const side = Math.ceil(size * 1.45);
+          const tex = this.textures.createCanvas(key, side, side);
+          if (!tex) continue;
+          const ctx = tex.context;
+          ctx.shadowColor = "rgba(20, 10, 4, 0.55)";
+          ctx.shadowBlur = size * 0.12;
+          ctx.shadowOffsetY = size * 0.09;
+          const art = size * 1.2;
+          const source = this.textures.get(from).getSourceImage() as HTMLImageElement;
+          ctx.drawImage(source, (side - art) / 2, (side - art) / 2, art, art);
+          tex.refresh();
+        }
+        for (const it of this.avalanche?.items ?? [])
+          if (it.kind === kind && !it.cut) it.img.setTexture(key);
+      }
+    };
+    const missing = AVALANCHE_KINDS.filter((k) => !this.textures.exists(`avalanche-file-${k}`));
+    if (!missing.length) {
+      apply();
+      return;
+    }
+    for (const kind of missing)
+      this.load.image(
+        `avalanche-file-${kind}`,
+        `${import.meta.env.BASE_URL}business/ingredients/${kind}.webp`,
+      );
+    this.load.once(Phaser.Loader.Events.COMPLETE, apply);
+    this.load.start();
   }
 
   private onAvalancheDown(pointer: Phaser.Input.Pointer): void {
@@ -3921,6 +3972,10 @@ export class PreparationScene extends Phaser.Scene {
     }
     this.avalanche = null;
     this.knifeGfx.setVisible(true);
+    this.guideGfx.setVisible(true);
+    // The order's food drops onto the cleared board (a restart builds its own).
+    for (const im of this.pieceImages.values()) this.tweens.killTweensOf(im);
+    if (state !== "restart") this.dropFoodIn();
     this.coachStepT = this.time.now;
     this.coachInputT = this.time.now;
     if (state !== "restart")
@@ -4153,6 +4208,25 @@ export class PreparationScene extends Phaser.Scene {
     this.bus.emit(EVT.CLEANUP, { state: "offered", pieces: boardDebris().length, progress: 0 });
   }
 
+  /** The food that waited (for the cloth, or the avalanche) lands on the board. */
+  private dropFoodIn(): void {
+    const drop = this.reducedMotion() ? 0 : this.scale.width * 0.06;
+    for (const im of this.pieceImages.values()) {
+      const y = im.y;
+      if (drop > 0) {
+        im.setY(y - drop).setAlpha(0);
+        this.tweens.add({
+          targets: im,
+          y,
+          alpha: 1,
+          duration: 380,
+          ease: Phaser.Math.Easing.Back.Out,
+        });
+      } else im.setAlpha(1);
+    }
+    if (drop > 0) this.time.delayedCall(260, () => AudioManager.playSfx("plate"));
+  }
+
   /** The pointer in world space — the camera can still be at its kitchen zoom while the cloth is out, and it should sit under the finger. */
   private worldPointer(pointer: Phaser.Input.Pointer): { x: number; y: number } {
     const p = this.cameras.main.getWorldPoint(pointer.x, pointer.y);
@@ -4368,21 +4442,7 @@ export class PreparationScene extends Phaser.Scene {
     this.redrawDebris();
     this.knifeGfx.setVisible(true);
     this.guideGfx.setVisible(true);
-    const drop = this.reducedMotion() ? 0 : this.scale.width * 0.06;
-    for (const im of this.pieceImages.values()) {
-      const y = im.y;
-      if (drop > 0) {
-        im.setY(y - drop).setAlpha(0);
-        this.tweens.add({
-          targets: im,
-          y,
-          alpha: 1,
-          duration: 380,
-          ease: Phaser.Math.Easing.Back.Out,
-        });
-      } else im.setAlpha(1);
-    }
-    if (drop > 0) this.time.delayedCall(260, () => AudioManager.playSfx("plate"));
+    this.dropFoodIn();
     // The coach counts from now, not from the start of the order.
     this.coachStepT = this.time.now;
     this.coachInputT = this.time.now;

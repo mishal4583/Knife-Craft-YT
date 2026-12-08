@@ -1,10 +1,13 @@
-// STOCK THE SHELVES STANDS ON THE COUNTER (developer 2026-12-04, a Playgama screenshot at 1385x850: the shelf unit floated mid-wall above the painted counter). Restaurant build, real browser.
-// The wide picture (`game-stockroom.webp`, 16:9, covers the board from its bottom edge) has its counter top COUNTER_FROM_BOTTOM (0.195) of the picture's height above the bottom edge.
+// STOCK THE SHELVES STANDS ON THE FLOOR (developer 2026-12-04, a Playgama screenshot at 1385x850: the shelf unit floated mid-wall; RULE CHANGE 2026-12-09, their cabinet picture:
+// "let the shelf sit on the floor", so the counter of the old room is gone). Restaurant build, real browser.
+// The wide picture (`game-stockroom.webp`, 16:9, covers the board from its bottom edge) takes the cabinet's feet FLOOR_WIDE (0.12) of the picture's height above the bottom edge.
 // At every wide window size:
-//   W1 the unit's base (its bottom edge) is on that counter line, within 4 px
+//   W1 the cabinet's base (its bottom edge) is on that floor line, within 4 px
 //   W2 the whole unit is inside the board (top >= 0) and does not scroll
 //   W3 every cubby is at least 36 px wide and tall (a phone on its side is small, but never crushed: it was 224 px wide at 844x390)
 //   W5 no console errors (W4, the HUD plaques, is judged by eye from the screenshots)
+//   W6 on upright screens it stands on the tall room's floor line (FLOOR_TALL 0.11, a 9:16 picture) without scrolling; a short phone stands at the very bottom
+//   W7 the crown carries the name, inside its board
 // Prints PASS/FAIL per check and exits 1 on any failure. Run from the repo root.
 import { MOVED_IN_BUSINESS, launch, boot, seedSave, sleep, openShortcut } from "./harness.mjs";
 
@@ -13,7 +16,8 @@ const check = (id, ok, detail) => {
   results.push({ id, ok });
   console.log(`${ok ? "PASS" : "FAIL"} ${id}`, detail === undefined ? "" : JSON.stringify(detail));
 };
-const COUNTER_FROM_BOTTOM = 0.195;
+const FLOOR_WIDE = 0.12;
+const FLOOR_TALL = 0.11;
 const CRATE = ["tongs", "ladles", "whisks", "spatulas", "peelers"].map((id) => ({ id, sets: 2 }));
 const n = 12;
 const save = seedSave({
@@ -92,10 +96,10 @@ try {
       check(`${w}x${h}: the unit is on screen`, false);
       continue;
     }
-    const counter = m.rootH - COUNTER_FROM_BOTTOM * Math.max((m.rootW * 9) / 16, m.rootH);
+    const floor = m.rootH - FLOOR_WIDE * Math.max((m.rootW * 9) / 16, m.rootH);
     check(
-      `W1 ${w}x${h}: the unit stands on the counter line (base ${Math.round(m.uBottom)}, counter ${Math.round(counter)})`,
-      Math.abs(m.uBottom - counter) <= 4,
+      `W1 ${w}x${h}: the cabinet stands on the floor line (base ${Math.round(m.uBottom)}, floor ${Math.round(floor)})`,
+      Math.abs(m.uBottom - floor) <= 4,
       m,
     );
     check(
@@ -106,6 +110,59 @@ try {
     check(
       `W3 ${w}x${h}: no cubby is crushed (smallest ${m.minCubby} px of ${m.cubbies})`,
       m.minCubby >= 36,
+    );
+  }
+  for (const [w, h] of [
+    [390, 844],
+    [360, 740],
+    [430, 900],
+    [768, 1024],
+    [360, 640],
+    [320, 568],
+  ]) {
+    await page.setViewport({ width: w, height: h });
+    await sleep(900);
+    const m = await page.evaluate(() => {
+      const root = document.querySelector('[data-testid="stockroom-sort"]');
+      const unit = document.querySelector('[data-testid="stock-unit"]');
+      if (!root || !unit) return null;
+      const r = root.getBoundingClientRect();
+      const u = unit.getBoundingClientRect();
+      const sign = document.querySelector('[data-testid="stock-sign"]');
+      const board = sign?.parentElement?.getBoundingClientRect();
+      const scroller = unit.parentElement;
+      return {
+        rootW: r.width,
+        rootH: r.height,
+        uBottom: u.bottom - r.top,
+        scrolls: scroller.scrollHeight > scroller.clientHeight + 2,
+        sideways: scroller.scrollWidth > scroller.clientWidth + 1,
+        sign: sign && {
+          text: sign.textContent,
+          spill: sign.scrollWidth - sign.clientWidth,
+          inBoard: board.width > 0 && sign.getBoundingClientRect().right <= board.right,
+        },
+      };
+    });
+    if (!m) {
+      check(`${w}x${h}: the unit is on screen`, false);
+      continue;
+    }
+    const short = h <= 640;
+    const floor = short
+      ? m.rootH - 4
+      : m.rootH - FLOOR_TALL * Math.max((m.rootW * 16) / 9, m.rootH);
+    check(
+      `W6 ${w}x${h}: the cabinet stands on the floor (base ${Math.round(m.uBottom)}, floor ${Math.round(floor)}) without scrolling`,
+      Math.abs(m.uBottom - floor) <= 4 && !m.scrolls && !m.sideways,
+      m,
+    );
+    check(
+      `W7 ${w}x${h}: the name is on its board (a short phone draws no crown)`,
+      short
+        ? m.sign === null
+        : m.sign?.text === "Restaurant Inventory" && m.sign.spill <= 1 && m.sign.inBoard,
+      m.sign,
     );
   }
   check(

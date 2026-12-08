@@ -1,5 +1,6 @@
 import type React from "react";
 import { PEOPLE_LOOKS } from "@/game/restaurant/peopleLooks";
+import { seatedFit, seatedLift, type Chair, type SeatPoint } from "@/game/restaurant/diningSeats";
 import { PoseCell } from "./CharacterSprite";
 import { usePeopleSheets } from "./peopleSheets";
 
@@ -15,15 +16,15 @@ export function GuestPoses({
   hair,
   look,
   face,
-  chair,
+  seat,
 }: {
   outfit: string;
   hair: string;
   look?: string | undefined;
   /** For a walker: the name of the walk's keyframes and its timing (`2000ms linear 0ms both`): the figure turns to face its way. */
   face?: { name: string; timing: string } | undefined;
-  /** The wide dining room's chair this guest sits in: the figure is drawn in the real seated pose for that chair (front: from behind, far: facing us, sides: in profile). */
-  chair?: "front" | "back" | "left" | "right" | undefined;
+  /** The painted chair this guest sits in, where their figure stands, and the room's person size and picture shape (diningSeats.ts). */
+  seat?: { chair: Chair; spot: SeatPoint; cell: number; aspect: number } | undefined;
 }) {
   const info = look ? PEOPLE_LOOKS[look] : undefined;
   const status = usePeopleSheets(info ? [info.id] : [], "a");
@@ -68,24 +69,54 @@ export function GuestPoses({
           <PoseCell id={info.id} walk seconds={seconds} />
         )}
       </div>
-      {/* Developer 2026-11-08: a guest sits in the FRONT chair, so they face the table, away from the camera: the back view (the walk-up
-          row), cut off at the waist so the chair hides the legs. (The sheets only draw the seated poses facing the viewer.) */}
+      {/* Developer 2026-11-08: a guest in the front chair faces the table, away from the camera. A seated guest is cut where the painted
+          chair or table would hide the rest (developer 2026-12-08). The sitting cell is used facing us and in profile; every guest has one
+          (the nine of 2026-11-08 got theirs on 2026-12-09). */}
       <div className="guest-pose guest-sitting-pose">
-        {chair ? (
-          <div className={`guest-seated guest-seated--${chair}`}>
-            <PoseCell
-              id={info.id}
-              col={5}
-              row={chair === "front" ? 1 : chair === "back" ? 0 : 2}
-              flip={chair === "right"}
-            />
-          </div>
-        ) : (
-          <div className="guest-back-view">
-            <PoseCell id={info.id} col={1} row={1} />
-          </div>
-        )}
+        {seat ? <Seated id={info.id} scale={info.scale} {...seat} /> : null}
       </div>
+    </div>
+  );
+}
+
+/** A seated figure, moved and cut onto its painted chair; the box around it is the person's standing cell at `spot` (diningSeats.ts). */
+export function Seated({
+  id,
+  scale,
+  chair,
+  spot,
+  cell,
+  aspect,
+}: {
+  id: string;
+  scale: number;
+  chair: Chair;
+  spot: SeatPoint;
+  cell: number;
+  aspect: number;
+}) {
+  const fit = seatedFit(chair, spot, cell, aspect, scale, seatedLift(id, chair.facing));
+  const style: React.CSSProperties = {
+    transform: `translate(${fit.dx.toFixed(2)}%, ${fit.dy.toFixed(2)}%)`,
+    clipPath: `polygon(${fit.clip.map(([x, y]) => `${x.toFixed(1)}% ${y.toFixed(1)}%`).join(",")})`,
+  };
+  const back = chair.facing === "up";
+  return (
+    <div
+      className={back ? "guest-seated guest-back-view" : "guest-seated"}
+      data-facing={chair.facing}
+      style={style}
+    >
+      {back ? (
+        <PoseCell id={id} col={1} row={1} />
+      ) : (
+        <PoseCell
+          id={id}
+          col={5}
+          row={chair.facing === "down" ? 0 : 2}
+          flip={chair.facing === "l"}
+        />
+      )}
     </div>
   );
 }

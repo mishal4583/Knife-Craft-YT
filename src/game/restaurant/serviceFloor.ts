@@ -18,17 +18,32 @@
  * the next arriving never share a chair.
  */
 import { guestLookFor } from "./peopleLooks";
+import {
+  TALL_ASPECT,
+  TALL_CELL,
+  WIDE_ASPECT,
+  WIDE_CELL,
+  chairSpot,
+  tallTable,
+  wideTable,
+  type Chair,
+  type DiningTable,
+} from "./diningSeats";
 import type { KitchenMapArtStage } from "../kitchen/kitchenMapArt";
 import type { QualityLabel } from "@/types/game";
 
 export type FloorPoint = { x: number; y: number };
 export type FloorSeat = {
-  /** Where the customer sits (feet), map percent. */
+  /** Where the first customer sits (feet), map percent: the front chair. */
   seat: FloorPoint;
-  /** The middle of the table in front of the seat (where the plate goes). */
+  /** The middle of the table in front of the seat. */
   table: FloorPoint;
   /** Outside the door → the seat, through open floor. */
   path: readonly FloorPoint[];
+  /** The table's real chairs, in the order a party fills them, and where each one's guest walks to (diningSeats.ts). */
+  chairs: DiningTable["chairs"];
+  spots: readonly FloorPoint[];
+  top: DiningTable["top"];
 };
 
 /** The part of the painting the floor view shows: the dining room and the door. */
@@ -40,29 +55,40 @@ export const FLOOR_PASS: FloorPoint = { x: 50, y: 57 };
 const OUTSIDE: FloorPoint = { x: 50, y: 93 };
 const DOOR: FloorPoint = { x: 50, y: 81 };
 
-const seat = (sx: number, sy: number, via: FloorPoint, tableY: number): FloorSeat => ({
-  seat: { x: sx, y: sy },
-  table: { x: sx, y: tableY },
-  path: [OUTSIDE, DOOR, via, { x: sx, y: sy }],
-});
+/** A front table of the upright map with the walk to it: through the door, `via`, then the front chair. */
+const seat = (
+  stage: KitchenMapArtStage,
+  index: 0 | 1,
+  ...via: readonly FloorPoint[]
+): FloorSeat => {
+  const t = tallTable(stage, index);
+  const spots = t.chairs.map((c) => chairSpot(c, TALL_CELL, TALL_ASPECT));
+  return {
+    seat: spots[0]!,
+    table: { x: t.top.x, y: t.top.y },
+    path: [OUTSIDE, DOOR, ...via, spots[0]!],
+    chairs: t.chairs,
+    spots,
+    top: t.top,
+  };
+};
 
 export const FLOOR_SEATS: Readonly<Record<KitchenMapArtStage, readonly [FloorSeat, FloorSeat]>> = {
-  humble: [seat(42, 73.5, { x: 48, y: 77 }, 69), seat(70, 73.5, { x: 56, y: 77 }, 69)],
+  humble: [seat("humble", 0, { x: 48, y: 77 }), seat("humble", 1, { x: 56, y: 77 })],
   growing: [
-    seat(55, 74.5, { x: 54, y: 78 }, 70.5),
-    {
-      seat: { x: 67.5, y: 66.5 },
-      table: { x: 67.5, y: 62.5 },
-      path: [OUTSIDE, DOOR, { x: 64, y: 78 }, { x: 70, y: 72 }, { x: 67.5, y: 66.5 }],
-    },
+    seat("growing", 0, { x: 54, y: 78 }),
+    seat("growing", 1, { x: 64, y: 78 }, { x: 74, y: 72 }, { x: 74, y: 65 }),
   ],
-  established: [seat(44.5, 73.5, { x: 47, y: 77 }, 69.5), seat(68, 73.5, { x: 58, y: 77 }, 69.5)],
-  "neighborhood-cafe": [seat(42, 74.5, { x: 46, y: 78 }, 70), seat(74, 74.5, { x: 64, y: 78 }, 70)],
+  established: [seat("established", 0, { x: 47, y: 77 }), seat("established", 1, { x: 58, y: 77 })],
+  "neighborhood-cafe": [
+    seat("neighborhood-cafe", 0, { x: 46, y: 78 }),
+    seat("neighborhood-cafe", 1, { x: 64, y: 78 }),
+  ],
   "flourishing-cafe": [
-    seat(42.5, 74, { x: 46, y: 77.5 }, 70),
-    seat(67, 74, { x: 58, y: 77.5 }, 70),
+    seat("flourishing-cafe", 0, { x: 46, y: 77.5 }),
+    seat("flourishing-cafe", 1, { x: 58, y: 77.5 }),
   ],
-  grand: [seat(42.5, 75.5, { x: 46, y: 79 }, 71.5), seat(70.5, 75.5, { x: 60, y: 79 }, 71.5)],
+  grand: [seat("grand", 0, { x: 46, y: 79 }), seat("grand", 1, { x: 60, y: 79 })],
 };
 
 /** A map point in the floor view's own percent (0–100 of the view box). */
@@ -332,17 +358,9 @@ export function partySizeFor(orderId: string, waiting: number): number {
   return 1;
 }
 
-/** Where a party of `n` sits around a table: the front pair, then the back pair (map percent). */
+/** Where a party of `n` sits around a table: one on each of its real chairs, the front one first (map percent). */
 export function partySpots(s: FloorSeat, n: number): FloorPoint[] {
-  if (n <= 1) return [s.seat];
-  const dx = 4.5;
-  const back = s.table.y - 4;
-  return [
-    { x: s.seat.x - dx, y: s.seat.y },
-    { x: s.seat.x + dx, y: s.seat.y },
-    { x: s.seat.x - dx, y: back },
-    { x: s.seat.x + dx, y: back },
-  ].slice(0, Math.min(MAX_PARTY, n));
+  return s.spots.slice(0, Math.max(1, Math.min(MAX_PARTY, n)));
 }
 
 /** The walk to a party spot: the table's own path, then round the table's side for the back seats. */
@@ -535,9 +553,11 @@ export type FloorGeo = {
   cashier: (stage: KitchenMapArtStage) => FloorPoint;
   takeaway: (stage: KitchenMapArtStage) => FloorPoint;
   takeawayStand: (stage: KitchenMapArtStage) => FloorPoint;
-  /** Half the gap between a party's two chairs, and how far above the cloth the back pair sits. */
+  /** How far a guest steps round the table on the way to a side or back chair. */
   partyDx: number;
-  partyBack: number;
+  /** A person's size in this room (width of one sheet cell, percent of the picture) and the picture's width over height. */
+  cell: (stage: KitchenMapArtStage) => number;
+  aspect: number;
   /** How far beside the seat the waiter stands. */
   standDx: number;
 };
@@ -552,20 +572,32 @@ const TALL_GEO: FloorGeo = {
   takeaway: takeawaySpot,
   takeawayStand,
   partyDx: 4.5,
-  partyBack: 4,
+  cell: () => TALL_CELL,
+  aspect: TALL_ASPECT,
   standDx: 9,
 };
 
-/** One wide front table: the cloth centre, the chair at its front (feet), and the way in from the door. */
-const wseat = (tx: number, ty: number, door: FloorPoint, outside: FloorPoint): FloorSeat => {
-  const sy = ty + 8;
-  const via = { x: tx + (tx < door.x ? 3 : -3), y: sy + 4 };
+/** One wide front table: the cloth centre, its chairs, and the way in from the door. */
+const wseat = (
+  stage: KitchenMapArtStage,
+  tx: number,
+  ty: number,
+  door: FloorPoint,
+  outside: FloorPoint,
+): FloorSeat => {
+  const t = wideTable(stage, tx, ty);
+  const spots = t.chairs.map((c) => chairSpot(c, WIDE_CELL[stage], WIDE_ASPECT));
+  const front = spots[0]!;
+  const via = { x: tx + (tx < door.x ? 3 : -3), y: front.y + 4 };
   // Straight in through the door first (developer 2026-11-26: people were drawn walking sideways in the doorway): a point right above the door, and only then across the floor to the table.
   const gate = { x: door.x, y: door.y - 7 };
   return {
-    seat: { x: tx, y: sy },
+    seat: front,
     table: { x: tx, y: ty },
-    path: [outside, door, ...(gate.y > via.y ? [gate] : []), via, { x: tx, y: sy }],
+    path: [outside, door, ...(gate.y > via.y ? [gate] : []), via, front],
+    chairs: t.chairs,
+    spots,
+    top: t.top,
   };
 };
 
@@ -582,8 +614,8 @@ const WIDE_STAGES: Readonly<Record<KitchenMapArtStage, WideStage>> = {
     door: { x: 50, y: 70 },
     outside: { x: 50, y: 86 },
     tables: [
-      { x: 25, y: 42.5 },
-      { x: 73, y: 42.5 },
+      { x: 24.7, y: 42.5 },
+      { x: 72.75, y: 42.5 },
     ],
     pass: { x: 50, y: 30 },
   },
@@ -591,8 +623,8 @@ const WIDE_STAGES: Readonly<Record<KitchenMapArtStage, WideStage>> = {
     door: { x: 50, y: 63 },
     outside: { x: 50, y: 80 },
     tables: [
-      { x: 30, y: 47 },
-      { x: 69, y: 47 },
+      { x: 31.1, y: 47 },
+      { x: 68.85, y: 47 },
     ],
     pass: { x: 50, y: 21.5 },
   },
@@ -600,8 +632,8 @@ const WIDE_STAGES: Readonly<Record<KitchenMapArtStage, WideStage>> = {
     door: { x: 50, y: 68 },
     outside: { x: 50, y: 84 },
     tables: [
-      { x: 39, y: 44.4 },
-      { x: 61, y: 44.4 },
+      { x: 39.75, y: 44.4 },
+      { x: 61.35, y: 44.4 },
     ],
     pass: { x: 50, y: 21 },
   },
@@ -609,8 +641,8 @@ const WIDE_STAGES: Readonly<Record<KitchenMapArtStage, WideStage>> = {
     door: { x: 50, y: 64 },
     outside: { x: 50, y: 82 },
     tables: [
-      { x: 28.6, y: 46.3 },
-      { x: 73.2, y: 45.7 },
+      { x: 28.9, y: 46.3 },
+      { x: 73.35, y: 45.7 },
     ],
     pass: { x: 50, y: 19 },
   },
@@ -618,8 +650,8 @@ const WIDE_STAGES: Readonly<Record<KitchenMapArtStage, WideStage>> = {
     door: { x: 50, y: 63 },
     outside: { x: 50, y: 81 },
     tables: [
-      { x: 31, y: 42.5 },
-      { x: 67.9, y: 42.5 },
+      { x: 30.9, y: 42.5 },
+      { x: 68, y: 42.5 },
     ],
     pass: { x: 50, y: 19 },
   },
@@ -627,7 +659,7 @@ const WIDE_STAGES: Readonly<Record<KitchenMapArtStage, WideStage>> = {
     door: { x: 50, y: 65 },
     outside: { x: 50, y: 82 },
     tables: [
-      { x: 39.9, y: 48.9 },
+      { x: 40, y: 48.9 },
       { x: 60.4, y: 48.2 },
     ],
     pass: { x: 50, y: 18 },
@@ -637,8 +669,8 @@ const WIDE_STAGES: Readonly<Record<KitchenMapArtStage, WideStage>> = {
 const wideSeats = (st: KitchenMapArtStage): readonly [FloorSeat, FloorSeat] => {
   const w = WIDE_STAGES[st];
   return [
-    wseat(w.tables[0].x, w.tables[0].y, w.door, w.outside),
-    wseat(w.tables[1].x, w.tables[1].y, w.door, w.outside),
+    wseat(st, w.tables[0].x, w.tables[0].y, w.door, w.outside),
+    wseat(st, w.tables[1].x, w.tables[1].y, w.door, w.outside),
   ];
 };
 const WIDE_SEATS_CACHE = new Map<KitchenMapArtStage, readonly [FloorSeat, FloorSeat]>();
@@ -656,11 +688,25 @@ const WIDE_GEO: FloorGeo = {
   takeaway: (st) => ({ x: 58, y: WIDE_STAGES[st].pass.y + 5 }),
   takeawayStand: (st) => ({ x: 52, y: WIDE_STAGES[st].pass.y + 6 }),
   partyDx: 3.2,
-  partyBack: 7,
+  cell: (st) => WIDE_CELL[st],
+  aspect: WIDE_ASPECT,
   standDx: 11,
 };
 
 export const floorGeo = (wide: boolean): FloorGeo => (wide ? WIDE_GEO : TALL_GEO);
+
+/**
+ * The size of a person in this room, as the stylesheet's own variables (serviceFloor.css): `--box`, the width of a person's box in the view;
+ * `--cell-h`, a figure's height as a share of the view's height (wide rooms), which every bubble and face rises by.
+ */
+export function roomSize(g: FloorGeo, stage: KitchenMapArtStage): Record<string, string> {
+  const viewW = g.view.x1 - g.view.x0;
+  const box = (g.cell(stage) / 1.24 / viewW) * 100;
+  return {
+    "--box": `${box.toFixed(2)}%`,
+    "--cell-h": String(Number(((g.cell(stage) * g.aspect) / 100).toFixed(4))),
+  };
+}
 
 // ---- the geometry functions above, taking the plan they work on (default: the tall one, as before) ----
 /** `inView` on a plan. */
@@ -689,39 +735,23 @@ export function walkFramesOf(
     return { at: Math.round((t / total) * 1000) / 10, x: v.x, y: v.y };
   });
 }
-/** Where a party sits and how it gets there, on a plan. */
-export function partySpotsOf(s: FloorSeat, n: number, g: FloorGeo): FloorPoint[] {
-  if (n <= 1) return [s.seat];
-  // The wide pictures' tables have one chair on each side (developer 2026-12-06: "they are not sitting properly"): the party takes the front chair, then the far one, then the left and the right.
-  if (g.wide)
-    return WIDE_CHAIRS.map((c) => ({ x: s.table.x + c.dx, y: s.table.y + c.dy })).slice(
-      0,
-      Math.min(MAX_PARTY, n),
-    );
-  const back = s.table.y - g.partyBack;
-  return [
-    { x: s.seat.x - g.partyDx, y: s.seat.y },
-    { x: s.seat.x + g.partyDx, y: s.seat.y },
-    { x: s.seat.x - g.partyDx, y: back },
-    { x: s.seat.x + g.partyDx, y: back },
-  ].slice(0, Math.min(MAX_PARTY, n));
+/** Where a party sits, on a plan (the plan's own tables carry their chairs). */
+export function partySpotsOf(s: FloorSeat, n: number, _g?: FloorGeo): FloorPoint[] {
+  return partySpots(s, n);
 }
-/** The chairs of a wide table, from its cloth's centre (picture percent), in the order a party fills them; and which way each guest faces. */
-export type ChairRole = "front" | "back" | "left" | "right";
-const WIDE_CHAIRS: readonly { role: ChairRole; dx: number; dy: number }[] = [
-  { role: "front", dx: 0, dy: 8 },
-  { role: "back", dx: 0, dy: -5.5 },
-  { role: "left", dx: -6.6, dy: 3 },
-  { role: "right", dx: 6.6, dy: 3 },
-];
-/** The chair guest `i` of a party sits in (the wide room only: the tall map keeps its two front chairs). */
-export const chairRoleOf = (i: number, g: FloorGeo): ChairRole | undefined =>
-  g.wide ? WIDE_CHAIRS[Math.min(i, WIDE_CHAIRS.length - 1)]!.role : undefined;
-/** Where the plate of guest `i` lies on the cloth, in front of their chair (the wide room only; the tall map keeps the offset above the seat). */
-export const plateSpotOf = (s: FloorSeat, i: number, g: FloorGeo): FloorPoint | undefined => {
-  if (!g.wide) return undefined;
-  const c = WIDE_CHAIRS[Math.min(i, WIDE_CHAIRS.length - 1)]!;
-  return { x: s.table.x + c.dx * 0.42, y: s.table.y + c.dy * 0.2 };
+/** The chair guest `i` of a party sits in. */
+export const chairOf = (s: FloorSeat, i: number): Chair =>
+  s.chairs[Math.min(i, s.chairs.length - 1)]!;
+/** Where the plate of guest `i` lies on the table top, in front of their chair. */
+export const plateSpotOf = (s: FloorSeat, i: number): FloorPoint => {
+  const c = chairOf(s, i);
+  const { x, y, rx, ry } = s.top;
+  const toward = Math.max(-1, Math.min(1, (c.x - x) / rx));
+  if (c.facing === "r" || c.facing === "l") return { x: x + toward * rx * 0.6, y };
+  // (a plate on the far side lies nearer the middle: at the edge it covered the guest who faces us)
+  return c.facing === "up"
+    ? { x: x + toward * rx * 0.6, y: y + ry * 0.5 }
+    : { x: x + toward * rx * 0.3, y: y - ry * 0.2 };
 };
 export function pathToSpotOf(s: FloorSeat, spot: FloorPoint, g: FloorGeo): FloorPoint[] {
   const lead = s.path.slice(0, -1);

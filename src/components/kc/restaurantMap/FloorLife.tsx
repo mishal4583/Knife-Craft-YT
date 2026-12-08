@@ -1,4 +1,4 @@
-import { useMemo, type CSSProperties, type ReactNode } from "react";
+import { Fragment, useMemo, type CSSProperties, type ReactNode } from "react";
 import {
   facingOf,
   floorCast,
@@ -9,7 +9,8 @@ import {
 } from "@/game/restaurant/floorLife";
 import { CELL, PEOPLE_LOOKS, WORK_CELLS, type PeopleLook } from "@/game/restaurant/peopleLooks";
 import type { SecondFloorState } from "@/game/restaurant/secondFloor";
-import { GuestPoses } from "./GuestPoses";
+import { GuestPoses, Seated } from "./GuestPoses";
+import { chairSpot } from "@/game/restaurant/diningSeats";
 import { PoseCell } from "./CharacterSprite";
 import { plateUrl } from "@/game/restaurant/mapDishes";
 import { usePeopleSheets } from "./peopleSheets";
@@ -260,9 +261,12 @@ export function MapCast({
         if (info && !failed && !loaded) return null; // still loading: nothing drawn yet
         const sprite = loaded;
         const sits = actor.stops.some((s) => s.pose === "sit");
-        return (
+        // A guest with a painted chair: their figure is drawn on it while they sit, sized to the painting (developer 2026-12-08).
+        const seat = sprite && info ? actor.seat : undefined;
+        const spot = seat ? chairSpot(seat.chair, seat.cell, seat.aspect) : undefined;
+        const wide = seat && info ? seat.cell * info.scale : 0;
+        const figure = (
           <div
-            key={actor.id}
             className={`floor-actor floor-actor--${actor.kind}`}
             data-actor={actor.kind}
             data-look={sprite ? info?.id : undefined}
@@ -272,7 +276,13 @@ export function MapCast({
               <div
                 className="floor-person floor-person--sprite"
                 data-gender={info.gender}
-                style={{ "--cs-scale": info.scale } as CSSProperties}
+                style={
+                  {
+                    "--cs-scale": info.scale,
+                    // no shadow on the floor beside the chair while they sit
+                    ...(seat ? { "--cs-shadow": `${k}-walk ${timing} step-end` } : {}),
+                  } as CSSProperties
+                }
               >
                 {layers.map((layer, n) => {
                   const p = layerProps(layer, actor.kind === "guest");
@@ -302,7 +312,13 @@ export function MapCast({
                                 ? "cs-bob"
                                 : ""
                         }
-                        style={p.eat ? { animationDelay: `${-(actor.delay % 16)}s` } : undefined}
+                        style={
+                          seat && (layer === "sit" || layer === "eat")
+                            ? { visibility: "hidden" }
+                            : p.eat
+                              ? { animationDelay: `${-(actor.delay % 16)}s` }
+                              : undefined
+                        }
                       />
                       {/* the real dish on the waiter's tray, in the hands of this pose (one picture per dish carried; the keyframes show the one being carried) */}
                       {layer.startsWith("carry-")
@@ -380,6 +396,34 @@ export function MapCast({
               </div>
             )}
           </div>
+        );
+        return (
+          <Fragment key={actor.id}>
+            {figure}
+            {seat && spot && info ? (
+              <div
+                className="floor-seated"
+                data-testid="floor-seated"
+                data-look={info.id}
+                style={{
+                  left: pct(spot.x - wide / 2),
+                  top: pct(spot.y + (0.0753 * seat.cell - 0.925 * wide) * seat.aspect),
+                  width: pct(wide),
+                  zIndex: Math.round(spot.y * 10),
+                  opacity: 0,
+                  animation: `${k}-sit ${timing} step-end`,
+                }}
+              >
+                {/* the small bob of a guest who is eating */}
+                <div
+                  className="floor-seated-eat"
+                  style={{ animationDelay: `${-(Math.abs(actor.delay) % 3.2)}s` }}
+                >
+                  <Seated id={info.id} scale={info.scale} spot={spot} {...seat} />
+                </div>
+              </div>
+            ) : null}
+          </Fragment>
         );
       })}
       {children}

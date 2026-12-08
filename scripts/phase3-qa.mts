@@ -409,6 +409,14 @@ function run(ctxs: ChaosContext[]): (ChaosEventId | null)[] {
       /AVALANCHE_SKIP/.test(scene),
     "C15: the avalanche is bounded (a fixed count), Skip-able, and fully destroyed (also on restart)",
   );
+  // Developer 2026-12-08 ("what is this thing": flat shapes lying on the bread).
+  assert(
+    /targets: \[\.\.\.this\.pieceImages\.values\(\)\],\s*alpha: 0/.test(startAv) &&
+      /this\.paintAvalanche\(/.test(startAv) &&
+      /business\/ingredients\/\$\{kind\}\.webp/.test(body(scene, "private paintAvalanche(")) &&
+      /this\.dropFoodIn\(\)/.test(endAv),
+    "C15b: the order's food waits off the board until the avalanche is gone; the vegetables are the game's own paintings",
+  );
   assert(
     /this\.chaos === "rush-hour"[\s\S]{0,200}CHAOS\.RUSH_PACE/.test(
       body(scene, "private startPlating("),
