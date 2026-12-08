@@ -3431,6 +3431,7 @@ Schedule and rules: `docs/planning/REQUIRED-UPGRADES-PLAN-2026-12-08.md`. Wiring
 | Buying | `App.buyRequiredNow` on the latest save; a kitchen's ledger entry through `App.withKitchenEntry` (its one site) |
 | Pay later | kitchen: lent, spent, `takeOnCredit`; machine: `buyStation(..., { onCredit: true })`; repaid by `supplierCredit.repayFromEarnings` |
 | Save | `business.expansion.paidLevel` (one required purchase a service); ownership is the stores' own |
+| Bought on its own screen | `withRequiredCounted` (App `countedAsRequired`: Kitchen Upgrades and the Second Floor) counts the asked-for item as that service's purchase |
 | Countdown | `Kitchen.tsx` next-upgrade strip, `SecondFloorView.tsx` card and pill, the check's `psc-upgrade-soon` line |
 | Analytics | `required_upgrade_shown`, `required_upgrade_bought` (`item`, `level`, `credit`) |
 

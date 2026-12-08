@@ -312,6 +312,8 @@ export function PreServiceCheck({
     staffMissing.length > 0,
     !!fridge && fridge.status !== "ok",
     openCleaningTasks > 0,
+    // a required kitchen or machine is its own card below: the badge must not say READY over a blocked START
+    !!upgradeNeed,
   ].filter(Boolean).length;
   const jumpToRoutineSection = (id: string) => {
     document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "center" });
@@ -398,7 +400,9 @@ export function PreServiceCheck({
                       : "bg-sage/20 text-olive",
                   )}
                 >
-                  {routineNeedsAttention > 0 ? `${routineNeedsAttention} CHECKS` : "READY"}
+                  {routineNeedsAttention > 0
+                    ? `${routineNeedsAttention} CHECK${routineNeedsAttention === 1 ? "" : "S"}`
+                    : "READY"}
                 </span>
               </div>
               <div className="mt-2 grid grid-cols-2 gap-1.5">

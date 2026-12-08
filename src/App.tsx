@@ -301,7 +301,7 @@ import { ticketsFor } from "@/game/restaurant/serviceTickets";
 import { consumeCampaignOrderStock } from "@/game/restaurant/campaignStock";
 import { purchaseParts } from "@/game/restaurant/purchaseParts";
 import { servicePlanFor, servicePlanNeedsSheet } from "@/game/restaurant/preServiceCheck";
-import { buyRequiredUpgrade } from "@/game/restaurant/requiredUpgrades";
+import { buyRequiredUpgrade, withRequiredCounted } from "@/game/restaurant/requiredUpgrades";
 import { buyNeededFridge, newFridgeDiscountRewardId } from "@/game/restaurant/fridgeUpgradeNeed";
 import { runInspectorVisit } from "@/game/restaurant/healthInspector";
 import {
@@ -1562,7 +1562,7 @@ export function App() {
                           restaurantLevelOf(current.levelProgress),
                         );
     if (result.ok) {
-      persist(result.save);
+      persist(action.kind === "buy" ? countedAsRequired(current, result.save) : result.save);
       // Only the Second Floor's own knowledge: what kind of step, which machine, how much (stable names; values in the data).
       sendAnalyticsEvent("floor_action", {
         action: action.kind,
@@ -1922,6 +1922,12 @@ export function App() {
     return appendLedgerEntry(s, "kitchen-investment-purchase", -price, id);
   }
 
+  /** A required item bought on its own screen is the next service's one required purchase (requiredUpgrades.ts). */
+  function countedAsRequired(before: SaveData, after: SaveData): SaveData {
+    const next = levelNumber(before.levelProgress.highestUnlockedLevelId);
+    return RESTAURANT_MODE ? withRequiredCounted(before, after, next) : after;
+  }
+
   function buildKitchenUpgrade(id: string) {
     // The latest persisted save (not the render closure): a double tap
     // before re-render sees the tier already built and buys nothing.
@@ -1929,7 +1935,7 @@ export function App() {
     if (!current) return { ok: false as const, reason: "unknownUpgrade" as const };
     const result = purchaseKitchenUpgrade(current, id);
     if (result.ok) {
-      persist(withKitchenEntry(result.save, result.price, id));
+      persist(countedAsRequired(current, withKitchenEntry(result.save, result.price, id)));
       // Phase 5 (A): the before-and-after of the kitchen just built — only
       // after the purchase is saved; one at a time (a second build while one
       // shows just updates the kitchen behind it).

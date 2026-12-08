@@ -13,7 +13,16 @@
 //   F5. far too little money: no ad, nothing required, the supplier's cover is still there.
 //  Z. both cards fit at 320 px; no page errors.
 // Prints PASS/FAIL per check and exits 1 on any failure.
-import { MOVED_IN_BUSINESS, launch, boot, seedSave, sleep, readSave, shot } from "./harness.mjs";
+import {
+  MOVED_IN_BUSINESS,
+  REQUIRED_PLAYS_DONE,
+  launch,
+  boot,
+  seedSave,
+  sleep,
+  readSave,
+  shot,
+} from "./harness.mjs";
 
 const results = [];
 const check = (id, ok, detail) => {
@@ -33,10 +42,13 @@ const saveAt = (n, credits, business = {}) =>
     credits,
     business: {
       ...MOVED_IN_BUSINESS,
+      // the one-time required games (business/requiredPlays.ts) are done: Level 13 would ask for the Car Park first
+      ...REQUIRED_PLAYS_DONE,
       inventory: {},
       staff: { hiredRoles: ["server", "cashier"] },
-      // Today's sauce is made (the delivery routine's step from Level 10), so "Open for service" reaches the check.
+      // Today's sauce is made and the car park cleared (the delivery routine's daily steps), so "Open for service" reaches the check.
       sauceStation: { doneDay: business.calendar?.businessDay ?? 1 },
+      carPark: { doneDay: business.calendar?.businessDay ?? 1 },
       ...business,
     },
     levelProgress: progress(n),

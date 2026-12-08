@@ -4,6 +4,7 @@
 //      overlaps neither the wallet, Settings nor the shortcut column.
 //   K3 a tap opens Kitchen Upgrades and buys nothing (wallet and ledger unchanged).
 //   K4 level reached and enough money: "Ready"; every tier built: no strip.
+//      Rule changed (developer 2026-12-08, required upgrades): a tier due within three services says when it is needed instead (K4b).
 //   K5 no console errors.
 // Prints PASS/FAIL per check and exits 1 on any failure.
 import { launch, boot, seedSave, MOVED_IN_BUSINESS, sleep, readSave, shot } from "./harness.mjs";
@@ -144,9 +145,18 @@ check(
 );
 
 // ---------- K4 ----------
-await boot(page, saveAt(16, 2000000, ["humble-kitchen"]));
+// Level 6: on sale, and not yet due (the Growing Kitchen is required at Level 10)
+await boot(page, saveAt(6, 2000000, ["humble-kitchen"]));
 await toKitchen();
 const ready = await strip();
+await boot(page, saveAt(16, 2000000, ["humble-kitchen"]));
+await toKitchen();
+const due = await strip();
+check(
+  "K4b a required tier that is due says so",
+  due?.state === "ready" && /Needed now/.test(due.text),
+  due,
+);
 await boot(page, saveAt(60, 0, TIERS));
 await toKitchen();
 const none = await strip();

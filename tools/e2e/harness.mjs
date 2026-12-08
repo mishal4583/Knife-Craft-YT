@@ -224,6 +224,9 @@ export const PAIGE_QUIET = { hired: true, seen: [], tipsOff: true };
 /** The health inspector is not due (his next visit is past the last level). */
 export const INSPECTOR_AWAY = { nextLevel: 999, streak: 0, visits: 0, last: null };
 
+/** The required kitchens and machines (restaurant/requiredUpgrades.ts) are not asked for: this service's purchase is past the last level. */
+export const UPGRADES_AWAY = { paidLevel: 999 };
+
 /** The device's day as the game keys it (daily/DailyOrderManager.ts). */
 const todayKey = (d = new Date()) =>
   `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
@@ -258,6 +261,9 @@ export function seedSave(overrides = {}) {
         ownBusiness && "healthInspector" in ownBusiness
           ? ownBusiness.healthInspector
           : INSPECTOR_AWAY,
+      // Rule changed (developer 2026-12-08, required upgrades): a seeded save deep in the campaign owns no kitchen or machine, so the check
+      // would stop every test about something else; requiredupgrades.mjs passes `expansion: undefined` to meet the gate.
+      expansion: ownBusiness && "expansion" in ownBusiness ? ownBusiness.expansion : UPGRADES_AWAY,
     },
     // Seeds use the current campaign numbers (the 91-level plan, 2026-11-07; they were the 150-level numbers before). Without the stamp the game
     // renumbers a save as a 250-level one; a test of that migration passes

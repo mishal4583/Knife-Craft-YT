@@ -141,6 +141,7 @@ import { menuGuestsPerService } from "../src/game/restaurant/restaurantProgressi
 import { kitchenGuestSeats } from "../src/game/restaurant/restaurantInvestments.ts";
 import { restaurantLevelOf } from "../src/game/restaurant/restaurantMenu.ts";
 import { coverWithCredit } from "../src/game/restaurant/serviceCover.ts";
+import { buyRequiredUpgrade } from "../src/game/restaurant/requiredUpgrades.ts";
 import { repayFromEarnings, supplierCreditOf } from "../src/game/restaurant/supplierCredit.ts";
 import { HALF_WAGES_FROM, closingPay, halfPay } from "../src/game/restaurant/staffRequirements.ts";
 import { withDishOrdered } from "../src/game/restaurant/dishHeat.ts";
@@ -197,6 +198,11 @@ export type SimOptions = {
   collectAchievements?: boolean;
   /** Deep check 2026-11-12: a player who never buys a bigger fridge (the study of whether the Basic fridge can block a service). */
   noFridgeUpgrade?: boolean;
+  /**
+   * Required upgrades (developer 2026-12-08): buy what the Pre-Service Check asks for, as START makes the player do (paid, or on credit when
+   * the wallet is short). Off by default: the economy studies' recorded figures were measured without it.
+   */
+  requiredUpgrades?: boolean;
 };
 export type Stats = {
   levels: number;
@@ -384,6 +390,37 @@ function playLevel(save: SaveData, n: number, opts: SimOptions, stats: Stats): S
   if (plan.progress !== s.levelProgress) s = { ...s, levelProgress: plan.progress };
   if (plan.opening) s = openDay(s, n);
   const replan = () => (plan = servicePlanFor(s, level)!);
+
+  if (opts.requiredUpgrades && plan.upgradeNeed) {
+    const need = plan.upgradeNeed;
+    const bought = buyRequiredUpgrade(
+      s,
+      n,
+      restaurantLevelOf(s.levelProgress),
+      1_800_000_000_000,
+      !need.canPay,
+      need.todayCost,
+    );
+    if (!bought.ok) {
+      stats.blocked.push(`${where}: required ${need.upgrade.id} (${bought.reason})`);
+      return s;
+    }
+    s = persist(
+      bought.kitchenPaid > 0
+        ? appendLedgerEntry(
+            bought.save,
+            "kitchen-investment-purchase",
+            -bought.kitchenPaid,
+            need.upgrade.id,
+          )
+        : bought.save,
+      stats,
+      `${where} required ${need.upgrade.id}`,
+    );
+    // The kitchen's own achievements pay on collecting; the broke player spends that elsewhere too (their wallet is empty before every service).
+    if (profile === "broke") s = drain(s);
+    replan();
+  }
 
   // Staff: hiring is free. Hiring can create a requirement (a Manager for a
   // team of five), so keep hiring until nothing is missing, like a player.

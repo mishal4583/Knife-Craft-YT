@@ -4,10 +4,10 @@
 //   K3 the Second Floor screen shows one face per hired Floor Cleaner (two when two are hired), the woman then the man
 //   K4 Cleanliness: "A Cleaner for today" is the man with the mop (cleaner-today.webp); every picture loaded
 //   K5 no console errors
-//   K6 (2026-11-07) a Cleaner hired: opening Cleanliness puts the team to work on what it can (supplies there), the rest says who it waits for
-//      ("Still open: ... for a Prep Cook ... for a Server"), each such row offers "Hire a Prep Cook / Server", and the Cleaner's own chores are gone
+//   K6 a Cleaner hired: opening Cleanliness does the open chores. Rule changed (developer 2026-12-07: "a cleaner is hired ... why are these tasks
+//      not automatically being completed"): a Cleaner on duty also does an unhired role's chores, so nothing waits for a Prep Cook any more
 // Prints PASS/FAIL per check and exits 1 on any failure.
-import { MOVED_IN_BUSINESS, launch, boot, seedSave, sleep, shot } from "./harness.mjs";
+import { MOVED_IN_BUSINESS, launch, boot, seedSave, sleep, shot, readSave } from "./harness.mjs";
 
 const results = [];
 const check = (id, ok, detail) => {
@@ -267,23 +267,26 @@ try {
   await sleep(900);
   const wait = await page.evaluate(() => ({
     line: document.querySelector('[data-testid="cleaner-waiting"]')?.textContent ?? "",
-    onDuty: !!document.querySelector('[data-testid="cleaner-on-duty"]'),
+    covered: !!document.querySelector(
+      '[data-testid="cleaner-on-duty"], [data-testid="cleanliness-all-ready"]',
+    ),
     hireChips: [...document.querySelectorAll("[data-need-staff]")].map((e) =>
       e.getAttribute("data-need-staff"),
     ),
     tasks: [...document.querySelectorAll("[data-task]")].map((e) => e.getAttribute("data-task")),
   }));
+  const left = (await readSave(page)).business.cleanliness?.tasks?.map((t) => t.kind) ?? null;
   await shot(page, "cleaners-6-waiting");
   check(
-    "K6 a Cleaner is hired: the catch-up cleaned equipment, bins and the toilet on opening; what is left waits for the Prep Cook, and says so",
-    wait.onDuty &&
-      /for a Prep Cook/.test(wait.line) &&
-      !/for a Server/.test(wait.line) &&
-      wait.hireChips.includes("prep-cook") &&
-      !wait.tasks.includes("equipment") &&
-      !wait.tasks.includes("bins") &&
-      !wait.tasks.includes("toilet"),
-    wait,
+    "K6 a Cleaner is hired: opening Cleanliness does every chore, the Prep Cook's too; nothing waits and no hire is asked",
+    wait.covered &&
+      wait.line === "" &&
+      wait.hireChips.length === 0 &&
+      Array.isArray(left) &&
+      !["equipment", "bins", "toilet", "stations", "spoiled-out"].some(
+        (k) => left.includes(k) || wait.tasks.includes(k),
+      ),
+    { ...wait, left },
   );
 
   const bad = logs.filter(

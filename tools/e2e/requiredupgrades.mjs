@@ -24,13 +24,17 @@ const check = (id, ok, detail) => {
   console.log(`${ok ? "PASS" : "FAIL"} ${id}`, detail === undefined ? "" : JSON.stringify(detail));
   if (!ok) failed = true;
 };
-const save = (n, credits, extra = {}) =>
+const save = (n, credits, { business, ...extra } = {}) =>
   seedSave({
     credits,
     business: {
-      ...MOVED_IN_BUSINESS,
-      ...ROUTINE_DONE_DAY_1,
-      staff: { hiredRoles: ["server", "cashier"] },
+      // the gate is ON here (the harness keeps it away from every other test)
+      expansion: undefined,
+      ...(business ?? {
+        ...MOVED_IN_BUSINESS,
+        ...ROUTINE_DONE_DAY_1,
+        staff: { hiredRoles: ["server", "cashier"] },
+      }),
     },
     levelProgress: {
       currentLevelId: `level-${n}`,
@@ -85,6 +89,17 @@ try {
   const start = await text("psc-start");
   const inView = await cardInView();
   await shot(page, "required-2-check");
+  const badge = await page.evaluate(
+    () =>
+      [...document.querySelectorAll('[data-testid="pre-service-check"] span')]
+        .map((s) => s.textContent.trim())
+        .find((t) => /^(READY|\d+ CHECKS?)$/.test(t)) ?? null,
+  );
+  check(
+    "U2b the opening badge counts it (never READY over a blocked START, and 1 CHECK is singular)",
+    /^1 CHECK$|^[2-9] CHECKS$/.test(badge ?? ""),
+    badge,
+  );
   check(
     "U2 the check asks for the Growing Kitchen and START waits",
     /Growing Kitchen/.test(card ?? "") && /Build it to start/.test(start ?? "") && inView,
@@ -208,6 +223,53 @@ try {
     { seenFirst, pill, seenPill, seenSmall },
   );
   check("U6 the Second Floor says which machine is needed", /Needed now/.test(chip ?? ""), chip);
+
+  // U8: a save far behind builds the asked-for kitchen on the Kitchen's own screen: that service asks for nothing more
+  await page.setViewport({ width: 390, height: 844, deviceScaleFactor: 1 });
+  // (the version-1 seed is granted the Growing Kitchen by level; with three machines owned the next one asked is the Established Kitchen)
+  const station = { level: 1, lastCollectAt: Date.now(), tables: 1, polish: 0 };
+  await boot(
+    page,
+    save(24, 50_000, {
+      business: {
+        ...MOVED_IN_BUSINESS,
+        ...ROUTINE_DONE_DAY_1,
+        staff: { hiredRoles: ["server", "cashier"] },
+        secondFloor: { stations: { coffee: station, drinks: station, pizza: station } },
+      },
+    }),
+  );
+  await openService();
+  const before8 = await text("psc-upgrade-need");
+  await page.reload({ waitUntil: "networkidle0" });
+  await sleep(3500);
+  await nav("kitchen");
+  await tap("next-kitchen-strip", 2500);
+  await clickButton(page, /Build ·/);
+  await sleep(2000);
+  const built8 = await readSave(page);
+  await page.reload({ waitUntil: "networkidle0" });
+  await sleep(3500);
+  await openService();
+  const asked = await text("psc-upgrade-need");
+  const sheet = await page.evaluate(
+    () => !!document.querySelector('[data-testid="pre-service-check"]'),
+  );
+  await shot(page, "required-8-own-screen");
+  check(
+    "U8 built on the Kitchen's own screen, it is that service's one purchase",
+    /Established Kitchen/.test(before8 ?? "") &&
+      built8.ownedKitchenUpgradeIds.includes("established-kitchen") &&
+      built8.business.expansion?.paidLevel === 24 &&
+      asked === null,
+    {
+      before8,
+      owned: built8.ownedKitchenUpgradeIds,
+      paid: built8.business.expansion,
+      asked,
+      sheet,
+    },
+  );
 
   const errors = (logs ?? []).filter((l) => /pageerror/i.test(String(l)));
   check("U7 no console errors", errors.length === 0, errors.slice(0, 3));

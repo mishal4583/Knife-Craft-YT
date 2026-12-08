@@ -131,6 +131,16 @@ export function requiredIn(
 export const neededText = (inServices: number): string =>
   inServices <= 0 ? "Needed now" : `Needed in ${inServices} service${inServices === 1 ? "" : "s"}`;
 
+/**
+ * A kitchen or machine bought on its OWN screen counts as the service's one required purchase when it is the very item the service at `level` was
+ * asking for. Without this a save that is far behind, which buys it upstairs instead of on the check, is asked for the next one at once.
+ */
+export function withRequiredCounted(before: SaveData, after: SaveData, level: number): SaveData {
+  const need = upgradeNeedFor(before, level);
+  if (!need || !ownsUpgrade(after, need.upgrade)) return after;
+  return { ...after, business: { ...after.business, expansion: { paidLevel: level } } };
+}
+
 export type RequiredBuyResult =
   | {
       ok: true;

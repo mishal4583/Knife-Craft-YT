@@ -5,6 +5,7 @@
 //   D never stuck: short of money it is built now and paid from earnings (no money, no entry); a franchise never asks again
 //   E the screens are wired (the check blocks START, says what is coming, the Kitchen and Second Floor count down)
 //   F a player who buys nothing optional can pay for every item when it is asked for
+//   G the whole campaign with the gate on: nobody is ever stopped, not even a player with an empty wallet before every level
 // Run: npx tsx scripts/required-upgrades-qa.mts
 import fs from "node:fs";
 import { DEFAULT_SAVE, type SaveData } from "../src/game/SaveManager.ts";
@@ -17,7 +18,9 @@ import {
   upgradeNeedFor,
   upgradePrice,
   upgradeSoonFor,
+  withRequiredCounted,
 } from "../src/game/restaurant/requiredUpgrades.ts";
+import { purchaseKitchenUpgrade } from "../src/game/kitchen/KitchenUpgradeManager.ts";
 import { STATIONS, secondFloorOf, stationDef } from "../src/game/restaurant/secondFloor.ts";
 import { KITCHEN_UPGRADE_CATALOG } from "../src/game/kitchen/kitchenUpgradeDefinitions.ts";
 import { repayFromEarnings, supplierCreditOf } from "../src/game/restaurant/supplierCredit.ts";
@@ -158,6 +161,19 @@ console.log("C. Paying");
     "C3: a save far behind is asked for one thing a service",
   );
   assert(upgradeNeedFor(upTo(91), 91) === null, "C4: owning everything, nothing is ever asked");
+  const own = purchaseKitchenUpgrade(behind, "growing-kitchen");
+  const counted = own.ok ? withRequiredCounted(behind, own.save, 40) : behind;
+  const early = purchaseKitchenUpgrade(at(8), "growing-kitchen");
+  assert(
+    own.ok &&
+      upgradeNeedFor(counted, 40) === null &&
+      upgradeNeedFor(counted, 41)?.upgrade.id === "coffee" &&
+      early.ok &&
+      withRequiredCounted(at(8), early.save, 8) === early.save &&
+      (fs.readFileSync("src/App.tsx", "utf8").match(/countedAsRequired\(current, /g) ?? [])
+        .length === 2,
+    "C5: buying the asked-for item on its own screen counts as that service's purchase",
+  );
 }
 
 console.log("D. Never stuck");
@@ -270,6 +286,32 @@ console.log("F. Affordable for a player who buys nothing optional");
     "F1: every item can be paid in full when asked, with at least $500 left for food",
     rows.filter((r) => r.have < r.price + dollars(500)),
   );
+}
+
+console.log("G. The whole campaign with the gate on");
+for (const profile of ["diligent", "broke"] as const) {
+  const { s, stats } = run(
+    profile,
+    freshRestaurantSave(),
+    1,
+    { profile, requiredUpgrades: true },
+    false,
+  );
+  const missing = REQUIRED_UPGRADES.filter((u) => !ownsUpgrade(s, u)).map((u) => u.id);
+  assert(
+    stats.levels === 91 &&
+      stats.blocked.length === 0 &&
+      stats.invariant.length === 0 &&
+      missing.length === 0,
+    `G ${profile}: all 91 levels start and end, every item owned`,
+    {
+      levels: stats.levels,
+      blocked: stats.blocked.slice(0, 3),
+      invariant: stats.invariant.slice(0, 3),
+      missing,
+    },
+  );
+  console.log(`    ${profile}: ends with ${$(s.credits)}, owes ${$(supplierCreditOf(s).owed)}`);
 }
 
 console.log(

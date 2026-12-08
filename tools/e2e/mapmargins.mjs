@@ -44,12 +44,11 @@ const saveFor = (upgrade) => {
 };
 
 const { browser, page, logs } = await launch();
-await page.setRequestInterception(true);
-const blocked = new Set();
-page.on("request", (req) => {
-  if ([...blocked].some((b) => req.url().includes(b))) req.abort();
-  else req.continue();
-});
+// Blocked through the browser itself, not a second request handler: the harness already intercepts requests for the YouTube stand-in, and two
+// handlers answer one request twice ("Request is already handled!").
+const network = await page.createCDPSession();
+await network.send("Network.enable");
+const block = (urls) => network.send("Network.setBlockedURLs", { urls });
 
 /** What the margin canvas shows: its fill kind, and for the left and right margins a sample of real pixels. */
 async function margins() {
@@ -130,7 +129,7 @@ for (const [w, h, kind] of [
 
 // ---- 2: a margin picture that cannot load: the old strips still fill ----
 await page.setViewport({ width: 2160, height: 910, deviceScaleFactor: 1 });
-blocked.add("margins/grand-left.webp");
+await block(["*margins/grand-left.webp*"]);
 await boot(page, saveFor("grand-kitchen"));
 await sleep(1800);
 await openMap();
@@ -145,7 +144,7 @@ check(
     fb.right.colours >= 40,
   fb && { fill: fb.fill, left: fb.left, right: fb.right },
 );
-blocked.clear();
+await block([]);
 
 // ---- 3: the Second Floor ----
 await boot(page, saveFor("grand-kitchen"));
