@@ -225,9 +225,10 @@ console.log("L. Which level the Market plans for");
       tools["frying-pans"]?.when === "today" &&
       tools["storage-containers"]?.when === "soon" &&
       tools["storage-containers"]?.level === 11 &&
-      tools["stock-pot"]?.when === "today" &&
+      // RULE CHANGE (developer 2026-12-10): no optional guest at L10, so the guest dish that needed the stock pot is not cooked today; nothing asks for one.
+      tools["stock-pot"] === undefined &&
       tools["mixing-bowls"]?.when === "today",
-    "L1: Level 10's check → the Market highlights today's tools (fry pan, stock pot, bowls) and the shopping list's (storage containers at L11; 91-level campaign)",
+    "L1: Level 10's check → the Market highlights today's tools (fry pan, bowls; no stock pot: no guest dish at L10 any more) and the shopping list's (storage containers at L11; 91-level campaign)",
     tools,
   );
   // A save whose current level is already played (or missing) still plans the next one.

@@ -233,6 +233,8 @@ export function Preparation({
     onNextOrder: () => void;
     /** Phase 3 §16 — a one-sentence batching hint ("Batch tip: ...") when the active and next order share a real component; null otherwise. Presentation only, never gameplay-affecting. */
     batchHint?: string | null;
+    /** A merged party (developer 2026-12-10): the steps an earlier plate of the table already prepared for this one (indexes into the recipe's steps); they are not cut again. */
+    skipSteps?: readonly number[];
     /** Label for ServiceOrderComplete's advance button — defaults to "Next Customer"; a campaign level about to complete also passes `endsLevel` (App.tsx decides which, based on ServiceSession.completedCount vs the level's own requiredOrders). */
     nextLabel?: string;
     /** The first levels: no "Next Customer" on the served card; chips for things to do on the way back to the Kitchen (restaurant/afterServe.ts). */
@@ -371,8 +373,13 @@ export function Preparation({
   // recipe (recipeId doubles as SaveData.recipeProgress's key either
   // way, so mastery/Cookbook tracking works identically for both — see
   // ServiceManager/App.tsx's recordServiceResult).
-  const givenSteps = service
-    ? preparationStepsForRecipe(service.order.recipe)
+  const allSteps = service ? preparationStepsForRecipe(service.order.recipe) : null;
+  // a merged party drops the steps an earlier plate made; never to nothing (an empty board has no first step), so a list that would be empty is the full one
+  const keptSteps = allSteps?.filter((_, i) => !(service?.skipSteps ?? []).includes(i));
+  const givenSteps = allSteps
+    ? keptSteps && keptSteps.length > 0
+      ? keptSteps
+      : allSteps
     : level!.preparationSteps;
   const onePortionSteps = completableSteps(givenSteps);
   // Customers who ordered the same dish: cut plate 1, then plate 2 …, cook once, serve together.

@@ -125,11 +125,17 @@ const oldTotal = (s: SaveData, n: number) => {
       const s = saveAt(n, sh);
       const g = M.menuGuestsFor(s, n);
       const t = g + M.walkInsFor(s, n);
-      if (g < oldGuests(s, n) || t < oldTotal(s, n))
-        bad.push(`L${n}/shape${i}: ${g}/${t} < ${oldGuests(s, n)}/${oldTotal(s, n)}`);
+      // RULE CHANGE (developer 2026-12-10, "reduce the total number of optional guests randomly slightly"): a trimmed level (restaurantProgression GUEST_TRIM) serves one
+      // fewer, never below one, so the floor is the old timetable minus that one.
+      const tr = P.menuGuestsTrimmed(n) && oldGuests(s, n) > 0 ? 1 : 0;
+      if (
+        g < Math.max(oldGuests(s, n) > 0 ? 1 : 0, oldGuests(s, n) - tr) ||
+        t < oldTotal(s, n) - tr
+      )
+        bad.push(`L${n}/shape${i}: ${g}/${t} < ${oldGuests(s, n)}/${oldTotal(s, n)} (trim ${tr})`);
     }
   check(
-    "D1 the floor never drops: at all 91 levels and 6 kinds of restaurant, guests (and guests + walk-in) are at least the old timetable's",
+    "D1 the floor never drops: at all 91 levels and 6 kinds of restaurant, guests (and guests + walk-in) are at least the old timetable's, less the one seeded trim on about 3 levels in 10",
     bad.length === 0,
     bad.slice(0, 5),
   );
@@ -229,10 +235,14 @@ const oldTotal = (s: SaveData, n: number) => {
     for (const sh of shapes) {
       const s = saveAt(n, sh);
       const d = G.guestDemandFor(s, n, M.menuGuestCapacity(s));
+      // RULE CHANGE (developer 2026-12-10): on a trimmed level one guest fewer comes, after the team's capacity (GUEST_TRIM); everywhere else the old arithmetic holds exactly.
+      const tr = P.menuGuestsTrimmed(n) ? 1 : 0;
+      const raw = d.base + d.seats + d.pull.total;
       if (
-        d.served !== Math.min(d.wanted, d.capacity) ||
+        d.served !== Math.max(1, Math.min(raw, d.capacity) - tr) ||
         d.turnedAway !== d.wanted - d.served ||
-        d.wanted !== d.base + d.seats + d.pull.total
+        d.wanted !== Math.max(d.served, raw - tr) ||
+        (tr === 0 && d.served !== Math.min(d.wanted, d.capacity))
       )
         bad.push(`L${n}`);
       const plan = M.serviceGuestPlan(s, n);
@@ -240,7 +250,7 @@ const oldTotal = (s: SaveData, n: number) => {
         bad.push(`plan L${n}`);
     }
   check(
-    "D9 served = min(wanted, capacity); turned away = the rest; wanted = timetable + seats + pull; the plan adds up",
+    "D9 served = min(wanted, capacity); turned away = the rest; wanted = timetable + seats + pull (less the one seeded trim); the plan adds up",
     bad.length === 0,
     bad.slice(0, 5),
   );

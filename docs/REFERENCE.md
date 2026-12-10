@@ -1527,6 +1527,15 @@ changes kept locally, after a login the cloud wins), and the game ignored a fail
 - The Knife Report's dare line and the Kitchen's "Dare won!" row add "+25 Reputation".
 - Tests: `dare-reward-qa` (A the reward is real, B the card, C queue and display, D report and row), `tools/e2e/dares.mjs` 5a2 and 5c (a real plate wins, the card shows).
 
+### A dare is only offered when the player's day holds it, and the level-over card tells it (RULE CHANGE, developer 2026-12-10)
+
+- Why: the day's dare was drawn from everything unlocked, so "Cut 5 dishes in a row" could be offered on a day of three plates, or Kitchen Chaos on a day with fewer than three surprise orders: a dare the player could never see completed.
+- `restaurant/dareOutlook.ts` (pure, a function of the level alone): the BUSINESS DAY the player is in (days tile the campaign by `servicesForDayAt`), from the level they play next to the day's last service. It counts the plates the player cuts (an order is a plate; a batch group is one shared board; menu guests never count), the surprise plates (levels above `CHAOS.MIN_LEVEL`), the services left and the closing.
+- `dareFits` / `offerableDares` / `pickDare` (`skillChallenges.ts`): No Mercy needs 5 plates, Perfect Chef 3, Speed Demon 1 (every dish has 6+ cuts), Kitchen Chaos 3 surprise plates, Clean Freak a service, Zero Waste the day's closing. Every level from 6 to 91 keeps at least one offer. A dare already TAKEN is kept (`dareToday` reads the stored state), whatever the later days hold.
+- LEVEL-OVER CARD: `completeCampaignLevel` builds `dareNotes` for the Level Complete card, FIRST among its notes and independent of the shift card: "⚔️ Dare won: <title> · +25 Reputation", or "⚔ Dare: <title> · 2 of 5 ..." while it is under way (the shift card carries the under-way line when it exists). A win is no longer inside the shift news, and a win in a replay (which has no level card) is not carried to the next level's card. The dare's own card (`dareCelebration`) still follows the level card and any title or rank card.
+- Known edge: after the last level is finished the outlook still counts the last day (a finished campaign can only replay; a service or day dare cannot win there).
+- Tests: `skill-challenges-qa` M (days tile the campaign, every level has an offer, every pick fits, each dare's rule, a taken dare is kept, the level card wiring; B4 now expects the plate dares THAT DAY can finish), `tools/e2e/daredayend.mjs` (a real plate wins at Level 6: the level card's first note, then the title card, then the dare card).
+
 ## 6. EXISTING CORE ARCHITECTURE — PRESERVE AND REUSE
 
 React app, Phaser 3, `GameBridge`, `PreparationScene`, `events.ts`,
@@ -1567,7 +1576,7 @@ preparation = PreparationScene; events = `events.ts`; platform =
   `batchedQuantity(serving, level)` = min(serving x batch, max(serving, `rowCapAt(level)`)), cap 4 until Level 22 and 6 after. `campaignStock.orderRequirements(save, recipe, which, level?)` is the ONE rule the Pre-Service Check
   (`serviceStockCheck`), the serve (`consumeCampaignOrderStock`), `marketPlan.addNeeds` and `levelGoals.dishIngredientsFor` read. A recipe copy marked `asPlate` (menu guests, walk-ins, the order pool's guest dishes) is one plate.
 - **Numbers by game:** `fridgeSort.DIFFICULTY` (12 / 15 / 18 / 20 / 22 pieces, 4 / 6 / 7 / 9 / 10 shelves, clock x1.5 / 1.25 / 1.12 / 1.08 / 1.05), `piecesCapAt` (6 at Level 3 to 12 at Level 44, `MAX_PIECES_HARD` 12 for saved counts),
-  `deliveryInspection.INSPECTION_TIERS` (items 12-24, bad ones 3-8, 70-55 s), `stockroomSort.TIERS` (4 / 6 / 9 / 12 / 12 sets since 2026-12-10 with 6 / 8 / 10 / 12 / 12 cubbies; was 4 / 6 / 8 / 10 / 12 from 2026-11-13 and 10 / 10 / 11 / 12 / 12 from 2026-11-29; at most `MAX_CUBBIES` 12 = six rows, one deep cubby from Level 44 and two from 74, `setsFor` 1 / 2 / 3 / 4 from 1 / 2 / 4 / 7 packs, `MAX_SETS_PER_LINE` 4),
+  `deliveryInspection.INSPECTION_TIERS` (items 12-24, bad ones 3-8, 70-55 s), `stockroomSort.TIERS` (a plain shelf of 4 / 6 / 9 / 12 / 12 sets and a RUN of 8 / 12 / 18 / 22 / 20 with the rest hidden behind the cubbies, since 2026-12-10 with 6 / 8 / 10 / 12 / 12 cubbies; was 4 / 6 / 8 / 10 / 12 from 2026-11-13 and 10 / 10 / 11 / 12 / 12 from 2026-11-29; at most `MAX_CUBBIES` 12 = six rows, one deep cubby from Level 44 and two from 74, `setsFor` 1 / 2 / 3 / 4 from 1 / 2 / 4 / 7 packs, `MAX_SETS_PER_LINE` 4),
   `fridgeCheck.checkTiers` (9 / 12 / 14 / 16 / 18 cards at most, 8 / 10 / 12 / 14 / 16 at least, Bin 2-5, Use next 2-4, wrap shelf 5-9), `sauceStation.SAUCE_TIERS` (65 / 62 / 58 / 54 s, tolerance x1.3 / x1.1 / 1 / 1).
 - **Stars:** `STAR_AT` is [0.5, 0.74, 0.92]; `fridge-sort-qa` H4b proves one wrong drop costs the third star at every size.
 - Tests: `prep-batch-qa` (A-G), `fridge-sort-qa`, `stockroom-sort-qa`, `fridge-check-qa`, `difficulty-ramp-qa`, `restaurant-stock-qa`, `walkin-qa`, `restaurant-final-economy-qa`, `restaurant-fridge-pressure-qa`, `mini-game-praise-qa`, `car-park-qa`, e2e `carpark.mjs`, `fridgesort.mjs`, `deliveryinspection.mjs`, `fridgecheck.mjs`.
@@ -3488,5 +3497,30 @@ The header comment in `kitchenUpgradeDefinitions.ts` still says a tier "never ga
   holds 4 / 6 / 9 / 12 / 12 sets (cubbies - free - locked + hidden rows) and a phone shows 3 / 4 / 5 / 6 / 6 rows; the clock factor is
   x2 / 1.6 / 1.3 / 1 / 0.9 and keeps shrinking to x0.8 at Level 91 (was 1.1 / 1 / 0.9). The whole clock cannot fall while the boards grow
   (about 51 / 53 / 63 / 65 / 59 s at the tiers' first levels, 52 s at 91); what falls is the time given per move of the proven solution,
-  6.9 / 4.8 / 3.4 / 2.4 / 2.1 s (1.9 s at Level 91). A delivery is more boards early (9 sets = 2 boards at Level 20) and fewer late. No new art.
+  6.9 / 4.8 / 3.4 / 2.4 / 2.1 s (1.9 s at Level 91). No new art.
+- **The shelf refills from behind (RULE CHANGE, developer 2026-12-10: "instead of completing multiple shelves when more ingredients are purchased let the
+  disappeared or sorted items bring the unsorted items from behind"; before it a delivery longer than `maxSets` was another BOARD with its own clock and stars):**
+  a delivery is ONE run of up to `Tier.runSets` sets (8 / 12 / 18 / 22 / 20: twice the filled cubbies, `cubbies - spare - locks`). The sets that do not fit the
+  front rows stand HIDDEN behind the cubbies, one row of three each (`hiddenRows` in `deal` and `dealBackwards`: the tier's own `depth`, or `n - filled cubbies`,
+  never more than one to a cubby), and a row slides forward when the cubby's front is empty, whether it was stocked or emptied by hand (`slide`, `MoveEvents.slid`;
+  a slid row that is three alike pops at once, a chain). Only a delivery longer than a run, or a look-alike (`packSets`), waits for the next run; `chain` and the
+  big-delivery Hype count runs. A smaller delivery is the plain shelf of `maxSets`, filled out with kitchen goods (`fillShelf`) as before; the FIRST board a player
+  ever plays and the practice shelf (`roundFor(..., plain)`, `capFor`) stay plain, so a beginner meets hidden goods later. The screen draws the waiting row as dark
+  shapes peeking above the front goods (no strip under the shelf, as asked), the rising of the new row (`sortRise`, reduced motion: none) and one how-to line
+  that appears on a board that has hidden goods ("Goods in the dark behind a cubby slide forward when it is empty": a hidden row is never an unexplained rule). Every
+  board from a plain shelf to a full run is proven solvable (`dealBoard`; 0 plain fallbacks in the tests; a run is 29 / 44 / 69 / 81 / 81 moves at most, clock 134 /
+  153 / 186 / 166 / 149 s). Old: 9 sets at Level 20 were 2 boards, now one run. Guards: `stockroom-sort-qa` A4 / A4b / B10b / F7 / K1-K9, `stockroomsort.mjs` T14 / T14b.
 - Guards: `stockroom-sort-qa` A4 / A4b / A4c / E1c / B10-B12 / C9 / F7, `tools/e2e/stockroomwide.mjs` (floor line, wide and upright, the name), `stockroomsort.mjs`.
+
+## Less cutting: later guests, one plate, merged parties (2026-12-10)
+
+Developer: "felt too much cutting to reach level 10 ... reduce optional guests and merge the possible orders ... dont reduce cut counts". Three levers, nothing about a dish's own cuts changed.
+
+- **Optional guests from Level 11.** `OPTIONAL_GUESTS_FROM_LEVEL` (`restaurantProgression.ts`) clamps the menu-guest schedule; `WALK_IN_RULES.fromLevel` uses it. The menu and the Business tab still open at Level 5. With the 2-guest schedule from L11 the starting kitchen's two seats are full, so a walk-in needs one hire (`walkInsFor`).
+- **One own plate at Levels 4, 5, 7, 8, 9, 10** (`campaignPlan.ts` `orders: 1`; the pool of two dishes stays).
+- **Merged parties** (`shareCommon: true` in the plan, `shareCommonPrep` on the level): Levels 13, 18, 19, 20, 25, 26, 27, 28, 30 are a batch group whose dishes share a prep. `createBatchGroupSession(..., shareCommon)` shares identical (ingredient, technique, state) components, not only the recipe's `batchable` flags (those drive the staff and knife COGS bonuses and were left alone). `batchSkipSteps(group, orderId)` returns the steps of a plate still to cut whose WHOLE chain (the run of one ingredient's steps without a fresh piece) an earlier plate already made; `Preparation` drops them (`service.skipSteps`) and never to an empty list. A plate that is READY / SERVED / PAID / COMPLETED skips nothing. Each dish is still an order and paid; the order the table is cut in does not matter (every order ends READY, never more cuts than alone).
+- **Left as parties:** 14, 17, 23, 24, 29 (nothing shared, or the engine saved 0 cuts).
+- **Cuts, same method, old to new:** merged levels 13: 61 to 47, 18: 41 to 35, 19: 42 to 36, 20: 65 to 49, 25: 41 to 24, 26: 34 to 26, 27: 55 to 38, 28: 45 to 38, 30: 67 to 56.
+- **Economy:** fewer plates are paid at L4-10, so the baseline is re-recorded (CLAUDE.md section 7). Open: `required-upgrades-qa` F1 and `restaurant-final-economy-qa` V4 (HANDOFF).
+- **Guards:** `party-merge-qa`, `tools/e2e/partymerge.mjs`.
+- **Slight guest trim (developer 2026-12-10):** `GUEST_TRIM` (`restaurantProgression.ts`: chance 0.3, seed) makes about 3 levels in 10 with a schedule of 2+ guests serve one fewer optional guest (never below one); `guestDemand.ts` takes it off after the team capacity and `walkInsFor` does not hand the freed seat to a walk-in. 19 of 81 guest levels. Guard: `party-merge-qa` A2, `guest-demand-qa` D1 / D9.

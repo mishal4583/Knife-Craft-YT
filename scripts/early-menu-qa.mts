@@ -97,10 +97,11 @@ console.log("A. The unlock");
     "A1: the menu system and the Business tab open at Level 5 (was 11)",
   );
   assert(
-    menuGuestsPerService(4) === 0 &&
-      [5, 9, 10].every((n) => menuGuestsPerService(n) === 1) &&
+    // RULE CHANGE (developer 2026-12-10: the optional guests wait for Level 11, OPTIONAL_GUESTS_FROM_LEVEL): none at L4-10; the schedule from L11 is unchanged.
+    [4, 5, 9, 10].every((n) => menuGuestsPerService(n) === 0) &&
+      menuGuestsPerService(11) === 2 &&
       menuGuestsPerService(11) === 2,
-    "A2: 1 menu guest per service from L5 (none before); 2 from L11 (the 91-level campaign, 2026-11-07; L14 in the 148-level one)",
+    "A2: no menu guest before L11 (2026-12-10; the menu opens at L5), 2 per service from L11 (the 91-level campaign)",
   );
   assert(
     zone("office")?.unlockLevel === 5 &&
@@ -149,7 +150,8 @@ console.log("B. The dishes offered at L5–10");
     `     info: dishes offered before the player cooks them as a level: ${early.join("; ")}`,
   );
   const unbuyable: string[] = [];
-  for (let n = 5; n <= 10; n++) {
+  // RULE CHANGE (developer 2026-12-10): the guests come from L11, so the stock check runs over the first six levels with a guest (L11, 14-17, 23; the batch levels have none).
+  for (const n of [11, 14, 15, 16, 17, 23]) {
     let s = saveAt(n);
     const first = nextMenuGuest(s, lv(n));
     const plan = servicePlanFor(s, lv(n));
@@ -176,7 +178,7 @@ console.log("B. The dishes offered at L5–10");
   }
   assert(
     unbuyable.length === 0,
-    "B2: at each of L5–10 the guest needs real stock, and the Market sells what the plan lists",
+    "B2: at each of the first six guest levels (L11, 14–17, 23) the guest needs real stock, and the Market sells what the plan lists",
     unbuyable,
   );
 }
@@ -275,7 +277,7 @@ console.log(`C. Nothing moves from Level 11 on (against ${BASE})`);
 console.log("D. Old saves and players already past Level 5");
 {
   const old = {
-    ...saveAt(8),
+    ...saveAt(15),
     credits: 123_456,
     economyLedger: [
       {
@@ -292,11 +294,11 @@ console.log("D. Old saves and players already past Level 5");
   const back = await SaveManager.load();
   assert(
     back.levelProgress.completedLevelIds.join() === old.levelProgress.completedLevelIds.join() &&
-      back.levelProgress.currentLevelId === "level-8" &&
-      back.levelProgress.highestUnlockedLevelId === "level-8" &&
+      back.levelProgress.currentLevelId === "level-15" &&
+      back.levelProgress.highestUnlockedLevelId === "level-15" &&
       back.credits === old.credits &&
       back.economyLedger.length === old.economyLedger.length,
-    "D1: an old save at L8 loads with its progress, wallet and ledger unchanged",
+    "D1: an old save at L15 loads with its progress, wallet and ledger unchanged",
     {
       completed: back.levelProgress.completedLevelIds.length,
       credits: back.credits,
@@ -304,35 +306,37 @@ console.log("D. Old saves and players already past Level 5");
     },
   );
   assert(
-    [5, 6, 7].every(
+    [11, 13, 14].every(
       (n) => nextMenuGuest(back, lv(n)) === null && remainingMenuGuests(back, lv(n)).length === 0,
     ),
-    "D2: the levels it already finished (L5–7) get no guests: nothing is offered or paid retroactively",
+    "D2: the levels it already finished (L11, 13, 14) get no guests: nothing is offered or paid retroactively",
   );
-  const g = nextMenuGuest(back, lv(8));
+  const g = nextMenuGuest(back, lv(15));
   assert(
-    !!g && g.number === 1 && g.total === 1,
-    "D3: its current level (L8) now has its one guest, numbered 1 of 1",
+    !!g && g.number === 1 && g.total === 2,
+    "D3: its current level (L15) now has its first guest, numbered 1 of 2 (the guests start at L11, 2026-12-10)",
     g && { number: g.number, total: g.total },
   );
-  const served = saveAt(8, { "level-8": 1 });
-  // Rule changed (developer 2026-10-25, early game phase 3): after the menu guest a walk-in
-  // follows (was: nothing). The guest itself is still never offered again.
-  const afterGuest = nextMenuGuest(served, lv(8));
-  const bothServed = saveAt(8, { "level-8": 2 });
+  // RULE CHANGE (developer 2026-12-10: the optional guests start at L11 with the 2-guest schedule): the starting kitchen's two seats are both taken by the two
+  // menu guests, so no walk-in follows them here (the walk-in's own room rules are in walkin-qa). A served guest is never offered again.
+  const oneServed = saveAt(15, { "level-15": 1 });
+  const bothServed = saveAt(15, { "level-15": 2 });
+  const afterOne = nextMenuGuest(oneServed, lv(15));
   assert(
-    remainingMenuGuests(served, lv(8)).length === 0 &&
-      afterGuest?.kind === "walk-in" &&
-      nextMenuGuest(bothServed, lv(8)) === null,
-    "D4: a guest already served at L8 is never offered again (no duplicate guest or payment); the walk-in follows, then nothing",
-    afterGuest && { kind: afterGuest.kind, number: afterGuest.number },
+    remainingMenuGuests(oneServed, lv(15)).length === 1 &&
+      afterOne?.kind === "guest" &&
+      afterOne.number === 2 &&
+      remainingMenuGuests(bothServed, lv(15)).length === 0 &&
+      nextMenuGuest(bothServed, lv(15)) === null,
+    "D4: a guest already served at L15 is never offered again (no duplicate guest or payment); the second follows, then nothing",
+    afterOne && { kind: afterOne.kind, number: afterOne.number },
   );
-  const later = saveAt(40, { "level-40": 1 });
-  const g40 = nextMenuGuest(later, lv(40));
+  const later = saveAt(41, { "level-41": 1 });
+  const g41 = nextMenuGuest(later, lv(41));
   assert(
-    !!g40 && g40.number === 2 && remainingMenuGuests(later, lv(40)).length === g40.total - 1,
+    !!g41 && g41.number === 2 && remainingMenuGuests(later, lv(41)).length === g41.total - 1,
     "D5: a player at L40 keeps its served count; the next guest continues from it",
-    g40 && { number: g40.number, total: g40.total },
+    g41 && { number: g41.number, total: g41.total },
   );
 }
 

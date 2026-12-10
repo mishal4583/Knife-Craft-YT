@@ -218,9 +218,9 @@ Release zip: the CONTENTS of `dist/` →
 
 ## 7. ECONOMY RULES (figures: REFERENCE §7)
 
-- **Frozen campaign baseline (91 levels, re-recorded 2026-11-25):** Revenue
-  51,740 · Completion 243,953 · COGS 11,373 · Quality 1,048 · Net 285,368
-  (`economy-v2-campaign-simulation`). Changes from the earlier figures are all
+- **Frozen campaign baseline (91 levels, re-recorded 2026-12-10):** Revenue
+  50,625 · Completion 243,953 · COGS 11,223 · Quality 1,027 · Net 284,382
+  (`economy-v2-campaign-simulation`). RULE CHANGE (developer 2026-12-10, "reduce optional guests and merge the possible orders"): Levels 4, 5, 7, 8, 9, 10 ask for ONE own plate instead of two, so fewer plates are paid: revenue 51,740 → 50,625, COGS 11,373 → 11,223, quality 1,048 → 1,027, net 285,368 → 284,382; completion pay unchanged; the classic completionist $190,437.77 → $189,483.77 (also: the optional guests start at Level 11, nine parties are one merged table, `REFERENCE` "Less cutting"). Figures before that: Revenue 51,740 · Completion 243,953 · COGS 11,373 · Quality 1,048 · Net 285,368 (2026-11-25). Changes from the earlier figures are all
   explained by the developer: the coconut and mango audit of 2026-11-25 ("how can coconut be chopped without peeling the shell": the three coconut dishes and three mango dishes now PEEL first, six more paid Peel steps: revenue 51,345 → 51,740, quality 1,040 → 1,048, net 284,965 → 285,368; COGS and completion pay unchanged; the classic completionist $190,031.77 → $190,437.77); the technique-realism audit of 2026-11-25 (Sliced & Diced Steak, Onion Two Ways, Potato Two Ways and Bruschetta Trio now cut a FRESH second piece, so each costs one more ingredient, and the fresh onion of Onion Two Ways has its own Peel step, one more step's pay: revenue 51,275 → 51,345, COGS 11,317 → 11,373, net 284,951 → 284,965; completion pay and quality bonuses unchanged; the classic completionist $190,015.07 → $190,031.77); the first-20-levels plan of 2026-11-08 (new dishes at L2, L5,
   L9, L12, L13, L17, L19, L20: revenue 51,560 → 51,275, COGS 11,337 → 11,317, quality
   1,047 → 1,040, net 285,223 → 284,951; the classic completionist $190,329.07 → $190,015.07);

@@ -180,7 +180,8 @@ console.log("G. Only a level's own orders are batched (guests and walk-ins are o
   let guestsSeen = 0;
   let allPlate = true;
   let ownBatched = true;
-  for (const n of [5, 12, 25, 40, 60, 80]) {
+  // RULE CHANGE (developer 2026-12-10): no guests before L11, and L12/L25 are batch tables with none, so the sample is L11, 14, 15, 40, 60, 80.
+  for (const n of [11, 14, 15, 40, 60, 80]) {
     const level = getLevel(`level-${n}`)!;
     for (const r of [...menuGuestQueue(s, level), ...walkInQueue(s, level)]) {
       guestsSeen++;
@@ -191,7 +192,7 @@ console.log("G. Only a level's own orders are batched (guests and walk-ins are o
   }
   assert(
     guestsSeen > 5 && allPlate && ownBatched,
-    "G2: every menu guest and walk-in of Levels 5-80 is one plate; a level's own tickets are never marked",
+    "G2: every menu guest and walk-in of Levels 11-80 is one plate; a level's own tickets are never marked",
     { guestsSeen, allPlate, ownBatched },
   );
   // A late service: its guests' optional stock is the plain plate, so a dozen guests do not need a dozen batches.

@@ -1732,6 +1732,17 @@ html.kc-reduced-motion .kc-clean-sheen {
     transform: translateY(-26px);
   }
 }
+/* Stock the shelves: the goods that were waiting behind a cubby rise into its front row when the cubby empties (they start after the pop, hence the delay on the element) */
+@keyframes sortRise {
+  from {
+    opacity: 0;
+    transform: translateX(-50%) translateY(40%) scale(0.7);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0) scale(1);
+  }
+}
 @keyframes sortShake {
   0%,
   100% {

@@ -49,7 +49,11 @@ import { businessDishForRecipeId } from "../business/businessServiceCatalog";
 import type { BusinessDish } from "../business/businessDishCatalog";
 import { businessCustomerPayment } from "../business/BusinessServiceManager";
 import { activeMenuRecipes } from "./restaurantMenu";
-import { BUSINESS_MENU_FIRST_LEVEL, menuGuestsPerService } from "./restaurantProgression";
+import {
+  OPTIONAL_GUESTS_FROM_LEVEL,
+  menuGuestsPerService,
+  menuGuestsTrimmed,
+} from "./restaurantProgression";
 import { serviceStockCheck } from "./campaignStock";
 import { guestDemandFor, type GuestDemand } from "./guestDemand";
 import { ticketsFor } from "./serviceTickets";
@@ -122,7 +126,7 @@ export function menuGuestsFor(save: SaveData, n: number): number {
 }
 
 /** Walk-ins: how many per service, from the level the menu opens (developer 2026-10-25). */
-export const WALK_IN_RULES = { fromLevel: BUSINESS_MENU_FIRST_LEVEL, perService: 1 };
+export const WALK_IN_RULES = { fromLevel: OPTIONAL_GUESTS_FROM_LEVEL, perService: 1 };
 
 /**
  * The walk-ins a service of level `n` takes: `WALK_IN_RULES.perService` from
@@ -131,7 +135,8 @@ export const WALK_IN_RULES = { fromLevel: BUSINESS_MENU_FIRST_LEVEL, perService:
  */
 export function walkInsFor(save: SaveData, n: number): number {
   if (n < WALK_IN_RULES.fromLevel) return 0;
-  const room = menuGuestCapacity(save) - menuGuestsFor(save, n);
+  // a trimmed service (GUEST_TRIM) has one optional customer fewer: the seat it frees is not handed to the walk-in
+  const room = menuGuestCapacity(save) - menuGuestsFor(save, n) - (menuGuestsTrimmed(n) ? 1 : 0);
   return Math.max(0, Math.min(WALK_IN_RULES.perService, room));
 }
 

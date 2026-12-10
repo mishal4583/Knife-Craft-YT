@@ -9,6 +9,7 @@
  *  F  Clean Freak (a spotless service) and Zero Waste (a day with no spoiled stock) read only their own event and only when taken;
  *  G  the Knife Report line: the win, the run so far, a broken run; nothing when no dare is taken;
  *  H  nothing is paid: badge only (the dares ladder, reward 0), no ledger, the rule file is pure, no new top-level save field, a damaged state is clamped;
+ *  M  a dare is only offered when the player's business day holds what it asks for (plates, surprise plates, a service, the closing), and the level-over card tells it;
  *  I  wiring: the plate, the service and the day close move the dare, the Kitchen row and its buttons, the marker on View Details, the Knife Report line.
  *
  * Run: npx tsx scripts/skill-challenges-qa.mts
@@ -27,12 +28,16 @@ import {
   dareReportLine,
   dareToday,
   declineDare,
+  dareFits,
   eligibleDares,
+  offerableDares,
   pickDare,
   takeDare,
   darePopupDue,
   markDarePopup,
 } from "../src/game/restaurant/skillChallenges.ts";
+import { dareOutlookAt, dayRangeOf } from "../src/game/restaurant/dareOutlook.ts";
+import { LEVELS } from "../src/game/levels/levelDefinitions.ts";
 import {
   DEFAULT_CHEF_RECORD,
   chefRecordOf,
@@ -40,7 +45,10 @@ import {
   type ChefRecord,
 } from "../src/game/restaurant/chefRecord.ts";
 import { achievementsFor, collectableTotal } from "../src/game/progression/achievements.ts";
-import { restaurantSystem } from "../src/game/restaurant/restaurantProgression.ts";
+import {
+  restaurantSystem,
+  servicesForDayAt,
+} from "../src/game/restaurant/restaurantProgression.ts";
 
 const zwFrom = restaurantSystem("fridge-freshness").firstLevel;
 const cfFrom = restaurantSystem("dine-in").firstLevel;
@@ -152,10 +160,16 @@ console.log("B. The pick");
       step(taken("no-mercy", 40, D1, 2), { score: 10, byCook: true }).challenge!.progress === 2,
     "B3c: a plate the Prep Cook cut moves no dare (developer 2026-11-29: the Prep Cook's work earns no Reputation)",
   );
+  // RULE CHANGE (developer 2026-12-10): a dare is also only offered when the day holds what it asks for (section M). This check used to expect all
+  // three plate dares before the spoilage level; "Cut 5 dishes in a row" is now left out on a day with fewer than five plates, so it expects the
+  // plate dares THAT DAY CAN FINISH (a subset of the three), and still none of the locked ones.
   const lvl10 = new Set(days.map((d) => pickDare(d, zwFrom - 1)!.id));
   assert(
-    !lvl10.has("zero-waste") && !lvl10.has("clean-freak") && lvl10.size === 3,
-    "B4: only what is unlocked is picked (before the spoilage level: the three plate dares)",
+    !lvl10.has("zero-waste") &&
+      !lvl10.has("clean-freak") &&
+      lvl10.size >= 1 &&
+      [...lvl10].every((id) => eligibleDares(zwFrom - 1).some((d) => d.id === id)),
+    "B4: only what is unlocked (and finishable that day) is picked before the spoilage level",
     [...lvl10],
   );
   const counts = new Map<string, number>();
@@ -474,6 +488,99 @@ console.log("I. Wiring");
   assert(
     /dareLine\?\.\(/.test(prep) && /id: "pride-dare"/.test(prep),
     "I9: the Knife Report shows the dare line",
+  );
+}
+
+console.log("M. A dare is only offered when the player's day holds it (developer 2026-12-10)");
+{
+  const LAST = LEVELS.length;
+  // the days tile the campaign: every level is in exactly one day, days follow each other, each as long as the schedule says
+  let start = 1;
+  let tiled = true;
+  while (start <= LAST) {
+    const [a, b] = dayRangeOf(start);
+    const size = Math.min(servicesForDayAt(start).length, LAST - start + 1);
+    if (a !== start || b - a + 1 !== size) tiled = false;
+    for (let l = a; l <= b; l++) if (dayRangeOf(l)[0] !== a) tiled = false;
+    start = b + 1;
+  }
+  assert(tiled, "M1: the business days tile Levels 1-91 exactly as the schedule says");
+
+  const days = Array.from(
+    { length: 60 },
+    (_, i) => `2026-12-${String((i % 28) + 1).padStart(2, "0")}-${i}`,
+  );
+  let empty = 0;
+  let unfit: string[] = [];
+  for (let level = DARES_FROM_LEVEL; level <= LAST; level++) {
+    const pool = offerableDares(level);
+    if (!pool.length) empty++;
+    const o = dareOutlookAt(level);
+    for (const d of days) {
+      const p = pickDare(d, level);
+      if (!p || !dareFits(p, o) || p.fromLevel > level) unfit.push(`${level}:${p?.id}`);
+    }
+  }
+  assert(empty === 0, "M2: every level from 6 to 91 has at least one dare it can offer");
+  assert(
+    unfit.length === 0,
+    "M3: every dare ever offered fits the day it is offered in",
+    unfit.slice(0, 5),
+  );
+
+  // the rules, one by one, on real levels
+  const needs = (id: string, ok: (o: ReturnType<typeof dareOutlookAt>) => boolean) => {
+    const bad: number[] = [];
+    for (let level = DARES_FROM_LEVEL; level <= LAST; level++)
+      if (
+        offerableDares(level).some((d) => d.id === id) !==
+        (ok(dareOutlookAt(level)) && eligibleDares(level).some((d) => d.id === id))
+      )
+        bad.push(level);
+    return bad;
+  };
+  assert(
+    needs("no-mercy", (o) => o.plates >= 5).length === 0,
+    "M4: Cut 5 in a row is offered only on a day with at least five plates",
+  );
+  assert(
+    needs("perfect-chef", (o) => o.plates >= 3).length === 0,
+    "M5: Cut 3 in a row is offered only on a day with at least three plates",
+  );
+  assert(
+    needs("kitchen-chaos", (o) => o.chaosPlates >= 3).length === 0,
+    "M6: Kitchen Chaos is offered only with three surprise plates left (none in the gentle opening)",
+  );
+  const short = [...Array(LAST).keys()]
+    .map((i) => i + 1)
+    .filter((l) => l >= DARES_FROM_LEVEL && dareOutlookAt(l).plates < 5);
+  assert(
+    short.length > 0 && short.every((l) => !offerableDares(l).some((d) => d.id === "no-mercy")),
+    "M7: such short days exist, and none of them is dared 5 in a row",
+    short.slice(0, 6),
+  );
+  assert(
+    dareOutlookAt(LAST).plates >= 1 && dareOutlookAt(LAST + 40).services >= 1,
+    "M8: the last level and a level past the campaign still read a day (nothing breaks)",
+  );
+
+  // a dare already TAKEN stays the player's own: later levels' outlook never takes it away
+  const mine = takeDare(DEFAULT_CHEF_RECORD, D1, 40);
+  const picked = dareToday(mine, D1, 40)!.dare.id;
+  const later = dareToday(mine, D1, 41);
+  assert(
+    later?.dare.id === picked && later.status === "accepted",
+    "M9: a taken dare is kept when the day moves on",
+  );
+
+  // the level-over card tells the dare (App): a win with its reward, the run under way, and nothing leaks to the next level
+  const app = code("src/App.tsx");
+  assert(
+    /dareNotes\?: string\[\]/.test(app) &&
+      /Dare won: \$\{t\} · \+\$\{REPUTATION\.DARE\} Reputation/.test(app) &&
+      /\.\.\.\(levelRewardNotice\.dareNotes \?\? \[\]\)/.test(app) &&
+      /if \(!\(RESTAURANT_MODE && isFirstCompletion\)\) dareWinsRef\.current = \[\]/.test(app),
+    "M10: the level-over card has the dare lines (first among its notes, with the Reputation paid), also without a shift card, and a replay's win is not carried to the next card",
   );
 }
 

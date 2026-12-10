@@ -131,9 +131,9 @@ console.log("C. Closing");
 console.log("M. Menu guests (F3)");
 {
   assert(
-    // Rule changed (developer 2026-10-25, early game phase 2): guests from L5 (was L11).
-    [4, 5, 11, 30, 31, 55, 75].map(menuGuestsPerService).join() === "0,1,2,2,4,5,6",
-    "M1: menu guests 1 / 2 from L5 / L11, one more per service from L31 (4 / 5 / 6 at L31 / L55 / L75)",
+    // Rule changed (developer 2026-10-25, early game phase 2): guests from L5 (was L11). RULE CHANGE (developer 2026-12-10): back to L11 for the optional guests.
+    [4, 5, 11, 30, 31, 55, 75].map(menuGuestsPerService).join() === "0,0,2,2,4,5,6",
+    "M1: menu guests 2 from L11 (none before), more per service from L31 (4 / 5 / 6 at L31 / L55 / L75)",
   );
 }
 

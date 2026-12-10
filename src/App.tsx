@@ -489,6 +489,7 @@ import {
   currentBatchOrder,
   nextBatchOrder,
   batchHintForGroup,
+  batchSkipSteps,
   withOrdersAlreadyServed,
   createTicketedServiceSession,
   withExtraTicket,
@@ -958,6 +959,8 @@ export function App() {
     credit?: { repaid: number; owed: number };
     /** Chef Pride: this service's plates, average accuracy and perfect cuts, and what beat a real earlier mark (restaurant/chefRecord.ts). */
     shift?: ShiftCard;
+    /** The level's dare, told on the level-over card whatever else it holds (developer 2026-12-10): a win with its reward, or the run still under way. */
+    dareNotes?: string[];
   } | null>(null);
 
   // Platform ads (Playgama Bridge). `saveRef` always holds the latest committed save, so code
@@ -4285,6 +4288,8 @@ export function App() {
     let titleHeadline: EarnedTitle | null = null;
     // Chef Pride (Phase 4): a restaurant prestige tier reached since the last service is announced once.
     let prestigeHeadline: PrestigeTier | null = null;
+    // The dare lines of the level-over card (developer 2026-12-10): a dare won in this level, or the one still under way.
+    let dareNotes: string[] = [];
     if (RESTAURANT_MODE && isFirstCompletion) {
       // The shift tally is the card's own (never the star rating's); it is emptied below, so a card can never be made twice from the same plates.
       const counted = shiftService(shiftTallyRef.current, level.id);
@@ -4336,20 +4341,22 @@ export function App() {
       };
       const dareWins = dareWinsRef.current;
       dareWinsRef.current = [];
-      // A dare under way shows its progress on the card (a dare won is told in the news instead).
-      if (shift)
-        shift = {
-          ...shift,
-          dare: shiftDare(
-            dareToday(
-              chefRecordOf(nextSave),
-              dailyKeyFor(new Date()),
-              restaurantLevelOf(nextSave.levelProgress),
-            ),
-          ),
-        };
-      if (shift && dareWins.length)
-        shift = { ...shift, news: [...shift.news, ...dareWins.map((t) => `Dare won: ${t}`)] };
+      // A dare under way shows its progress; a dare won is told on its own lines with what it paid. Both stand on the level-over card even
+      // when no shift card could be made (a level the Prep Cook cut has no plate tally), never only inside it.
+      const underWay = shiftDare(
+        dareToday(
+          chefRecordOf(nextSave),
+          dailyKeyFor(new Date()),
+          restaurantLevelOf(nextSave.levelProgress),
+        ),
+      );
+      if (shift) shift = { ...shift, dare: underWay };
+      dareNotes = [
+        ...dareWins.map((t) => `⚔️ Dare won: ${t} · +${REPUTATION.DARE} Reputation`),
+        ...(!shift && underWay
+          ? [`⚔ Dare: ${underWay.title}${underWay.progress ? ` · ${underWay.progress}` : ""}`]
+          : []),
+      ];
       const prestigeNow = announcePrestige(nextSave);
       nextSave = prestigeNow.save;
       prestigeHeadline = prestigeNow.headline;
@@ -4369,6 +4376,8 @@ export function App() {
     }
     // The plates are told once: the tally is emptied whether or not a card was made, so the same plates can never make a second card.
     if (shiftTallyRef.current.levelId === level.id) shiftTallyRef.current = EMPTY_SHIFT_TALLY;
+    // A dare won in a replay has no level-over card (it pays nothing again); its own dare card tells it, and it must not come back on the next level's card.
+    if (!(RESTAURANT_MODE && isFirstCompletion)) dareWinsRef.current = [];
     const brokenNow = restaurantSuppliesOf(nextSave).brokenTotal - brokenBefore;
     // First levels: before Level 21 the day closes quietly, and Level Complete says so.
     const dayBefore = restaurantDayOf(nextSave).day;
@@ -4452,6 +4461,7 @@ export function App() {
         ...(newDay !== null ? { newDay } : {}),
         ...(credit ? { credit } : {}),
         ...(shift ? { shift } : {}),
+        ...(dareNotes.length ? { dareNotes } : {}),
         ...(moved
           ? {
               cityRank: {
@@ -4554,6 +4564,8 @@ export function App() {
       Math.random,
       payChapterOf(level),
       isReplay,
+      // a merged party shares every ingredient its dishes have in common (developer 2026-12-10)
+      !!level.shareCommonPrep,
     );
     // A retry carries on: customers already served and paid stay served.
     const group = isReplay
@@ -5856,6 +5868,10 @@ export function App() {
               ...(isBatchGroup && batchGroupSession && batchViewOrderId
                 ? { batchHint: batchHintForGroup(batchGroupSession, batchViewOrderId) }
                 : {}),
+              // a merged party: what an earlier plate of the table already prepared is not cut again (developer 2026-12-10)
+              ...(isBatchGroup && batchGroupSession && batchViewOrderId
+                ? { skipSteps: batchSkipSteps(batchGroupSession, batchViewOrderId) }
+                : {}),
               // Economy V2 Phase 9 — display-only identity for the
               // settlement breakdown (ServiceOrderComplete resolves these
               // to catalog names itself, exactly like Shop.tsx already
@@ -6297,9 +6313,12 @@ export function App() {
             : {})}
           {...(levelRewardNotice.opened ||
           levelRewardNotice.newDay ||
+          levelRewardNotice.dareNotes ||
           (levelRewardNotice.shift && shiftNotes(levelRewardNotice.shift).length)
             ? {
                 notes: [
+                  // the dare comes first: a win is the news of the level (developer 2026-12-10)
+                  ...(levelRewardNotice.dareNotes ?? []),
                   ...(levelRewardNotice.shift ? shiftNotes(levelRewardNotice.shift) : []),
                   ...(levelRewardNotice.opened ?? []),
                   ...(levelRewardNotice.newDay

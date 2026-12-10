@@ -14,9 +14,13 @@ import fs from "node:fs";
  */
 import { DEFAULT_SAVE, type SaveData } from "../src/game/SaveManager.ts";
 // USD: every wallet/settlement amount is integer US cents (money.ts). The frozen Economy V2 figures are
-// the original numbers read as dollars — $51,740.00 / $243,953.00 / $11,373.00 / $1,048.00 / $285,368.00 (91-level campaign baseline, re-recorded 2026-11-08 (the first-20-levels dishes; before: 51,560 / 243,953 / 11,337 / 1,047 / 285,223 after the 2026-11-07 campaign plan)).
+// the original numbers read as dollars — $50,625.00 / $243,953.00 / $11,223.00 / $1,027.00 / $284,382.00 (91-level campaign baseline, re-recorded 2026-11-08 (the first-20-levels dishes; before: 51,560 / 243,953 / 11,337 / 1,047 / 285,223 after the 2026-11-07 campaign plan)).
 import { dollars } from "../src/game/money.ts";
-import { DEFAULT_LEVEL_PROGRESS, completeLevel, isChapterComplete } from "../src/game/levels/LevelManager.ts";
+import {
+  DEFAULT_LEVEL_PROGRESS,
+  completeLevel,
+  isChapterComplete,
+} from "../src/game/levels/LevelManager.ts";
 import { LEVELS } from "../src/game/levels/levelDefinitions.ts";
 import { CAMPAIGN_RECIPES } from "../src/game/recipes/campaignRecipes.ts";
 import {
@@ -69,10 +73,25 @@ const recipe = CAMPAIGN_RECIPES[30]!;
  * ============================================================ */
 {
   const expectedFields = [
-    "version", "credits", "equippedKnifeId", "equippedBoardId", "ownedKnifeIds", "ownedBoardIds",
-    "ownedKitchenUpgradeIds", "equippedKitchenUpgradeId", "ownedKitchenInvestmentIds",
-    "knifeSharpness", "ownedStaffIds", "selectedSupplierId", "economyLedger", "recipeProgress",
-    "settings", "levelProgress", "story", "dailyOrder", "endless",
+    "version",
+    "credits",
+    "equippedKnifeId",
+    "equippedBoardId",
+    "ownedKnifeIds",
+    "ownedBoardIds",
+    "ownedKitchenUpgradeIds",
+    "equippedKitchenUpgradeId",
+    "ownedKitchenInvestmentIds",
+    "knifeSharpness",
+    "ownedStaffIds",
+    "selectedSupplierId",
+    "economyLedger",
+    "recipeProgress",
+    "settings",
+    "levelProgress",
+    "story",
+    "dailyOrder",
+    "endless",
     // Economy V3 Phase 1 — the one new top-level field for the entire
     // Business Simulation layer (src/game/business/). This is the ONLY
     // field Economy V3 will ever add directly to SaveData; every later
@@ -88,7 +107,10 @@ const recipe = CAMPAIGN_RECIPES[30]!;
   for (const f of expectedFields) {
     assert(actualFields.includes(f), `A: SaveData.${f} exists on DEFAULT_SAVE`);
   }
-  assert(actualFields.length === expectedFields.length, `A2: DEFAULT_SAVE has exactly ${expectedFields.length} top-level fields (got ${actualFields.length}) — no undocumented field was silently added`);
+  assert(
+    actualFields.length === expectedFields.length,
+    `A2: DEFAULT_SAVE has exactly ${expectedFields.length} top-level fields (got ${actualFields.length}) — no undocumented field was silently added`,
+  );
 }
 
 /* ============================================================
@@ -97,9 +119,14 @@ const recipe = CAMPAIGN_RECIPES[30]!;
 {
   const fixtures: Record<string, unknown> = {
     "A-pre-economy-v2": {
-      version: 1, credits: 3200, equippedKnifeId: "santoku", equippedBoardId: "copper",
-      ownedKnifeIds: ["chef", "santoku"], ownedBoardIds: ["walnut", "copper"],
-      ownedKitchenUpgradeIds: ["humble-kitchen"], equippedKitchenUpgradeId: "humble-kitchen",
+      version: 1,
+      credits: 3200,
+      equippedKnifeId: "santoku",
+      equippedBoardId: "copper",
+      ownedKnifeIds: ["chef", "santoku"],
+      ownedBoardIds: ["walnut", "copper"],
+      ownedKitchenUpgradeIds: ["humble-kitchen"],
+      equippedKitchenUpgradeId: "humble-kitchen",
       recipeProgress: { "camp-test": { best: 88, done: true } },
       settings: { sound: false, music: true, reducedMotion: true },
       levelProgress: { ...DEFAULT_LEVEL_PROGRESS, highestUnlockedLevelId: "level-30" },
@@ -108,25 +135,42 @@ const recipe = CAMPAIGN_RECIPES[30]!;
       endless: { date: "2026-01-01", coinsEarnedToday: 120 },
     },
     "B-before-kitchen-investments": {
-      version: 1, credits: 5000, equippedKnifeId: "chef", equippedBoardId: "walnut",
-      ownedKnifeIds: ["chef"], ownedBoardIds: ["walnut"],
-      ownedKitchenUpgradeIds: ["humble-kitchen"], equippedKitchenUpgradeId: "humble-kitchen",
-      recipeProgress: {}, settings: { sound: true, music: true, reducedMotion: false },
-      levelProgress: { ...DEFAULT_LEVEL_PROGRESS }, story: { introDone: false, milestoneMask: 0, finaleSeen: false },
-      dailyOrder: { lastClaimedDate: null, streak: 0 }, endless: { date: "", coinsEarnedToday: 0 },
+      version: 1,
+      credits: 5000,
+      equippedKnifeId: "chef",
+      equippedBoardId: "walnut",
+      ownedKnifeIds: ["chef"],
+      ownedBoardIds: ["walnut"],
+      ownedKitchenUpgradeIds: ["humble-kitchen"],
+      equippedKitchenUpgradeId: "humble-kitchen",
+      recipeProgress: {},
+      settings: { sound: true, music: true, reducedMotion: false },
+      levelProgress: { ...DEFAULT_LEVEL_PROGRESS },
+      story: { introDone: false, milestoneMask: 0, finaleSeen: false },
+      dailyOrder: { lastClaimedDate: null, streak: 0 },
+      endless: { date: "", coinsEarnedToday: 0 },
     },
     "C-before-sharpness": {
-      version: 1, credits: 8000, ownedKnifeIds: ["chef", "santoku"],
+      version: 1,
+      credits: 8000,
+      ownedKnifeIds: ["chef", "santoku"],
       ownedKitchenInvestmentIds: ["prep-station-upgrade"],
     },
     "D-before-staff": {
-      version: 1, credits: 9000, ownedKnifeIds: ["chef"], knifeSharpness: { chef: 62 },
+      version: 1,
+      credits: 9000,
+      ownedKnifeIds: ["chef"],
+      knifeSharpness: { chef: 62 },
     },
     "E-before-suppliers": {
-      version: 1, credits: 12000, ownedStaffIds: ["prep-assistant"],
+      version: 1,
+      credits: 12000,
+      ownedStaffIds: ["prep-assistant"],
     },
     "F-before-ledger": {
-      version: 1, credits: 15000, selectedSupplierId: "wholesale-supplier",
+      version: 1,
+      credits: 15000,
+      selectedSupplierId: "wholesale-supplier",
     },
     "G-current-complete": { ...DEFAULT_SAVE, credits: 20000 },
   };
@@ -144,20 +188,59 @@ const recipe = CAMPAIGN_RECIPES[30]!;
     assert(typeof migrated.credits === "number", `B [${label}]: credits survives as a number`);
     assert(Array.isArray(migrated.ownedKnifeIds), `B [${label}]: ownedKnifeIds is an array`);
     assert(Array.isArray(migrated.ownedBoardIds), `B [${label}]: ownedBoardIds is an array`);
-    assert(typeof migrated.equippedKnifeId === "string", `B [${label}]: equippedKnifeId is a string`);
-    assert(typeof migrated.equippedBoardId === "string", `B [${label}]: equippedBoardId is a string`);
-    assert(!!migrated.levelProgress && typeof migrated.levelProgress === "object", `B [${label}]: levelProgress survives as an object`);
-    assert(!!migrated.recipeProgress && typeof migrated.recipeProgress === "object", `B [${label}]: recipeProgress survives as an object`);
-    assert(!!migrated.story && typeof migrated.story === "object", `B [${label}]: story survives as an object`);
-    assert(!!migrated.dailyOrder && typeof migrated.dailyOrder === "object", `B [${label}]: dailyOrder survives as an object`);
-    assert(!!migrated.endless && typeof migrated.endless === "object", `B [${label}]: endless survives as an object`);
-    assert(!!migrated.settings && typeof migrated.settings === "object", `B [${label}]: settings survives as an object`);
+    assert(
+      typeof migrated.equippedKnifeId === "string",
+      `B [${label}]: equippedKnifeId is a string`,
+    );
+    assert(
+      typeof migrated.equippedBoardId === "string",
+      `B [${label}]: equippedBoardId is a string`,
+    );
+    assert(
+      !!migrated.levelProgress && typeof migrated.levelProgress === "object",
+      `B [${label}]: levelProgress survives as an object`,
+    );
+    assert(
+      !!migrated.recipeProgress && typeof migrated.recipeProgress === "object",
+      `B [${label}]: recipeProgress survives as an object`,
+    );
+    assert(
+      !!migrated.story && typeof migrated.story === "object",
+      `B [${label}]: story survives as an object`,
+    );
+    assert(
+      !!migrated.dailyOrder && typeof migrated.dailyOrder === "object",
+      `B [${label}]: dailyOrder survives as an object`,
+    );
+    assert(
+      !!migrated.endless && typeof migrated.endless === "object",
+      `B [${label}]: endless survives as an object`,
+    );
+    assert(
+      !!migrated.settings && typeof migrated.settings === "object",
+      `B [${label}]: settings survives as an object`,
+    );
     // Every Economy V2 field must resolve to a well-typed default, never undefined.
-    assert(Array.isArray(migrated.ownedKitchenInvestmentIds), `B [${label}]: ownedKitchenInvestmentIds resolves to an array (never undefined)`);
-    assert(typeof migrated.knifeSharpness === "object" && migrated.knifeSharpness !== null, `B [${label}]: knifeSharpness resolves to an object (never undefined)`);
-    assert(Array.isArray(migrated.ownedStaffIds), `B [${label}]: ownedStaffIds resolves to an array (never undefined)`);
-    assert(typeof migrated.selectedSupplierId === "string" && migrated.selectedSupplierId.length > 0, `B [${label}]: selectedSupplierId resolves to a non-empty string (never undefined)`);
-    assert(Array.isArray(migrated.economyLedger), `B [${label}]: economyLedger resolves to an array (never undefined)`);
+    assert(
+      Array.isArray(migrated.ownedKitchenInvestmentIds),
+      `B [${label}]: ownedKitchenInvestmentIds resolves to an array (never undefined)`,
+    );
+    assert(
+      typeof migrated.knifeSharpness === "object" && migrated.knifeSharpness !== null,
+      `B [${label}]: knifeSharpness resolves to an object (never undefined)`,
+    );
+    assert(
+      Array.isArray(migrated.ownedStaffIds),
+      `B [${label}]: ownedStaffIds resolves to an array (never undefined)`,
+    );
+    assert(
+      typeof migrated.selectedSupplierId === "string" && migrated.selectedSupplierId.length > 0,
+      `B [${label}]: selectedSupplierId resolves to a non-empty string (never undefined)`,
+    );
+    assert(
+      Array.isArray(migrated.economyLedger),
+      `B [${label}]: economyLedger resolves to an array (never undefined)`,
+    );
     // These must never throw when driven off the migrated save.
     try {
       getKnifeSharpness(migrated, migrated.equippedKnifeId);
@@ -168,18 +251,26 @@ const recipe = CAMPAIGN_RECIPES[30]!;
       console.error(`FAIL: B [${label}]: a downstream economy read threw — ${String(e)}`);
     }
   }
-  console.log("ok   B: all 7 migration fixtures (pre-V2 through current-complete) load safely with zero crashes, using ONLY the existing {...DEFAULT_SAVE, ...parsed} merge — no new migration framework was needed or added");
+  console.log(
+    "ok   B: all 7 migration fixtures (pre-V2 through current-complete) load safely with zero crashes, using ONLY the existing {...DEFAULT_SAVE, ...parsed} merge — no new migration framework was needed or added",
+  );
 }
 
 /* ============================================================
  * C — WALLET MUTATION AUDIT (structural — every purchase manager's own success/failure atomicity)
  * ============================================================ */
 {
-  const save = saveAt({ credits: dollars(5000), levelProgress: { ...DEFAULT_LEVEL_PROGRESS, highestUnlockedLevelId: "level-60" } });
+  const save = saveAt({
+    credits: dollars(5000),
+    levelProgress: { ...DEFAULT_LEVEL_PROGRESS, highestUnlockedLevelId: "level-60" },
+  });
   const knifeFail = buyKnife(saveAt({ credits: 0 }), "santoku");
   assert(!knifeFail.ok, "C: an unaffordable knife purchase fails cleanly (no partial state)");
   const knifeOk = buyKnife(save, "santoku");
-  assert(knifeOk.ok && knifeOk.save.credits === save.credits - dollars(350), "C2: a successful knife purchase deducts EXACTLY the catalog price ($350.00) — no other field silently affected");
+  assert(
+    knifeOk.ok && knifeOk.save.credits === save.credits - dollars(350),
+    "C2: a successful knife purchase deducts EXACTLY the catalog price ($350.00) — no other field silently affected",
+  );
 }
 
 /* ============================================================
@@ -187,11 +278,19 @@ const recipe = CAMPAIGN_RECIPES[30]!;
  * ============================================================ */
 {
   const startingCredits = 10000;
-  let save = saveAt({ credits: startingCredits, levelProgress: { ...DEFAULT_LEVEL_PROGRESS, highestUnlockedLevelId: "level-60" } });
+  let save = saveAt({
+    credits: startingCredits,
+    levelProgress: { ...DEFAULT_LEVEL_PROGRESS, highestUnlockedLevelId: "level-60" },
+  });
 
   // Campaign settlement.
   const settlement = computeSettlement(recipe, 10, 85, save.equippedKnifeId, save.equippedBoardId);
-  save = appendLedgerEntry({ ...save, credits: save.credits + settlement.netResult }, "campaign-settlement", settlement.netResult, recipe.id);
+  save = appendLedgerEntry(
+    { ...save, credits: save.credits + settlement.netResult },
+    "campaign-settlement",
+    settlement.netResult,
+    recipe.id,
+  );
 
   // Completion reward.
   const level = LEVELS.find((l) => l.chapter === 1)!;
@@ -220,13 +319,28 @@ const recipe = CAMPAIGN_RECIPES[30]!;
   }
 
   // Daily reward.
-  save = appendLedgerEntry({ ...save, credits: save.credits + 50 }, "daily-reward", 50, "daily-test");
+  save = appendLedgerEntry(
+    { ...save, credits: save.credits + 50 },
+    "daily-reward",
+    50,
+    "daily-test",
+  );
 
   // Endless revenue.
-  save = appendLedgerEntry({ ...save, credits: save.credits + 40 }, "endless-revenue", 40, "endless-test");
+  save = appendLedgerEntry(
+    { ...save, credits: save.credits + 40 },
+    "endless-revenue",
+    40,
+    "endless-test",
+  );
 
   // Restaurant Service payout (its own raw basePayment, never computeSettlement).
-  save = appendLedgerEntry({ ...save, credits: save.credits + 90 }, "service-revenue", 90, "service-test");
+  save = appendLedgerEntry(
+    { ...save, credits: save.credits + 90 },
+    "service-revenue",
+    90,
+    "service-test",
+  );
 
   // Supplier selection — free, no ledger entry, no credits change.
   const beforeSupplier = save.credits;
@@ -247,8 +361,20 @@ const recipe = CAMPAIGN_RECIPES[30]!;
  * E — SETTLEMENT RECONCILIATION
  * ============================================================ */
 {
-  const s = computeSettlement(recipe, 12, 82, "santoku", "copper", 60, ["prep-assistant", "quality-chef", "kitchen-assistant"], "wholesale-supplier");
-  assert(s.netResult === Math.max(0, s.revenue - s.finalCOGS + s.qualityBonus), "E: netResult === max(0, revenue - finalCOGS + qualityBonus) — the one accounting identity every settlement must satisfy");
+  const s = computeSettlement(
+    recipe,
+    12,
+    82,
+    "santoku",
+    "copper",
+    60,
+    ["prep-assistant", "quality-chef", "kitchen-assistant"],
+    "wholesale-supplier",
+  );
+  assert(
+    s.netResult === Math.max(0, s.revenue - s.finalCOGS + s.qualityBonus),
+    "E: netResult === max(0, revenue - finalCOGS + qualityBonus) — the one accounting identity every settlement must satisfy",
+  );
   assert(s.finalCOGS >= 0, "E2: finalCOGS is never negative");
   assert(s.netResult >= 0, "E3: netResult is never negative");
 }
@@ -263,9 +389,14 @@ const recipe = CAMPAIGN_RECIPES[30]!;
   const amount = settlement?.netResult ?? 0;
   assert(amount === 0, "F: a replay's computed payout amount is a hard 0");
   // Sharpness decay is gated the SAME way in App.tsx (`if (save && !isReplay)`).
-  const sharpnessAfter = isReplay ? getKnifeSharpness(save, "chef") : applySharpnessDecay(save, "chef", recipe).knifeSharpness["chef"];
+  const sharpnessAfter = isReplay
+    ? getKnifeSharpness(save, "chef")
+    : applySharpnessDecay(save, "chef", recipe).knifeSharpness["chef"];
   assert(sharpnessAfter === 80, "F2: a replay never alters knife sharpness");
-  assert(!isReplay || amount === 0, "F3: replay structurally never reaches a positive payout branch");
+  assert(
+    !isReplay || amount === 0,
+    "F3: replay structurally never reaches a positive payout branch",
+  );
 }
 
 /* ============================================================
@@ -292,7 +423,16 @@ const recipe = CAMPAIGN_RECIPES[30]!;
  * ============================================================ */
 let lockedBaseline = { revenue: 0, rewards: 0, cogs: 0, qualityBonus: 0, net: 0 };
 {
-  const { results } = simulateCampaign(SCORE.Honest, false, DEFAULT_LEVEL_PROGRESS, "chef", "walnut", 100, [], "local-market");
+  const { results } = simulateCampaign(
+    SCORE.Honest,
+    false,
+    DEFAULT_LEVEL_PROGRESS,
+    "chef",
+    "walnut",
+    100,
+    [],
+    "local-market",
+  );
   const totals = results.reduce(
     (acc, r) => ({
       revenue: acc.revenue + r.grossRecipeRevenue,
@@ -305,12 +445,28 @@ let lockedBaseline = { revenue: 0, rewards: 0, cogs: 0, qualityBonus: 0, net: 0 
   );
   lockedBaseline = totals;
   // RULE CHANGE (developer 2026-11-25, the coconut and mango audit: three coconut dishes and three mango dishes now PEEL first): recipe revenue $51,345.00 -> $51,740.00, quality bonuses $1,040.00 -> $1,048.00, net $284,965.00 -> $285,368.00; COGS ($11,373.00) and completion pay ($243,953.00) are unchanged (a Peel step is paid, it adds no ingredient).
-  assert(totals.revenue === dollars(51740), `H: recipe revenue unchanged at $51,740.00 (got ${totals.revenue})`);
-  assert(totals.rewards === dollars(243953), `H2: completion rewards at the V2.5 locked $243,953.00 (got ${totals.rewards})`);
+  // RULE CHANGE (developer 2026-12-10: one own plate at Levels 4-10, and the optional guests from Level 11): revenue 51,740 -> 50,625, COGS 11,373 -> 11,223, quality bonus 1,048 -> 1,027, net 285,368 -> 284,382; the level completion pay 243,953 is unchanged.
+  assert(
+    totals.revenue === dollars(50625),
+    `H: recipe revenue unchanged at $50,625.00 (got ${totals.revenue})`,
+  );
+  assert(
+    totals.rewards === dollars(243953),
+    `H2: completion rewards at the V2.5 locked $243,953.00 (got ${totals.rewards})`,
+  );
   // RULE CHANGE (developer 2026-11-25, technique-realism audit: Sliced & Diced Steak, Onion Two Ways, Potato Two Ways and Bruschetta Trio now cut a FRESH second piece): the baseline revenue is $51,345.00 (was $51,275.00) and the net $284,965.00 (was $284,951.00 before this audit): the fresh onion of Onion Two Ways has its own Peel step, one more step, one more step's pay; COGS $11,373.00 (was $11,317.00); completion pay and quality bonuses are unchanged.
-  assert(totals.cogs === dollars(11373), `H3: baseline COGS unchanged at $11,373.00 (got ${totals.cogs})`);
-  assert(totals.qualityBonus === dollars(1048), `H4: quality bonus unchanged at $1,048.00 (got ${totals.qualityBonus})`);
-  assert(totals.net === dollars(285368), `H5: Honest net at the V2.5 locked $285,368.00 (got ${totals.net})`);
+  assert(
+    totals.cogs === dollars(11223),
+    `H3: baseline COGS unchanged at $11,223.00 (got ${totals.cogs})`,
+  );
+  assert(
+    totals.qualityBonus === dollars(1027),
+    `H4: quality bonus unchanged at $1,027.00 (got ${totals.qualityBonus})`,
+  );
+  assert(
+    totals.net === dollars(284382),
+    `H5: Honest net at the V2.5 locked $284,382.00 (got ${totals.net})`,
+  );
 }
 
 /* ============================================================
@@ -319,15 +475,39 @@ let lockedBaseline = { revenue: 0, rewards: 0, cogs: 0, qualityBonus: 0, net: 0 
 {
   assert(KNIFE_CATALOG.length === 8, `I: exactly 8 knives (got ${KNIFE_CATALOG.length})`);
   assert(BOARD_CATALOG.length === 8, `I2: exactly 8 boards (got ${BOARD_CATALOG.length})`);
-  const knifePrices: Record<string, number> = { chef: 0, santoku: 350, paring: 500, nakiri: 700, bread: 850, cleaver: 1100, damascus: 1800, obsidian: 2200 };
+  const knifePrices: Record<string, number> = {
+    chef: 0,
+    santoku: 350,
+    paring: 500,
+    nakiri: 700,
+    bread: 850,
+    cleaver: 1100,
+    damascus: 1800,
+    obsidian: 2200,
+  };
   for (const [id, price] of Object.entries(knifePrices)) {
     const def = KNIFE_CATALOG.find((k) => k.id === id);
-    assert(!!def && def.price === dollars(price), `I3: knife '${id}' price is locked at $${price} (got ${def?.price} cents)`);
+    assert(
+      !!def && def.price === dollars(price),
+      `I3: knife '${id}' price is locked at $${price} (got ${def?.price} cents)`,
+    );
   }
-  const boardPrices: Record<string, number> = { walnut: 0, maple: 300, herb: 500, marble: 750, darkoak: 1000, copper: 1500, butcherblock: 1800, seafoodslate: 2000 };
+  const boardPrices: Record<string, number> = {
+    walnut: 0,
+    maple: 300,
+    herb: 500,
+    marble: 750,
+    darkoak: 1000,
+    copper: 1500,
+    butcherblock: 1800,
+    seafoodslate: 2000,
+  };
   for (const [id, price] of Object.entries(boardPrices)) {
     const def = BOARD_CATALOG.find((b) => b.id === id);
-    assert(!!def && def.price === dollars(price), `I4: board '${id}' price is locked at $${price} (got ${def?.price} cents)`);
+    assert(
+      !!def && def.price === dollars(price),
+      `I4: board '${id}' price is locked at $${price} (got ${def?.price} cents)`,
+    );
   }
 }
 
@@ -338,9 +518,15 @@ let lockedBaseline = { revenue: 0, rewards: 0, cogs: 0, qualityBonus: 0, net: 0 
   assert(DEFAULT_SHARPNESS === 100, "J: default sharpness is 100");
   assert(SHARPEN_COST === dollars(50), "J2: sharpen cost is locked at $50.00");
   assert(getSharpnessModifier(100) === 0, "J3: full sharpness (100) has exactly 0 COGS penalty");
-  assert(Math.abs(getSharpnessModifier(0) - 0.05) < 1e-9, "J4: zero sharpness has exactly the 5% max penalty");
+  assert(
+    Math.abs(getSharpnessModifier(0) - 0.05) < 1e-9,
+    "J4: zero sharpness has exactly the 5% max penalty",
+  );
   const decayed = applySharpnessDecay(saveAt({ knifeSharpness: { chef: 100 } }), "chef", recipe);
-  assert(decayed.knifeSharpness["chef"]! < 100 && decayed.knifeSharpness["chef"]! >= 95, "J5: a single order's decay stays within the documented [1,5] clamp");
+  assert(
+    decayed.knifeSharpness["chef"]! < 100 && decayed.knifeSharpness["chef"]! >= 95,
+    "J5: a single order's decay stays within the documented [1,5] clamp",
+  );
 }
 
 /* ============================================================
@@ -353,10 +539,22 @@ let lockedBaseline = { revenue: 0, rewards: 0, cogs: 0, qualityBonus: 0, net: 0 
   const kitchen = STAFF_CATALOG.find((s) => s.id === "kitchen-assistant")!;
   // Rule changed (developer 2026-10-26: everything unlocked at or before Level 5): the helpers
   // open at L5 (were L13 / L32 / L44); their prices are unchanged.
-  assert(prep.price === dollars(3000) && prep.unlockLevel === 5, "K2: Prep Assistant locked at $3,000.00 / Level 5 (was 13)");
-  assert(quality.price === dollars(6000) && quality.unlockLevel === 5, "K3: Quality Chef locked at $6,000.00 / Level 5 (was 32)");
-  assert(kitchen.price === dollars(4000) && kitchen.unlockLevel === 5, "K4: Kitchen Assistant locked at $4,000.00 / Level 5 (was 44)");
-  const allThree = computeSettlement(recipe, 10, 75, undefined, undefined, undefined, ["prep-assistant", "kitchen-assistant"]).staffCOGSSavings;
+  assert(
+    prep.price === dollars(3000) && prep.unlockLevel === 5,
+    "K2: Prep Assistant locked at $3,000.00 / Level 5 (was 13)",
+  );
+  assert(
+    quality.price === dollars(6000) && quality.unlockLevel === 5,
+    "K3: Quality Chef locked at $6,000.00 / Level 5 (was 32)",
+  );
+  assert(
+    kitchen.price === dollars(4000) && kitchen.unlockLevel === 5,
+    "K4: Kitchen Assistant locked at $4,000.00 / Level 5 (was 44)",
+  );
+  const allThree = computeSettlement(recipe, 10, 75, undefined, undefined, undefined, [
+    "prep-assistant",
+    "kitchen-assistant",
+  ]).staffCOGSSavings;
   const noStaff = computeSettlement(recipe, 10, 75).staffCOGSSavings;
   assert(noStaff === 0, "K5: staffCOGSSavings is exactly 0 with no staff owned");
   assert(allThree >= 0, "K6: staff never produces a negative COGS effect");
@@ -369,7 +567,10 @@ let lockedBaseline = { revenue: 0, rewards: 0, cogs: 0, qualityBonus: 0, net: 0 
   assert(SUPPLIER_CATALOG.length === 3, `L: exactly 3 suppliers (got ${SUPPLIER_CATALOG.length})`);
   assert(DEFAULT_SUPPLIER_ID === "local-market", "L2: default supplier is local-market");
   assert(getSupplierModifier("local-market") === 0, "L3: Local Market modifier is exactly 0%");
-  assert(getSupplierModifier("wholesale-supplier") === -0.1, "L4: Wholesale modifier is exactly -10%");
+  assert(
+    getSupplierModifier("wholesale-supplier") === -0.1,
+    "L4: Wholesale modifier is exactly -10%",
+  );
   assert(getSupplierModifier("premium-supplier") === 0.1, "L5: Premium modifier is exactly +10%");
 }
 
@@ -380,9 +581,11 @@ let lockedBaseline = { revenue: 0, rewards: 0, cogs: 0, qualityBonus: 0, net: 0 
   // Kitchen Investments were retired (the six kitchen backgrounds are the kitchen progression);
   // their modules are deleted and nothing in the game can buy one or charge upkeep. Legacy ledger
   // labels stay so an old save's history still displays.
-  const gone = ["KitchenInvestmentManager.ts", "kitchenInvestmentDefinitions.ts", "kitchenInvestmentTypes.ts"].every(
-    (f) => !fs.existsSync(path.resolve(import.meta.dirname, "../src/game/kitchen", f)),
-  );
+  const gone = [
+    "KitchenInvestmentManager.ts",
+    "kitchenInvestmentDefinitions.ts",
+    "kitchenInvestmentTypes.ts",
+  ].every((f) => !fs.existsSync(path.resolve(import.meta.dirname, "../src/game/kitchen", f)));
   assert(gone, "M: the retired Kitchen Investment modules no longer exist");
 }
 
@@ -390,10 +593,18 @@ let lockedBaseline = { revenue: 0, rewards: 0, cogs: 0, qualityBonus: 0, net: 0 
  * N — COMPOSITION REGRESSION (A-D from the Phase 10 brief)
  * ============================================================ */
 {
-  const veg = CAMPAIGN_RECIPES.find((r) => r.components.some((c) => c.ingredientId === "carrot")) ?? recipe;
+  const veg =
+    CAMPAIGN_RECIPES.find((r) => r.components.some((c) => c.ingredientId === "carrot")) ?? recipe;
   const combos: [string, string, string, number, readonly string[], string][] = [
     ["A-Neutral", "chef", "walnut", 100, [], "local-market"],
-    ["B-Specialized", "santoku", "copper", 100, ["prep-assistant", "quality-chef", "kitchen-assistant"], "wholesale-supplier"],
+    [
+      "B-Specialized",
+      "santoku",
+      "copper",
+      100,
+      ["prep-assistant", "quality-chef", "kitchen-assistant"],
+      "wholesale-supplier",
+    ],
     ["C-Dull", "chef", "walnut", 0, [], "local-market"],
     ["D-Premium", "chef", "walnut", 100, [], "premium-supplier"],
   ];
@@ -402,9 +613,15 @@ let lockedBaseline = { revenue: 0, rewards: 0, cogs: 0, qualityBonus: 0, net: 0 
     const s1 = computeSettlement(veg, 10, 78, knife, board, sharpness, staff, supplier);
     const s2 = computeSettlement(veg, 10, 78, knife, board, sharpness, staff, supplier);
     assert(s1.finalCOGS >= 0 && s1.netResult >= 0, `N [${label}]: no negative COGS/net`);
-    assert(s1.finalCOGS === s2.finalCOGS && s1.netResult === s2.netResult, `N [${label}]: deterministic — identical inputs produce identical output`);
+    assert(
+      s1.finalCOGS === s2.finalCOGS && s1.netResult === s2.netResult,
+      `N [${label}]: deterministic — identical inputs produce identical output`,
+    );
     const key = `${label}:${s1.finalCOGS}:${s1.netResult}`;
-    assert(!seen.has(key) || label === "A-Neutral", `N [${label}]: distinct combination produces a distinguishable result (no silently-missing modifier)`);
+    assert(
+      !seen.has(key) || label === "A-Neutral",
+      `N [${label}]: distinct combination produces a distinguishable result (no silently-missing modifier)`,
+    );
     seen.add(key);
   }
 }
@@ -417,7 +634,16 @@ let lockedBaseline = { revenue: 0, rewards: 0, cogs: 0, qualityBonus: 0, net: 0 
   for (const scoreKey of ["Rustic", "Honest", "Masterful"] as const) {
     const score = SCORE[scoreKey];
     for (const supplier of SUPPLIER_CATALOG) {
-      const { results } = simulateCampaign(score, false, DEFAULT_LEVEL_PROGRESS, "chef", "walnut", 100, [], supplier.id);
+      const { results } = simulateCampaign(
+        score,
+        false,
+        DEFAULT_LEVEL_PROGRESS,
+        "chef",
+        "walnut",
+        100,
+        [],
+        supplier.id,
+      );
       let credits = DEFAULT_SAVE.credits;
       for (const r of results) {
         credits += r.netResult;
@@ -425,7 +651,10 @@ let lockedBaseline = { revenue: 0, rewards: 0, cogs: 0, qualityBonus: 0, net: 0 
       }
     }
   }
-  assert(!anyNegative, "O: 0 negative-cash occurrences across Rustic/Honest/Masterful x all 3 suppliers (full-campaign running balance)");
+  assert(
+    !anyNegative,
+    "O: 0 negative-cash occurrences across Rustic/Honest/Masterful x all 3 suppliers (full-campaign running balance)",
+  );
 }
 
 /* ============================================================
@@ -436,10 +665,19 @@ let lockedBaseline = { revenue: 0, rewards: 0, cogs: 0, qualityBonus: 0, net: 0 
   for (let i = 0; i < MAX_LEDGER_ENTRIES + 50; i++) {
     save = appendLedgerEntry(save, "daily-reward", 1, `entry-${i}`);
   }
-  assert(save.economyLedger.length === MAX_LEDGER_ENTRIES, `P: economyLedger never exceeds MAX_LEDGER_ENTRIES (${MAX_LEDGER_ENTRIES}) even after ${MAX_LEDGER_ENTRIES + 50} appends (got ${save.economyLedger.length})`);
-  assert(save.economyLedger[0]!.description === `entry-${50}`, "P2: FIFO — the OLDEST entries are the ones dropped, not the newest");
+  assert(
+    save.economyLedger.length === MAX_LEDGER_ENTRIES,
+    `P: economyLedger never exceeds MAX_LEDGER_ENTRIES (${MAX_LEDGER_ENTRIES}) even after ${MAX_LEDGER_ENTRIES + 50} appends (got ${save.economyLedger.length})`,
+  );
+  assert(
+    save.economyLedger[0]!.description === `entry-${50}`,
+    "P2: FIFO — the OLDEST entries are the ones dropped, not the newest",
+  );
   const zeroSave = appendLedgerEntry(saveAt({ credits: 100 }), "daily-reward", 0, "zero-test");
-  assert(zeroSave.economyLedger.length === 0, "P3: a zero-amount transaction is never recorded (no fake/zero-value entries)");
+  assert(
+    zeroSave.economyLedger.length === 0,
+    "P3: a zero-amount transaction is never recorded (no fake/zero-value entries)",
+  );
 }
 
 /* ============================================================
@@ -460,7 +698,10 @@ let lockedBaseline = { revenue: 0, rewards: 0, cogs: 0, qualityBonus: 0, net: 0 
       if (!isDocMention) foundRandomCall = true;
     }
   }
-  assert(!foundRandomCall, `Q: no Math.random() CALL exists anywhere under src/game/economy/ (${files.length} files scanned) — every mention found is a doc comment documenting its absence`);
+  assert(
+    !foundRandomCall,
+    `Q: no Math.random() CALL exists anywhere under src/game/economy/ (${files.length} files scanned) — every mention found is a doc comment documenting its absence`,
+  );
 }
 
 /* ============================================================
@@ -475,12 +716,28 @@ let lockedBaseline = { revenue: 0, rewards: 0, cogs: 0, qualityBonus: 0, net: 0 
  * are unchanged and still gated exactly. Any OTHER drift is a regression.
  * ============================================================ */
 {
-  assert(lockedBaseline.revenue === dollars(51740), "R: FREEZE GATE — recipe revenue === $51,740.00");
-  assert(lockedBaseline.rewards === dollars(243953), "R2: FREEZE GATE — completion rewards === $243,953.00 (V2.5)");
-  assert(lockedBaseline.cogs === dollars(11373), "R3: FREEZE GATE — baseline COGS === $11,373.00");
-  assert(lockedBaseline.qualityBonus === dollars(1048), "R4: FREEZE GATE — quality bonus === $1,048.00");
-  assert(lockedBaseline.net === dollars(285368), "R5: FREEZE GATE — Honest net === $285,368.00 (V2.5)");
+  assert(
+    lockedBaseline.revenue === dollars(50625),
+    "R: FREEZE GATE — recipe revenue === $50,625.00",
+  );
+  assert(
+    lockedBaseline.rewards === dollars(243953),
+    "R2: FREEZE GATE — completion rewards === $243,953.00 (V2.5)",
+  );
+  assert(lockedBaseline.cogs === dollars(11223), "R3: FREEZE GATE — baseline COGS === $11,223.00");
+  assert(
+    lockedBaseline.qualityBonus === dollars(1027),
+    "R4: FREEZE GATE — quality bonus === $1,027.00",
+  );
+  assert(
+    lockedBaseline.net === dollars(284382),
+    "R5: FREEZE GATE — Honest net === $284,382.00 (V2.5)",
+  );
 }
 
-console.log(failures === 0 ? "\nALL PASS — ECONOMY V2 FROZEN — NO KNOWN ECONOMY REGRESSIONS." : `\n${failures} FAILURE(S) — DO NOT FREEZE`);
+console.log(
+  failures === 0
+    ? "\nALL PASS — ECONOMY V2 FROZEN — NO KNOWN ECONOMY REGRESSIONS."
+    : `\n${failures} FAILURE(S) — DO NOT FREEZE`,
+);
 process.exit(failures === 0 ? 0 : 1);

@@ -9819,9 +9819,11 @@ export const LEVELS: LevelDefinition[] = CAMPAIGN_PLAN_LEVELS.map((plan, index) 
   // The service shape: a pool (orders drawn from it), a batch (shared prep) or one dish.
   delete level.recipePoolIds;
   delete level.batchGroupRecipeIds;
+  delete level.shareCommonPrep;
   delete level.requiredOrders;
   if (plan.mode === "batch") {
     level.batchGroupRecipeIds = [...plan.recipes];
+    if (plan.shareCommon) level.shareCommonPrep = true;
   } else {
     level.recipePoolIds = [...plan.recipes];
     const orders = plan.orders ?? Math.min(3, plan.recipes.length);

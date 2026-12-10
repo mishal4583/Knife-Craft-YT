@@ -28,6 +28,7 @@ import {
   cuisineFor,
   isSystemLive,
   menuGuestsPerService,
+  menuGuestsTrimmed,
   servicesForDayAt,
 } from "./restaurantProgression";
 import { kitchenGuestSeats } from "./restaurantInvestments";
@@ -113,8 +114,12 @@ export function guestDemandFor(save: SaveData, n: number, capacity: number): Gue
   const base = menuGuestsPerService(n);
   const pull = guestPullFor(save, n);
   const seats = base > 0 ? kitchenGuestSeats(save) : 0;
-  const wanted = base > 0 ? base + seats + pull.total : 0;
-  const served = Math.min(wanted, capacity);
+  // the slight, seeded thinning (restaurantProgression.ts GUEST_TRIM): one fewer served on about 3 levels in 10, never below one. It comes off AFTER the team's
+  // capacity (a trim taken before it would vanish into the cap) and is not "turned away": those guests simply do not come.
+  const trim = menuGuestsTrimmed(n) ? 1 : 0;
+  const wantedRaw = base > 0 ? base + seats + pull.total : 0;
+  const served = base > 0 ? Math.max(1, Math.min(wantedRaw, capacity) - trim) : 0;
+  const wanted = base > 0 ? Math.max(served, wantedRaw - trim) : 0;
   return {
     base,
     seats,

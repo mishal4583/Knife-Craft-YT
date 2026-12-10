@@ -41,8 +41,13 @@ export type Tier = {
    * shows them two across, so 3 / 4 / 5 / 6 rows; a wide window also grows the columns (`wideColumnChoices`).
    */
   cubbies: number;
-  /** The most SETS one board holds (a longer delivery makes more boards). */
+  /** The most SETS a SHELF holds with nothing behind (the cubbies less the free and locked ones, plus the tier's own hidden rows). A smaller delivery is filled out to it. */
   maxSets: number;
+  /**
+   * The most sets ONE RUN holds (developer 2026-12-10: "let the sorted items bring the unsorted items from behind"): every cubby that starts filled
+   * hides one more row behind its front one, so twice the filled cubbies. A longer delivery than this makes another run.
+   */
+  runSets: number;
   /** Empty cubbies on top of the ones the goods need. */
   spare: number;
   /** Cubbies with a hidden second row behind the front one (at most; a small board has fewer). */
@@ -65,6 +70,7 @@ export const TIERS: readonly Tier[] = [
     from: FIRST_TIER_FROM,
     cubbies: 6,
     maxSets: 4,
+    runSets: 8,
     spare: 2,
     depth: 0,
     locks: 0,
@@ -76,6 +82,7 @@ export const TIERS: readonly Tier[] = [
     from: 19,
     cubbies: 8,
     maxSets: 6,
+    runSets: 12,
     spare: 2,
     depth: 0,
     locks: 0,
@@ -87,6 +94,7 @@ export const TIERS: readonly Tier[] = [
     from: 31,
     cubbies: 10,
     maxSets: 9,
+    runSets: 18,
     spare: 1,
     depth: 0,
     locks: 0,
@@ -98,6 +106,7 @@ export const TIERS: readonly Tier[] = [
     from: 44,
     cubbies: 12,
     maxSets: 12,
+    runSets: 22,
     spare: 1,
     depth: 1,
     locks: 0,
@@ -109,6 +118,7 @@ export const TIERS: readonly Tier[] = [
     from: 74,
     cubbies: 12,
     maxSets: 12,
+    runSets: 20,
     spare: 1,
     depth: 2,
     locks: 1,
@@ -146,7 +156,12 @@ export const SLOTS = 3;
  * increase the number of rows and columns and reduce the time"; it was twelve cubbies at every level since 2026-11-29): each tier has its own
  * `cubbies` (6 / 8 / 10 / 12 / 12) and so holds 4 / 6 / 9 / 12 / 12 sets (the cubbies less the free ones, plus the hidden rows); a phone grows
  * 3 / 4 / 5 / 6 / 6 rows, a wide window grows its columns as well (`wideColumnChoices`). A delivery of fewer sets is dealt together with other
- * goods from the kitchen's own shelves (`fillShelf`); one of more makes another board.
+ * goods from the kitchen's own shelves (`fillShelf`).
+ *
+ * THE SHELF REFILLS (RULE CHANGE, developer 2026-12-10: "instead of completing multiple shelves when more ingredients are purchased, let the
+ * sorted items bring the unsorted items from behind"): a delivery longer than the shelf is NOT another board. The extra sets stand HIDDEN behind
+ * the cubbies (one row each, `hiddenRows`) and slide forward as a cubby empties, so one run holds up to `Tier.runSets` sets (every filled cubby
+ * with a row behind it); only a longer delivery than that, or a look-alike, waits for the next run.
  */
 export const MAX_CUBBIES = 12;
 
@@ -277,7 +292,7 @@ export function practiceShelf(save: SaveData, reachedLevel: number): Round | nul
     id,
     packs: 2,
   }));
-  return roundFor(addToSupplyCrate(empty, goods, reachedLevel), reachedLevel);
+  return roundFor(addToSupplyCrate(empty, goods, reachedLevel), reachedLevel, true);
 }
 
 /**
@@ -362,11 +377,19 @@ export function fillShelf(
   return Array.from({ length: want }, (_, i) => pool[i % pool.length]!);
 }
 
-/** How many boards the waiting crate makes at this level (0 = nothing waits, or the game is not open). */
+/**
+ * The most sets one run takes: the tier's `runSets`; but the very FIRST board a player ever plays (and the practice shelf) is a plain shelf with nothing behind
+ * it (`maxSets`), so a beginner meets the goods that slide forward on a later board, which the how-to card explains.
+ */
+const capFor = (state: StockroomSortState, tier: Tier, plain = false): number =>
+  plain || (state.rounds ?? 0) === 0 ? tier.maxSets : tier.runSets;
+
+/** How many runs the waiting crate makes at this level (0 = nothing waits, or the game is not open). */
 export function boardsLeft(save: SaveData, reachedLevel: number): number {
   if (!isStockroomOpen(reachedLevel)) return 0;
-  let rest: CrateLine[] = stockroomSortOf(save).crate ?? [];
-  const max = tierAt(reachedLevel).maxSets;
+  const state = stockroomSortOf(save);
+  let rest: CrateLine[] = state.crate ?? [];
+  const max = capFor(state, tierAt(reachedLevel));
   let n = 0;
   while (rest.length > 0) {
     const out = packSets(rest, max);
@@ -394,7 +417,7 @@ export function boardsFor(
     else crate.push({ id: b.id, sets: add });
   }
   let rest: CrateLine[] = crate;
-  const max = tierAt(reachedLevel).maxSets;
+  const max = capFor(state, tierAt(reachedLevel));
   let n = 0;
   while (rest.length > 0) {
     const out = packSets(rest, max);
@@ -669,11 +692,26 @@ function shuffle<T>(items: readonly T[], rnd: () => number): T[] {
   return out;
 }
 
+/**
+ * How many hidden rows (one behind a cubby, three goods each) a deal of `n` sets has: the tier's own (`depth`, a difficulty from Level 44), or as many as the
+ * sets that do not fit the filled cubbies of the shelf (developer 2026-12-10: the rest of a delivery waits BEHIND the shelf and slides forward). Never more
+ * than one to a cubby, so never more than half the sets. A `lite` deal (the last resort) hides nothing and gets more cubbies instead.
+ */
+function hiddenRows(n: number, tier: Tier, lite: boolean): number {
+  if (lite) return 0;
+  const locks = n < 4 ? 0 : tier.locks;
+  const filledMax = Math.max(1, tier.cubbies - tier.spare - locks);
+  return Math.min(
+    Math.floor(n / 2),
+    Math.max(Math.min(tier.depth, Math.floor(n / 3)), n - filledMax),
+  );
+}
+
 /** One random deal of `sets` (a supply id per set) for a tier; it may be unsolvable or already hold a triple (`dealBoard` checks). */
 function deal(sets: readonly string[], tier: Tier, rnd: () => number, lite: boolean): Board {
   const n = sets.length;
   const pieces = n * SLOTS;
-  const depthN = lite ? 0 : Math.min(tier.depth, Math.floor(n / 3));
+  const depthN = hiddenRows(n, tier, lite);
   // One or two sets are dealt loosely over one more cubby than they fill (three alike must not start together); more are dealt into
   // full cubbies, so the spare cubbies stay really empty.
   const tiny = n <= 2;
@@ -725,7 +763,7 @@ function dealBackwards(
   lite: boolean,
 ): Board | null {
   const n = sets.length;
-  const depthN = lite ? 0 : Math.min(tier.depth, Math.floor(n / 3));
+  const depthN = hiddenRows(n, tier, lite);
   const locks = lite || n < 4 ? 0 : tier.locks;
   const filled = depthN + Math.ceil((n * SLOTS - 2 * SLOTS * depthN) / SLOTS);
   const spare = Math.max(1, Math.min(tier.spare, tier.cubbies - filled - locks));
@@ -880,14 +918,17 @@ export type Round = {
   tier: Tier;
 };
 
-/** The board the crate offers now, or null when nothing waits or the game is not open yet. */
-export function roundFor(save: SaveData, reachedLevel: number): Round | null {
+/**
+ * The board the crate offers now, or null when nothing waits or the game is not open yet. A run takes up to `Tier.runSets` sets (the first board ever, and
+ * `plain`, only a plain shelf of `maxSets`); the sets that do not fit the shelf stand hidden behind it (`hiddenRows`).
+ */
+export function roundFor(save: SaveData, reachedLevel: number, plain = false): Round | null {
   if (!isStockroomOpen(reachedLevel)) return null;
   const state = stockroomSortOf(save);
   const crate = state.crate ?? [];
   if (crate.length === 0) return null;
   const tier = tierAt(reachedLevel);
-  const { take, rest } = packSets(crate, tier.maxSets);
+  const { take, rest } = packSets(crate, capFor(state, tier, plain));
   if (take.length === 0) return null;
   const seed = state.seed! * 1009 + state.rounds!;
   // nothing left over: the delivery's last board is filled out to the tier's cabinet (a board that overflows is already full)

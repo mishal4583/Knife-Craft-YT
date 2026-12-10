@@ -81,7 +81,15 @@ const key = (c: { ingredientId: string; technique: string; resultingState: strin
     withCommon++;
     let shared = false;
     for (let i = 0; i < recipes.length && !shared; i++) {
-      let g = createBatchGroupSession(l.id, recipes, () => 0);
+      // RULE CHANGE (developer 2026-12-10): a merged party shares identical components, as the game builds the session (`shareCommonPrep`).
+      let g = createBatchGroupSession(
+        l.id,
+        recipes,
+        () => 0,
+        undefined,
+        false,
+        !!l.shareCommonPrep,
+      );
       g = recordBatchGroupComponents(g, g.orders[i]!.order.id);
       shared = g.session.outputs.some(
         (o) => new Set(o.assignedTo.map((a) => a.split("::")[0])).size > 1,

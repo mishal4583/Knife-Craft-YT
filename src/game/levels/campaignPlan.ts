@@ -16,6 +16,8 @@ export type PlanLevel = {
   /** Level numbers of the previous 148-level campaign that this level grows from (first = the base) or absorbs. */
   from: readonly number[];
   mode?: "single" | "party" | "batch";
+  /** A party merged into one shared prep (batch mode): the dishes' common components are cut once (RULE CHANGE, developer 2026-12-10). */
+  shareCommon?: boolean;
   /** Orders served when the pool is bigger than the orders. */
   orders?: number;
   subtitle: string;
@@ -137,8 +139,9 @@ export const CAMPAIGN_PLAN_CHAPTERS: readonly PlanChapter[] = [
         recipes: ["camp-tomato-basil-toast", "camp-caprese-plate"],
         from: [4, 7],
         mode: "party",
-        subtitle: "2 dishes at once",
-        description: "A party of 2: Tomato Basil Toast and Caprese Plate.",
+        orders: 1,
+        subtitle: "One order, two dishes",
+        description: "One order from two dishes: Tomato Basil Toast or Caprese Plate.",
         steps: [
           {
             ingredient: "bread",
@@ -170,8 +173,9 @@ export const CAMPAIGN_PLAN_CHAPTERS: readonly PlanChapter[] = [
         title: "Mushroom & Baguette",
         recipes: ["camp-mushroom-bruschetta", "camp-baguette-crostini-prep"],
         from: [5],
-        subtitle: "2 dishes at once",
-        description: "A party of 2: Mushroom Bruschetta and Baguette Crostini Prep.",
+        orders: 1,
+        subtitle: "One order, two dishes",
+        description: "One order from two dishes: Mushroom Bruschetta or Baguette Crostini Prep.",
         steps: [
           {
             ingredient: "bread",
@@ -241,8 +245,9 @@ export const CAMPAIGN_PLAN_CHAPTERS: readonly PlanChapter[] = [
         recipes: ["camp-zucchini-garden-plate", "camp-simple-garden-salad"],
         from: [6, 8],
         mode: "party",
-        subtitle: "2 dishes at once",
-        description: "A party of 2: Zucchini Garden Plate and Simple Garden Salad.",
+        orders: 1,
+        subtitle: "One order, two dishes",
+        description: "One order from two dishes: Zucchini Garden Plate or Simple Garden Salad.",
         steps: [
           {
             ingredient: "zucchini",
@@ -267,8 +272,9 @@ export const CAMPAIGN_PLAN_CHAPTERS: readonly PlanChapter[] = [
         recipes: ["camp-onion-rings-basket", "camp-onion-two-ways"],
         from: [9, 16],
         mode: "party",
-        subtitle: "2 dishes at once",
-        description: "A party of 2: Onion Rings Basket and Onion Two Ways.",
+        orders: 1,
+        subtitle: "One order, two dishes",
+        description: "One order from two dishes: Onion Rings Basket or Onion Two Ways.",
         steps: [
           {
             ingredient: "onion",
@@ -301,8 +307,9 @@ export const CAMPAIGN_PLAN_CHAPTERS: readonly PlanChapter[] = [
         recipes: ["camp-bruschetta-for-the-house", "camp-eggplant-antipasto"],
         from: [10, 13],
         mode: "party",
-        subtitle: "2 dishes at once",
-        description: "A party of 2: Bruschetta for the House and Eggplant Antipasto.",
+        orders: 1,
+        subtitle: "One order, two dishes",
+        description: "One order from two dishes: Bruschetta for the House or Eggplant Antipasto.",
         steps: [
           {
             ingredient: "bread",
@@ -360,8 +367,9 @@ export const CAMPAIGN_PLAN_CHAPTERS: readonly PlanChapter[] = [
         recipes: ["camp-italian-garden-plate", "camp-garden-minestrone-base"],
         from: [11, 12],
         mode: "party",
-        subtitle: "2 dishes at once",
-        description: "A party of 2: Italian Garden Plate and Garden Minestrone Base.",
+        orders: 1,
+        subtitle: "One order, two dishes",
+        description: "One order from two dishes: Italian Garden Plate or Garden Minestrone Base.",
         steps: [
           {
             ingredient: "tomato",
@@ -478,10 +486,11 @@ export const CAMPAIGN_PLAN_CHAPTERS: readonly PlanChapter[] = [
         title: "Italian Service Night",
         recipes: ["camp-caprese-skewers-batch", "camp-bruschetta-trio", "camp-avocado-plate"],
         from: [17],
-        mode: "party",
-        subtitle: "3 dishes at once",
+        mode: "batch",
+        shareCommon: true,
+        subtitle: "3 tables, one shared prep",
         description:
-          "A party of 3: Caprese Skewers Batch, Bruschetta Trio and Avocado & Lime Plate.",
+          "A party of 3 sharing one prep: Caprese Skewers Batch, Bruschetta Trio and Avocado & Lime Plate.",
         steps: [
           {
             ingredient: "tomato",
@@ -641,9 +650,11 @@ export const CAMPAIGN_PLAN_CHAPTERS: readonly PlanChapter[] = [
         title: "Steak Service",
         recipes: ["camp-steak-mushroom-cabbage", "camp-steak-slice-dice"],
         from: [62, 63],
-        mode: "party",
-        subtitle: "2 dishes at once",
-        description: "A party of 2: Steak, Mushroom & Cabbage and Sliced & Diced Steak.",
+        mode: "batch",
+        shareCommon: true,
+        subtitle: "2 tables, one shared prep",
+        description:
+          "A party of 2 sharing one prep: Steak, Mushroom & Cabbage and Sliced & Diced Steak.",
         steps: [
           {
             ingredient: "steak",
@@ -675,9 +686,11 @@ export const CAMPAIGN_PLAN_CHAPTERS: readonly PlanChapter[] = [
         title: "Salmon Bistro",
         recipes: ["camp-salmon-cucumber-radish", "camp-french-salmon-asparagus"],
         from: [65],
-        mode: "party",
-        subtitle: "2 dishes at once",
-        description: "A party of 2: Salmon, Cucumber & Radish and Salmon & Asparagus.",
+        mode: "batch",
+        shareCommon: true,
+        subtitle: "2 tables, one shared prep",
+        description:
+          "A party of 2 sharing one prep: Salmon, Cucumber & Radish and Salmon & Asparagus.",
         steps: [
           {
             ingredient: "salmon",
@@ -714,10 +727,11 @@ export const CAMPAIGN_PLAN_CHAPTERS: readonly PlanChapter[] = [
           "camp-salmon-carrot-plate",
         ],
         from: [60, 66],
-        mode: "party",
-        subtitle: "3 dishes at once",
+        mode: "batch",
+        shareCommon: true,
+        subtitle: "3 tables, one shared prep",
         description:
-          "A party of 3: Chicken & Cabbage Julienne, Chicken, Cabbage & Carrot and Salmon & Carrot Plate.",
+          "A party of 3 sharing one prep: Chicken & Cabbage Julienne, Chicken, Cabbage & Carrot and Salmon & Carrot Plate.",
         steps: [
           {
             ingredient: "chicken",
@@ -906,9 +920,11 @@ export const CAMPAIGN_PLAN_CHAPTERS: readonly PlanChapter[] = [
         title: "Mushroom Duxelles",
         recipes: ["camp-mushroom-garlic-saute-prep", "camp-mushroom-duxelles-prep"],
         from: [23, 28],
-        mode: "party",
-        subtitle: "2 dishes at once",
-        description: "A party of 2: Mushroom & Garlic Saute Prep and Mushroom Duxelles Prep.",
+        mode: "batch",
+        shareCommon: true,
+        subtitle: "2 tables, one shared prep",
+        description:
+          "A party of 2 sharing one prep: Mushroom & Garlic Saute Prep and Mushroom Duxelles Prep.",
         steps: [
           {
             ingredient: "mushroom",
@@ -940,10 +956,11 @@ export const CAMPAIGN_PLAN_CHAPTERS: readonly PlanChapter[] = [
         title: "Spinach & Fennel Chiffonade",
         recipes: ["camp-spinach-fennel-chiffonade-plate", "camp-salmon-tofu-spinach"],
         from: [24, 68],
-        mode: "party",
-        orders: 2,
-        subtitle: "2 dishes at once",
-        description: "A party of 2: Spinach & Fennel Chiffonade Plate and Salmon, Tofu & Spinach.",
+        mode: "batch",
+        shareCommon: true,
+        subtitle: "2 tables, one shared prep",
+        description:
+          "A party of 2 sharing one prep: Spinach & Fennel Chiffonade Plate and Salmon, Tofu & Spinach.",
         steps: [
           {
             ingredient: "spinach",
@@ -968,9 +985,11 @@ export const CAMPAIGN_PLAN_CHAPTERS: readonly PlanChapter[] = [
         title: "Precision Plate",
         recipes: ["camp-celery-potato-prep", "camp-julienne-trio-potato"],
         from: [25, 27],
-        mode: "party",
-        subtitle: "2 dishes at once",
-        description: "A party of 2: Celery & Potato Prep and Julienne Vegetable Trio & Potato.",
+        mode: "batch",
+        shareCommon: true,
+        subtitle: "2 tables, one shared prep",
+        description:
+          "A party of 2 sharing one prep: Celery & Potato Prep and Julienne Vegetable Trio & Potato.",
         steps: [
           {
             ingredient: "celery",
@@ -1018,9 +1037,11 @@ export const CAMPAIGN_PLAN_CHAPTERS: readonly PlanChapter[] = [
         title: "Gratin & Herb Butter Plate",
         recipes: ["camp-potato-onion-gratin-prep", "camp-herb-butter-vegetable-plate"],
         from: [29, 30],
-        mode: "party",
-        subtitle: "2 dishes at once",
-        description: "A party of 2: Potato & Onion Gratin Prep and Herb Butter Vegetable Plate.",
+        mode: "batch",
+        shareCommon: true,
+        subtitle: "2 tables, one shared prep",
+        description:
+          "A party of 2 sharing one prep: Potato & Onion Gratin Prep and Herb Butter Vegetable Plate.",
         steps: [
           {
             ingredient: "potato",
@@ -1097,10 +1118,11 @@ export const CAMPAIGN_PLAN_CHAPTERS: readonly PlanChapter[] = [
           "camp-mushroom-duxelles-prep",
         ],
         from: [26, 32],
-        mode: "party",
-        subtitle: "3 dishes at once",
+        mode: "batch",
+        shareCommon: true,
+        subtitle: "3 tables, one shared prep",
         description:
-          "A party of 3: Asparagus & Carrot Precision Plate, Herb & Garlic Garnish and Mushroom Duxelles Prep.",
+          "A party of 3 sharing one prep: Asparagus & Carrot Precision Plate, Herb & Garlic Garnish and Mushroom Duxelles Prep.",
         steps: [
           {
             ingredient: "asparagus",

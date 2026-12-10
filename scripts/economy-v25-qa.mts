@@ -173,8 +173,9 @@ assert(
   // Rule changed (developer 2026-11-01, Phase 10): the $226.00 team fund added to the opening cash ($209,611 → $209,837).
   // RULE CHANGE (developer 2026-11-25, technique-realism audit: four dishes cut a FRESH second piece and the fresh onion of Onion Two Ways has its own Peel step): $189,166 -> $189,186.
   // RULE CHANGE (developer 2026-11-25, the coconut and mango audit: three coconut and three mango dishes now peel first, so a little more recipe pay and quality bonus; COGS is unchanged): $189,186 -> $189,592.
-  completionist.final === dollars(189_592),
-  `A1 (18): classic completionist final cash ${fmt(completionist.final)} === the 91-level baseline $189,592.00 (re-recorded 2026-11-25; $189,186.00 before the coconut and mango audit; $189,166.00 before; was $209,837.00 with 148 levels; re-recorded 2026-11-07)`,
+  // RULE CHANGE (developer 2026-12-10: one own plate at Levels 4-10, so fewer orders paid): $189,592 -> $188,638.
+  completionist.final === dollars(188_638),
+  `A1 (18): classic completionist final cash ${fmt(completionist.final)} === the 91-level baseline $188,638.00 (re-recorded 2026-12-10; $189,592.00 after 2026-11-25; $189,186.00 before the coconut and mango audit; $189,166.00 before; was $209,837.00 with 148 levels; re-recorded 2026-11-07)`,
 );
 assert(
   completionist.everythingOwned,
@@ -200,8 +201,9 @@ assert(
   // purchase timing, as the $0-start move was).
   // RULE CHANGE (developer 2026-11-25, technique-realism audit: four dishes cut a FRESH second piece and the fresh onion of Onion Two Ways has its own Peel step): $187,759 -> $187,774.
   // RULE CHANGE (developer 2026-11-25, the coconut and mango audit: three coconut and three mango dishes now peel first, so a little more recipe pay and quality bonus; COGS is unchanged): $187,774 -> $188,180.
-  normal.final === dollars(188_180) && normal.everythingOwned,
-  `A5: a normal player who buys everything owns it all and ends at the 91-level baseline (${fmt(normal.final)} === $188,180.00; $187,774.00 before the coconut and mango audit; $187,759.00 before; was $207,924.00)`,
+  // RULE CHANGE (developer 2026-12-10: one own plate at Levels 4-10, so fewer orders paid): $188,180 -> $187,245.
+  normal.final === dollars(187_245) && normal.everythingOwned,
+  `A5: a normal player who buys everything owns it all and ends at the 91-level baseline (${fmt(normal.final)} === $187,245.00; $188,180.00 before 2026-12-10; $187,774.00 before the coconut and mango audit; $187,759.00 before; was $207,924.00)`,
 );
 for (const r of [completionist, normal, saver, zeroStart]) {
   assert(
@@ -215,8 +217,9 @@ for (const r of [completionist, normal, saver, zeroStart]) {
 }
 assert(
   // RULE CHANGE (developer 2026-11-25, technique-realism audit: four dishes cut a FRESH second piece and the fresh onion of Onion Two Ways has its own Peel step): $187,523 -> $187,532.
-  zeroStart.everythingOwned && zeroStart.final === dollars(187_938), // RULE CHANGE (developer 2026-11-25, the coconut and mango audit: three coconut and three mango dishes now peel first, so a little more recipe pay and quality bonus; COGS is unchanged): $187,532 -> $187,938.
-  `A8 (13): starting from $0 the campaign is fully playable and still ends with everything and ${fmt(zeroStart.final)} (91-level baseline $187,938.00; $187,532.00 before the coconut and mango audit; $187,523.00 before; was $207,690.00 with 148 levels: the $10 start is the only difference from the normal player, less purchase timing)`,
+  // RULE CHANGE (developer 2026-12-10: one own plate at Levels 4-10, so fewer orders paid): $187,938 -> $187,011.
+  zeroStart.everythingOwned && zeroStart.final === dollars(187_011), // RULE CHANGE (developer 2026-11-25, the coconut and mango audit: three coconut and three mango dishes now peel first, so a little more recipe pay and quality bonus; COGS is unchanged): $187,532 -> $187,938.
+  `A8 (13): starting from $0 the campaign is fully playable and still ends with everything and ${fmt(zeroStart.final)} (91-level baseline $187,011.00; $187,938.00 before 2026-12-10; $187,532.00 before the coconut and mango audit; $187,523.00 before; was $207,690.00 with 148 levels: the $10 start is the only difference from the normal player, less purchase timing)`,
 );
 // Rule changed (developer 2026-10-16): one rising curve by level number (levelRewards.ts).
 assert(

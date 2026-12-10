@@ -24,7 +24,7 @@ import { CUSTOMER_REACTIONS, type CustomerDefinition } from "../customers/custom
 import { randomCustomer } from "../customers/customerDefinitions";
 import type { CuisineId } from "../cuisines/cuisineTypes";
 import type { IngredientId, TechniqueId } from "../definitions";
-import type { RecipeDefinition } from "../recipes/recipeTypes";
+import type { RecipeComponent, RecipeDefinition } from "../recipes/recipeTypes";
 import type { Destination, OrganizationSession } from "../organization/organizationTypes";
 import {
   createOrganizationSession,
@@ -378,7 +378,72 @@ export type BatchGroupSession = {
   chapter?: number;
   /** Economy V2 payout wiring / campaign replay safety — mirrors ServiceSession's own `isReplay` field and doc exactly: true when this batch-group level was already in `levelProgress.completedLevelIds` when the session started. */
   isReplay: boolean;
+  /**
+   * SHARED PREP FOR A PARTY (RULE CHANGE, developer 2026-12-10: "when a couple, friends or people who come together, merge their orders and ingredients
+   * instead of separate orders"): every component two orders have in common (the same ingredient, technique and resulting state) is cut ONCE, for whichever
+   * order is cut first, with no `batchable` flag needed on the recipes (those flags also drive staff and knife COGS bonuses, so they are not touched). The order cut
+   * second skips what the first already made (`batchSkipSteps`). Absent / false: only `batchable` components share, as before.
+   */
+  shareCommon?: boolean;
 };
+
+/** Do two components of two group orders share one cut? A flagged pair always does; with `shareCommon` any identical pair does. */
+function sharesCut(
+  group: Pick<BatchGroupSession, "shareCommon">,
+  a: RecipeComponent,
+  b: RecipeComponent,
+): boolean {
+  if (a.ingredientId !== b.ingredientId || a.technique !== b.technique) return false;
+  if (a.resultingState !== b.resultingState) return false;
+  return group.shareCommon === true || (!!a.batchable && !!b.batchable);
+}
+
+/** True when a shared output already fills this order's component (every destination of it). */
+function componentSatisfied(
+  session: OrganizationSession,
+  orderId: string,
+  component: RecipeComponent,
+): boolean {
+  return session.outputs.some(
+    (o) =>
+      o.ingredientId === component.ingredientId &&
+      o.preparationState === component.resultingState &&
+      component.destinationIds.every((d) => o.assignedTo.includes(`${orderId}::${d}`)),
+  );
+}
+
+/**
+ * The steps (indexes into the recipe's components, which `preparationStepsForRecipe` maps one to one) this order does NOT have to cut, because a shared output
+ * already made EVERY component of their chain (a chain is the run of one ingredient's steps without a fresh piece, such as peel then slice: it is skipped whole,
+ * never half, since the next step cuts what the last one left). Only a `shareCommon` group skips: the order cut first is cut in full.
+ */
+export function batchSkipSteps(group: BatchGroupSession, orderId: string): number[] {
+  if (!group.shareCommon) return [];
+  const order = group.orders.find((o) => o.order.id === orderId);
+  // only a plate still to be cut skips anything: a READY plate is done, and a SERVED / PAID / COMPLETED one has had every component made (all of them would read as "skipped")
+  if (
+    !order ||
+    !(["PENDING", "ACTIVE", "PREPARING"] as const).some((x) => x === order.order.status)
+  )
+    return [];
+  const comps = order.recipe.components;
+  const skipped: number[] = [];
+  let start = 0;
+  while (start < comps.length) {
+    let end = start + 1;
+    while (
+      end < comps.length &&
+      comps[end]!.ingredientId === comps[start]!.ingredientId &&
+      !comps[end]!.chainBreak
+    )
+      end++;
+    const chain = comps.slice(start, end);
+    if (chain.every((c) => componentSatisfied(group.session, orderId, c)))
+      for (let k = start; k < end; k++) skipped.push(k);
+    start = end;
+  }
+  return skipped;
+}
 
 function namespacedDestinations(order: BatchGroupOrder): Destination[] {
   return destinationsForRecipe(order.recipe).map((d) => ({
@@ -394,6 +459,7 @@ export function createBatchGroupSession(
   rand: () => number = Math.random,
   chapter?: number,
   isReplay: boolean = false,
+  shareCommon: boolean = false,
 ): BatchGroupSession {
   const orders: BatchGroupOrder[] = recipes.map((recipe) => {
     const customer = randomCustomer(rand);
@@ -410,6 +476,7 @@ export function createBatchGroupSession(
     session: createOrganizationSession(destinations),
     ...(chapter !== undefined ? { chapter } : {}),
     isReplay,
+    ...(shareCommon ? { shareCommon: true } : {}),
   };
 }
 
@@ -454,6 +521,8 @@ export function recordBatchGroupComponents(
   const activeOrder = group.orders[activeIndex]!;
   let session = group.session;
   for (const component of activeOrder.recipe.components) {
+    // (a shared prep: what an order cut earlier already made for this one is not made twice)
+    if (group.shareCommon && componentSatisfied(session, activeOrder.order.id, component)) continue;
     const created = createPreparedOutput(session, {
       ingredientId: component.ingredientId,
       preparationState: component.resultingState,
@@ -466,15 +535,11 @@ export function recordBatchGroupComponents(
         `${activeOrder.order.id}::${destinationId}`,
       );
     }
-    if (component.batchable) {
+    if (component.batchable || group.shareCommon) {
       for (const other of group.orders) {
         if (other.order.id === activeOrder.order.id) continue;
         for (const oc of other.recipe.components) {
-          const matches =
-            oc.batchable &&
-            oc.ingredientId === component.ingredientId &&
-            oc.technique === component.technique &&
-            oc.resultingState === component.resultingState;
+          const matches = sharesCut(group, component, oc);
           if (!matches) continue;
           for (const destinationId of oc.destinationIds) {
             session = assignOutput(
@@ -627,16 +692,8 @@ export function batchHintForGroup(group: BatchGroupSession, viewedOrderId: strin
     (other) =>
       other.order.id !== viewedOrderId &&
       other.order.status !== "COMPLETED" &&
-      viewed.recipe.components.some(
-        (c) =>
-          c.batchable &&
-          other.recipe.components.some(
-            (oc) =>
-              oc.batchable &&
-              oc.ingredientId === c.ingredientId &&
-              oc.technique === c.technique &&
-              oc.resultingState === c.resultingState,
-          ),
+      viewed.recipe.components.some((c) =>
+        other.recipe.components.some((oc) => sharesCut(group, c, oc)),
       ),
   );
   if (partners.length === 0) return null;

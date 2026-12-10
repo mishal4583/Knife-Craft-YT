@@ -204,6 +204,8 @@ export function StockroomSortGame({
   const [hint, setHint] = useState<Move | null>(null);
   const [praise, setPraise] = useState<{ key: number; text: string; ribbon: string } | null>(null);
   const [pops, setPops] = useState<ReadonlyArray<{ key: number; text: string; cubby: number }>>([]);
+  /** The cubbies whose waiting row has just slid forward (their goods rise into place for a moment). */
+  const [rising, setRising] = useState<ReadonlySet<number>>(new Set());
   const [msLeft, setMsLeft] = useState(round?.timeMs ?? 0);
   const [result, setResult] = useState<{
     stars: 0 | 1 | 2 | 3;
@@ -385,6 +387,12 @@ export function StockroomSortGame({
     movesRef.current += 1;
     boardRef.current = r.board;
     setBoard(r.board);
+    if (r.events.slid.length > 0 && !reducedMotion) {
+      // the goods that waited behind the emptied cubby come forward (a slid cubby shows its new front row rising, after the pop)
+      const slid = new Set(r.events.slid);
+      setRising(slid);
+      window.setTimeout(() => setRising((cur) => (cur === slid ? new Set() : cur)), 900);
+    }
     poke();
     AudioManager.playSfx("sortPick");
     const elapsed = round.timeMs - leftRef.current;
@@ -684,6 +692,7 @@ export function StockroomSortGame({
           transform: isSel ? undefined : "translateX(-50%)",
           marginLeft: isSel ? `-${PIECE_W / 2}%` : undefined,
           zIndex: isSel || hinted ? 20 : 2,
+          animation: rising.has(c) ? "sortRise 0.45s ease-out 0.2s both" : undefined,
         }}
       >
         {wrapped ? (
@@ -725,7 +734,8 @@ export function StockroomSortGame({
         className="relative aspect-[520/236] w-full"
       >
         <SrArt name="cubby" className="absolute inset-0 h-full w-full object-fill" />
-        {/* the hidden second row: dark shapes behind the front pieces, until the front row is stocked */}
+        {/* the row waiting BEHIND this cubby (developer 2026-12-10, goods slide forward from behind): dark shapes that peek out above the front goods, so a player can see
+            there is more to come; they are not told apart (a silhouette is never the product), and the row slides forward once the front one is gone */}
         {cb.back.map((p, k) => (
           <span
             key={p.uid}
@@ -733,12 +743,12 @@ export function StockroomSortGame({
             className="pointer-events-none absolute"
             style={{
               left: `${SLOT_X[k]}%`,
-              width: `${PIECE_W * 0.84}%`,
+              width: `${PIECE_W * 0.8}%`,
               aspectRatio: "1 / 1",
-              bottom: "23%",
+              bottom: "34%",
               transform: "translateX(-50%)",
-              filter: "brightness(0.22) saturate(0.4)",
-              opacity: 0.7,
+              filter: "brightness(0) saturate(0)",
+              opacity: 0.55,
               zIndex: 1,
             }}
           >
@@ -1052,6 +1062,10 @@ export function StockroomSortGame({
                 ["🛒", "What you bought comes in sets of 3, mixed up on the shelves."],
                 ["👆", "Tap a product, then tap a cubby with a free slot (or drag it)."],
                 ["✨", "3 alike in one cubby are stocked. Stock them all!"],
+                // what the shadows are (a hidden row is never a surprise rule, developer 2026-11-17): shown only on a board that has one
+                ...(board.cubbies.some((cb) => cb.back.length > 0)
+                  ? [["⬆️", "Goods in the dark behind a cubby slide forward when it is empty."]]
+                  : []),
                 ["⭐", "Beat the clock for stars: they add Hype and shelf badges."],
               ].map(([icon, text]) => (
                 <li key={icon} className="flex items-center gap-2.5 rounded-xl bg-white/50 p-2">

@@ -13,7 +13,8 @@
 //   T11 no console errors
 //   T12 the painted pieces (goods, cubby, shelf, ribbons, badges) all load
 //   T13 Level 50: a board has a hidden row (dark shapes) and no hint button; Level 80 has a locked cubby and wrapped parcels
-//   T14 a delivery of 7 sets at Level 20 is 2 boards: the run is shown, and the whole delivery adds bonus Hype
+//   T14 a delivery of 13 sets at Level 20 is 2 runs (12 + 1): the run is shown, and the whole delivery adds bonus Hype
+//   T14b a delivery of 9 sets at Level 20 is ONE run with goods hidden behind the cubbies, which come forward as cubbies empty
 //   T15 Undo takes a move back
 // Prints PASS/FAIL per check and exits 1 on any failure.
 import {
@@ -596,8 +597,9 @@ try {
     { big390, big320 },
   );
 
-  // ---- T14: a long delivery is 2 boards, with a bonus for finishing both ----
-  // RULE CHANGE (developer 2026-11-29; 2026-12-10, the cabinet grows): one board holds 6 sets at Level 20, so a delivery of 9 sets makes two
+  // ---- T14: a delivery longer than a run is 2 runs, with a bonus for finishing both ----
+  // RULE CHANGE (developer 2026-12-10, "let the sorted items bring the unsorted items from behind"): a run holds up to 12 sets at Level 20 (every filled cubby hides one row
+  // behind its front one), so it takes 13 sets to make a second run (it was 9 sets and two boards of 6)
   const SEVEN = [
     "tongs",
     "ladles",
@@ -608,6 +610,10 @@ try {
     "sheet-pans",
     "mixing-bowls",
     "tamper-labels",
+    "dish-soap",
+    "sponges-cloths",
+    "hand-soap",
+    "bin-liners",
   ].map((id) => ({ id, sets: 1 }));
   await boot(page, saveAt(20, {}, { stockroomSort: { crate: SEVEN, seed: 5, rounds: 1 } }));
   await openSupplies(page);
@@ -631,7 +637,7 @@ try {
   );
   const done = await readSave(page);
   check(
-    "T14 9 sets at Level 20 are 2 boards: the run is shown, and finishing both adds the big-delivery Hype",
+    "T14 13 sets at Level 20 are 2 runs (12 + 1): the run is shown, and finishing both adds the big-delivery Hype",
     /\+1 more shelf/.test(more ?? "") &&
       !!mid.chain &&
       mid.next &&
@@ -639,6 +645,41 @@ try {
       done.business.secondFloor?.hype > hype1 &&
       done.business.stockroomSort?.crate === undefined,
     { more, mid, fin, hype1, hype: done.business.secondFloor?.hype },
+  );
+
+  // ---- T14b: 9 sets at Level 20 are ONE run; the sets that do not fit the shelf wait behind it and come forward ----
+  // RULE CHANGE (developer 2026-12-10): it was two boards of 6 and 3 sets
+  const NINE = SEVEN.slice(0, 9);
+  await boot(page, saveAt(20, {}, { stockroomSort: { crate: NINE, seed: 5, rounds: 1 } }));
+  await openSupplies(page);
+  await openGame(page);
+  const t15start = await page.evaluate(() => ({
+    more: document.querySelector('[data-testid="stock-more-boards"]') !== null,
+    cubbies: document.querySelectorAll("[data-cubby]").length,
+    hidden: document.querySelectorAll("[data-hidden-piece]").length,
+    sets: document.querySelector('[data-testid="stockroom-sort"]')?.getAttribute("data-sets"),
+  }));
+  await playByHints(page);
+  await sleep(400);
+  const t15end = await page.evaluate(() => ({
+    phase: document.querySelector('[data-testid="stockroom-sort"]')?.getAttribute("data-phase"),
+    stocked: document.querySelector('[data-testid="stockroom-sort"]')?.getAttribute("data-stocked"),
+    hidden: document.querySelectorAll("[data-hidden-piece]").length,
+    next: !!document.querySelector('[data-testid="stock-next"]'),
+  }));
+  const t15save = await readSave(page);
+  check(
+    "T14b 9 sets at Level 20 are ONE run: 9 hidden goods behind 8 cubbies, no second shelf, every hidden good comes forward, the crate empties",
+    !t15start.more &&
+      t15start.cubbies === 8 &&
+      t15start.sets === "9" &&
+      t15start.hidden === 9 &&
+      t15end.phase === "done" &&
+      t15end.stocked === "9" &&
+      t15end.hidden === 0 &&
+      !t15end.next &&
+      t15save.business.stockroomSort?.crate === undefined,
+    { t15start, t15end },
   );
 
   // ---- T11: no console errors ----

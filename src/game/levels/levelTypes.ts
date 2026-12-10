@@ -212,4 +212,9 @@ export type LevelDefinition = {
    * or the other, never both.
    */
   batchGroupRecipeIds?: string[];
+  /**
+   * A PARTY MERGED (RULE CHANGE, developer 2026-12-10): the group's orders share EVERY component they have in common, cut once (ServiceManager's
+   * `shareCommon`), not only the `batchable` ones. Set on the party levels whose dishes share an ingredient; only with `batchGroupRecipeIds`.
+   */
+  shareCommonPrep?: boolean;
 };

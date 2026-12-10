@@ -44,6 +44,7 @@ import {
   packSets,
   piecesLeft,
   pointsFor,
+  practiceShelf,
   progressOf,
   roundFor,
   scoreBoard,
@@ -102,6 +103,8 @@ console.log("A. When it opens");
     TIERS.map((t) => t.from).join() === "6,19,31,44,74" &&
       TIERS.map((t) => t.cubbies).join() === "6,8,10,12,12" &&
       TIERS.map((t) => t.maxSets).join() === "4,6,9,12,12" &&
+      // RULE CHANGE (developer 2026-12-10: "let the sorted items bring the unsorted items from behind"): a run holds up to twice the filled cubbies
+      TIERS.map((t) => t.runSets).join() === "8,12,18,22,20" &&
       TIERS.map((t) => t.timeFactor).join() === "2,1.6,1.3,1,0.9" &&
       TIERS.map((t) => t.hint).join() === "always,always,after-miss,never,never",
     "A4: five tiers: a cabinet of 6 / 8 / 10 / 12 / 12 cubbies holding 4 / 6 / 9 / 12 / 12 sets, clock x2 / 1.6 / 1.3 / 1 / 0.9, hints fade out",
@@ -112,10 +115,13 @@ console.log("A. When it opens");
         t.cubbies <= MAX_CUBBIES &&
         t.cubbies >= (i === 0 ? 0 : TIERS[i - 1]!.cubbies) &&
         t.maxSets === t.cubbies - t.spare - t.locks + t.depth &&
+        // every filled cubby can hide one row behind its front one: a run is twice the filled cubbies, never fewer than the plain shelf
+        t.runSets === 2 * (t.cubbies - t.spare - t.locks) &&
+        t.runSets >= t.maxSets &&
         // a phone shows two across: its rows grow 3 / 4 / 5 / 6 / 6
         Math.ceil(t.cubbies / 2) === [3, 4, 5, 6, 6][i],
     ) && TIERS[0]!.cubbies < TIERS[4]!.cubbies,
-    "A4b: the cabinet never shrinks as the tiers rise; sets = cubbies - free - locked + hidden rows; a phone's rows grow 3 / 4 / 5 / 6 / 6",
+    "A4b: the cabinet never shrinks as the tiers rise; a plain shelf = cubbies - free - locked + hidden rows, a run (runSets) = twice the filled cubbies; a phone's rows grow 3 / 4 / 5 / 6 / 6",
   );
   assert(
     wideColumnChoices(6).join() === "3,2" &&
@@ -259,6 +265,7 @@ console.log("B. The crate");
     );
   // RULE CHANGE (developer 2026-11-29: "sort them together in a single level, and only if it exceeds the rows add multiple sections"); since 2026-12-10 the
   // cabinet is as big as the tier says (4 / 6 / 9 / 12 sets), so the same delivery is more boards early and fewer late
+  // (a fresh save is on its FIRST board ever, which is a plain shelf of `maxSets`; the refill runs below are for a player who has played one)
   assert(
     boardsLeft(six, 20) === 2 &&
       boardsLeft(six, 80) === 1 &&
@@ -270,6 +277,28 @@ console.log("B. The crate");
       boardsLeft(six, 1) === 0,
     "B10: a delivery that fits the cabinet is one board (7 sets: 2 at Level 20, whose cabinet holds 6, 1 at Level 80, whose holds 12); 13 sets: 3 and 2; 26 sets: 5 and 3",
     [boardsLeft(six, 20), boardsLeft(bigDelivery(1, 20), 20), boardsLeft(bigDelivery(2, 20), 20)],
+  );
+  // RULE CHANGE (developer 2026-12-10: "instead of completing multiple shelves when more ingredients are purchased let the sorted items bring the unsorted
+  // items from behind"): after the first board a delivery is ONE run of up to `runSets` sets (the rest stands hidden behind the cubbies), not one board a shelf
+  const played = (sv: SaveData): SaveData => ({
+    ...sv,
+    business: { ...sv.business, stockroomSort: { ...stockroomSortOf(sv), rounds: 3 } },
+  });
+  assert(
+    boardsLeft(played(six), 20) === 1 &&
+      boardsLeft(played(six), 80) === 1 &&
+      boardsLeft(played(bigDelivery(1, 20)), 20) === 2 &&
+      boardsLeft(played(bigDelivery(1, 20)), 80) === 1 &&
+      boardsLeft(played(bigDelivery(2, 20)), 20) === 3 &&
+      boardsLeft(played(bigDelivery(2, 20)), 80) === 2 &&
+      boardsFor(played(six), 20, [{ id: "mixing-bowls", packs: 1 }]) === 1 &&
+      boardsFor(played(bigDelivery(1, 20)), 20, [{ id: "toilet-paper", packs: 2 }]) === 2,
+    "B10b: after the first board a delivery is one RUN of up to 12 / 20 sets (Level 20 / 80): 7 sets are 1 run, 13 sets are 2 and 1, 26 sets are 3 and 2 (they were 2 / 1, 3 / 2, 5 / 3 boards)",
+    [
+      boardsLeft(played(six), 20),
+      boardsLeft(played(bigDelivery(1, 20)), 20),
+      boardsLeft(played(bigDelivery(2, 20)), 20),
+    ],
   );
   assert(
     boardsFor(fresh(), 20, [{ id: "tongs", packs: 1 }]) === 1 &&
@@ -670,13 +699,14 @@ console.log("F. Finishing a board");
     last = out.effects;
     n++;
   }
+  // RULE CHANGE (developer 2026-12-10, goods slide forward from behind): the first board is the plain shelf of 4 sets, then runs of up to 8: 4 + 8 + 8 + 6 = 26 sets, 4 runs
   assert(
-    n === 7 &&
+    n === 4 &&
       last.bigHype === 20 &&
-      last.boards === 7 &&
+      last.boards === 4 &&
       stockroomSortOf(cur).crate === undefined &&
       stockroomSortOf(cur).chain === undefined,
-    "F7: a 7-board delivery (26 sets, 4 a board at Level 6; it was 3 boards of 10 until 2026-12-10) with a star each pays the big-delivery bonus (+20 Hype) when the last board empties the crate",
+    "F7: a 4-run delivery (26 sets at Level 6: the plain first shelf of 4, then runs of 8; it was 7 boards of 4 until 2026-12-10) with a star each pays the big-delivery bonus (+20 Hype) when the last board empties the crate",
     [n, last],
   );
   const broke = finishRound(sB, { stars: 0, score: 50, stocked: roundFor(sB, 19)!.sets });
@@ -898,6 +928,180 @@ console.log("J. Wiring");
     .readdirSync(path.join(art, "goods"))
     .filter((f) => fs.statSync(path.join(art, "goods", f)).size > 9 * 1024);
   assert(big.length === 0, "J7: no good is over 9 KB", big);
+}
+
+console.log("K. The shelf refills from behind");
+{
+  // RULE CHANGE (developer 2026-12-10: "instead of completing multiple shelves when more ingredients are purchased let the disappeared or sorted items bring the
+  // unsorted items from behind"): a longer delivery than the shelf is NOT another board; its extra sets stand hidden behind the cubbies (one row each) and slide
+  // forward as a cubby empties, so one run holds up to `runSets` sets. The first board a player ever plays (and the practice shelf) stays a plain shelf.
+  const lookalike = new Set(LOOKALIKES.flat());
+  const pool = ids.filter((id) => !lookalike.has(id));
+  const played = (sv: SaveData): SaveData => ({
+    ...sv,
+    business: { ...sv.business, stockroomSort: { ...stockroomSortOf(sv), rounds: 3 } },
+  });
+  const crateOf = (n: number, level: number, first = false) => {
+    const sv = buy(
+      fresh(),
+      pool.slice(0, n).map((id) => [id, 1] as [string, number]),
+      level,
+    );
+    return first ? sv : played(sv);
+  };
+  for (const t of TIERS) {
+    const lvl = t.from;
+    const filledMax = t.cubbies - t.spare - t.locks;
+    const full = roundFor(crateOf(t.runSets, lvl), lvl)!;
+    const rows = full.board.cubbies.filter((c) => c.back.length > 0);
+    assert(
+      full.sets.length === t.runSets &&
+        full.queued === 0 &&
+        boardsLeft(crateOf(t.runSets, lvl), lvl) === 1 &&
+        full.board.cubbies.length === t.cubbies &&
+        rows.length === t.runSets - filledMax &&
+        rows.every((c) => c.back.length === 3) &&
+        full.board.cubbies.reduce(
+          (n, c) => n + c.front.filter(Boolean).length + c.back.length,
+          0,
+        ) ===
+          t.runSets * 3,
+      `K1: Level ${lvl}: a delivery of ${t.runSets} sets is ONE run on the tier's ${t.cubbies} cubbies, ${rows.length} of them with a row of 3 hidden behind (${filledMax} filled cubbies), every piece on the board`,
+      [full.sets.length, full.queued, full.board.cubbies.length, rows.length],
+    );
+    const over = roundFor(crateOf(t.runSets + 3, lvl), lvl)!;
+    assert(
+      over.sets.length === t.runSets &&
+        over.queued === 3 &&
+        boardsLeft(crateOf(t.runSets + 3, lvl), lvl) === 2,
+      `K2: Level ${lvl}: more than ${t.runSets} sets: the run takes ${t.runSets} and the other 3 wait for the next run`,
+      [over.sets.length, over.queued],
+    );
+    const first = roundFor(crateOf(t.runSets, lvl, true), lvl)!;
+    const practice = practiceShelf(fresh(), lvl)!;
+    const practiceLater = practiceShelf(played(fresh()), lvl)!;
+    const hiddenIn = (r: typeof first) => r.board.cubbies.filter((c) => c.back.length > 0).length;
+    assert(
+      first.sets.length === t.maxSets &&
+        first.queued === t.runSets - t.maxSets &&
+        hiddenIn(first) === t.depth &&
+        practice.sets.length <= t.maxSets &&
+        practiceLater.sets.length <= t.maxSets &&
+        hiddenIn(practice) <= t.depth &&
+        hiddenIn(practiceLater) <= t.depth,
+      `K3: Level ${lvl}: the FIRST board a player ever plays and the practice shelf stay the plain shelf (${t.maxSets} sets, only the tier's own ${t.depth} hidden rows)`,
+      [first.sets.length, first.queued, hiddenIn(first), practice.sets.length],
+    );
+    // every board from a plain shelf to a full run deals solvable, never as the plain fallback, and its stored solution clears the shelf
+    let slidTotal = 0;
+    let rowsTotal = 0;
+    let lite = 0;
+    let longest = 0;
+    let boardsDealt = 0;
+    for (let n = t.maxSets + 1; n <= t.runSets; n++) {
+      for (let seed = 1; seed <= 25; seed++) {
+        const dl = dealBoard(pool.slice(0, n), lvl, seed);
+        boardsDealt++;
+        if (dl.lite) lite++;
+        const start = dl.board.cubbies.filter((c) => c.back.length > 0).length;
+        let b = dl.board;
+        let slid = 0;
+        for (const mv of dl.solution) {
+          const r = applyMove(b, mv);
+          if (!r) break;
+          slid += r.events.slid.length;
+          b = r.board;
+        }
+        if (!isCleared(b) || piecesLeft(b) !== 0 || b.stocked !== n) {
+          assert(
+            false,
+            `K4: Level ${lvl}, ${n} sets, seed ${seed}: the solution does not clear the shelf`,
+          );
+          break;
+        }
+        slidTotal += slid;
+        rowsTotal += start;
+        longest = Math.max(longest, dl.solution.length);
+      }
+    }
+    assert(
+      lite === 0 && slidTotal === rowsTotal && rowsTotal > 0,
+      `K4: Level ${lvl}: ${boardsDealt} boards of ${t.maxSets + 1} to ${t.runSets} sets all deal solvable (none as the plain fallback) and EVERY hidden row slides forward exactly once on the way (${rowsTotal} rows)`,
+      { lite, slidTotal, rowsTotal },
+    );
+    const clock = timeLimitMs(longest, lvl);
+    assert(
+      // (first guess was 4 moves a set; measured at most 4.05, the Level 74 run of 20 sets: 81 moves)
+      longest <= 4.5 * t.runSets && clock <= 200_000,
+      `K5: Level ${lvl}: the longest run takes ${longest} moves and its clock is ${Math.round(clock / 1000)} s (at most 4.5 moves a set and 200 s)`,
+      [longest, clock],
+    );
+  }
+  // the refill itself: the cubby that empties brings the goods from behind it forward, and a slide that makes a triple pops again (a chain)
+  const A = (u: number) => P("a", u);
+  const mixed: Board = {
+    cubbies: [
+      cub([A(1), A(2)], [P("x", 10), P("y", 11), P("x", 12)]),
+      cub([A(3), P("b", 4)]),
+      cub([]),
+    ],
+    sets: 2,
+    stocked: 0,
+  };
+  const m1 = applyMove(mixed, { from: 1, slot: 0, to: 0 })!;
+  assert(
+    m1.events.stocked.length === 1 &&
+      m1.events.slid.join() === "0" &&
+      m1.board.cubbies[0]!.front.map((p) => p?.id).join() === "x,y,x" &&
+      m1.board.cubbies[0]!.back.length === 0 &&
+      m1.board.stocked === 1 &&
+      m1.board.cubbies[1]!.front.filter(Boolean).length === 1,
+    "K6: three alike pop and the goods waiting behind that cubby slide into its front row, in their order",
+    m1.events,
+  );
+  const chain: Board = {
+    cubbies: [cub([A(1), A(2)], [P("x", 10), P("x", 11), P("x", 12)]), cub([A(3)]), cub([])],
+    sets: 2,
+    stocked: 0,
+  };
+  const m2 = applyMove(chain, { from: 1, slot: 0, to: 0 })!;
+  assert(
+    m2.events.stocked.map((e) => e.id).join() === "a,x" &&
+      m2.board.stocked === 2 &&
+      m2.board.cubbies[0]!.front.every((p) => p === null) &&
+      m2.board.cubbies[0]!.back.length === 0,
+    "K7: a slid row that makes three alike pops at once too (a chain of two sets from one move)",
+    m2.events,
+  );
+  // moving the front pieces away by hand brings the goods from behind just the same (no stocking needed)
+  const byHand = applyMove(
+    applyMove(
+      {
+        cubbies: [cub([A(1), P("b", 2)], [P("x", 10), P("y", 11), P("z", 12)]), cub([]), cub([])],
+        sets: 2,
+        stocked: 0,
+      },
+      { from: 0, slot: 0, to: 1 },
+    )!.board,
+    { from: 0, slot: 1, to: 2 },
+  )!;
+  assert(
+    byHand.events.slid.join() === "0" &&
+      byHand.board.cubbies[0]!.front.map((p) => p?.id).join() === "x,y,z",
+    "K8: emptying a cubby by hand also brings its waiting goods forward",
+  );
+  const game = fs.readFileSync(
+    path.join(ROOT, "src/components/kc/inventory/StockroomSortGame.tsx"),
+    "utf8",
+  );
+  const css = fs.readFileSync(path.join(ROOT, "src/styles.css"), "utf8");
+  assert(
+    /@keyframes sortRise/.test(css) &&
+      /sortRise 0\.45s/.test(game) &&
+      /events\.slid/.test(game) &&
+      /slide forward when it is empty/.test(game),
+    "K9: the screen shows the refill (the new row rises into place) and the how-to card says what the shadows are on a board that has them",
+  );
 }
 
 console.log(

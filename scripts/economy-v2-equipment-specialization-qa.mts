@@ -8,7 +8,7 @@
  */
 import { KNIFE_CATALOG } from "../src/game/knives/knifeDefinitions.ts";
 // USD: every wallet/settlement amount is integer US cents (money.ts). The frozen Economy V2 figures are
-// the original numbers read as dollars — $51,740.00 / $243,953.00 / $11,373.00 / $1,048.00 / $285,368.00 (91-level campaign baseline, re-recorded 2026-11-08 (the first-20-levels dishes; before: 51,560 / 243,953 / 11,337 / 1,047 / 285,223 after the 2026-11-07 campaign plan)).
+// the original numbers read as dollars — $50,625.00 / $243,953.00 / $11,223.00 / $1,027.00 / $284,382.00 (91-level campaign baseline, re-recorded 2026-11-08 (the first-20-levels dishes; before: 51,560 / 243,953 / 11,337 / 1,047 / 285,223 after the 2026-11-07 campaign plan)).
 import { dollars } from "../src/game/money.ts";
 import { remapCampaignOrdered } from "../src/game/levels/campaignSelection.ts";
 import { earlyUnlock } from "../src/game/config/earlyUnlocks.ts";
@@ -18,7 +18,11 @@ import { buyBoard, isOwned as isBoardOwned } from "../src/game/boards/BoardManag
 import { DEFAULT_SAVE, type SaveData } from "../src/game/SaveManager.ts";
 import { DEFAULT_LEVEL_PROGRESS } from "../src/game/levels/LevelManager.ts";
 import { CAMPAIGN_RECIPES } from "../src/game/recipes/campaignRecipes.ts";
-import { computeSettlement, ingredientInstancesFor, baselineCOGSFor } from "../src/game/economy/EconomySettlement.ts";
+import {
+  computeSettlement,
+  ingredientInstancesFor,
+  baselineCOGSFor,
+} from "../src/game/economy/EconomySettlement.ts";
 import { getEquipmentModifier } from "../src/game/economy/equipmentSpecialization.ts";
 import type { RecipeDefinition, RecipeComponent } from "../src/game/recipes/recipeTypes.ts";
 import { simulateCampaign, SCORE } from "./economy-v2-campaign-simulation.mts";
@@ -86,11 +90,21 @@ function fakeRecipe(components: Partial<RecipeComponent>[]): RecipeDefinition {
     // The locked table keeps the original numbers; the catalog now states them in dollars (cents)
     // and the unlock level through the 150-level remap (developer 2026-10-15), capped at Level 5
     // (rule changed, developer 2026-10-26: everything unlocked at or before Level 5).
-    assert(!!locked && k.price === dollars(locked.price) && k.unlockLevel === earlyUnlock(remapCampaignOrdered(locked.unlockLevel)), `A: knife ${k.id} price/unlockLevel unchanged ($${locked?.price} / L${k.unlockLevel})`);
+    assert(
+      !!locked &&
+        k.price === dollars(locked.price) &&
+        k.unlockLevel === earlyUnlock(remapCampaignOrdered(locked.unlockLevel)),
+      `A: knife ${k.id} price/unlockLevel unchanged ($${locked?.price} / L${k.unlockLevel})`,
+    );
   }
   for (const b of BOARD_CATALOG) {
     const locked = LOCKED_BOARDS[b.id];
-    assert(!!locked && b.price === dollars(locked.price) && b.unlockLevel === earlyUnlock(remapCampaignOrdered(locked.unlockLevel)), `A: board ${b.id} price/unlockLevel unchanged ($${locked?.price} / L${b.unlockLevel})`);
+    assert(
+      !!locked &&
+        b.price === dollars(locked.price) &&
+        b.unlockLevel === earlyUnlock(remapCampaignOrdered(locked.unlockLevel)),
+      `A: board ${b.id} price/unlockLevel unchanged ($${locked?.price} / L${b.unlockLevel})`,
+    );
   }
 }
 
@@ -98,9 +112,21 @@ function fakeRecipe(components: Partial<RecipeComponent>[]): RecipeDefinition {
 {
   const anyRecipe = CAMPAIGN_RECIPES[42]!;
   const modifier = getEquipmentModifier("chef", "walnut", anyRecipe);
-  assert(modifier.cogsReductionPct === 0 && modifier.qualityBonusBoost === 0, "B: chef+walnut produces a fully neutral (0,0) modifier for an arbitrary recipe");
-  const { results } = simulateCampaign(SCORE.Honest, false, DEFAULT_LEVEL_PROGRESS, "chef", "walnut");
-  assert(results.length === 91, "B: the full 91-level campaign completes end to end with chef+walnut explicitly equipped");
+  assert(
+    modifier.cogsReductionPct === 0 && modifier.qualityBonusBoost === 0,
+    "B: chef+walnut produces a fully neutral (0,0) modifier for an arbitrary recipe",
+  );
+  const { results } = simulateCampaign(
+    SCORE.Honest,
+    false,
+    DEFAULT_LEVEL_PROGRESS,
+    "chef",
+    "walnut",
+  );
+  assert(
+    results.length === 91,
+    "B: the full 91-level campaign completes end to end with chef+walnut explicitly equipped",
+  );
 }
 
 // ===== C: each specialization triggers on at least one valid context; D: non-applicable cases stay neutral. =====
@@ -115,35 +141,139 @@ function fakeRecipe(components: Partial<RecipeComponent>[]): RecipeDefinition {
   const batchableRecipe = fakeRecipe([{ ingredientId: "carrot" as any, batchable: true }]);
   const dairyRecipe = fakeRecipe([{ ingredientId: "cheddar" as any }]); // triggers nothing category-specific
 
-  const cases: { label: string; knife?: string; board?: string; recipe: RecipeDefinition; expectNonNeutral: boolean }[] = [
-    { label: "C: santoku on Vegetable", knife: "santoku", recipe: vegetableRecipe, expectNonNeutral: true },
-    { label: "D: santoku on Dairy (non-applicable)", knife: "santoku", recipe: dairyRecipe, expectNonNeutral: false },
+  const cases: {
+    label: string;
+    knife?: string;
+    board?: string;
+    recipe: RecipeDefinition;
+    expectNonNeutral: boolean;
+  }[] = [
+    {
+      label: "C: santoku on Vegetable",
+      knife: "santoku",
+      recipe: vegetableRecipe,
+      expectNonNeutral: true,
+    },
+    {
+      label: "D: santoku on Dairy (non-applicable)",
+      knife: "santoku",
+      recipe: dairyRecipe,
+      expectNonNeutral: false,
+    },
     { label: "C: paring on Fruit", knife: "paring", recipe: fruitRecipe, expectNonNeutral: true },
-    { label: "D: paring on Vegetable (non-applicable)", knife: "paring", recipe: vegetableRecipe, expectNonNeutral: false },
-    { label: "C: nakiri on Vegetable (quality boost)", knife: "nakiri", recipe: vegetableRecipe, expectNonNeutral: true },
+    {
+      label: "D: paring on Vegetable (non-applicable)",
+      knife: "paring",
+      recipe: vegetableRecipe,
+      expectNonNeutral: false,
+    },
+    {
+      label: "C: nakiri on Vegetable (quality boost)",
+      knife: "nakiri",
+      recipe: vegetableRecipe,
+      expectNonNeutral: true,
+    },
     { label: "C: bread on Bakery", knife: "bread", recipe: bakeryRecipe, expectNonNeutral: true },
-    { label: "D: bread on Fruit (non-applicable)", knife: "bread", recipe: fruitRecipe, expectNonNeutral: false },
-    { label: "C: cleaver on a batchable component", knife: "cleaver", recipe: batchableRecipe, expectNonNeutral: true },
-    { label: "D: cleaver on a non-batchable recipe (non-applicable)", knife: "cleaver", recipe: vegetableRecipe, expectNonNeutral: false },
-    { label: "C: damascus is universal (quality boost regardless of recipe)", knife: "damascus", recipe: dairyRecipe, expectNonNeutral: true },
-    { label: "C: obsidian on Protein", knife: "obsidian", recipe: proteinRecipe, expectNonNeutral: true },
-    { label: "D: obsidian on Fruit (non-applicable)", knife: "obsidian", recipe: fruitRecipe, expectNonNeutral: false },
-    { label: "C: maple is universal (quality boost regardless of recipe)", board: "maple", recipe: dairyRecipe, expectNonNeutral: true },
+    {
+      label: "D: bread on Fruit (non-applicable)",
+      knife: "bread",
+      recipe: fruitRecipe,
+      expectNonNeutral: false,
+    },
+    {
+      label: "C: cleaver on a batchable component",
+      knife: "cleaver",
+      recipe: batchableRecipe,
+      expectNonNeutral: true,
+    },
+    {
+      label: "D: cleaver on a non-batchable recipe (non-applicable)",
+      knife: "cleaver",
+      recipe: vegetableRecipe,
+      expectNonNeutral: false,
+    },
+    {
+      label: "C: damascus is universal (quality boost regardless of recipe)",
+      knife: "damascus",
+      recipe: dairyRecipe,
+      expectNonNeutral: true,
+    },
+    {
+      label: "C: obsidian on Protein",
+      knife: "obsidian",
+      recipe: proteinRecipe,
+      expectNonNeutral: true,
+    },
+    {
+      label: "D: obsidian on Fruit (non-applicable)",
+      knife: "obsidian",
+      recipe: fruitRecipe,
+      expectNonNeutral: false,
+    },
+    {
+      label: "C: maple is universal (quality boost regardless of recipe)",
+      board: "maple",
+      recipe: dairyRecipe,
+      expectNonNeutral: true,
+    },
     { label: "C: herb board on Herb", board: "herb", recipe: herbRecipe, expectNonNeutral: true },
-    { label: "D: herb board on Protein (non-applicable)", board: "herb", recipe: proteinRecipe, expectNonNeutral: false },
+    {
+      label: "D: herb board on Protein (non-applicable)",
+      board: "herb",
+      recipe: proteinRecipe,
+      expectNonNeutral: false,
+    },
     { label: "C: marble on Fruit", board: "marble", recipe: fruitRecipe, expectNonNeutral: true },
-    { label: "C: darkoak on Aromatic", board: "darkoak", recipe: aromaticRecipe, expectNonNeutral: true },
-    { label: "D: darkoak on Herb (non-applicable)", board: "darkoak", recipe: herbRecipe, expectNonNeutral: false },
-    { label: "C: copper on Vegetable", board: "copper", recipe: vegetableRecipe, expectNonNeutral: true },
-    { label: "C: butcherblock on land protein (chicken)", board: "butcherblock", recipe: proteinRecipe, expectNonNeutral: true },
-    { label: "D: butcherblock on seafood (salmon, non-applicable)", board: "butcherblock", recipe: seafoodRecipe, expectNonNeutral: false },
-    { label: "C: seafoodslate on salmon", board: "seafoodslate", recipe: seafoodRecipe, expectNonNeutral: true },
-    { label: "D: seafoodslate on land protein (chicken, non-applicable)", board: "seafoodslate", recipe: proteinRecipe, expectNonNeutral: false },
+    {
+      label: "C: darkoak on Aromatic",
+      board: "darkoak",
+      recipe: aromaticRecipe,
+      expectNonNeutral: true,
+    },
+    {
+      label: "D: darkoak on Herb (non-applicable)",
+      board: "darkoak",
+      recipe: herbRecipe,
+      expectNonNeutral: false,
+    },
+    {
+      label: "C: copper on Vegetable",
+      board: "copper",
+      recipe: vegetableRecipe,
+      expectNonNeutral: true,
+    },
+    {
+      label: "C: butcherblock on land protein (chicken)",
+      board: "butcherblock",
+      recipe: proteinRecipe,
+      expectNonNeutral: true,
+    },
+    {
+      label: "D: butcherblock on seafood (salmon, non-applicable)",
+      board: "butcherblock",
+      recipe: seafoodRecipe,
+      expectNonNeutral: false,
+    },
+    {
+      label: "C: seafoodslate on salmon",
+      board: "seafoodslate",
+      recipe: seafoodRecipe,
+      expectNonNeutral: true,
+    },
+    {
+      label: "D: seafoodslate on land protein (chicken, non-applicable)",
+      board: "seafoodslate",
+      recipe: proteinRecipe,
+      expectNonNeutral: false,
+    },
   ];
   for (const c of cases) {
     const m = getEquipmentModifier(c.knife, c.board, c.recipe);
     const isNonNeutral = m.cogsReductionPct > 0 || m.qualityBonusBoost > 0;
-    assert(isNonNeutral === c.expectNonNeutral, `${c.label} (got cogsReductionPct=${m.cogsReductionPct}, qualityBonusBoost=${m.qualityBonusBoost})`);
+    assert(
+      isNonNeutral === c.expectNonNeutral,
+      `${c.label} (got cogsReductionPct=${m.cogsReductionPct}, qualityBonusBoost=${m.qualityBonusBoost})`,
+    );
   }
 }
 
@@ -160,7 +290,10 @@ function fakeRecipe(components: Partial<RecipeComponent>[]): RecipeDefinition {
       }
     }
   }
-  assert(allNonNegative, "E: finalCOGS and netResult are never negative across every campaign recipe x every knife x every board combination");
+  assert(
+    allNonNegative,
+    "E: finalCOGS and netResult are never negative across every campaign recipe x every knife x every board combination",
+  );
 }
 
 // ===== F: no double charging — physical-instance accounting is completely unaffected by equipment. =====
@@ -176,8 +309,14 @@ function fakeRecipe(components: Partial<RecipeComponent>[]): RecipeDefinition {
   const s2 = computeSettlement(recipe, 11, 75);
   // Developer 2026-10-15 (no single-ingredient dish): the dish gained a lemon wedge,
   // its own instance; the halve→slice chicken is still ONE instance.
-  assert(instancesNeutral.filter((x) => x.ingredientId === "chicken").length === 1, "F1: camp-chicken-halve-slice still resolves to exactly 1 physical chicken instance (unchanged since Phase 2)");
-  assert(s1.baselineCOGS === dollars(baselineNeutral) && s2.baselineCOGS === dollars(baselineNeutral), "F: baselineCOGS (physical-instance accounting) is IDENTICAL with or without equipment specialization — equipment never re-touches component counting");
+  assert(
+    instancesNeutral.filter((x) => x.ingredientId === "chicken").length === 1,
+    "F1: camp-chicken-halve-slice still resolves to exactly 1 physical chicken instance (unchanged since Phase 2)",
+  );
+  assert(
+    s1.baselineCOGS === dollars(baselineNeutral) && s2.baselineCOGS === dollars(baselineNeutral),
+    "F: baselineCOGS (physical-instance accounting) is IDENTICAL with or without equipment specialization — equipment never re-touches component counting",
+  );
 }
 
 // ===== G: locked economy regression (neutral/no equipment). =====
@@ -193,11 +332,24 @@ function fakeRecipe(components: Partial<RecipeComponent>[]): RecipeDefinition {
     { grossRecipeRevenue: 0, completionRewards: 0, cogs: 0, qualityBonus: 0 },
   );
   // RULE CHANGE (developer 2026-11-25, the coconut and mango audit: three coconut dishes and three mango dishes now PEEL first): recipe revenue $51,345.00 -> $51,740.00, quality bonuses $1,040.00 -> $1,048.00, net $284,965.00 -> $285,368.00; COGS ($11,373.00) and completion pay ($243,953.00) are unchanged (a Peel step is paid, it adds no ingredient).
-  assert(totals.grossRecipeRevenue === dollars(51740), `G: recipe revenue unchanged at $51,740.00 (got ${totals.grossRecipeRevenue})`);
-  assert(totals.completionRewards === dollars(243953), `G: completion rewards at the V2.5 locked $243,953.00 (got ${totals.completionRewards})`);
+  // RULE CHANGE (developer 2026-12-10: one own plate at Levels 4-10, and the optional guests from Level 11): revenue 51,740 -> 50,625, COGS 11,373 -> 11,223, quality bonus 1,048 -> 1,027, net 285,368 -> 284,382; the level completion pay 243,953 is unchanged.
+  assert(
+    totals.grossRecipeRevenue === dollars(50625),
+    `G: recipe revenue unchanged at $50,625.00 (got ${totals.grossRecipeRevenue})`,
+  );
+  assert(
+    totals.completionRewards === dollars(243953),
+    `G: completion rewards at the V2.5 locked $243,953.00 (got ${totals.completionRewards})`,
+  );
   // RULE CHANGE (developer 2026-11-25, technique-realism audit: Sliced & Diced Steak, Onion Two Ways, Potato Two Ways and Bruschetta Trio now cut a FRESH second piece): the baseline revenue is $51,345.00 (was $51,275.00) and the net $284,965.00 (was $284,951.00 before this audit): the fresh onion of Onion Two Ways has its own Peel step, one more step, one more step's pay; COGS $11,373.00 (was $11,317.00); completion pay and quality bonuses are unchanged.
-  assert(totals.cogs === dollars(11373), `G: baseline COGS unchanged at $11,373.00 (got ${totals.cogs})`);
-  assert(totals.qualityBonus === dollars(1048), `G: quality bonus unchanged at $1,048.00 (got ${totals.qualityBonus})`);
+  assert(
+    totals.cogs === dollars(11223),
+    `G: baseline COGS unchanged at $11,223.00 (got ${totals.cogs})`,
+  );
+  assert(
+    totals.qualityBonus === dollars(1027),
+    `G: quality bonus unchanged at $1,027.00 (got ${totals.qualityBonus})`,
+  );
 }
 
 // ===== H: equipment sensitivity — real 250-level simulation under representative loadouts. =====
@@ -211,13 +363,42 @@ console.log("\n--- H: Equipment sensitivity (250-level campaign, Honest quality)
     { label: "Quality stack (damascus+maple)", knife: "damascus", board: "maple" },
     { label: "Bakery/Herb mix (bread+herb)", knife: "bread", board: "herb" },
   ];
-  const neutral = simulateCampaign(SCORE.Honest, false, DEFAULT_LEVEL_PROGRESS, "chef", "walnut").results;
-  const neutralTotals = neutral.reduce((s, r) => ({ cogs: s.cogs + r.ingredientCOGS, qb: s.qb + r.qualityBonus, net: s.net + r.netResult }), { cogs: 0, qb: 0, net: 0 });
-  assert(neutralTotals.cogs === dollars(11373), "H: chef+walnut (explicit) reproduces the exact locked $11,373.00 COGS baseline — zero drift from neutral equipment");
+  const neutral = simulateCampaign(
+    SCORE.Honest,
+    false,
+    DEFAULT_LEVEL_PROGRESS,
+    "chef",
+    "walnut",
+  ).results;
+  const neutralTotals = neutral.reduce(
+    (s, r) => ({
+      cogs: s.cogs + r.ingredientCOGS,
+      qb: s.qb + r.qualityBonus,
+      net: s.net + r.netResult,
+    }),
+    { cogs: 0, qb: 0, net: 0 },
+  );
+  assert(
+    neutralTotals.cogs === dollars(11223),
+    "H: chef+walnut (explicit) reproduces the exact locked $11,223.00 COGS baseline — zero drift from neutral equipment",
+  );
 
   for (const l of loadouts) {
-    const { results } = simulateCampaign(SCORE.Honest, false, DEFAULT_LEVEL_PROGRESS, l.knife, l.board);
-    const totals = results.reduce((s, r) => ({ cogs: s.cogs + r.ingredientCOGS, qb: s.qb + r.qualityBonus, net: s.net + r.netResult }), { cogs: 0, qb: 0, net: 0 });
+    const { results } = simulateCampaign(
+      SCORE.Honest,
+      false,
+      DEFAULT_LEVEL_PROGRESS,
+      l.knife,
+      l.board,
+    );
+    const totals = results.reduce(
+      (s, r) => ({
+        cogs: s.cogs + r.ingredientCOGS,
+        qb: s.qb + r.qualityBonus,
+        net: s.net + r.netResult,
+      }),
+      { cogs: 0, qb: 0, net: 0 },
+    );
     const deltaCOGS = totals.cogs - neutralTotals.cogs;
     const deltaQB = totals.qb - neutralTotals.qb;
     const deltaNet = totals.net - neutralTotals.net;
@@ -225,34 +406,69 @@ console.log("\n--- H: Equipment sensitivity (250-level campaign, Honest quality)
       `  ${l.label.padEnd(32)} COGS=${totals.cogs.toString().padStart(6)} (Δ${deltaCOGS >= 0 ? "+" : ""}${deltaCOGS})  qualityBonus=${totals.qb.toString().padStart(5)} (Δ${deltaQB >= 0 ? "+" : ""}${deltaQB})  net=${totals.net.toString().padStart(6)} (Δ${deltaNet >= 0 ? "+" : ""}${deltaNet})`,
     );
     if (l.label !== "Neutral (chef+walnut)") {
-      assert(deltaCOGS <= 0, `H: ${l.label} never INCREASES total campaign COGS vs neutral (Δ${deltaCOGS})`);
-      assert(Math.abs(deltaCOGS) < neutralTotals.cogs * 0.1, `H: ${l.label}'s COGS delta stays well under 10% of the neutral baseline (conservative, non-dominating — Δ${deltaCOGS} vs baseline ${neutralTotals.cogs})`);
+      assert(
+        deltaCOGS <= 0,
+        `H: ${l.label} never INCREASES total campaign COGS vs neutral (Δ${deltaCOGS})`,
+      );
+      assert(
+        Math.abs(deltaCOGS) < neutralTotals.cogs * 0.1,
+        `H: ${l.label}'s COGS delta stays well under 10% of the neutral baseline (conservative, non-dominating — Δ${deltaCOGS} vs baseline ${neutralTotals.cogs})`,
+      );
     }
   }
 }
 
 // ===== I: save regression — existing ownership fields unchanged in shape/defaults. =====
 {
-  assert(DEFAULT_SAVE.ownedKnifeIds.includes("chef") && DEFAULT_SAVE.equippedKnifeId === "chef", "I: DEFAULT_SAVE's knife ownership/equip defaults are unchanged");
-  assert(DEFAULT_SAVE.ownedBoardIds.includes("walnut") && DEFAULT_SAVE.equippedBoardId === "walnut", "I: DEFAULT_SAVE's board ownership/equip defaults are unchanged");
+  assert(
+    DEFAULT_SAVE.ownedKnifeIds.includes("chef") && DEFAULT_SAVE.equippedKnifeId === "chef",
+    "I: DEFAULT_SAVE's knife ownership/equip defaults are unchanged",
+  );
+  assert(
+    DEFAULT_SAVE.ownedBoardIds.includes("walnut") && DEFAULT_SAVE.equippedBoardId === "walnut",
+    "I: DEFAULT_SAVE's board ownership/equip defaults are unchanged",
+  );
   // An "old" save (pre-Phase-5, but Phase-5 adds NO new save field at all —
   // this phase reads existing equippedKnifeId/equippedBoardId only) still
   // carries its knife/board ownership through the existing merge untouched.
   const oldSave = JSON.parse(
-    JSON.stringify({ version: 1, credits: 500, equippedKnifeId: "santoku", equippedBoardId: "maple", ownedKnifeIds: ["chef", "santoku"], ownedBoardIds: ["walnut", "maple"] }),
+    JSON.stringify({
+      version: 1,
+      credits: 500,
+      equippedKnifeId: "santoku",
+      equippedBoardId: "maple",
+      ownedKnifeIds: ["chef", "santoku"],
+      ownedBoardIds: ["walnut", "maple"],
+    }),
   ) as Partial<SaveData>;
   const migrated = { ...DEFAULT_SAVE, ...oldSave } as SaveData;
-  assert(migrated.equippedKnifeId === "santoku" && migrated.equippedBoardId === "maple", "I: an existing save's equipped knife/board survive the merge unchanged");
-  assert(isKnifeOwned(migrated, "santoku") && isBoardOwned("maple", migrated), "I: an existing save's owned knife/board list survives the merge unchanged");
+  assert(
+    migrated.equippedKnifeId === "santoku" && migrated.equippedBoardId === "maple",
+    "I: an existing save's equipped knife/board survive the merge unchanged",
+  );
+  assert(
+    isKnifeOwned(migrated, "santoku") && isBoardOwned("maple", migrated),
+    "I: an existing save's owned knife/board list survives the merge unchanged",
+  );
 }
 
 // ===== J: purchase regression — existing knife/board purchase behavior unchanged. =====
 {
-  const save: SaveData = { ...DEFAULT_SAVE, credits: dollars(10000), levelProgress: { ...DEFAULT_LEVEL_PROGRESS, highestUnlockedLevelId: "level-50" } };
+  const save: SaveData = {
+    ...DEFAULT_SAVE,
+    credits: dollars(10000),
+    levelProgress: { ...DEFAULT_LEVEL_PROGRESS, highestUnlockedLevelId: "level-50" },
+  };
   const knifeResult = buyKnife(save, "damascus");
-  assert(knifeResult.ok && knifeResult.save.credits === dollars(10000 - 1800), "J: buyKnife still deducts the exact unchanged price (damascus, $1,800.00)");
+  assert(
+    knifeResult.ok && knifeResult.save.credits === dollars(10000 - 1800),
+    "J: buyKnife still deducts the exact unchanged price (damascus, $1,800.00)",
+  );
   const boardResult = buyBoard("copper", save);
-  assert(boardResult.ok && boardResult.save.credits === dollars(10000 - 1500), "J: buyBoard still deducts the exact unchanged price (copper, $1,500.00)");
+  assert(
+    boardResult.ok && boardResult.save.credits === dollars(10000 - 1500),
+    "J: buyBoard still deducts the exact unchanged price (copper, $1,500.00)",
+  );
 }
 
 // ===== K: replay creates no additional equipment ownership or special economy effects. =====
@@ -263,8 +479,13 @@ console.log("\n--- H: Equipment sensitivity (250-level campaign, Honest quality)
   // independent of whatever knife/board happens to be equipped.
   const isReplay = true;
   const recipe = CAMPAIGN_RECIPES[10]!;
-  const amount = isReplay ? 0 : computeSettlement(recipe, 5, 97, "obsidian", "butcherblock").netResult;
-  assert(amount === 0, "K: a replay's payout amount is a hard 0 regardless of equipped knife/board — computeSettlement's equipment modifier is never even reached on replay");
+  const amount = isReplay
+    ? 0
+    : computeSettlement(recipe, 5, 97, "obsidian", "butcherblock").netResult;
+  assert(
+    amount === 0,
+    "K: a replay's payout amount is a hard 0 regardless of equipped knife/board — computeSettlement's equipment modifier is never even reached on replay",
+  );
 }
 
 console.log(failures === 0 ? "\nALL PASS" : `\n${failures} FAILURE(S)`);

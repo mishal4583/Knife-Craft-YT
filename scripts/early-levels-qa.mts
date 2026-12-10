@@ -130,7 +130,12 @@ console.log("B. The first 20 dishes");
   );
   const ing = (i: number) => {
     const set = new Set<string>();
-    for (const id of [levels[i]!.recipeId, ...(levels[i]!.recipePoolIds ?? [])])
+    // RULE CHANGE (developer 2026-12-10: a party that shares a prep is now ONE table, a batch group): a level's dishes are its pool OR its batch group.
+    for (const id of [
+      levels[i]!.recipeId,
+      ...(levels[i]!.recipePoolIds ?? []),
+      ...(levels[i]!.batchGroupRecipeIds ?? []),
+    ])
       for (const c of getCampaignRecipe(id ?? "")?.components ?? []) set.add(c.ingredientId);
     return set;
   };

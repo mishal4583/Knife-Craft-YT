@@ -3,7 +3,8 @@
  *
  * Rules (the plan's guardrails):
  *  - OPT-IN. Nothing starts until the player takes the dare; "Not today" just hides it for the day. No penalty, no streak, no deadline beyond the calendar day.
- *  - The dare of the day is picked by a fixed hash of the calendar day among the dares the player has unlocked, so everyone sees the same dare that day.
+ *  - The dare of the day is picked by a fixed hash of the calendar day among the dares the player has unlocked AND can finish in the business day they are
+ *    about to play (RULE CHANGE, developer 2026-12-10, dareOutlook.ts), so everyone at the same level sees the same dare that day, and it is never one the day cannot hold.
  *  - Winning pays a BADGE only (a step on the "dares won" ladder, progression/achievements.ts): no money, no ledger, no ad.
  *  - It never blocks anything: a failed or ignored dare changes nothing else.
  *
@@ -32,6 +33,7 @@ import {
 } from "./chefRecord";
 import { restaurantSystem } from "./restaurantProgression";
 import { CHAOS } from "../kitchenChaos";
+import { dareOutlookAt, type DayOutlook } from "./dareOutlook";
 
 /** Dares open with this level (the first plates are the first lessons). */
 export const DARES_FROM_LEVEL = 6;
@@ -133,9 +135,36 @@ export const dareById = (id: string): Dare | undefined => DARES.find((d) => d.id
 export const eligibleDares = (level: number): Dare[] =>
   level >= DARES_FROM_LEVEL ? DARES.filter((d) => level >= d.fromLevel) : [];
 
-/** The dare of this calendar day: the same for everyone, drawn from what the player has unlocked. Null before Level 6. */
+/**
+ * Can the player's day really finish this dare? (RULE CHANGE, developer 2026-12-10: a dare is offered only when the day the player is in holds what
+ * it asks for, see dareOutlook.ts.) A run dare needs as many plates as its goal, Kitchen Chaos as many surprise plates, Clean Freak a service,
+ * Zero Waste the day's closing; Speed Demon needs one plate (every dish has 6+ cuts).
+ */
+export function dareFits(dare: Dare, outlook: DayOutlook): boolean {
+  switch (dare.id) {
+    case "no-mercy":
+    case "perfect-chef":
+      return outlook.plates >= dare.goal;
+    case "speed-demon":
+      return outlook.plates >= 1;
+    case "kitchen-chaos":
+      return outlook.chaosPlates >= dare.goal;
+    case "clean-freak":
+      return outlook.services >= 1;
+    case "zero-waste":
+      return outlook.closes;
+  }
+}
+
+/** The dares the player can be offered at this level: unlocked AND finishable in the day they are about to play. */
+export const offerableDares = (level: number): Dare[] => {
+  const outlook = dareOutlookAt(level);
+  return eligibleDares(level).filter((d) => dareFits(d, outlook));
+};
+
+/** The dare of this calendar day: the same for everyone on the same day and level, drawn from what the player can finish. Null before Level 6. */
 export function pickDare(dayKey: string, level: number): Dare | null {
-  const pool = eligibleDares(level);
+  const pool = offerableDares(level);
   return pool.length ? pool[hashString(`dare:${dayKey}`) % pool.length]! : null;
 }
 

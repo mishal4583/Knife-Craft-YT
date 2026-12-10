@@ -32,6 +32,7 @@
  * not live here (docs/ECONOMY_TODO.md).
  */
 
+import { makeSeededRand } from "../business/businessDeterministicRandom";
 import { DINE_IN_FROM_LEVEL, FRIDGE_FROM_LEVEL } from "../config/earlyLevels";
 import {
   CAMPAIGN_150_INGREDIENT_FIRST_USE_LEVEL,
@@ -730,6 +731,13 @@ export const CLOSING_CHORES: readonly { id: string; label: string; fromLevel: nu
 // ── Menu guests (phase D) ───────────────────────────────────────────────
 
 /**
+ * OPTIONAL GUESTS START HERE (RULE CHANGE, developer 2026-12-10: "felt too much cutting to reach level 10"): the menu guests and the walk-in come from this level.
+ * Before it a service is only its own orders (they were from Level 5: four plates a level at Levels 5 to 10 instead of one or two). The menu itself still opens at
+ * `BUSINESS_MENU_FIRST_LEVEL`; only the extra customers wait.
+ */
+export const OPTIONAL_GUESTS_FROM_LEVEL = 11;
+
+/**
  * Menu guests per service, by level: after a level's own orders are served,
  * this many extra customers can order from the active menu (optional). None
  * before the menu opens (L11): customers order from a menu.
@@ -748,6 +756,7 @@ export const MENU_GUESTS_SCHEDULE: readonly { fromLevel: number; guests: number 
   for (const schedule of SOURCE_MENU_GUESTS_SCHEDULE) {
     const fromLevel = Math.max(
       BUSINESS_MENU_FIRST_LEVEL,
+      OPTIONAL_GUESTS_FROM_LEVEL,
       remapCampaignThreshold(schedule.fromLevel),
     );
     points.set(fromLevel, Math.max(points.get(fromLevel) ?? 0, schedule.guests));
@@ -756,9 +765,20 @@ export const MENU_GUESTS_SCHEDULE: readonly { fromLevel: number; guests: number 
     .map(([fromLevel, guests]) => ({ fromLevel, guests }))
     .sort((a, b) => a.fromLevel - b.fromLevel);
 })();
-/** How many menu guests a service of `levelNumber` can take (0 before L6). */
+/** How many menu guests a service of `levelNumber` can take (0 before the optional guests start at L11). */
 export function menuGuestsPerService(levelNumber: number): number {
   let guests = 0;
   for (const s of MENU_GUESTS_SCHEDULE) if (levelNumber >= s.fromLevel) guests = s.guests;
   return guests;
+}
+/**
+ * A SLIGHT, seeded thinning of the optional guests (developer 2026-12-10, "reduce the total number of optional guests randomly slightly"): about 3 levels in
+ * 10 of those with a schedule of two guests or more serve ONE fewer (never below one). Seeded by the level (the same level always trims the same way; no
+ * Math.random). It is taken off the guest demand (`guestDemand.ts`: schedule + seats + pull), NOT off the schedule, which stays the floor the staff
+ * requirements and the supplies read.
+ */
+export const GUEST_TRIM = { chance: 0.3, seed: 2026121 };
+export function menuGuestsTrimmed(levelNumber: number): boolean {
+  if (menuGuestsPerService(levelNumber) < 2) return false;
+  return makeSeededRand(levelNumber * 7727 + GUEST_TRIM.seed)() < GUEST_TRIM.chance;
 }
