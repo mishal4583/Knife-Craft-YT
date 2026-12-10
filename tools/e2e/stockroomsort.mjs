@@ -175,13 +175,14 @@ try {
     () => document.querySelectorAll('[data-testid="stock-slip"] [data-goods-art]').length,
   );
   check(
-    // RULE CHANGE (developer 2026-11-29, six full rows): the delivery of 3 sets is filled out to a 10-set board of 12 compartments
-    "T2 the game opens with the how-to card, then ready: a six-row board (10 sets = 30 goods, 12 compartments), no delivery slip, and the clock waits for the first move",
+    // RULE CHANGE (developer 2026-11-29, six full rows; 2026-12-10, the cabinet grows with the level): the delivery of 3 sets is filled out to the tier's board, at
+    // Level 20 a 6-set board of 8 compartments (it was 10 sets and 12 compartments at every level)
+    "T2 the game opens with the how-to card, then ready: a board of 6 sets = 18 goods on 8 compartments at Level 20, no delivery slip, and the clock waits for the first move",
     guideShown &&
       s2?.phase === "ready" &&
-      s2.sets === 10 &&
-      s2.pieces === 30 &&
-      s2.cubbies === 12 &&
+      s2.sets === 6 &&
+      s2.pieces === 18 &&
+      s2.cubbies === 8 &&
       slip === 0 &&
       s2.timer === s2b?.timer,
     { s2, s2b, slip },
@@ -208,7 +209,7 @@ try {
   }, h0?.uid);
   check(
     "T15 Undo puts the moved piece back in its cubby",
-    !!h0 && backAt !== null && movedFrom !== backAt && (await state(page))?.pieces === 30,
+    !!h0 && backAt !== null && movedFrom !== backAt && (await state(page))?.pieces === 18,
     { h0, movedFrom, backAt },
   );
 
@@ -596,7 +597,7 @@ try {
   );
 
   // ---- T14: a long delivery is 2 boards, with a bonus for finishing both ----
-  // RULE CHANGE (developer 2026-11-29): one six-row board holds 10 sets at Level 20, so only a longer delivery (13 sets) makes two
+  // RULE CHANGE (developer 2026-11-29; 2026-12-10, the cabinet grows): one board holds 6 sets at Level 20, so a delivery of 9 sets makes two
   const SEVEN = [
     "tongs",
     "ladles",
@@ -607,10 +608,6 @@ try {
     "sheet-pans",
     "mixing-bowls",
     "tamper-labels",
-    "dish-soap",
-    "sponges-cloths",
-    "hand-soap",
-    "bin-liners",
   ].map((id) => ({ id, sets: 1 }));
   await boot(page, saveAt(20, {}, { stockroomSort: { crate: SEVEN, seed: 5, rounds: 1 } }));
   await openSupplies(page);
@@ -634,7 +631,7 @@ try {
   );
   const done = await readSave(page);
   check(
-    "T14 13 sets at Level 20 are 2 boards: the run is shown, and finishing both adds the big-delivery Hype",
+    "T14 9 sets at Level 20 are 2 boards: the run is shown, and finishing both adds the big-delivery Hype",
     /\+1 more shelf/.test(more ?? "") &&
       !!mid.chain &&
       mid.next &&

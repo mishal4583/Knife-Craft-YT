@@ -28,6 +28,7 @@ import {
   STAR_AT,
   STOCKROOM_FIRST_LEVEL,
   TIERS,
+  wideColumnChoices,
   addToSupplyCrate,
   applyMove,
   autoStock,
@@ -94,14 +95,41 @@ console.log("A. When it opens");
     addToSupplyCrate(s, [{ id: ids[0]!, packs: 1 }], 1) === s && roundFor(s, 1) === null,
     "A3: below Level 2 nothing is put on the crate",
   );
+  // RULE CHANGE (developer 2026-12-10: "currently the easiest and slowest levels look same ... as the game gradually progress increase the number of rows
+  // and columns and reduce the time available"): the cabinet GROWS, 6 / 8 / 10 / 12 / 12 cubbies (it was twelve at every level since 2026-11-29), so a board holds
+  // 4 / 6 / 9 / 12 / 12 sets (was 10 / 10 / 11 / 12 / 12), and the clock tightens a step more at the top: x2 / 1.6 / 1.3 / 1 / 0.9 (was 2 / 1.6 / 1.3 / 1.1 / 1).
   assert(
     TIERS.map((t) => t.from).join() === "6,19,31,44,74" &&
-      // RULE CHANGE (developer 2026-11-29: "from the first inventory sort onwards let there be 6 rows of things"): every board fills the twelve
-      // compartments, so it holds 10 / 10 / 11 / 12 / 12 sets (was 4 / 6 / 8 / 10 / 12).
-      TIERS.map((t) => t.maxSets).join() === "10,10,11,12,12" &&
-      TIERS.map((t) => t.timeFactor).join() === "2,1.6,1.3,1.1,1" &&
+      TIERS.map((t) => t.cubbies).join() === "6,8,10,12,12" &&
+      TIERS.map((t) => t.maxSets).join() === "4,6,9,12,12" &&
+      TIERS.map((t) => t.timeFactor).join() === "2,1.6,1.3,1,0.9" &&
       TIERS.map((t) => t.hint).join() === "always,always,after-miss,never,never",
-    "A4: five tiers: a six-row board of 10 / 10 / 11 / 12 / 12 sets, clock x2 / 1.6 / 1.3 / 1.1 / 1, hints fade out",
+    "A4: five tiers: a cabinet of 6 / 8 / 10 / 12 / 12 cubbies holding 4 / 6 / 9 / 12 / 12 sets, clock x2 / 1.6 / 1.3 / 1 / 0.9, hints fade out",
+  );
+  assert(
+    TIERS.every(
+      (t, i) =>
+        t.cubbies <= MAX_CUBBIES &&
+        t.cubbies >= (i === 0 ? 0 : TIERS[i - 1]!.cubbies) &&
+        t.maxSets === t.cubbies - t.spare - t.locks + t.depth &&
+        // a phone shows two across: its rows grow 3 / 4 / 5 / 6 / 6
+        Math.ceil(t.cubbies / 2) === [3, 4, 5, 6, 6][i],
+    ) && TIERS[0]!.cubbies < TIERS[4]!.cubbies,
+    "A4b: the cabinet never shrinks as the tiers rise; sets = cubbies - free - locked + hidden rows; a phone's rows grow 3 / 4 / 5 / 6 / 6",
+  );
+  assert(
+    wideColumnChoices(6).join() === "3,2" &&
+      wideColumnChoices(8).join() === "4,2" &&
+      wideColumnChoices(10).join() === "5,2" &&
+      wideColumnChoices(12).join() === "4,3,2" &&
+      wideColumnChoices(5).join() === "2" &&
+      wideColumnChoices(9).join() === "3,2" &&
+      [4, 5, 6, 7, 8, 9, 10, 11, 12].every((n) =>
+        wideColumnChoices(n).every(
+          (c) => c === 2 || (n % c === 0 && n / c >= 2 && c >= 2 && c <= 5),
+        ),
+      ),
+    "A4c: a wide window's columns: 6 = 3 x 2, 8 = 4 x 2, 10 = 5 x 2, 12 = 4 x 3, never an empty place (two across is always the last choice)",
   );
   assert(
     tierAt(6).from === 6 &&
@@ -229,15 +257,18 @@ console.log("B. The crate");
       ].map((id) => [id, packs] as [string, number]),
       level,
     );
-  // RULE CHANGE (developer 2026-11-29: "sort them together in a single level, and only if it exceeds 6 rows add multiple sections")
+  // RULE CHANGE (developer 2026-11-29: "sort them together in a single level, and only if it exceeds the rows add multiple sections"); since 2026-12-10 the
+  // cabinet is as big as the tier says (4 / 6 / 9 / 12 sets), so the same delivery is more boards early and fewer late
   assert(
-    boardsLeft(six, 20) === 1 &&
-      boardsLeft(bigDelivery(1, 20), 20) === 2 &&
+    boardsLeft(six, 20) === 2 &&
+      boardsLeft(six, 80) === 1 &&
+      boardsLeft(bigDelivery(1, 20), 20) === 3 &&
       boardsLeft(bigDelivery(1, 20), 80) === 2 &&
-      boardsLeft(bigDelivery(2, 20), 20) === 3 &&
+      boardsLeft(bigDelivery(2, 20), 20) === 5 &&
+      boardsLeft(bigDelivery(2, 20), 80) === 3 &&
       boardsLeft(fresh(), 20) === 0 &&
       boardsLeft(six, 1) === 0,
-    "B10: a delivery that fits six rows is one board (7 sets); only more than that makes more boards (13 sets: 2; 26 sets: 3)",
+    "B10: a delivery that fits the cabinet is one board (7 sets: 2 at Level 20, whose cabinet holds 6, 1 at Level 80, whose holds 12); 13 sets: 3 and 2; 26 sets: 5 and 3",
     [boardsLeft(six, 20), boardsLeft(bigDelivery(1, 20), 20), boardsLeft(bigDelivery(2, 20), 20)],
   );
   assert(
@@ -245,25 +276,30 @@ console.log("B. The crate");
       boardsFor(six, 20, [
         { id: "mixing-bowls", packs: 1 },
         { id: "tamper-labels", packs: 1 },
+      ]) === 2 &&
+      boardsFor(six, 80, [
+        { id: "mixing-bowls", packs: 1 },
+        { id: "tamper-labels", packs: 1 },
       ]) === 1 &&
-      boardsFor(bigDelivery(1, 20), 20, [{ id: "toilet-paper", packs: 2 }]) === 2 &&
+      boardsFor(bigDelivery(1, 20), 20, [{ id: "toilet-paper", packs: 2 }]) === 3 &&
       boardsFor(fresh(), 1, [{ id: "tongs", packs: 1 }]) === 0,
-    "B11: boardsFor counts what a purchase would add: 9 sets still one board, 15 sets two",
+    "B11: boardsFor counts what a purchase would add: 9 sets are 2 boards at Level 20 (cabinet of 6 sets) and 1 at Level 80 (12 sets), 15 sets are 3",
   );
   const r = roundFor(s, 20)!;
   const waiting = stockroomSortOf(s).crate!.flatMap((l) => Array(l.sets).fill(l.id) as string[]);
   const filled = r?.sets.slice(waiting.length) ?? [];
-  // RULE CHANGE (developer 2026-11-29): the board is six full rows; what the delivery does not fill comes from the kitchen's own shelves
+  // RULE CHANGE (developer 2026-11-29, 2026-12-10): the board is the tier's whole cabinet (8 cubbies at Level 20); what the delivery does not fill comes from the kitchen's own shelves
   assert(
     !!r &&
       r.queued === 0 &&
       r.sets.length === tierAt(20).maxSets &&
       waiting.length === 3 &&
       r.sets.slice(0, 3).join() === waiting.join() &&
-      r.board.cubbies.length === MAX_CUBBIES &&
+      r.board.cubbies.length === tierAt(20).cubbies &&
+      tierAt(20).cubbies === 8 &&
       filled.every((id) => !waiting.includes(id)) &&
       JSON.stringify(stockroomSortOf(s).crate) === JSON.stringify(stockroomSortOf(s).crate),
-    "B12: roundFor: the whole delivery on one six-row board, filled with other goods that are not part of it",
+    "B12: roundFor: the whole delivery on one board of the tier's cabinet (8 cubbies, 6 sets at Level 20), filled with other goods that are not part of it",
     r?.sets,
   );
   const stockedAll = finishRound(s, { stars: 3, score: 900, stocked: r.sets }).save;
@@ -374,6 +410,10 @@ console.log("C. The board");
       "skimmers",
       "sheet-pans",
       "mixing-bowls",
+      "dish-soap",
+      "sponges-cloths",
+      "hand-soap",
+      "bin-liners",
     ].slice(0, t.maxSets);
     const dl = dealBoard(sets, lvl, 7);
     const bd = dl.board;
@@ -384,9 +424,10 @@ console.log("C. The board");
     assert(
       pcs === sets.length * 3 &&
         bd.sets === sets.length &&
-        bd.cubbies.length <= MAX_CUBBIES &&
+        // the cabinet is the tier's own size (a plain fallback board may be one over, and never happens: D2)
+        (dl.lite ? bd.cubbies.length <= MAX_CUBBIES + 1 : bd.cubbies.length === t.cubbies) &&
         !bd.cubbies.some((cb) => cb.front.every((p) => p && p.id === cb.front[0]!.id)),
-      `C9: Level ${lvl}: ${sets.length} sets = ${pcs} pieces on ${bd.cubbies.length} cubbies (at most ${MAX_CUBBIES}), no triple at the start`,
+      `C9: Level ${lvl}: ${sets.length} sets = ${pcs} pieces on ${bd.cubbies.length} cubbies (the tier's ${t.cubbies}), no triple at the start`,
       [pcs, bd.cubbies.length],
     );
     const hasBack = bd.cubbies.some((cb) => cb.back.length > 0);
@@ -475,24 +516,41 @@ console.log("E. The clock, points and stars");
   assert(
     timeLimitMs(2, 6) === 32_000 &&
       timeLimitMs(10, 31) === 40_000 &&
-      timeLimitMs(20, 74) === 50_000 &&
+      timeLimitMs(20, 74) === 45_000 &&
       timeLimitMs(0, 6) === 24_000 &&
       [2, 10, 25, 37, 50, 80].every(
         (l) =>
           timeLimitMs(10, l) ===
           Math.max(20, Math.round((12 + 1.9 * 10) * tierAt(l).timeFactor)) * 1000,
       ),
-    "E1: (12 s + 1.9 s a move) x the level's factor: 2 moves at Level 6 = 32 s, 10 at Level 31 = 40 s, 20 at Level 74 = 50 s",
+    "E1: (12 s + 1.9 s a move) x the level's factor: 2 moves at Level 6 = 32 s, 10 at Level 31 = 40 s, 20 at Level 74 = 45 s (it was 50: RULE CHANGE 2026-12-10, a tighter top)",
     [timeLimitMs(2, 6), timeLimitMs(10, 31), timeLimitMs(20, 74), timeLimitMs(0, 6)],
   );
   const factors = Array.from({ length: 90 }, (_, i) => tierAt(i + 2).timeFactor);
   assert(
     factors.every((f, i) => i === 0 || f <= factors[i - 1]!) &&
       factors[0] === 2 &&
-      tierAt(91).timeFactor === 0.9 &&
+      tierAt(91).timeFactor === 0.8 &&
       tierAt(12).timeFactor < tierAt(6).timeFactor &&
       tierAt(60).timeFactor < tierAt(44).timeFactor,
     "E1b: the time for the same board never grows as the levels rise, and shrinks between the tiers too",
+  );
+  // RULE CHANGE (developer 2026-12-10, "reduce the time available"): the boards grow, so the whole clock cannot fall with them; what the player is given for
+  // each move falls tier by tier, to under a third of the first tier's at the top.
+  const perMove = TIERS.map((t) => {
+    const pool12 = Array.from({ length: 12 }, (_, i) => `g${i}`);
+    let moves = 0;
+    for (let seed = 1; seed <= 20; seed++)
+      moves += dealBoard(pool12.slice(0, t.maxSets), t.from, seed).solution.length;
+    const avg = moves / 20;
+    return timeLimitMs(Math.round(avg), t.from) / 1000 / avg;
+  });
+  assert(
+    perMove.every((v, i) => i === 0 || v < perMove[i - 1]!) &&
+      perMove[4]! <= perMove[0]! / 3 &&
+      timeLimitMs(0, 91) >= 20_000,
+    "E1c: the seconds given per move of the proven solution fall at every tier (to under a third of the first tier's by Level 74)",
+    perMove.map((v) => Math.round(v * 10) / 10),
   );
   assert(timeLimitMs(0, 80) >= 20_000, "E2: never under 20 s");
   assert(
@@ -613,12 +671,12 @@ console.log("F. Finishing a board");
     n++;
   }
   assert(
-    n === 3 &&
+    n === 7 &&
       last.bigHype === 20 &&
-      last.boards === 3 &&
+      last.boards === 7 &&
       stockroomSortOf(cur).crate === undefined &&
       stockroomSortOf(cur).chain === undefined,
-    "F7: a 3-board delivery (26 sets, 10 a board at Level 6) with a star each pays the big-delivery bonus (+20 Hype) when the last board empties the crate",
+    "F7: a 7-board delivery (26 sets, 4 a board at Level 6; it was 3 boards of 10 until 2026-12-10) with a star each pays the big-delivery bonus (+20 Hype) when the last board empties the crate",
     [n, last],
   );
   const broke = finishRound(sB, { stars: 0, score: 50, stocked: roundFor(sB, 19)!.sets });

@@ -1567,7 +1567,7 @@ preparation = PreparationScene; events = `events.ts`; platform =
   `batchedQuantity(serving, level)` = min(serving x batch, max(serving, `rowCapAt(level)`)), cap 4 until Level 22 and 6 after. `campaignStock.orderRequirements(save, recipe, which, level?)` is the ONE rule the Pre-Service Check
   (`serviceStockCheck`), the serve (`consumeCampaignOrderStock`), `marketPlan.addNeeds` and `levelGoals.dishIngredientsFor` read. A recipe copy marked `asPlate` (menu guests, walk-ins, the order pool's guest dishes) is one plate.
 - **Numbers by game:** `fridgeSort.DIFFICULTY` (12 / 15 / 18 / 20 / 22 pieces, 4 / 6 / 7 / 9 / 10 shelves, clock x1.5 / 1.25 / 1.12 / 1.08 / 1.05), `piecesCapAt` (6 at Level 3 to 12 at Level 44, `MAX_PIECES_HARD` 12 for saved counts),
-  `deliveryInspection.INSPECTION_TIERS` (items 12-24, bad ones 3-8, 70-55 s), `stockroomSort.TIERS` (4 / 6 / 8 / 10 / 12 sets since 2026-11-13, were 3 / 5 / 7 / 9 / 9; at most `MAX_CUBBIES` 12 = six rows, one deep cubby from Level 44 and two from 74, `setsFor` 1 / 2 / 3 / 4 from 1 / 2 / 4 / 7 packs, `MAX_SETS_PER_LINE` 4),
+  `deliveryInspection.INSPECTION_TIERS` (items 12-24, bad ones 3-8, 70-55 s), `stockroomSort.TIERS` (4 / 6 / 9 / 12 / 12 sets since 2026-12-10 with 6 / 8 / 10 / 12 / 12 cubbies; was 4 / 6 / 8 / 10 / 12 from 2026-11-13 and 10 / 10 / 11 / 12 / 12 from 2026-11-29; at most `MAX_CUBBIES` 12 = six rows, one deep cubby from Level 44 and two from 74, `setsFor` 1 / 2 / 3 / 4 from 1 / 2 / 4 / 7 packs, `MAX_SETS_PER_LINE` 4),
   `fridgeCheck.checkTiers` (9 / 12 / 14 / 16 / 18 cards at most, 8 / 10 / 12 / 14 / 16 at least, Bin 2-5, Use next 2-4, wrap shelf 5-9), `sauceStation.SAUCE_TIERS` (65 / 62 / 58 / 54 s, tolerance x1.3 / x1.1 / 1 / 1).
 - **Stars:** `STAR_AT` is [0.5, 0.74, 0.92]; `fridge-sort-qa` H4b proves one wrong drop costs the third star at every size.
 - Tests: `prep-batch-qa` (A-G), `fridge-sort-qa`, `stockroom-sort-qa`, `fridge-check-qa`, `difficulty-ramp-qa`, `restaurant-stock-qa`, `walkin-qa`, `restaurant-final-economy-qa`, `restaurant-fridge-pressure-qa`, `mini-game-praise-qa`, `car-park-qa`, e2e `carpark.mjs`, `fridgesort.mjs`, `deliveryinspection.mjs`, `fridgecheck.mjs`.
@@ -3314,7 +3314,7 @@ build): `Knifecraft vegetables/`, `Knifecraft Phase 1 review/`, `Shop UI/`,
    whole shelf) over a three-row wooden shelf, the pot on a table (`public/business/sauce/table.webp`, cut from the backdrop by `make-sauce-assets.py`) with its shadow; on upright
    phones up to 720 px tall the tabs step aside and the shelf is five to a row. Art to come: the Codex prompt of 2026-11-29. `sauce-station-qa` (A6-A8, K, M4, M5c-f, R8, U),
    `saucestation.mjs` (S1b, S9b, S10, S15-S18).
-4. **Stock the shelves**: every board is six full rows (a small delivery is dealt with other kitchen goods); the clock tightens level by level (`stockroomSort.ts`); a new
+4. **Stock the shelves**: the cabinet grows with the level, 6 / 8 / 10 / 12 cubbies (a small delivery is dealt with other kitchen goods); the clock tightens level by level (`stockroomSort.ts`); a new
    constructive solver (a full board deals in a few ms). `difficulty-ramp-qa` B3 now checks the clock.
 5. **Daily supplies and wear** (`restaurant/dailySupplies.ts`, from Level 12): each business day uses a third of a pack, so one pack is 3 days. Essentials that are OUT block the
    Pre-Service Check (the usual ad / supplier-credit cover applies). Each night 1 / 2 / 3 pieces of tableware (Level 12 / 31 / 61) wear out, and one kitchen item with a 30 % to 80 %
@@ -3468,9 +3468,25 @@ The header comment in `kitchenUpgradeDefinitions.ts` still says a tier "never ga
 - **Art** (`scripts/make-shelf-assets.py` from `Shelf Assets/`): an upright room (`business/stockroom/backdrop.webp`), a wide room
   (`landscape-art/true/game-stockroom.webp`) and five cabinet parts: `cubby` (tiled edge to edge, its half dividers make the uprights),
   `unit-top`, `unit-plinth`, `unit-post` (mirrored; only its shaft stretches) and `unit-sign` (blank: the game writes the name).
-- **Shape** (`StockroomSortGame.tsx` `unitShape`): one picture set serves every column count. A wide window takes the count that makes a
-  compartment biggest; an upright phone has two.
+- **Shape** (`StockroomSortGame.tsx` `unitShape`): one picture set serves every column count. An upright phone has two across (a third would
+  leave pieces under a finger's width); a wide window takes `wideColumnChoices(cubbies)` (6 = 3 x 2, 8 = 4 x 2, 10 = 5 x 2, 12 = 4 x 3, never an
+  empty place), the shape with the BIGGEST compartments inside the wall box below (so few columns and many rows: a TALL shelf), or, among the
+  shapes within 8 % of that, the one with more columns; never under `MIN_CUBBY_W` (150 px) when one is wider. At 1280 x 720 that is 2 x 3, 2 x 4,
+  2 x 5, 3 x 4, 3 x 4 at Levels 6 / 19 / 31 / 44 / 74.
+- **THE WALL BOX** (RULE CHANGE, developer 2026-12-10: "the shelf is on top of the wall and windows ... there is space for it to be tall";
+  `wallBox`, `WALL_W`, `WALL_TOP`, `hudCol`): `game-stockroom.webp` is bare wall only from 26 % to 75 % of its width, between the rack and
+  chalkboard and the lantern and window, and from 10 % of its height down to the floor. The cabinet is centred on the picture (the grid is
+  1fr / auto / 1fr), is at most 47 % of the PICTURE's width (the picture is `cover`, centred, bottom-anchored, so the window's shape does not move
+  the wall) and starts under the beams; the HUD column keeps 200-290 px (28 % of the window) beside it, so a near-square window narrows the
+  cabinet. A repainted wide room needs `WALL_W`, `WALL_TOP` and `FLOOR_WIDE` measured again. The earlier rule (cabinet = the window minus a
+  300-480 px HUD strip) laid it over the window and the rack: do not bring it back.
 - **Floor** (`FLOOR_WIDE` 0.12, `FLOOR_TALL` 0.11): the cabinet's feet, as a share of the room picture's height from its bottom edge. A
   repainted room must be measured again. A short phone stands the bare compartments at the very bottom.
 - The hint glow is drawn inside a compartment (they touch, so an outer shadow would hide under the neighbour).
-- Guards: `stockroom-sort-qa` J4 / J6, `tools/e2e/stockroomwide.mjs` (floor line, wide and upright, the name), `stockroomsort.mjs`.
+- **The cabinet grows (RULE CHANGE, developer 2026-12-10: "increase the number of rows and columns and reduce the time available"; it was
+  twelve cubbies at every level since 2026-11-29):** each tier has `cubbies` 6 / 8 / 10 / 12 / 12 (tiers from Level 6 / 19 / 31 / 44 / 74), so a board
+  holds 4 / 6 / 9 / 12 / 12 sets (cubbies - free - locked + hidden rows) and a phone shows 3 / 4 / 5 / 6 / 6 rows; the clock factor is
+  x2 / 1.6 / 1.3 / 1 / 0.9 and keeps shrinking to x0.8 at Level 91 (was 1.1 / 1 / 0.9). The whole clock cannot fall while the boards grow
+  (about 51 / 53 / 63 / 65 / 59 s at the tiers' first levels, 52 s at 91); what falls is the time given per move of the proven solution,
+  6.9 / 4.8 / 3.4 / 2.4 / 2.1 s (1.9 s at Level 91). A delivery is more boards early (9 sets = 2 boards at Level 20) and fewer late. No new art.
+- Guards: `stockroom-sort-qa` A4 / A4b / A4c / E1c / B10-B12 / C9 / F7, `tools/e2e/stockroomwide.mjs` (floor line, wide and upright, the name), `stockroomsort.mjs`.

@@ -36,6 +36,11 @@ export const isStockroomOpen = (reachedLevel: number): boolean =>
 export type Tier = {
   /** From this level. */
   from: number;
+  /**
+   * How many cubbies (compartments) the cabinet has (developer 2026-12-10: "as the game progresses increase the number of rows and columns"): a phone
+   * shows them two across, so 3 / 4 / 5 / 6 rows; a wide window also grows the columns (`wideColumnChoices`).
+   */
+  cubbies: number;
   /** The most SETS one board holds (a longer delivery makes more boards). */
   maxSets: number;
   /** Empty cubbies on top of the ones the goods need. */
@@ -58,7 +63,8 @@ const FIRST_TIER_FROM = 6;
 export const TIERS: readonly Tier[] = [
   {
     from: FIRST_TIER_FROM,
-    maxSets: 10,
+    cubbies: 6,
+    maxSets: 4,
     spare: 2,
     depth: 0,
     locks: 0,
@@ -68,7 +74,8 @@ export const TIERS: readonly Tier[] = [
   },
   {
     from: 19,
-    maxSets: 10,
+    cubbies: 8,
+    maxSets: 6,
     spare: 2,
     depth: 0,
     locks: 0,
@@ -78,7 +85,8 @@ export const TIERS: readonly Tier[] = [
   },
   {
     from: 31,
-    maxSets: 11,
+    cubbies: 10,
+    maxSets: 9,
     spare: 1,
     depth: 0,
     locks: 0,
@@ -88,28 +96,30 @@ export const TIERS: readonly Tier[] = [
   },
   {
     from: 44,
+    cubbies: 12,
     maxSets: 12,
     spare: 1,
     depth: 1,
     locks: 0,
     mystery: 0,
-    timeFactor: 1.1,
+    timeFactor: 1.0,
     hint: "never",
   },
   {
     from: 74,
+    cubbies: 12,
     maxSets: 12,
     spare: 1,
     depth: 2,
     locks: 1,
     mystery: 2,
-    timeFactor: 1.0,
+    timeFactor: 0.9,
     hint: "never",
   },
 ];
 
-/** From the last tier's level to the campaign's end the clock keeps tightening, to this. */
-export const LAST_TIME_FACTOR = 0.9;
+/** From the last tier's level to the campaign's end the clock keeps tightening, to this (RULE CHANGE developer 2026-12-10, "reduce the time available": the tiers' factors were 2 / 1.6 / 1.3 / 1.1 / 1 and the end 0.9). */
+export const LAST_TIME_FACTOR = 0.8;
 const LAST_LEVEL = 91;
 
 export function tierAt(level: number): Tier {
@@ -129,14 +139,26 @@ export const SLOTS = 3;
 /**
  * A board never has more cubbies than this: two to a row on a phone, SIX rows (developer 2026-11-13, "add more shelves as the levels
  * pass"; it was five rows until the delivery slip left the screen and the helper buttons shrank, which gave the shelves the height for a
- * sixth row at a piece size of about 47 px).
+ * sixth row at a piece size of about 47 px). A third column does not fit a phone: three slots of a finger's size in a third of its width are
+ * under 36 px.
  *
- * EVERY BOARD IS SIX FULL ROWS (developer 2026-11-29: "let players sort them together in a single level, and only if it exceeds 6 rows add more
- * sections; from the first inventory sort onwards let there be 6 rows of things"). A board therefore uses all twelve cubbies at every level and
- * holds 10 / 10 / 11 / 12 / 12 sets (12 cubbies less the free ones, plus the hidden rows); it was 4 / 6 / 8 / 10 / 12 sets in 6 to 12 cubbies. A
- * delivery of fewer sets is dealt together with other goods from the kitchen's own shelves (`fillShelf`); one of more makes another board.
+ * THE CABINET GROWS (RULE CHANGE, developer 2026-12-10, "currently the easiest and slowest levels look same ... as the game gradually progress
+ * increase the number of rows and columns and reduce the time"; it was twelve cubbies at every level since 2026-11-29): each tier has its own
+ * `cubbies` (6 / 8 / 10 / 12 / 12) and so holds 4 / 6 / 9 / 12 / 12 sets (the cubbies less the free ones, plus the hidden rows); a phone grows
+ * 3 / 4 / 5 / 6 / 6 rows, a wide window grows its columns as well (`wideColumnChoices`). A delivery of fewer sets is dealt together with other
+ * goods from the kitchen's own shelves (`fillShelf`); one of more makes another board.
  */
 export const MAX_CUBBIES = 12;
+
+/**
+ * The compartments across on a WIDE window, best first (a phone is always two across): the divisors of the cabinet's cubby count from five down
+ * to two that leave at least two rows, so there is no empty place in the cabinet (6 = 3 x 2, 8 = 4 x 2, 10 = 5 x 2, 12 = 4 x 3). Two is always the
+ * last choice. The screen takes the first one whose compartments are still finger-sized.
+ */
+export function wideColumnChoices(cubbies: number): number[] {
+  const out = [5, 4, 3, 2].filter((c) => cubbies % c === 0 && cubbies / c >= 2);
+  return out.includes(2) ? out : [...out, 2];
+}
 
 // ── State ────────────────────────────────────────────────────────────────────
 
@@ -657,7 +679,7 @@ function deal(sets: readonly string[], tier: Tier, rnd: () => number, lite: bool
   const tiny = n <= 2;
   const filled = tiny ? n + 1 : depthN + Math.ceil((pieces - 2 * SLOTS * depthN) / SLOTS);
   const locks = lite || n < 4 ? 0 : tier.locks;
-  const spare = Math.max(1, Math.min(tier.spare, MAX_CUBBIES - filled - locks));
+  const spare = Math.max(1, Math.min(tier.spare, tier.cubbies - filled - locks));
   const list: Piece[] = [];
   let uid = 1;
   for (const id of sets) for (let k = 0; k < SLOTS; k++) list.push({ id, uid: uid++ });
@@ -706,7 +728,7 @@ function dealBackwards(
   const depthN = lite ? 0 : Math.min(tier.depth, Math.floor(n / 3));
   const locks = lite || n < 4 ? 0 : tier.locks;
   const filled = depthN + Math.ceil((n * SLOTS - 2 * SLOTS * depthN) / SLOTS);
-  const spare = Math.max(1, Math.min(tier.spare, MAX_CUBBIES - filled - locks));
+  const spare = Math.max(1, Math.min(tier.spare, tier.cubbies - filled - locks));
   const total = filled + spare;
   const cubbies: Cubby[] = Array.from({ length: total + locks }, (_, i) => ({
     front: [null, null, null],
@@ -868,7 +890,7 @@ export function roundFor(save: SaveData, reachedLevel: number): Round | null {
   const { take, rest } = packSets(crate, tier.maxSets);
   if (take.length === 0) return null;
   const seed = state.seed! * 1009 + state.rounds!;
-  // nothing left over: the delivery's last board is filled out to six full rows (a board that overflows is already full)
+  // nothing left over: the delivery's last board is filled out to the tier's cabinet (a board that overflows is already full)
   const sets = rest.length === 0 ? [...take, ...fillShelf(save, take, tier.maxSets, seed)] : take;
   const deal = dealBoard(sets, reachedLevel, seed);
   return {
