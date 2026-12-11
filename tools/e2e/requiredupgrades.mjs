@@ -1,6 +1,6 @@
 // REQUIRED UPGRADES in a real browser (developer 2026-12-08), restaurant build:
 //   U1 the Kitchen's next-upgrade strip says when the tier is needed
-//   U2 Level 10 without the Growing Kitchen: the check shows it, START says "Build it to start"
+//   U2 Level 11 (the Growing Kitchen's level since the 2026-12-11 RULE CHANGE, it was 10) without the Growing Kitchen: the check shows it, START says "Build it to start"
 //   U3 Build: the kitchen is owned, the wallet down exactly $6,000 with one ledger entry, and the card is gone
 //   U4 after a reload it is not asked again
 //   U5 Level 12 with $100: only "Pay later"; the Coffee machine is owned, the wallet unchanged, $500 owed
@@ -10,6 +10,7 @@
 import {
   MOVED_IN_BUSINESS,
   ROUTINE_DONE_DAY_1,
+  REQUIRED_PLAYS_DONE,
   launch,
   boot,
   seedSave,
@@ -33,6 +34,8 @@ const save = (n, credits, { business, ...extra } = {}) =>
       ...(business ?? {
         ...MOVED_IN_BUSINESS,
         ...ROUTINE_DONE_DAY_1,
+        // (Level 11 asks for the Burger Festival first; this test is about the kitchen, so the one-time plays are already done)
+        ...REQUIRED_PLAYS_DONE,
         staff: { hiredRoles: ["server", "cashier"] },
       }),
     },
@@ -76,13 +79,15 @@ const cardInView = () =>
 
 try {
   await page.setViewport({ width: 390, height: 844, deviceScaleFactor: 1 });
-  await boot(page, save(8, 20_000));
+  // (RULE CHANGE 2026-12-11: the Growing Kitchen moved from Level 10 to 11, so "In 2 services" is read from Level 9)
+  await boot(page, save(9, 20_000));
   await nav("kitchen");
   const strip = await text("next-kitchen-due");
   await shot(page, "required-1-strip");
   check("U1 the Kitchen counts down", strip === "In 2 services", strip);
 
-  await boot(page, save(10, 20_000));
+  // (a current-format save, version 3, with its money in cents: the harness's old version-1 seed is granted the Growing Kitchen free at its level by the old-save migration)
+  await boot(page, save(11, 20_000 * 100, { version: 3 }));
   const before = await readSave(page);
   await openService();
   const card = await text("psc-upgrade-need");

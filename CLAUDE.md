@@ -24,7 +24,7 @@ identical Playables). Remote (developer 2026-12-04): `origin` = `https://github.
   mute button (separate Sound / Music are allowed; the platform's audio state always wins); every aspect ratio 9:32 to 32:9 works through `fitLayout`. Guards: `youtube-ux-qa`,
   `tools/e2e/escape.mjs`, `aspect.mjs`, `aspectgames.mjs`.
 - **Opening (developer 2026-12-04, `config/youtubeOpening.ts`):** a new player has no intro: name (picked) -> straight into Level 1's cutting (ONLY the first order's food is bought from the opening cash, by the Market's own purchase) -> serve, WITH the Server asked for when the plate is ready and the Cashier when the guest has eaten (RULE CHANGE, developer 2026-12-05) -> Level 1 ends, no other guest -> the guide's hand leads on (Market > Ingredients > Buy > Kitchen > Open for service) into Level 2. "Stock the shelves" is asked for only when supplies were bought (RULE CHANGE 2026-12-05). Quick Cut (a front door) is for THIS build only and not built yet. English only (YouTube MUSTs only English). Guard: `youtube-ux-qa` O, `tools/e2e/ytopening.mjs`; the longer opening is a `VITE_YT_OPENING=0` build.
-- **Quick Cut (built 2026-12-04, still awaiting the developer's phone test):** a mode of Prep Rush (`QUICK_CUT`), YouTube build only (`YOUTUBE_OPENING`), `?quickCut`. RULE CHANGE (developer 2026-12-04 "do all the tasks"): it now has 3-star Reputation (once a game day), the optional `quick_cut_extra` ad, juice, chaos moments and cosmetic chests with the Collection Book (`game/collection/`, cosmetics only, never money). The ordered plan is `docs/planning/YOUTUBE-LAUNCH-CHECKLIST-2026-12-04.md`; details REFERENCE "Quick Cut rewards, juice, chaos and the Collection".
+- **Quick Cut (built 2026-12-04, still awaiting the developer's phone test):** a mode of Prep Rush (`QUICK_CUT`), YouTube build only (`YOUTUBE_OPENING`), `?quickCut`. RULE CHANGE (developer 2026-12-04 "do all the tasks"): it now has 3-star Reputation (once a game day), the optional `quick_cut_extra` ad, juice, chaos moments and cosmetic chests with the Collection Book (`game/collection/`, cosmetics only, never money). RULE CHANGE (developer 2026-12-11, retention Batch 4): the Book is also part of the NORMAL game (Mini-games sheet > Collection tab) and holds mementos GIVEN for a skill-badge tier or services finished (`collection/mementos.ts`; no chest, no money, no Reputation). The ordered plan is `docs/planning/YOUTUBE-LAUNCH-CHECKLIST-2026-12-04.md`; details REFERENCE "Quick Cut rewards, juice, chaos and the Collection".
 - **Still to do for YouTube:** thumbnails without logos, store text, the developer's accessibility-tag choices (`docs/youtube/ACCESSIBILITY-TAGS.md`: tick only what it
   says is safe), Mediacube's offer text read in MC Play, a real check in YouTube's test tool.
 
@@ -297,7 +297,7 @@ Release zip: the CONTENTS of `dist/` →
 - **Festival pay** (developer 2026-11-29, `festival/rewards.ts`, the only festival file that pays): once a stage, ever: festival k's purse $500 +
   $100 x (k - 1), split 20 / 30 / 50 %, one `festival-prize` entry; a won round pays Hype (5 / 10 / 15, +20 first champion; replays once a game
   day). Nothing for a loss or an ad's pass. Dessert Run and Unload the Van pay the same star Hype once a game day each (`playHype.ts`).
-- **Skill badges** (developer 2026-11-29, `progression/skillBadges.ts`; tab in Achievements, Wall of Fame on Restaurant Progress): 19 badges.
+- **Skill badges** (developer 2026-11-29, `progression/skillBadges.ts`; tab in Achievements, Wall of Fame on Restaurant Progress): 26 badges (19, and from 2026-12-11 seven mini-game mastery badges, `progression/miniGameMastery.ts`).
   NO perk (no scoring, price or cutting file reads a badge) and no money; Reputation once a tier (+5 / +10 / +15, hidden +10). A tier once earned
   is kept. The Prep Cook's work counts for no skill badge (his own badge pays no Reputation). A badge never asks for what is locked (`opensAt`).
   Every save write settles them (App `persist`). Their pictures are layers (`public/badges/`); names are drawn by the game, never painted.
@@ -305,7 +305,7 @@ Release zip: the CONTENTS of `dist/` →
 - **Menu price cap:** a dish sells for at most 1.5 × its suggested price
   (`menuPriceCap`; old saves read at the cap).
 - **Required upgrades** (RULE CHANGE, developer 2026-12-08; `restaurant/requiredUpgrades.ts`, the exception to "the campaign never requires a
-  Business system"): every kitchen tier and every Second Floor machine must be owned by its set service (L10 to L70); the Pre-Service Check blocks
+  Business system"): every kitchen tier and every Second Floor machine must be owned by its set service (L11 to L70; RULE CHANGE developer 2026-12-11: the Growing Kitchen moved from L10 to L11, a player who buys nothing optional could not keep $500 for food at L10); the Pre-Service Check blocks
   START. One a service; short of money it is built now and paid from earnings (supplier credit); never an ad. Guard: `required-upgrades-qa`
   (F proves a player who buys nothing optional can pay each one), `tools/e2e/requiredupgrades.mjs`.
 - **Never negative:** credits, inventory, capacity, menu price, equipment

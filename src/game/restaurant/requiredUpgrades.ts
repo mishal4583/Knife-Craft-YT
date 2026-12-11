@@ -24,7 +24,7 @@ export type RequiredUpgrade =
 
 /** In the order they are asked for. `level` is the first service that cannot start without the item. */
 export const REQUIRED_UPGRADES: readonly RequiredUpgrade[] = [
-  { kind: "kitchen", id: "growing-kitchen", level: 10 },
+  { kind: "kitchen", id: "growing-kitchen", level: 11 },
   { kind: "machine", id: "coffee", level: 12 },
   { kind: "machine", id: "drinks", level: 14 },
   { kind: "machine", id: "pizza", level: 17 },

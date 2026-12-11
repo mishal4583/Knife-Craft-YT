@@ -2,7 +2,7 @@
 //   1. from Level 6 the Kitchen's "View Details" carries a marker while today's dare is offered, and the details show the dare row with "Take the dare" / "Not today";
 //   2. "Take the dare" saves it (business.chefRecord.challenge: accepted, today) and the row shows the ask (and the progress bar for a run dare); no money moves;
 //   3. "Not today" hides the dare for the day (state declined), nothing else changes, and it stays hidden after a reload;
-//   4. below Level 6 there is no dare, no marker;
+//   4. below Level 5 there is no dare, no marker (dares open at Level 5 since 2026-12-11; they opened at 6 before);
 //   5. a taken run dare shows its line on the Knife Report (a win, or where the run ended) after a real plate, and a win is saved (daresWon);
 //   6. the row fits 320x568, 390x844 and 1280x720: no sideways scroll, 48 px buttons; no console errors.
 // Prints PASS/FAIL per check and exits 1 on any failure.
@@ -185,13 +185,14 @@ check(
   { declined, challenge: s3.business.chefRecord?.challenge, afterReload },
 );
 
-// ---- 4. below Level 6 ----
-await boot(page, saveAt(4));
+// ---- 4. below Level 5 ----
+// RULE CHANGE (developer 2026-12-11, retention Batch 2): dares open at Level 5 (was 6); saveAt(3) is a player about to play Level 4.
+await boot(page, saveAt(3));
 await sleep(1800);
 await dismissGuide();
 await openDetails();
 check(
-  "4 below Level 6 there is no dare and no marker",
+  "4 below Level 5 there is no dare and no marker",
   (await row()) === null && !(await marker()),
 );
 
@@ -320,7 +321,8 @@ if (ch?.challenge?.state === "won") {
     if (!card) {
       await click(
         page,
-        /^(Continue|Serve to|Next|Close|Later|Collect|Back to Kitchen|Got it|Done|OK)/,
+        // "Keep going ›" is the celebration cards' own button: another card (a new chef title, a badge) can be queued ahead of the dare's card
+        /^(Continue|Serve to|Next|Close|Later|Collect|Back to Kitchen|Got it|Done|OK|Keep going ›)/,
       );
       await sleep(1300);
     }

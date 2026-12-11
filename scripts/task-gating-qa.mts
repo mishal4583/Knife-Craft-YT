@@ -135,6 +135,10 @@ console.log("A. A dare is offered only where what wins it exists");
     "clean-freak": "dine-in",
     // its surprises are not a restaurant system: they start after CHAOS.MIN_LEVEL, which skill-challenges-qa A1 holds the dare to
     "kitchen-chaos": null,
+    // (developer 2026-12-11, retention Batch 2) three more that need only a cut dish, like the first three
+    "clean-cut": null,
+    "masterful-touch": null,
+    "two-in-a-row": null,
   };
   const unknown = DARES.filter((d) => !(d.id in needs)).map((d) => d.id);
   assert(

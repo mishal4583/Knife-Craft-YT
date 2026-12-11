@@ -2,6 +2,7 @@ import { applyHapticSettings } from "@/game/haptics";
 import { preloadPeopleSheets } from "@/components/kc/restaurantMap/peopleSheets";
 import { setCalmCuts } from "@/game/config/cutFeel";
 import { BadgeNews } from "@/components/kc/badges/BadgeNews";
+import { MementoNews } from "@/components/kc/collection/MementoNews";
 import {
   settleBadges,
   togglePin,
@@ -248,6 +249,7 @@ import { afterServeChips, nextCustomerHidden } from "@/game/restaurant/afterServ
 import { newSauceRoundsRewardId } from "@/game/ads/sauceRoundsAd";
 import { levelTeaser } from "@/game/restaurant/levelTeasers";
 import { regularIntroNote, withRegularGuest } from "@/game/restaurant/regularGuest";
+import { customerStoryNote } from "@/game/restaurant/customerStories";
 import {
   DINNER_RUSH,
   dinnerRushCelebration,
@@ -290,6 +292,7 @@ import { CelebrationCard } from "@/components/kc/common/CelebrationCard";
 import { recordEndlessDayStars, starsForDay } from "@/game/restaurant/restaurantStanding";
 import { RESTAURANT_MODE } from "@/game/config/restaurantMode";
 import { YOUTUBE_OPENING } from "@/game/config/youtubeOpening";
+import { settleMementos } from "@/game/collection/mementos";
 import { marketPlanFor } from "@/game/restaurant/marketPlan";
 import {
   cleanlinessRoomImageUrl,
@@ -343,6 +346,7 @@ import {
   sinkNoticeLines,
 } from "@/game/restaurant/serviceSupplies";
 import { closeServiceReport, serviceReportLines } from "@/game/restaurant/serviceReport";
+import { comebackPreview } from "@/game/restaurant/comebackPreview";
 import {
   serviceResultsOf,
   rateService,
@@ -1470,7 +1474,9 @@ export function App() {
     const { save: paid, granted } = grantEarnedMilestoneRewards(synced, legacyOnly);
     // Paige's checklist: today's open jobs are written down with the change that made them, so each can be ticked later (paigeTasks.ts).
     // Skill badges: what this change reaches is earned in the same write (progression/skillBadges.ts).
-    const rewarded = RESTAURANT_MODE ? settleBadges(trackPaigeTasks(paid)).save : paid;
+    // Collection mementos (Batch 4): what the badges and the services finished have reached is given in the same write (collection/mementos.ts), YouTube build only.
+    const badged = RESTAURANT_MODE ? settleBadges(trackPaigeTasks(paid)).save : paid;
+    const rewarded = RESTAURANT_MODE && YOUTUBE_OPENING ? settleMementos(badged) : badged;
     // The one save funnel refuses money the game can't have (economy/wallet.ts).
     const violation = walletInvariantViolation(rewarded);
     if (violation) {
@@ -4436,6 +4442,8 @@ export function App() {
               ...serviceLines,
               // Level 13: the regular guest says she will be back.
               regularIntroNote(n),
+              // Retention Batch 5: a line about her N-th visit, true on exactly that first completion (customerStories.ts)
+              customerStoryNote(n),
               ...(brokenNow > 0
                 ? [
                     `💥 ${brokenNow === 1 ? "1 piece" : `${brokenNow} pieces`} of tableware broke · 🛒 Market`,
@@ -4451,6 +4459,11 @@ export function App() {
                     }`,
                   ]
                 : []),
+              // Retention Batch 1: one true next goal (comebackPreview.ts, read from the save, writes nothing).
+              ...(() => {
+                const c = comebackPreview(finalSave);
+                return c ? [`${c.icon} ${c.text}`] : [];
+              })(),
             ].filter((x): x is string => !!x)
           : [];
       setLevelRewardNotice({
@@ -6442,6 +6455,13 @@ export function App() {
           onWelcomed={badgesWelcomed}
           onCard={setCelebration}
           onEarned={badgeEarned}
+        />
+      ) : null}
+      {RESTAURANT_MODE && YOUTUBE_OPENING && save ? (
+        <MementoNews
+          save={save}
+          calm={homeCalm && !celebration && !levelRewardNotice && !storyEvent}
+          onCard={setCelebration}
         />
       ) : null}
       {RESTAURANT_MODE && save ? (

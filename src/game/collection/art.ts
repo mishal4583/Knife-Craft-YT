@@ -22,6 +22,9 @@ export const lockedCardArt = (wide = false): string =>
 /** A splash or belt item's picture (ids are `splash-<colour>` and `belt-<theme>`, the same as the file names). */
 export const itemArt = (itemId: string): string => collectionArt(itemId);
 
+/** A memento's picture (ids are `memento-...`, the same as the file names; scripts/make-collection-assets.py reads Collection Assets/mementos/). */
+export const mementoArt = (mementoId: string): string => collectionArt(mementoId);
+
 /** Quick Cut's chaos moments: the icon beside each banner. */
 export const CHAOS_ICON_FILES = {
   storm: "chaos-storm",

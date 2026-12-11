@@ -1,5 +1,5 @@
 /**
- * SKILL BADGES (developer 2026-11-29, with a reference picture; plan docs/planning/SKILL-BADGES-PLAN-2026-11-29.md). Nineteen badges in six groups:
+ * SKILL BADGES (developer 2026-11-29, with a reference picture; plan docs/planning/SKILL-BADGES-PLAN-2026-11-29.md). Twenty-six badges in six groups:
  * Apprentice, Sous Chef, Master Chef; three hidden ones with a single level.
  *
  *  - ONE source: where the game already keeps a record the badge READS it; only the missing counts are new (`business.badges`, nested).
@@ -23,6 +23,12 @@ import { chefRecordOf, CLEAN_FROM } from "../restaurant/chefRecord";
 import { cityRanking, RIVALS } from "../restaurant/cityRanking";
 import { upgradesBought, withBadgeReputation } from "../restaurant/reputation";
 import { RANKING_NEWS_FROM_LEVEL, STOCKROOM_FROM_LEVEL } from "../config/earlyLevels";
+import {
+  ALL_GAMES_FROM_LEVEL,
+  MASTERY_GAMES,
+  gamesMastered,
+  type MasteryGameId,
+} from "./miniGameMastery";
 
 export type BadgeGroupId = "cutting" | "cleaning" | "sorting" | "rush" | "fun" | "owner";
 
@@ -171,6 +177,46 @@ const MOGUL = [RIVALS.length + 1 - 25, RIVALS.length + 1 - 10, RIVALS.length + 1
 const MOGUL_ASK = ["Reach the city's top 25.", "Reach the city's top 10.", "Be #1 in the city."];
 
 const dineIn = restaurantSystem("dine-in").firstLevel;
+
+/**
+ * MINI-GAME MASTERY BADGES (retention Batch 3, developer 2026-12-11): one badge per mini-game that keeps a record, and the "Game Master". They READ the games' own
+ * three-star counts (`miniGameMastery.ts`), so nothing is counted twice and no field is added. The pictures borrow an existing emblem each until new art is
+ * approved (`emblem` is the only thing to change then).
+ */
+const MASTERY_LOOK: Record<MasteryGameId, { group: BadgeGroupId; emblem: string }> = {
+  stockroom: { group: "sorting", emblem: "shelf-master" },
+  inspection: { group: "sorting", emblem: "delivery-master" },
+  "fridge-sort": { group: "sorting", emblem: "fridge-sort-master" },
+  sauce: { group: "cutting", emblem: "sauce-master" },
+  "fridge-check": { group: "cleaning", emblem: "freshness-master" },
+  "car-park": { group: "fun", emblem: "parking-master" },
+};
+
+const MASTERY_BADGES: readonly Badge[] = [
+  ...MASTERY_GAMES.map((g): Badge => ({
+    id: g.badgeId,
+    group: MASTERY_LOOK[g.id].group,
+    name: g.name,
+    emblem: MASTERY_LOOK[g.id].emblem,
+    tiers: g.tiers,
+    ask: g.ask,
+    value: g.value,
+    opensAt: g.firstLevel,
+    ...(g.id === "car-park" ? { progress: (v: number, t: number) => `${v} / ${t} stars` } : {}),
+  })),
+  {
+    id: "game-master",
+    group: "owner",
+    name: "Game Master",
+    emblem: "game-master",
+    tiers: [2, 4, 6],
+    ask: (t) => `Win 3 stars in ${t} different mini-games.`,
+    value: gamesMastered,
+    // every game it counts is open from this level on, so it never asks for one that is locked
+    opensAt: ALL_GAMES_FROM_LEVEL,
+    progress: (v, t) => `${v} / ${t} games`,
+  },
+];
 
 export const BADGES: readonly Badge[] = [
   // ── Cutting & Prep
@@ -378,6 +424,7 @@ export const BADGES: readonly Badge[] = [
     opensAt: RANKING_NEWS_FROM_LEVEL,
     progress: (v) => `#${RIVALS.length + 1 - v} now`,
   },
+  ...MASTERY_BADGES,
 ];
 
 export const badgeById = (id: string): Badge | undefined => BADGES.find((b) => b.id === id);

@@ -72,21 +72,26 @@ const nextDay = (s: SaveData): SaveData => ({
   },
 });
 
-console.log("A. The nineteen");
+console.log("A. The nineteen, and the seven of mini-game mastery");
 {
   const names = BADGES.map((b) => b.name).join("|");
+  // RULE CHANGE (developer 2026-12-11, retention Batch 3, mini-game mastery): seven badges join the nineteen of the reference, after them (one for each of six
+  // mini-games that keep a record, and the Game Master). The first nineteen are unchanged and in their order.
+  const REFERENCE =
+    "Blade Runner|Speed Slicer|Prep Pro|Spotless|Health Inspector's Favorite|Mise en Place|Inventory Master|Flow State|Cool Under Pressure|The Closer|Five-Second Rule|Oops, All Onions!|Dishwasher's Nightmare|Prep Cook Extraordinaire|Busy Owner|Kitchen Optimizer|Profit Booster|Service Streak|Kitchen Mogul";
   assert(
-    BADGES.length === 19 &&
-      new Set(BADGES.map((b) => b.id)).size === 19 &&
-      names ===
-        "Blade Runner|Speed Slicer|Prep Pro|Spotless|Health Inspector's Favorite|Mise en Place|Inventory Master|Flow State|Cool Under Pressure|The Closer|Five-Second Rule|Oops, All Onions!|Dishwasher's Nightmare|Prep Cook Extraordinaire|Busy Owner|Kitchen Optimizer|Profit Booster|Service Streak|Kitchen Mogul",
-    "A1: the nineteen badges of the reference, in its order",
+    BADGES.length === 26 &&
+      new Set(BADGES.map((b) => b.id)).size === 26 &&
+      names.startsWith(REFERENCE + "|") &&
+      names.slice(REFERENCE.length + 1) ===
+        "Shelf Master|Delivery Master|Fridge Sort Master|Sauce Master|Freshness Master|Parking Master|Game Master",
+    "A1: the nineteen badges of the reference, in its order, then the seven mastery badges",
     names,
   );
   const per = BADGE_GROUPS.map((g) => BADGES.filter((b) => b.group === g.id).length).join();
   assert(
-    BADGE_GROUPS.length === 6 && per === "3,2,2,3,3,6",
-    "A2: its six groups hold 3 / 2 / 2 / 3 / 3 / 6",
+    BADGE_GROUPS.length === 6 && per === "4,3,5,3,4,7",
+    "A2: its six groups hold 4 / 3 / 5 / 3 / 4 / 7 (3 / 2 / 2 / 3 / 3 / 6 before the mastery badges)",
     per,
   );
   const files = [
@@ -155,8 +160,8 @@ console.log("B. Earned once, kept, Reputation only");
     0,
   );
   assert(
-    all === 480 && tierReputation(badgeById("prepcook-extraordinaire")!, 3) === 0,
-    "B7: 480 Reputation in all; the Prep Cook's own badge gives none",
+    all === 690 && tierReputation(badgeById("prepcook-extraordinaire")!, 3) === 0,
+    "B7: 690 Reputation in all (480 + 7 mastery badges x 30); the Prep Cook's own badge gives none",
     all,
   );
   const card = badgeCelebration(s.earned);
@@ -468,7 +473,8 @@ console.log("F. Wired in, and no perk");
 {
   const app = fs.readFileSync("src/App.tsx", "utf8");
   assert(
-    /const rewarded = RESTAURANT_MODE \? settleBadges\(trackPaigeTasks\(paid\)\)\.save : paid;/.test(
+    // RULE CHANGE (developer 2026-12-11, retention Batch 4): the line is now `badged`, and the Collection mementos are settled from it in the same write
+    /const badged = RESTAURANT_MODE \? settleBadges\(trackPaigeTasks\(paid\)\)\.save : paid;/.test(
       app,
     ),
     "F1: every save write reads the badges, so an award is in the same save as what earned it",

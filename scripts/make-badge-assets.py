@@ -27,6 +27,8 @@ EMBLEMS = [
     "E06-mise-en-place", "E07-inventory-master", "E08-flow-state", "E09-cool-under-pressure", "E10-the-closer",
     "E11-five-second-rule", "E12-oops-all-onions", "E13-dishwasher-nightmare", "E14-prepcook-extraordinaire",
     "E15-busy-owner", "E16-kitchen-optimizer", "E17-profit-booster", "E18-service-streak", "E19-kitchen-mogul",
+    # the seven mini-game mastery badges (retention Batch 3, art 2026-12-11)
+    "E20-shelf-master", "E21-delivery-master", "E22-fridge-sort-master", "E23-sauce-master", "E24-freshness-master", "E25-parking-master", "E26-game-master",
 ]
 GROUPS = ["G01-cutting", "G02-cleaning", "G03-sorting", "G04-rush", "G05-fun", "G06-owner"]
 # (source, output, the widest it is drawn)

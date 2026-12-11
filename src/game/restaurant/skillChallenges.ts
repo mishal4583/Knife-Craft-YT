@@ -35,11 +35,23 @@ import { restaurantSystem } from "./restaurantProgression";
 import { CHAOS } from "../kitchenChaos";
 import { dareOutlookAt, type DayOutlook } from "./dareOutlook";
 
-/** Dares open with this level (the first plates are the first lessons). */
-export const DARES_FROM_LEVEL = 6;
+/**
+ * Dares open with this level (the first plates are the first lessons).
+ * RULE CHANGE (developer 2026-12-11, retention roadmap Batch 2: the Daily Kitchen Challenge from Level 5): was 6. Before Level 10 a business day holds
+ * two one-plate services, so only Speed Demon could ever be offered; three more dares (below) fit such a day.
+ */
+export const DARES_FROM_LEVEL = 5;
 
 export type DareId =
-  "no-mercy" | "perfect-chef" | "speed-demon" | "zero-waste" | "clean-freak" | "kitchen-chaos";
+  | "no-mercy"
+  | "perfect-chef"
+  | "speed-demon"
+  | "zero-waste"
+  | "clean-freak"
+  | "kitchen-chaos"
+  | "clean-cut"
+  | "masterful-touch"
+  | "two-in-a-row";
 export type DareHook = "plate" | "service" | "day";
 
 export type Dare = {
@@ -127,6 +139,39 @@ export const DARES: readonly Dare[] = [
     fromLevel: CHAOS.MIN_LEVEL + 1,
     hook: "plate",
   },
+  {
+    id: "clean-cut",
+    icon: "🔪",
+    title: "Clean Cut",
+    ask: "Cut one dish with a “Clean” grade or better.",
+    say: "A warm-up for a steady hand. One neat dish today?",
+    goal: 1,
+    unit: "",
+    fromLevel: DARES_FROM_LEVEL,
+    hook: "plate",
+  },
+  {
+    id: "masterful-touch",
+    icon: "🏅",
+    title: "Masterful Touch",
+    ask: "Cut one dish with a “Masterful” grade.",
+    say: "One dish, done perfectly. Can you do it today?",
+    goal: 1,
+    unit: "",
+    fromLevel: DARES_FROM_LEVEL,
+    hook: "plate",
+  },
+  {
+    id: "two-in-a-row",
+    icon: "✌️",
+    title: "Two in a Row",
+    ask: "Cut 2 dishes in a row with a “Clean” grade or better.",
+    say: "Two neat dishes, back to back. No slips!",
+    goal: 2,
+    unit: "dishes in a row",
+    fromLevel: DARES_FROM_LEVEL,
+    hook: "plate",
+  },
 ];
 
 export const dareById = (id: string): Dare | undefined => DARES.find((d) => d.id === id);
@@ -144,8 +189,11 @@ export function dareFits(dare: Dare, outlook: DayOutlook): boolean {
   switch (dare.id) {
     case "no-mercy":
     case "perfect-chef":
+    case "two-in-a-row":
       return outlook.plates >= dare.goal;
     case "speed-demon":
+    case "clean-cut":
+    case "masterful-touch":
       return outlook.plates >= 1;
     case "kitchen-chaos":
       return outlook.chaosPlates >= dare.goal;
@@ -171,7 +219,7 @@ export function pickDare(dayKey: string, level: number): Dare | null {
 export type DareStatus = "offered" | "accepted" | "declined" | "won";
 export type DareView = { dare: Dare; status: DareStatus; progress: number };
 
-/** Today's dare as the player meets it, or null (before Level 6, or no dare unlocked). A state from another day is ignored. */
+/** Today's dare as the player meets it, or null (before Level 5, or no dare unlocked). A state from another day is ignored. */
 export function dareToday(rec: ChefRecord, dayKey: string, level: number): DareView | null {
   const c = rec.challenge;
   if (c && c.day === dayKey) {
@@ -250,7 +298,12 @@ function plateProgress(view: DareView, p: DarePlate): number | null {
     case "kitchen-chaos":
       return !p.chaos ? null : p.score >= CLEAN_FROM ? view.progress + 1 : 0;
     case "no-mercy":
+    case "two-in-a-row":
       return p.score >= CLEAN_FROM ? view.progress + 1 : 0;
+    case "clean-cut":
+      return p.score >= CLEAN_FROM ? 1 : view.progress;
+    case "masterful-touch":
+      return p.score >= MASTERFUL_FROM ? 1 : view.progress;
     case "perfect-chef":
       return p.score >= MASTERFUL_FROM ? view.progress + 1 : 0;
     case "speed-demon":

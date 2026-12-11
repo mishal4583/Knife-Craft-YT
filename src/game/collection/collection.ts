@@ -10,6 +10,7 @@
 import type { SaveData } from "../SaveManager";
 import { playDayOf } from "../business/playDay";
 import { CAST } from "./cast";
+import { MEMENTOS } from "./mementoList";
 import { levelNumber } from "../levels/levelMastery";
 
 export type CollectionKind = "splash" | "belt" | "card" | "trail" | "sound";
@@ -129,8 +130,10 @@ export const emptyCollection = (): CollectionState => ({
 });
 
 const whole = (v: unknown): number => Math.max(0, Math.floor(Number(v) || 0));
+/** A chest item or a memento (mementoList.ts: given, never found in a chest). */
 const known = (id: unknown): id is string =>
-  typeof id === "string" && COLLECTION_ITEMS.some((i) => i.id === id);
+  typeof id === "string" &&
+  (COLLECTION_ITEMS.some((i) => i.id === id) || MEMENTOS.some((m) => m.id === id));
 
 /** The save's collection, read defensively (an old or odd save gives an empty or a cleaned one). */
 export function collectionOf(save: SaveData): CollectionState {
@@ -226,7 +229,9 @@ export function nextChestItem(save: SaveData): CollectionItem | null {
   const c = collectionOf(save);
   const left = missingItems(c, castReachOf(save));
   if (c.chests <= 0 || left.length === 0) return null;
-  return left[Math.floor(seeded(c.opened * 7919 + c.owned.length) * left.length)] ?? null;
+  // the seed counts the CHEST items owned only: a memento (given, not found) never changes which item the next chest holds
+  const found = c.owned.filter((id) => COLLECTION_ITEMS.some((i) => i.id === id)).length;
+  return left[Math.floor(seeded(c.opened * 7919 + found) * left.length)] ?? null;
 }
 
 /** Opens a chest: its item is owned, a splash or belt is switched on when none is, and the chest is used up. */

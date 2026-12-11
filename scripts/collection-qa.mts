@@ -16,6 +16,7 @@ import path from "node:path";
 import { DEFAULT_SAVE, type SaveData } from "../src/game/SaveManager";
 import { CHAOS_ICON_FILES } from "../src/game/collection/art";
 import { CAST } from "../src/game/collection/cast";
+import { MEMENTOS } from "../src/game/collection/mementoList";
 import {
   CHESTS_KEPT,
   COLLECTION_ITEMS,
@@ -347,6 +348,8 @@ console.log("A. The art");
     "tile-collection.webp",
     "book-header.webp",
     "book-header-portrait.webp",
+    // The mementos (retention Batches 3-5, art 2026-12-11): one picture each, named by the list in collection/mementoList.ts
+    ...MEMENTOS.map((m) => `${m.id}.webp`),
   ];
   const missing = need.filter((f) => !have.has(f));
   assert(missing.length === 0, "A1: every picture the code names is in public/collection", missing);

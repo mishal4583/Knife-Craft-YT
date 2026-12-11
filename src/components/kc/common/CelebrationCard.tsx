@@ -2,6 +2,7 @@ import { badgeById } from "@/game/progression/skillBadges";
 import { BadgeArt } from "../badges/BadgeArt";
 import { useEffect, useState } from "react";
 import { AudioManager } from "@/game/AudioManager";
+import { mementoArt } from "@/game/collection/art";
 import { cn } from "@/lib/utils";
 import type { Celebration } from "@/game/restaurant/celebrations";
 import { sharingAllowed } from "@/game/PlayablesSDK";
@@ -86,6 +87,17 @@ export function CelebrationCard({
                     badge={badge}
                     tier={picture.tier}
                     className="w-[92px] [@media(max-height:700px)]:w-[64px] [@media(max-height:460px)]:hidden"
+                  />
+                </div>
+              ) : picture?.kind === "memento" ? (
+                <div className="flex justify-center" data-testid="celebration-memento">
+                  <img
+                    src={mementoArt(picture.id)}
+                    alt=""
+                    aria-hidden
+                    width={256}
+                    height={256}
+                    className="h-[96px] w-[96px] object-contain drop-shadow-[0_4px_8px_rgba(168,116,47,0.45)] [@media(max-height:700px)]:h-[72px] [@media(max-height:700px)]:w-[72px] [@media(max-height:460px)]:hidden"
                   />
                 </div>
               ) : portraitPath ? (

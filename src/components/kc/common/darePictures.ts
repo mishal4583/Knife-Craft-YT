@@ -7,6 +7,9 @@ export const DARE_PROP: Record<string, string> = {
   "zero-waste": "dare/prop-zero-waste",
   "clean-freak": "icons/sponge",
   "kitchen-chaos": "icons/swirl",
+  "clean-cut": "icons/knife",
+  "masterful-touch": "dare/prop-perfect-chef",
+  "two-in-a-row": "dare/prop-perfect-chef",
 };
 export const darePicture = (id: string): string =>
   `${import.meta.env.BASE_URL}${DARE_PROP[id] ?? "dare/spoons"}.webp`;

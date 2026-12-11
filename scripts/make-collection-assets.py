@@ -144,6 +144,14 @@ for c in WAVE_2:
     for mood, at in (("hype", (1, 0)), ("wow", (0, 1)), ("wince", (1, 1))):
         save(head(quarter(*at)), f"react-{c}-{mood}", 82)
 
+# Mementos (retention Batches 3-5, art 2026-12-11): 28 keepsake icons from `Collection Assets/mementos/`, 256 px (shown at 44-64 px, twice that for a sharp screen).
+MEMENTO_DIR = os.path.join(SRC, "mementos")
+for fname in sorted(os.listdir(MEMENTO_DIR)):
+    if not (fname.startswith("memento-") and fname.endswith(".png")):
+        continue
+    im = Image.open(os.path.join(MEMENTO_DIR, fname)).convert("RGBA")
+    save(im.resize((256, 256), Image.LANCZOS), fname[:-4], 82)
+
 total = sum(sizes.values())
 for n in sorted(sizes, key=sizes.get, reverse=True)[:6]:
     print(f"{n}.webp {sizes[n] // 1024} KB")

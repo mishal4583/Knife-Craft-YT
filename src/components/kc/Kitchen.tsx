@@ -24,6 +24,7 @@ import { restaurantLevelOf } from "@/game/restaurant/restaurantMenu";
 import { DINNER_RUSH, dinnerRushFor } from "@/game/restaurant/dinnerRush";
 import { InfoTip } from "./common/InfoTip";
 import { nextServiceLevel } from "@/game/restaurant/nextService";
+import { comebackPreview } from "@/game/restaurant/comebackPreview";
 import { openMarketIngredients } from "./marketFocus";
 import { NavAttentionContext, NavGuideContext, NavHandContext, NavLevelContext } from "./navLevel";
 import {
@@ -249,6 +250,8 @@ export function Kitchen({
   // Phase 1 (developer 2026-10-30): the restaurant build's one button opens the next service;
   // replays are on the Order Board only, and after the last service it opens the restaurant.
   const openService = RESTAURANT_MODE ? nextServiceLevel(levelProgress) : null;
+  // Retention Batch 1: one true next goal under the order card (comebackPreview.ts; nothing is written).
+  const comeback = RESTAURANT_MODE && openService ? comebackPreview(save) : null;
   // First levels (restaurant build): a place that hasn't opened yet shows its level.
   const reached = restaurantLevelOf(levelProgress);
   // Chef Pride (Phase 3b): today's optional dare, in the Next Customer details (a marker on "View Details" while it is still offered).
@@ -900,6 +903,15 @@ export function Kitchen({
                         ? "prepared already · replay pays nothing"
                         : `ready to prepare · ${payText(save, todayLevel)}`}
               </p>
+              {comeback && !orderCardExpanded ? (
+                <p
+                  data-testid="comeback-preview"
+                  data-kind={comeback.kind}
+                  className="mt-0.5 truncate font-ui text-[12px] font-bold leading-snug text-[#8f4d1e] landx:text-[14px] [@media(max-height:700px)]:hidden"
+                >
+                  {comeback.icon} {comeback.text}
+                </p>
+              ) : null}
             </div>
             <div className="flex shrink-0 items-center gap-2">
               <span

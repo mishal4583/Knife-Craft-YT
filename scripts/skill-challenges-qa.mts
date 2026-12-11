@@ -78,10 +78,11 @@ console.log("A. The dares");
 {
   assert(
     // RULE CHANGE (developer 2026-11-29): a sixth dare, Kitchen Chaos (surprise orders in a row), from the level after CHAOS.MIN_LEVEL
-    DARES.length === 6 &&
-      new Set(DARES.map((d) => d.id)).size === 6 &&
+    // RULE CHANGE (developer 2026-12-11, retention Batch 2): three more that fit a one-plate service (Clean Cut, Masterful Touch, Two in a Row), nine in all
+    DARES.length === 9 &&
+      new Set(DARES.map((d) => d.id)).size === 9 &&
       dareById("kitchen-chaos")!.fromLevel === CHAOS.MIN_LEVEL + 1,
-    "A1: six dares, each with its own id (Kitchen Chaos from the surprises' own first level)",
+    "A1: nine dares, each with its own id (Kitchen Chaos from the surprises' own first level)",
   );
   assert(
     DARES.every(
@@ -115,13 +116,14 @@ console.log("A. The dares");
     "A6: Zero Waste opens with spoilage (the fridge-and-freshness level), Clean Freak with dine-in",
   );
   assert(
-    eligibleDares(5).length === 0 && eligibleDares(6).length === 3,
-    "A7: nothing before Level 6; three at Level 6",
+    // RULE CHANGE (developer 2026-12-11): dares open at Level 5 (was 6), six of them (the three plate dares and the three new one-plate-friendly ones)
+    eligibleDares(4).length === 0 && eligibleDares(5).length === 6,
+    "A7: nothing before Level 5; six at Level 5",
   );
   assert(
-    eligibleDares(zwFrom).length === 4 &&
-      eligibleDares(Math.max(zwFrom, cfFrom, CHAOS.MIN_LEVEL + 1)).length === 6 &&
-      eligibleDares(zwFrom - 1).length === 3,
+    eligibleDares(zwFrom).length === 7 &&
+      eligibleDares(Math.max(zwFrom, cfFrom, CHAOS.MIN_LEVEL + 1)).length === 9 &&
+      eligibleDares(zwFrom - 1).length === 6,
     "A8: the others join at their systems' levels",
   );
   assert(
@@ -133,13 +135,13 @@ console.log("A. The dares");
 console.log("B. The pick");
 {
   assert(pickDare(D1, 10)?.id === pickDare(D1, 10)?.id, "B1: the same day gives the same dare");
-  assert(pickDare(D1, 5) === null, "B2: no dare before Level 6");
+  assert(pickDare(D1, 4) === null, "B2: no dare before Level 5");
   const days = Array.from(
     { length: 90 },
     (_, i) => `2026-12-${String((i % 28) + 1).padStart(2, "0")}-${i}`,
   );
   const seen = new Set(days.map((d) => pickDare(d, 40)!.id));
-  assert(seen.size === 6, "B3: over many days every unlocked dare comes up", [...seen]);
+  assert(seen.size === 9, "B3: over many days every unlocked dare comes up", [...seen]);
   // the Kitchen Chaos dare: only surprise orders count or break the run, and the Prep Cook's plates move no dare at all
   const chaos = taken("kitchen-chaos");
   const step = (rec: ChefRecord, p: { score: number; chaos?: boolean; byCook?: boolean }) =>
@@ -206,11 +208,11 @@ console.log("C. Opt-in");
     dareToday(d, D2, 10)?.status === "offered" && dareToday(t, D2, 10)?.status === "offered",
     "C7: a new day starts fresh (offered again, nothing carried)",
   );
-  assert(dareToday(DEFAULT_CHEF_RECORD, D1, 5) === null, "C8: no dare before Level 6");
+  assert(dareToday(DEFAULT_CHEF_RECORD, D1, 4) === null, "C8: no dare before Level 5");
   assert(
-    declineDare(DEFAULT_CHEF_RECORD, D1, 5) === DEFAULT_CHEF_RECORD &&
-      takeDare(DEFAULT_CHEF_RECORD, D1, 5) === DEFAULT_CHEF_RECORD,
-    "C9: nothing to take or decline before Level 6",
+    declineDare(DEFAULT_CHEF_RECORD, D1, 4) === DEFAULT_CHEF_RECORD &&
+      takeDare(DEFAULT_CHEF_RECORD, D1, 4) === DEFAULT_CHEF_RECORD,
+    "C9: nothing to take or decline before Level 5",
   );
 }
 
@@ -460,13 +462,13 @@ console.log("I. Wiring");
   const popup = code("src/components/kc/DarePopup.tsx");
   assert(
     darePopupDue(fresh, day, 6) &&
-      !darePopupDue(fresh, day, 5) &&
+      !darePopupDue(fresh, day, 4) &&
       !darePopupDue(closed, day, 6) &&
       darePopupDue(closed, "2026-11-30", 6) &&
       !darePopupDue(takeDare(fresh, day, 6), day, 6) &&
       !darePopupDue(declineDare(fresh, day, 6), day, 6) &&
       markDarePopup(closed, day) === closed,
-    "I20: the popup is due once a day while the dare is on offer (from Level 6); closed, taken or declined it is not",
+    "I20: the popup is due once a day while the dare is on offer (from Level 5); closed, taken or declined it is not",
   );
   assert(
     dareToday(closed, day, 6)?.status === "offered" &&
@@ -581,6 +583,84 @@ console.log("M. A dare is only offered when the player's day holds it (developer
       /\.\.\.\(levelRewardNotice\.dareNotes \?\? \[\]\)/.test(app) &&
       /if \(!\(RESTAURANT_MODE && isFirstCompletion\)\) dareWinsRef\.current = \[\]/.test(app),
     "M10: the level-over card has the dare lines (first among its notes, with the Reputation paid), also without a shift card, and a replay's win is not carried to the next card",
+  );
+}
+
+console.log(
+  "N. The Daily Kitchen Challenge from Level 5 (developer 2026-12-11, retention Batch 2)",
+);
+{
+  const LAST_L = LEVELS.length;
+  // N1 the completability test: at every level a dare is offered, the day it is offered holds what it asks for
+  const stuck: string[] = [];
+  for (let l = DARES_FROM_LEVEL; l <= LAST_L; l++) {
+    const outlook = dareOutlookAt(l);
+    for (const d of offerableDares(l)) {
+      const plateNeed = d.hook === "plate" && d.id !== "kitchen-chaos" ? d.goal : 0;
+      if (outlook.plates < plateNeed)
+        stuck.push(`L${l} ${d.id} needs ${plateNeed}, day has ${outlook.plates}`);
+      if (d.id === "kitchen-chaos" && outlook.chaosPlates < d.goal) stuck.push(`L${l} chaos`);
+      if (d.id === "clean-freak" && outlook.services < 1) stuck.push(`L${l} clean-freak`);
+    }
+  }
+  assert(
+    stuck.length === 0,
+    "N1: every dare offered at every level 5-91 can be finished in the day it is offered",
+    stuck.slice(0, 4),
+  );
+  // N2 the valley has a choice (audit 2026-12-11: before, only Speed Demon at Levels 6-9 and nothing at 5)
+  const thin = [...Array(LAST_L - DARES_FROM_LEVEL + 1).keys()]
+    .map((i) => i + DARES_FROM_LEVEL)
+    .filter((l) => offerableDares(l).length < 3);
+  assert(
+    thin.length === 0,
+    "N2: at least three different dares can be offered at every level from 5 to 91",
+    thin.slice(0, 6),
+  );
+  assert(
+    offerableDares(5).length >= 4 &&
+      ["clean-cut", "masterful-touch", "two-in-a-row", "speed-demon"].every((id) =>
+        offerableDares(5).some((d) => d.id === id),
+      ),
+    "N3: Level 5 offers Clean Cut, Masterful Touch, Two in a Row and Speed Demon",
+    offerableDares(5).map((d) => d.id),
+  );
+  // N4 the new dares read the plate the way their words say
+  const cut1 = advanceDareOnPlate(taken("clean-cut", 6), D1, 6, plate(70));
+  const cut2 = advanceDareOnPlate(taken("clean-cut", 6), D1, 6, plate(90));
+  const mas1 = advanceDareOnPlate(taken("masterful-touch", 6), D1, 6, plate(90));
+  const mas2 = advanceDareOnPlate(taken("masterful-touch", 6), D1, 6, plate(97));
+  assert(
+    !cut1.won && cut2.won?.id === "clean-cut" && !mas1.won && mas2.won?.id === "masterful-touch",
+    "N4: Clean Cut needs a Clean grade (85+), Masterful Touch a Masterful one (95+); a lower plate wins nothing",
+  );
+  const one = (): ChefRecord => taken("two-in-a-row", 6, D1, 1);
+  const t1 = advanceDareOnPlate(taken("two-in-a-row", 6), D1, 6, plate(90));
+  const t2 = advanceDareOnPlate(one(), D1, 6, plate(90));
+  const t3 = advanceDareOnPlate(one(), D1, 6, plate(60));
+  assert(
+    !t1.won &&
+      t1.rec.challenge?.progress === 1 &&
+      t2.won?.id === "two-in-a-row" &&
+      t3.rec.challenge?.progress === 0,
+    "N5: Two in a Row counts Clean dishes in a row: one, then the second wins; a weaker dish resets it",
+  );
+  const cook = advanceDareOnPlate(taken("clean-cut", 6), D1, 6, { ...plate(99), byCook: true });
+  assert(
+    !cook.won && cook.rec.daresWon === 0,
+    "N6: the Prep Cook's plate moves no new dare and wins nothing",
+  );
+  assert(
+    cut2.rec.daresWon === 1 &&
+      cut2.rec.challenge?.state === "won" &&
+      advanceDareOnPlate(cut2.rec, D1, 6, plate(99)).won === null,
+    "N7: a win counts once (daresWon + 1, the existing Reputation path) and a second clean dish the same day wins nothing more",
+  );
+  assert(
+    DARES.filter((d) => ["clean-cut", "masterful-touch", "two-in-a-row"].includes(d.id)).every(
+      (d) => !/plate/i.test(`${d.ask} ${d.say} ${d.title}`) && /grade/i.test(d.ask),
+    ),
+    "N8: the new dares never say plate and name the grade as a grade",
   );
 }
 

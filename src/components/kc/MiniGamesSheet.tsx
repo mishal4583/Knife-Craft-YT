@@ -13,6 +13,9 @@ import { PaintedPic } from "./ChoreTiles";
 import { RESTAURANT_MODE } from "@/game/config/restaurantMode";
 import { FESTIVAL_FIRST_LEVEL } from "@/game/festival/events";
 import { waitingFestival } from "@/game/festival/schedule";
+import { masteryShort } from "@/game/progression/miniGameMastery";
+import { YOUTUBE_OPENING } from "@/game/config/youtubeOpening";
+import { openableChests } from "@/game/collection/collection";
 
 /**
  * The Kitchen's Mini-games sheet (developer 2026-11-17: every mini-game as a logo tile, each one open from its own level). A locked tile says when it
@@ -193,6 +196,17 @@ export function MiniGamesSheet({
               [
                 { id: "games", icon: "🎮", label: "Mini-games", badge: null },
                 { id: "cleaning", icon: "🧹", label: "Cleaning", badge: cleaningWaiting },
+                // The Collection Book (retention Batch 4, developer 2026-12-11): the way in for the normal game, YouTube build only. It opens the Book, not a section.
+                ...(RESTAURANT_MODE && YOUTUBE_OPENING
+                  ? ([
+                      {
+                        id: "collection",
+                        icon: "📖",
+                        label: "Collection",
+                        badge: openableChests(save),
+                      },
+                    ] as const)
+                  : []),
               ] as const
             ).map((t) => {
               const on = section === t.id;
@@ -203,11 +217,21 @@ export function MiniGamesSheet({
                   role="tab"
                   aria-selected={on}
                   data-testid={`minigames-tab-${t.id}`}
-                  onClick={() => setSection(t.id)}
+                  onClick={() => {
+                    if (t.id === "collection") {
+                      onClose();
+                      go("collection");
+                    } else setSection(t.id);
+                  }}
+                  aria-label={t.id === "collection" ? "Collection" : undefined}
                   className={cn(
                     "press relative flex h-12 items-center justify-center gap-2 rounded-full font-display text-[15px] font-black",
                     // the Mini-games half takes the bar, as in the mock-up; Cleaning keeps its place beside it
-                    t.id === "games" ? "flex-[1.5] land:flex-[2.2]" : "flex-1",
+                    t.id === "games"
+                      ? "flex-[1.5] land:flex-[2.2]"
+                      : t.id === "collection"
+                        ? "w-12 flex-none min-[520px]:w-auto min-[520px]:flex-1"
+                        : "flex-1",
                     "min-w-0 whitespace-nowrap [@media(max-width:359px)]:gap-1 [@media(max-width:359px)]:text-[13px]",
                     on
                       ? "text-[#fff6df] [text-shadow:0_1px_2px_rgba(30,0,40,0.75)]"
@@ -238,7 +262,11 @@ export function MiniGamesSheet({
                       {t.icon}
                     </span>
                   )}
-                  <span className="relative">{t.label}</span>
+                  <span
+                    className={cn("relative", t.id === "collection" && "hidden min-[520px]:inline")}
+                  >
+                    {t.label}
+                  </span>
                   {t.badge ? (
                     <span
                       data-testid={`minigames-tab-badge-${t.id}`}
@@ -278,6 +306,7 @@ export function MiniGamesSheet({
                     tone={CARD_TONES[i % CARD_TONES.length]!}
                     opensText={u.when(v.entry.firstLevel)}
                     has={has}
+                    mastery={v.state === "locked" ? null : masteryShort(save, v.entry.id)}
                     onPlay={() => {
                       onClose();
                       go(v.entry.screen);
@@ -404,12 +433,15 @@ function Tile({
   tone,
   opensText,
   has,
+  mastery,
   onPlay,
 }: {
   view: MiniGameView;
   tone: keyof typeof CARD_FILL;
   opensText: string;
   has: (name: string) => boolean;
+  /** The Mastery chip (miniGameMastery.ts): null for a locked game or one with no mastery. */
+  mastery: string | null;
   onPlay: () => void;
 }) {
   const { entry, state, text, waiting } = view;
@@ -533,6 +565,14 @@ function Tile({
           {locked ? `opens ${opensText}` : text}
         </span>
       </span>
+      {mastery ? (
+        <span
+          data-testid={`mg-mastery-${entry.id}`}
+          className="relative mt-0.5 block max-w-full truncate font-ui text-[11px] font-extrabold leading-tight text-[#fff1c7] [text-shadow:0_1px_2px_rgba(20,8,0,0.8)] [@media(max-height:430px)]:hidden"
+        >
+          🏅 {mastery}
+        </span>
+      ) : null}
     </button>
   );
 }

@@ -53,6 +53,11 @@ function at(level: number, patch: Partial<SaveData> = {}): SaveData {
     ...patch,
   };
 }
+/**
+ * The level of the first required item, the Growing Kitchen. RULE CHANGE (developer 2026-12-11): it moved from Level 10 to Level 11, because a diligent player who buys nothing
+ * optional reached Level 10 with $6,136.80, short of the $6,000 kitchen plus the $500 for food (F1). The tests below read the level from the schedule instead of writing it.
+ */
+const FIRST = REQUIRED_UPGRADES[0]!.level;
 const NOW = 1_800_000_000_000;
 const buy = (s: SaveData, level: number, credit = false) =>
   buyRequiredUpgrade(s, level, level, NOW, credit);
@@ -107,19 +112,22 @@ console.log("B. When it asks");
   const classic = { ...at(40), business: { ...at(40).business } };
   delete (classic.business as { restaurantMigration?: unknown }).restaurantMigration;
   assert(upgradeNeedFor(classic, 40) === null, "B2: the classic build never asks");
-  const level = getLevel("level-10")!;
-  const plan = servicePlanFor(at(10), level);
+  const level = getLevel(`level-${FIRST}`)!;
+  const plan = servicePlanFor(at(FIRST), level);
   assert(
     plan?.upgradeNeed?.upgrade.id === "growing-kitchen" && servicePlanNeedsSheet(plan),
-    "B3: the Pre-Service Check of Level 10 asks, and opens even when everything else is fine",
+    "B3: the Pre-Service Check of the first scheduled level asks, and opens even when everything else is fine",
   );
-  assert(servicePlanFor(at(11), level) === null, "B4: a replay of a finished level is never gated");
-  const soon = upgradeSoonFor(at(8), 8);
+  assert(
+    servicePlanFor(at(FIRST + 1), level) === null,
+    "B4: a replay of a finished level is never gated",
+  );
+  const soon = upgradeSoonFor(at(FIRST - 2), FIRST - 2);
   assert(
     soon?.inServices === 2 &&
       soon.price === dollars(6_000) &&
-      upgradeSoonFor(at(5), 5) === null &&
-      requiredIn(at(5), "kitchen", "growing-kitchen", 5) === 5 &&
+      upgradeSoonFor(at(FIRST - 5), FIRST - 5) === null &&
+      requiredIn(at(FIRST - 5), "kitchen", "growing-kitchen", FIRST - 5) === 5 &&
       neededText(0) === "Needed now" &&
       neededText(1) === "Needed in 1 service",
     "B5: it is announced ahead",
@@ -129,8 +137,8 @@ console.log("B. When it asks");
 
 console.log("C. Paying");
 {
-  const s = at(10);
-  const r = buy(s, 10);
+  const s = at(FIRST);
+  const r = buy(s, FIRST);
   assert(
     r.ok &&
       r.save.ownedKitchenUpgradeIds.includes("growing-kitchen") &&
@@ -209,8 +217,8 @@ console.log("D. Never stuck");
     "D1: with an empty wallet every item can still be built, to be paid later (no money, no entry)",
     stuck,
   );
-  const later = buy(at(10, { credits: 0 }), 10, true);
-  const earned = later.ok ? { ...later.save, credits: dollars(1_000) } : at(10);
+  const later = buy(at(FIRST, { credits: 0 }), FIRST, true);
+  const earned = later.ok ? { ...later.save, credits: dollars(1_000) } : at(FIRST);
   const repaid = repayFromEarnings(earned, dollars(1_000));
   assert(
     repaid.repaid === dollars(1_000) &&
@@ -219,13 +227,13 @@ console.log("D. Never stuck");
     "D2: what is owed comes out of the next earnings, one entry each time",
   );
   assert(
-    !buy(at(10), 10, true).ok && upgradeNeedFor(at(10), 10)!.onCredit === false,
+    !buy(at(FIRST), FIRST, true).ok && upgradeNeedFor(at(FIRST), FIRST)!.onCredit === false,
     "D3: a player who can afford it and cook is not offered credit",
   );
-  const tight = at(10, { credits: dollars(6_100) });
+  const tight = at(FIRST, { credits: dollars(6_100) });
   assert(
-    upgradeNeedFor(tight, 10, dollars(500))!.onCredit &&
-      upgradeNeedFor(tight, 10, dollars(500))!.canPay,
+    upgradeNeedFor(tight, FIRST, dollars(500))!.onCredit &&
+      upgradeNeedFor(tight, FIRST, dollars(500))!.canPay,
     "D4: money for the item but not for today's food too: both ways are offered",
   );
   const franchise = at(40, {

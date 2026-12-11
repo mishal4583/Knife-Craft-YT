@@ -44,7 +44,8 @@ export type Celebration = {
     | "league"
     | "rush"
     | "badge"
-    | "dare";
+    | "dare"
+    | "champion";
   emoji: string;
   title: string;
   /** The facts, one short line each. */
@@ -54,7 +55,9 @@ export type Celebration = {
     | { kind: "rival"; id: string }
     | { kind: "prestige"; tier: number }
     // a skill badge, drawn from its layers (components/kc/badges/BadgeArt.tsx)
-    | { kind: "badge"; id: string; tier: number };
+    | { kind: "badge"; id: string; tier: number }
+    // a Collection memento (collection/art.ts mementoArt), the festival champion's card
+    | { kind: "memento"; id: string };
   /** A dare won (kind "dare"): which dare, and the chef who gave it (their painted portrait is `portrait`), for the dedicated card. */
   dare?: { id: string; chef: string };
   /** Paige's words (appreciation), always one short line. */

@@ -31,7 +31,7 @@ The sources are thin and mostly indirect. The rules below are our own reading of
 
 | Service | Item | Price | On sale from |
 |---|---|---|---|
-| 10 | Growing Kitchen | $6,000 | 5 |
+| 11 | Growing Kitchen | $6,000 | 5 |
 | 12 | Coffee machine | $500 | 11 |
 | 14 | Drinks machine | $1,000 | 12 |
 | 17 | Pizza machine | $1,500 | 14 |
@@ -44,6 +44,8 @@ The sources are thin and mostly indirect. The rules below are our own reading of
 | 70 | Grand Kitchen | $29,000 | 5 |
 
 $100,500 in all. A simulated player who buys nothing optional holds about $9,100 at Level 10, $29,900 at Level 20 and $405,000 at the end.
+
+**Moved 2026-12-11 (developer):** the Growing Kitchen was asked for at Level 10. After "Less cutting" (Levels 4-10 ask for one plate) a diligent player holds $6,136.80 there, short of the $6,000 plus $500 for food (`required-upgrades-qa` F1). It is now asked for at Level 11, where that player holds $7,893. The other items and all prices are unchanged.
 
 ## Not included
 

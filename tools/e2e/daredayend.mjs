@@ -11,6 +11,7 @@ import {
   readSave,
   clickButton,
   sweepCash,
+  REQUIRED_PLAYS_DONE,
 } from "./harness.mjs";
 import { playToReport, geometryFromCanvas } from "./solver.mjs";
 
@@ -35,6 +36,11 @@ const saveAt = (completed, extra = {}, recipe = null) => {
       calendar: { businessDay: 7 },
       ...(recipe ? { inventory: stock(["grapes", "strawberry"]) } : {}),
       restaurantStaff: { specialists: ["mexican-chef"] },
+      // (2026-12-11: Level 11 asks for the one-time required plays and the day's sauce first; this test is about the dare card, so they are already done)
+      ...REQUIRED_PLAYS_DONE,
+      // (the sauce and the car park come back every business day: this seed's calendar is on day 7)
+      sauceStation: { doneDay: 7 },
+      carPark: { doneDay: 7 },
       ...extra,
     },
     credits: 5_000_000,

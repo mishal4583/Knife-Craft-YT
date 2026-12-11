@@ -2,7 +2,7 @@
 // steps: the first plate is cut in full, a later plate drops the steps an earlier plate already made (Bruschetta Trio and Caprese share the sliced tomato and the
 // chopped basil). Prints PASS/FAIL and exits 1 on a failure.
 import { MOVED_IN_BUSINESS, launch, boot, readSave, seedSave, sleep, shot } from "./harness.mjs";
-import { driveService, serviceSave, watchBanner } from "./servicedrive.mjs";
+import { driveService, serviceSave, watchBanner, bannerSeen } from "./servicedrive.mjs";
 
 const results = [];
 const check = (id, ok, detail) => {
@@ -96,6 +96,22 @@ const bad = logs.filter(
   (l) => /error/i.test(l) && !/favicon|net::|Failed to load resource/i.test(l),
 );
 check("5 no console errors", bad.length === 0, bad.slice(0, 3));
+// Retention Batch 1 (2026-12-11): the Level Complete card carries one true next-goal line, in services
+const banners = await bannerSeen(page);
+// (the next service is Level 14, an even one: a badge on its way may take the line; otherwise it is the unlock)
+const nextLine =
+  banners
+    .flatMap((b) => b.notes ?? [])
+    .find(
+      (n) =>
+        /^(🔜 Next: |🏅 )/.test(n) &&
+        /(after the next service|in \d+ services| to (Apprentice|Sous Chef|Master Chef))$/.test(n),
+    ) ?? null;
+check(
+  "6 the Level Complete card carries the next-goal line (services, no level number)",
+  !!nextLine && !/level\s*\d/i.test(nextLine),
+  nextLine,
+);
 await browser.close();
 const failed = results.filter((x) => !x.ok);
 console.log(
