@@ -1,6 +1,6 @@
 // Comeback preview (retention roadmap Batch 1, 2026-12-11), YouTube build:
 //   C1 the Kitchen shows ONE true next-goal line under the order card ("Next: <milestone> · after the next service"), no level number.
-//   C2 it fits at 390x844, 768x1024 and a wide window (1280x720): not clipped sideways, no horizontal scroll; on 320x568 it gives its row back.
+//   C2 it fits at 390x844, 430x900, 768x1024 and a wide window (1280x720): not clipped sideways, no horizontal scroll; on 320x568 and 360x640 (under 700 px high) it gives its row back.
 //   C3 it writes nothing: the save is byte-identical after the Kitchen has shown it.
 //   C4 no console errors.
 import { launch, boot, seedSave, MOVED_IN_BUSINESS, sleep, readSave } from "./harness.mjs";
@@ -55,8 +55,10 @@ try {
   );
   for (const [w, h, expectVisible] of [
     [390, 844, true],
+    [430, 900, true],
     [768, 1024, true],
     [1280, 720, true],
+    [360, 640, false],
     [320, 568, false],
   ]) {
     await page.setViewport({ width: w, height: h });

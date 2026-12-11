@@ -101,6 +101,44 @@ try {
       /Festival champion/.test(card ?? ""),
     card,
   );
+  // H2c the card fits at every size: inside the window, the memento picture loaded, no sideways scroll
+  const fits = [];
+  for (const [w, h] of [
+    [320, 568],
+    [360, 640],
+    [430, 900],
+    [768, 1024],
+    [1280, 720],
+    [844, 390],
+    [390, 844],
+  ]) {
+    await page.setViewport({ width: w, height: h, deviceScaleFactor: 1 });
+    await sleep(700);
+    fits.push({
+      w,
+      h,
+      ...(await page.evaluate(() => {
+        const c = document.querySelector('[data-celebration="champion"]');
+        const r = c?.getBoundingClientRect();
+        const img = c?.querySelector("img");
+        return {
+          inside:
+            !!r &&
+            r.left >= 0 &&
+            r.right <= innerWidth + 1 &&
+            r.top >= -1 &&
+            r.bottom <= innerHeight + 1,
+          picture: !!img && img.naturalWidth > 0,
+          side: document.documentElement.scrollWidth > innerWidth + 1,
+        };
+      })),
+    });
+  }
+  check(
+    "H2c the champion card fits at 320x568, 360x640, 430x900, 768x1024, 1280x720, 844x390 and 390x844: inside the window, picture loaded, no sideways scroll",
+    fits.every((f) => f.inside && f.picture && !f.side),
+    fits.filter((f) => !(f.inside && f.picture && !f.side)),
+  );
   // close it (its own button), go on, and reload: it must not come back
   await page.evaluate(() => {
     const b = [...document.querySelectorAll('[data-testid="celebration"] button')].at(-1);

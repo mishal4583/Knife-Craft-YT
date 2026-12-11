@@ -9,6 +9,7 @@
 //   F10 the stages (RULE CHANGE, developer 2026-11-28: three, each against another rival): a win names the next rival and what the stage adds, and
 //      "Next rival" opens it; the arrows go back to an earlier stage and never past the open one; the festival list shows the stages won
 //   F13 the third stage's win unlocks the next festival, 10 services later
+//   F13b a festival WON ON ALL THREE STAGES (retention Batch 5): the champion card opens once on the Kitchen, the memento is saved, and a reload shows no second card
 //   F5 pause: the clock and the food wait; Resume; the platform's pause stops it too
 //   F6 doing nothing: the rival wins; a constructive tip; Try again starts a fresh round
 //   F7 phone sizes and phones on their side, the first event and the pace of Event 15 (4 customers, 12 trays): every tap target at least 48 px,
@@ -460,6 +461,76 @@ check(
     thirdSave.wonAt === 11 &&
     /Opens in 10 services/.test(pizza),
   { third, thirdWon, opens, thirdSave, pizza },
+);
+
+// F13b: the champion recognition after a REAL third-stage win (the first two stages' prizes are marked paid, as they are for a player who won them)
+const champSeed = saveAt(12);
+champSeed.business = {
+  ...champSeed.business,
+  festivals: {
+    v: 1,
+    record: { burger: { plays: 2, wins: 2, best: 500, stars: 2, cleared: 2, paid: 3 } },
+  },
+};
+await open("", 12, 390, 844, champSeed);
+await openSheet();
+await page.click(q("mg-festival"));
+await page.waitForSelector(q("festival-play-burger"), { timeout: 15000 });
+await page.click(q("festival-play-burger"));
+await page.waitForSelector(q("fest-start"), { timeout: 15000 });
+await sleep(700);
+await page.click(q("fest-start"));
+await page.waitForSelector(q("fest-bubble"), { timeout: 8000 });
+await playRound({ ...burgerRound(paceOfStage(festivalEvent("burger"), 3), 1) });
+await page.waitForSelector(q("fest-result"), { timeout: 90_000 }).catch(() => {});
+await sleep(1200);
+const champWon = await page.$eval(q("fest-result"), (e) => e.dataset.won).catch(() => null);
+await page.click(q("fest-to-list"));
+await page.waitForSelector(q("festival-select"), { timeout: 8000 });
+await page.click(q("festival-back"));
+// the card opens at the next calm moment on the Kitchen. A card of another kind (a city rank climb, a badge) can open FIRST: each is closed with its own button and the
+// champion card must still come after it (the three share one slot; the champion card waits longest, code review 2026-12-11).
+let champCard = null;
+const closedFirst = [];
+for (let i = 0; i < 40 && !champCard; i++) {
+  champCard = await page.evaluate(
+    () => document.querySelector('[data-celebration="champion"]')?.textContent ?? null,
+  );
+  if (champCard) break;
+  const other = await page.evaluate(() => {
+    const c = document.querySelector("[data-celebration]");
+    const b = c ? [...c.querySelectorAll("button")].find((x) => !x.disabled) : null;
+    if (!b) return null;
+    b.click();
+    return c.getAttribute("data-celebration");
+  });
+  if (other) closedFirst.push(other);
+  await sleep(other ? 1500 : 500);
+}
+await shot(page, "festival-champion-card");
+const champSave = await stored();
+const champOwned = champSave.business?.collection?.owned ?? [];
+await page.evaluate(() => {
+  const c = document.querySelector('[data-celebration="champion"]');
+  [...(c?.querySelectorAll("button") ?? [])].find((b) => !b.disabled)?.click();
+});
+await sleep(1500);
+await open("", 12, 390, 844, await stored());
+await sleep(4500);
+const champAgain = await page.evaluate(
+  () => !!document.querySelector('[data-celebration="champion"]'),
+);
+const keptOwned = (await stored()).business?.collection?.owned ?? [];
+check(
+  "F13b winning all three stages for real: the Festival champion card opens on the Kitchen, the memento is saved, and a reload shows it only once",
+  champWon === "true" &&
+    !!champCard &&
+    /Festival champion!/.test(champCard) &&
+    /Burger Festival/.test(champCard) &&
+    champOwned.includes("memento-champion-burger") &&
+    !champAgain &&
+    keptOwned.includes("memento-champion-burger"),
+  { champWon, closedFirst, champCard: champCard?.slice(0, 120), champOwned, champAgain, keptOwned },
 );
 
 // F5: pause, and the platform's pause

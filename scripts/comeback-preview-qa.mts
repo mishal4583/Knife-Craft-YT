@@ -6,6 +6,7 @@
  *   D. A badge is shown only when it is really on its way (half of the next target or more, not finished, not locked, not secret) and the unlock is far.
  *   E. Nothing to say, nothing shown: a finished journey gives null.
  *   F. The card never gives a number that is zero or negative.
+ *   G. The guide card and the preview never say the same thing: at every level 1-91, no step the guide offers repeats the preview's text, the "Next:" / "after the next service" wording, or the badge line (they read different sources: actions to take against a goal to look forward to).
  *
  * Run: npx tsx scripts/comeback-preview-qa.mts
  */
@@ -144,6 +145,37 @@ const FORBIDDEN =
     j.current === null && C.comebackPreview(done) === null,
     C.comebackPreview(done),
   );
+}
+
+console.log("G. the guide card and the preview are never the same message");
+{
+  const G = await import("../src/game/restaurant/restaurantGuide.ts");
+  const clash: unknown[] = [];
+  let compared = 0;
+  for (let done = 0; done <= 91; done++) {
+    const save = afterService(done);
+    const preview = C.comebackPreview(save);
+    const steps = G.guideStepsApplying(save);
+    for (const step of steps) {
+      const said = `${step.title} ${step.why} ${step.button}`;
+      compared++;
+      if (
+        /after the next service|^Next:|\bto (Apprentice|Sous Chef|Master Chef|Legend)\b/i.test(
+          said,
+        ) ||
+        (preview && (said.includes(preview.text) || preview.text.includes(step.title)))
+      )
+        clash.push({ done, step: step.id, preview: preview?.text });
+    }
+  }
+  check(
+    "G1 no guide step repeats the preview's text or wording at any level 1-91",
+    clash.length === 0,
+    clash.slice(0, 3),
+  );
+  check("G2 the comparison really ran (steps were found across the levels)", compared > 0, {
+    compared,
+  });
 }
 
 console.log(

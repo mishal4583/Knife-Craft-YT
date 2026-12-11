@@ -171,7 +171,15 @@ for (let attempt = 0; attempt < 3 && !seen; attempt++) {
             /Dare won: No Mercy Prep · \+25 Reputation/.test(e.textContent ?? "") &&
             !/Dare Completed/.test(e.textContent ?? ""),
         );
-        return card ? { text: card.textContent.replace(/\s+/g, " ").slice(0, 500) } : null;
+        if (!card) return null;
+        // the size of every note line on the card (each leaf holding text): the project's rule is 12 px or more for secondary lines
+        const sizes = [...card.querySelectorAll("*")]
+          .filter((e) => e.children.length === 0 && (e.textContent ?? "").trim().length > 12)
+          .map((e) => ({
+            t: e.textContent.trim().slice(0, 28),
+            px: parseFloat(getComputedStyle(e).fontSize),
+          }));
+        return { text: card.textContent.replace(/\s+/g, " ").slice(0, 500), sizes };
       });
       if (!seen) await sleep(250);
     }
@@ -188,6 +196,12 @@ check(
   "1 the level-over card says the dare won with what it paid (+25 Reputation)",
   !!seen && /Dare won: No Mercy Prep · \+25 Reputation/.test(seen.text),
   seen,
+);
+// the notes are in the card's existing note style (the story lines of Batch 5 use the same list): none below the project's 12 px for secondary lines
+check(
+  "1b every note line on the Level Complete card is 12 px or larger",
+  !!seen && seen.sizes.length >= 2 && seen.sizes.every((z) => z.px >= 12),
+  seen?.sizes,
 );
 // (the card's own notes, read while it was up: the dare is the first)
 check(

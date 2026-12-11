@@ -36,3 +36,25 @@ The roadmap's recommended answers D1-D8 were taken as approved, with one standin
 2. **Batch 3** mastery starts with the six games that keep `perfect` counts.
 3. **Batches 4 and 5** use the Collection `owned` list as their once-only memory, not `chefRecord.seen` or `reputation.once`.
 4. **Batch 6** relies on platform reports, with the baseline recorded now.
+
+## Metric definitions and what can be measured (written 2026-12-11, Batch 0)
+
+**What the build can report.** On the YouTube build `sendAnalyticsEvent` ends in a silent no-op: the YouTube SDK stand-in (`youtubeBridge.ts`) offers no `analytics` channel, and the game keeps no analytics of its own (project rule). So NO custom event reaches any dashboard here. Measurement comes only from what YouTube Playables and Mediacube (MC Play) report. If their reports lack one of the numbers below, it is recorded as "not available" and not guessed.
+
+| Metric | Definition | Source |
+|---|---|---|
+| Day-1 return | Share of players first seen on day D who play again on day D+1 | Platform report |
+| Day-7 return | Share of players first seen on day D who play again on day D+7 | Platform report |
+| Session length | Mean (and median, if given) minutes between a session's start and end | Platform report |
+| Reach of Levels 5 / 10 / 20 | Share of new players who have finished that many services | NOT reported by the build or (as far as known) by the platforms: ask Mediacube whether they can give a level funnel; otherwise unavailable |
+
+**Baseline to fill in before the first release of this work** (the developer reads the dashboards; the build is `BUILD_VERSION` 1.7.0 for the Playgama build, the YouTube build number is to be written here):
+
+| Metric | Baseline value | Window / date range | Build |
+|---|---|---|---|
+| Day-1 return | | | |
+| Day-7 return | | | |
+| Session length | | | |
+| Reach of Level 5 / 10 / 20 | | | |
+
+**One batch per release.** This was the plan, and it was NOT followed: Batches 1 to 5 were built and released together (commit 8f5b373, 2026-12-11). A change in the numbers can therefore only be read for the whole bundle (comeback preview, dares from Level 5, mastery, mementos, champion, story lines), not for one batch. Later work goes back to one batch per release, and Batch 6 compares the bundle to the baseline above.

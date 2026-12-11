@@ -416,7 +416,10 @@ if (ch?.challenge?.state === "won") {
 // ---- 6. fits ----
 for (const [w, h] of [
   [320, 568],
+  [360, 640],
   [390, 844],
+  [430, 900],
+  [768, 1024],
   [1280, 720],
 ]) {
   await page.setViewport({ width: w, height: h, deviceScaleFactor: 1 });

@@ -13,6 +13,14 @@ import { DEFAULT_SAVE, type SaveData } from "../src/game/SaveManager.ts";
 import { dareCelebration } from "../src/game/restaurant/celebrations.ts";
 import { DARE_TITLES } from "../src/game/progression/achievements.ts";
 import { REPUTATION, derivedReputation } from "../src/game/restaurant/reputation.ts";
+import {
+  DARES,
+  advanceDareOnDay,
+  advanceDareOnPlate,
+  advanceDareOnService,
+  dareToday,
+} from "../src/game/restaurant/skillChallenges.ts";
+import { chefRecordOf } from "../src/game/restaurant/chefRecord.ts";
 
 let failures = 0;
 const assert = (ok: boolean, text: string, detail?: unknown) => {
@@ -149,6 +157,83 @@ console.log("D. the report and the Kitchen row");
   assert(
     /Dare won! \+\{REPUTATION\.DARE\} Reputation/.test(kitchen),
     "D2: the Kitchen's dare row names it too",
+  );
+}
+
+console.log(
+  "E. every dare (the three Level 5 ones too) moves no money; an old build's dare still resolves",
+);
+{
+  const DAY = "2026-12-11";
+  const accepted = (id: string, progress = 0) =>
+    ({
+      ...chefRecordOf(DEFAULT_SAVE),
+      challenge: { day: DAY, id, state: "accepted", progress },
+    }) as ReturnType<typeof chefRecordOf>;
+  const win = (id: string, hook: string) => {
+    const rec = accepted(id, 0);
+    const lvl = 40;
+    // every goal is reached by feeding the right number of winning steps
+    const goal = DARES.find((d) => d.id === id)!.goal;
+    let cur = rec;
+    let won = null as unknown;
+    for (let i = 0; i < goal; i++) {
+      const r =
+        hook === "plate"
+          ? advanceDareOnPlate(cur, DAY, lvl, { score: 100, cuts: 8, ms: 20_000, chaos: true })
+          : hook === "service"
+            ? advanceDareOnService(cur, DAY, lvl, { spotless: true })
+            : advanceDareOnDay(cur, DAY, lvl, { noWaste: true });
+      cur = r.rec;
+      won = r.won;
+    }
+    return { rec: cur, won };
+  };
+  const before = DEFAULT_SAVE;
+  const bad: string[] = [];
+  for (const d of DARES) {
+    const r = win(d.id, d.hook);
+    const after = {
+      ...before,
+      business: { ...before.business, chefRecord: r.rec },
+    } as SaveData;
+    const dRep = derivedReputation(after) - derivedReputation(before);
+    if (
+      !r.won ||
+      after.credits !== before.credits ||
+      after.economyLedger.length !== before.economyLedger.length ||
+      dRep !== REPUTATION.DARE
+    )
+      bad.push(`${d.id}: won=${!!r.won} rep=${dRep}`);
+  }
+  assert(
+    bad.length === 0,
+    "E1: winning each of the nine dares pays exactly REPUTATION.DARE and changes neither the wallet nor the ledger",
+    bad,
+  );
+  const engine = read("src/game/restaurant/skillChallenges.ts").replace(/\/\*[\s\S]*?\*\//g, "");
+  assert(
+    !/economy\/wallet|EconomyLedger|debitWallet|creditWallet|appendLedgerEntry|credits/.test(
+      engine,
+    ),
+    "E2: the dare engine cannot move money (it imports no wallet or ledger and never names credits)",
+  );
+  // an in-progress dare written by the build before Level 5 started (the ids never changed) still resolves
+  const old = accepted("no-mercy", 4);
+  const finished = advanceDareOnPlate(old, DAY, 12, { score: 90, cuts: 8, ms: 30_000 });
+  assert(
+    !!finished.won && finished.rec.daresWon === old.daresWon + 1,
+    "E3: an old save's accepted dare (4 of 5) is won by the next Clean plate and counted once",
+  );
+  assert(
+    dareToday(old, DAY, 4) === null && dareToday(old, "2026-12-12", 12)?.status === "offered",
+    "E4: below Level 5 an old accepted dare is ignored, and the next day it is simply offered again",
+  );
+  const noChallenge = { ...chefRecordOf(DEFAULT_SAVE) } as ReturnType<typeof chefRecordOf>;
+  delete (noChallenge as { challenge?: unknown }).challenge;
+  assert(
+    dareToday(noChallenge, DAY, 12)?.status === "offered",
+    "E5: a record with no dare state at all (an old save) is offered one",
   );
 }
 

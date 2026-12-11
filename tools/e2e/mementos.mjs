@@ -3,7 +3,7 @@
 //   K2 the Book shows a Mementos section: the earned ones named, the unearned as a silhouette with a plain "how to earn" line, and NOTHING of a game still locked (Fridge Check, Car Park, Game Master)
 //   K3 the count line is true ("N of M mementos"); the chest count line is unchanged
 //   K4 no money moved: wallet and ledger exactly as seeded; no chest was added
-//   K5 at 320x568, 390x844, 768x1024, 1280x720 and a phone held sideways (844x390) the section fits: no sideways scroll, nothing cut off to the right
+//   K5 at 320x568, 360x640, 390x844, 430x900, 768x1024, 1280x720 and a phone held sideways (844x390) the section fits: no sideways scroll, nothing cut off to the right
 //   K6 no console errors
 import {
   MOVED_IN_BUSINESS,
@@ -155,6 +155,8 @@ try {
   );
   for (const [w, h] of [
     [390, 844],
+    [360, 640],
+    [430, 900],
     [320, 568],
     [768, 1024],
     [1280, 720],

@@ -1,6 +1,6 @@
 // Mini-game mastery (retention roadmap Batch 3, 2026-12-11), YouTube build, real browser:
 //   Y1 the Mini-games sheet shows a Mastery chip on every OPEN game that keeps a record, with the player's true numbers, and none on a locked game or on a game without one
-//   Y2 the chip fits: inside its tile, no sideways scroll, at 320x568, 390x844, 768x1024 and a wide window; every tile still 48 px
+//   Y2 the chip fits: inside its tile, no sideways scroll, at 320x568, 360x640, 390x844, 430x900, 768x1024 and a wide window; every tile still 48 px
 //   Y3 a mastery badge shows in Achievements > Skill badges, with the tier the record has earned
 //   Y4 writes nothing: the save is unchanged by looking
 //   Y5 no console errors
@@ -12,6 +12,7 @@ import {
   sleep,
   plant,
   readSave,
+  shot,
 } from "./harness.mjs";
 
 const results = [];
@@ -113,6 +114,8 @@ try {
   );
   for (const [w, h] of [
     [390, 844],
+    [360, 640],
+    [430, 900],
     [320, 568],
     [768, 1024],
     [1280, 720],
@@ -146,6 +149,55 @@ try {
       !got["sauce-master"] &&
       !got["freshness-master"],
     got,
+  );
+  // Y3b: the badge is really SHOWN on the Achievements screen (Restaurant Progress > the Wall of Fame > the skill badges), with its OWN emblem picture loaded
+  await plant(page, await readSave(page));
+  await sleep(1500);
+  await page.evaluate(() => document.querySelector('[data-testid="kitchen-rank"]')?.click());
+  await sleep(1800);
+  if (!(await page.$('[data-testid="badge-wall"]'))) {
+    await page.evaluate(() =>
+      [...document.querySelectorAll("button")]
+        .find(
+          (x) =>
+            x.getBoundingClientRect().width > 0 &&
+            /back|‹/i.test((x.getAttribute("aria-label") ?? "") + x.textContent),
+        )
+        ?.click(),
+    );
+    await sleep(1800);
+  }
+  await page.evaluate(() => document.querySelector('[data-testid="badge-wall"] button')?.click());
+  await sleep(1800);
+  const shown = await page.evaluate(() => {
+    const one = (id) => {
+      const card = document.querySelector(`[data-badge="${id}"]`);
+      const img = card?.querySelector('img[src*="emblem-"]');
+      return {
+        card: !!card,
+        emblem: img?.getAttribute("src") ?? null,
+        loaded: !!img && img.naturalWidth > 0,
+      };
+    };
+    return {
+      shelf: one("shelf-master"),
+      sort: one("fridge-sort-master"),
+      parking: one("parking-master"),
+      game: one("game-master"),
+    };
+  });
+  await shot(page, "mastery-badges-screen");
+  check(
+    "Y3b the earned mastery badges are on the Achievements screen, each with its own emblem picture loaded",
+    shown.shelf.loaded &&
+      /emblem-shelf-master/.test(shown.shelf.emblem ?? "") &&
+      shown.sort.loaded &&
+      /emblem-fridge-sort-master/.test(shown.sort.emblem ?? "") &&
+      shown.parking.loaded &&
+      /emblem-parking-master/.test(shown.parking.emblem ?? "") &&
+      shown.game.loaded &&
+      /emblem-game-master/.test(shown.game.emblem ?? ""),
+    shown,
   );
   // Y4: looking at the sheet writes nothing (the badges were settled above, so a second look must change no byte)
   const still = JSON.stringify(await readSave(page));
