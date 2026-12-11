@@ -91,7 +91,10 @@ export function MilestoneBanner({
         "anim-pop absolute inset-x-0 z-50 flex justify-center px-6",
         // Below the screen headers (W4), never over their back button or title.
         // A short window (a phone on its side) starts the card near the top so the whole shift card fits.
-        grand ? "top-[14%]" : "pointer-events-none top-[13%] [@media(max-height:480px)]:top-2",
+        grand
+          ? "top-[14%]"
+          : // bottom-2 + items-start: the card is as tall as its lines but never taller than the space under the header (it scrolls inside, see below)
+            "pointer-events-none bottom-2 top-[13%] items-start [@media(max-height:480px)]:top-2",
         paused && "kc-story-paused",
       )}
       data-story-paused={paused ? "true" : undefined}
@@ -105,7 +108,7 @@ export function MilestoneBanner({
             "relative px-5 py-3 text-center shadow-soft",
             grand
               ? "max-w-[380px] py-5 ring-2 ring-gold/60 shadow-lift"
-              : "max-w-[360px] [@media(max-height:480px)]:max-w-[560px]",
+              : "flex max-h-full max-w-[360px] flex-col [@media(max-height:480px)]:max-w-[560px]",
           )}
         >
           {/* Close (developer 2026-10-09): dismiss any banner at once — the wrapper
@@ -127,97 +130,101 @@ export function MilestoneBanner({
               ✕
             </span>
           </button>
-          {grand ? (
-            <p className="text-[30px] leading-none" aria-hidden>
-              ✨🍽️✨
-            </p>
-          ) : null}
-          <p
-            className={cn(
-              "font-ui font-extrabold uppercase tracking-[0.14em] text-gold",
-              grand ? "mt-2 text-[14.5px]" : "text-[12px]",
-            )}
-          >
-            {kicker}
-          </p>
-          <p
-            className={cn(
-              "mt-1 font-hand leading-snug text-walnut-dark",
-              grand ? "text-[21px]" : "text-[18px]",
-            )}
-          >
-            {line}
-          </p>
-          {tier ? (
+          {/* A long card (Level 16 has a dozen lines) on a short phone (320x568) would run off the screen, so its lines scroll INSIDE the card (RULE: every screen fits 320x568; found
+              2026-12-11 by tools/e2e/stories.mjs). Only a short window takes touches here; the close button stays outside this box so it is never clipped. */}
+          <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain no-scrollbar [@media(max-height:720px)]:pointer-events-auto">
+            {grand ? (
+              <p className="text-[30px] leading-none" aria-hidden>
+                ✨🍽️✨
+              </p>
+            ) : null}
             <p
-              className="mt-0.5 font-hand text-[19px] font-bold leading-tight text-copper"
-              data-testid="banner-tier"
-              data-tier={tier.id}
-            >
-              <span aria-hidden>{tier.emoji}</span> {tier.title}
-            </p>
-          ) : null}
-          {stats?.length ? (
-            <div
               className={cn(
-                "mt-2 grid gap-2 border-t border-walnut/15 pt-2",
-                // Four tiles (the "Wasted" tile when the fridge tracks spoilage) sit two by two on a narrow phone so no label is cut.
-                stats.length >= 4 ? "grid-cols-2 min-[400px]:grid-cols-4" : "grid-cols-3",
+                "font-ui font-extrabold uppercase tracking-[0.14em] text-gold",
+                grand ? "mt-2 text-[14.5px]" : "text-[12px]",
               )}
-              data-testid="banner-stats"
             >
-              {stats.map((s) => (
-                <div key={s.label} className="min-w-0">
-                  <p className="font-display text-[22px] font-black leading-none text-walnut-dark">
-                    {s.value}
-                  </p>
-                  <p className="mt-0.5 truncate font-ui text-[11px] font-extrabold uppercase tracking-[0.08em] text-walnut/60">
-                    {s.label}
-                  </p>
-                </div>
-              ))}
-            </div>
-          ) : null}
-          {rows?.length ? (
-            <div
-              className="mt-2 space-y-0.5 border-t border-walnut/15 pt-2 font-ui text-[13.5px] font-bold text-walnut/75"
-              data-testid="banner-rows"
-            >
-              {rows.map((r) => (
-                <div
-                  key={r.label}
-                  className={cn("flex justify-between gap-4", r.strong && "text-walnut-dark")}
-                >
-                  <span>{r.label}</span>
-                  <span className={r.strong ? "font-extrabold text-olive" : "text-olive"}>
-                    {r.value}
-                  </span>
-                </div>
-              ))}
-            </div>
-          ) : null}
-          {notes?.length ? (
-            <ul
-              // On a short window the lines sit in two columns (an odd one out spans both), so a long card still fits the screen.
-              className="mt-2 space-y-0.5 border-t border-walnut/15 pt-2 font-ui text-[13.5px] font-extrabold text-walnut-dark [@media(max-height:480px)]:grid [@media(max-height:480px)]:grid-cols-2 [@media(max-height:480px)]:gap-x-3 [@media(max-height:480px)]:space-y-0"
-              data-testid="banner-notes"
-            >
-              {notes.map((n) => (
-                <li key={n}>{n}</li>
-              ))}
-            </ul>
-          ) : null}
-          {quote ? (
-            <p
-              className="mt-2 border-t border-walnut/15 pt-2 font-hand text-[16px] leading-snug text-walnut/80"
-              data-testid="banner-grandma"
-            >
-              👵 “{quote}”
+              {kicker}
             </p>
-          ) : null}
-          {grand ? (
-            <p className="mt-2 font-ui text-[11px] font-bold text-walnut/50">Tap to continue</p>
-          ) : null}
+            <p
+              className={cn(
+                "mt-1 font-hand leading-snug text-walnut-dark",
+                grand ? "text-[21px]" : "text-[18px]",
+              )}
+            >
+              {line}
+            </p>
+            {tier ? (
+              <p
+                className="mt-0.5 font-hand text-[19px] font-bold leading-tight text-copper"
+                data-testid="banner-tier"
+                data-tier={tier.id}
+              >
+                <span aria-hidden>{tier.emoji}</span> {tier.title}
+              </p>
+            ) : null}
+            {stats?.length ? (
+              <div
+                className={cn(
+                  "mt-2 grid gap-2 border-t border-walnut/15 pt-2",
+                  // Four tiles (the "Wasted" tile when the fridge tracks spoilage) sit two by two on a narrow phone so no label is cut.
+                  stats.length >= 4 ? "grid-cols-2 min-[400px]:grid-cols-4" : "grid-cols-3",
+                )}
+                data-testid="banner-stats"
+              >
+                {stats.map((s) => (
+                  <div key={s.label} className="min-w-0">
+                    <p className="font-display text-[22px] font-black leading-none text-walnut-dark">
+                      {s.value}
+                    </p>
+                    <p className="mt-0.5 truncate font-ui text-[11px] font-extrabold uppercase tracking-[0.08em] text-walnut/60">
+                      {s.label}
+                    </p>
+                  </div>
+                ))}
+              </div>
+            ) : null}
+            {rows?.length ? (
+              <div
+                className="mt-2 space-y-0.5 border-t border-walnut/15 pt-2 font-ui text-[13.5px] font-bold text-walnut/75"
+                data-testid="banner-rows"
+              >
+                {rows.map((r) => (
+                  <div
+                    key={r.label}
+                    className={cn("flex justify-between gap-4", r.strong && "text-walnut-dark")}
+                  >
+                    <span>{r.label}</span>
+                    <span className={r.strong ? "font-extrabold text-olive" : "text-olive"}>
+                      {r.value}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            ) : null}
+            {notes?.length ? (
+              <ul
+                // On a short window the lines sit in two columns (an odd one out spans both), so a long card still fits the screen.
+                className="mt-2 space-y-0.5 border-t border-walnut/15 pt-2 font-ui text-[13.5px] font-extrabold text-walnut-dark [@media(max-height:480px)]:grid [@media(max-height:480px)]:grid-cols-2 [@media(max-height:480px)]:gap-x-3 [@media(max-height:480px)]:space-y-0"
+                data-testid="banner-notes"
+              >
+                {notes.map((n) => (
+                  <li key={n}>{n}</li>
+                ))}
+              </ul>
+            ) : null}
+            {quote ? (
+              <p
+                className="mt-2 border-t border-walnut/15 pt-2 font-hand text-[16px] leading-snug text-walnut/80"
+                data-testid="banner-grandma"
+              >
+                👵 “{quote}”
+              </p>
+            ) : null}
+            {grand ? (
+              <p className="mt-2 font-ui text-[11px] font-bold text-walnut/50">Tap to continue</p>
+            ) : null}
+          </div>
         </Panel>
       </div>
     </div>
