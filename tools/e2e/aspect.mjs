@@ -4,6 +4,11 @@
 //   A2 none overlaps another button
 //   A3 every button is at least 40 px on its shorter side
 //   A4 no sideways scroll, no console errors, no page errors
+// A SCROLLING screen (the Market list) is judged the way a player meets it (RULE FOR THIS TEST, 2026-12-11: the old version measured only the top of the page, so every
+// card at the fold counted as clipped, and the 7 Shop failures it reported were that, not a layout fault). The page is scrolled in steps; a control that is only PART visible
+// at the edge of the scroll area or under the bottom bar, while the page can still scroll that way, is "in transit" and is not judged at that stop (it is judged at the stop
+// where it is whole); the floating "More" cue is exempt while it shows. Nothing else is exempt. Then the END of the page is judged strictly (A6): the last controls must clear
+// the bottom bar and the "Top" cue, which is what the page's bottom padding is for. Horizontal clipping and sideways scroll are judged at every stop, as before.
 // Run from the repo root on the normal build:  KC_YOUTUBE_STANDIN=1 node tools/e2e/aspect.mjs   Screenshots: out/aspect-<screen>-<w>x<h>.png
 import { MOVED_IN_BUSINESS, launch, boot, seedSave, sleep, shot } from "./harness.mjs";
 
@@ -54,6 +59,23 @@ const saveAt = (n) =>
 
 /** Runs inside the page: every visible control of the Kitchen, with how much of it is clipped, where it overlaps, and how small it is. */
 function measure() {
+  // the screen's own scroll area (the tallest vertical one outside the bottom bar), the way ScrollCue finds it
+  const bar = document.querySelector('[data-nav="kitchen"]')?.closest("nav") ?? null;
+  const scroller =
+    [...document.querySelectorAll(".overflow-y-auto, .overflow-auto")]
+      .filter((x) => !x.closest("nav") && x.scrollHeight - x.clientHeight > 24)
+      .sort((x, y) => y.clientHeight - x.clientHeight)[0] ?? null;
+  const sr = scroller?.getBoundingClientRect() ?? null;
+  const canDown =
+    !!scroller && scroller.scrollTop + scroller.clientHeight < scroller.scrollHeight - 2;
+  const canUp = !!scroller && scroller.scrollTop > 2;
+  const limit = sr
+    ? Math.min(sr.bottom, bar ? bar.getBoundingClientRect().top : Infinity)
+    : Infinity;
+  const transit = (e, r) =>
+    !!scroller &&
+    scroller.contains(e) &&
+    ((canDown && r.bottom > limit + 1) || (canUp && sr && r.top < sr.top - 1));
   const vw = window.innerWidth;
   const vh = window.innerHeight;
   const visible = (e) => {
@@ -94,8 +116,11 @@ function measure() {
   const small = [];
   for (const e of els) {
     const r = rects.get(e);
+    const moving = transit(e, r);
     // outside the window
-    const out = Math.max(0, -r.left, -r.top, r.right - vw, r.bottom - vh);
+    const out = moving
+      ? Math.max(0, -r.left, r.right - vw)
+      : Math.max(0, -r.left, -r.top, r.right - vw, r.bottom - vh);
     if (out > 1.5) outside.push({ el: label(e), px: Math.round(out) });
     // clipped by an ancestor that hides or scrolls its overflow
     let worst = 0;
@@ -105,7 +130,9 @@ function measure() {
       const pr = p.getBoundingClientRect();
       const cut = Math.max(
         s.overflowX !== "visible" ? Math.max(0, r.right - pr.right, pr.left - r.left) : 0,
-        s.overflowY !== "visible" ? Math.max(0, r.bottom - pr.bottom, pr.top - r.top) : 0,
+        s.overflowY !== "visible" && !moving
+          ? Math.max(0, r.bottom - pr.bottom, pr.top - r.top)
+          : 0,
       );
       if (cut > worst) worst = cut;
     }
@@ -121,6 +148,9 @@ function measure() {
       const a = list[i];
       const b = list[j];
       if (a.contains(b) || b.contains(a)) continue;
+      if (transit(a, rects.get(a)) || transit(b, rects.get(b))) continue;
+      const cue = [a, b].find((x) => x.getAttribute("data-testid") === "scroll-cue");
+      if (cue && cue.getAttribute("data-scroll-cue") === "more") continue; // floats over a list that still scrolls
       const ra = rects.get(a);
       const rb = rects.get(b);
       const w = Math.min(ra.right, rb.right) - Math.max(ra.left, rb.left);
@@ -136,7 +166,46 @@ function measure() {
     overlaps,
     sideways: document.documentElement.scrollWidth > vw + 1,
     controls: els.length,
+    scroll: scroller
+      ? {
+          top: Math.round(scroller.scrollTop),
+          max: Math.round(scroller.scrollHeight - scroller.clientHeight),
+          h: scroller.clientHeight,
+        }
+      : null,
   };
+}
+
+/** Moves the screen's own scroll area (same finder as measure) to `y` px, or to its end for "end"; returns how far it can go. */
+const scrollScreen = (y) =>
+  page.evaluate((to) => {
+    const sc = [...document.querySelectorAll(".overflow-y-auto, .overflow-auto")]
+      .filter((x) => !x.closest("nav") && x.scrollHeight - x.clientHeight > 24)
+      .sort((a, b) => b.clientHeight - a.clientHeight)[0];
+    if (!sc) return null;
+    sc.scrollTop = to === "end" ? sc.scrollHeight : to;
+    return { max: sc.scrollHeight - sc.clientHeight, h: sc.clientHeight };
+  }, y);
+
+/** Joins what several scroll stops found into one result, each fault tagged with where the page was. */
+function mergeStops(stops) {
+  const out = {
+    clipped: [],
+    outside: [],
+    small: [],
+    overlaps: [],
+    sideways: false,
+    controls: 0,
+    stops: stops.length,
+  };
+  for (const { at, m } of stops) {
+    for (const k of ["clipped", "outside", "small", "overlaps"])
+      for (const f of m[k])
+        if (!out[k].some((g) => JSON.stringify(g) === JSON.stringify(f))) out[k].push({ ...f, at });
+    out.sideways ||= m.sideways;
+    out.controls = Math.max(out.controls, m.controls);
+  }
+  return out;
 }
 
 /** Paige's first-visit pointer card ("Later / Show me") and any other card over the home: put away, as a player does, so the HUD itself is what is measured. */
@@ -188,12 +257,33 @@ try {
         await page.evaluate(() => document.querySelector('[data-nav="kitchen"]')?.click());
         await sleep(900);
       }
-      const m = await page.evaluate(measure);
-      report.push([s, w, h, m]);
+      await scrollScreen(0);
+      await sleep(250);
+      const first = await page.evaluate(measure);
       await shot(page, `aspect-${s}-${w}x${h}`);
+      const stops = [{ at: 0, m: first }];
+      let m = first;
+      let end = null;
+      if (first.scroll) {
+        // down the page in steps of 60 % of the window, then the very end (judged strictly below)
+        const step = Math.max(120, Math.round(first.scroll.h * 0.6));
+        for (let y = step; y < first.scroll.max; y += step) {
+          await scrollScreen(y);
+          await sleep(250);
+          stops.push({ at: y, m: await page.evaluate(measure) });
+        }
+        await scrollScreen("end");
+        await sleep(500);
+        end = await page.evaluate(measure);
+        stops.push({ at: "end", m: end });
+        await shot(page, `aspect-${s}-${w}x${h}-end`);
+        await scrollScreen(0);
+        m = mergeStops(stops);
+      }
+      report.push([s, w, h, m, end]);
     }
   }
-  for (const [s, w, h, m] of report) {
+  for (const [s, w, h, m, end] of report) {
     const tag = `${s} ${w}x${h}`;
     check(
       `A1 ${tag}: nothing clipped or outside`,
@@ -203,6 +293,18 @@ try {
     check(`A2 ${tag}: no overlapping buttons`, m.overlaps.length === 0, m.overlaps.slice(0, 3));
     check(`A3 ${tag}: buttons >= 40 px`, m.small.length === 0, m.small.slice(0, 3));
     check(`A4 ${tag}: no sideways scroll`, !m.sideways);
+    if (end) {
+      // A6: at the end of a scrolling page nothing is in transit: the last controls are whole and clear the bottom bar and the "Top" cue
+      check(
+        `A6 ${tag}: the end of the page clears the bottom bar (${m.stops} scroll stops judged)`,
+        end.clipped.length === 0 && end.outside.length === 0 && end.overlaps.length === 0,
+        {
+          clipped: end.clipped.slice(0, 3),
+          outside: end.outside.slice(0, 3),
+          overlaps: end.overlaps.slice(0, 3),
+        },
+      );
+    }
   }
   const errors = logs.filter((l) => /^(error|pageerror)/.test(l) && !/favicon/i.test(l));
   check("A5 no console errors and no page errors", errors.length === 0, errors.slice(0, 4));
