@@ -1,3 +1,7 @@
+// STALE (documented 2026-12-12, NOT run in the gates, kept as the record of the retired feature; CLAUDE.md "Never cheat the tests"): Grandma's fridge was retired in 2026-10 (see below) and
+// this test's Level 1 flow assumes the old opening where a new player lands straight on the cutting board. In the YouTube fork a Level 1 save lands on the Kitchen with Paige's card first,
+// so `playLevel()` waits 30 s for a cutting HUD that does not come (TimeoutError, identical with and without any change of 2026-12-11). The retired rules are guarded by
+// `restaurant-grandmas-fridge-qa` (passes). Not rewritten.
 // Grandma's fridge is RETIRED (developer redesign 2026-10-15, 0b2ce52: "ingredients are
 // purchased in the Market from Level 3 onward; there is no free pantry or ingredient handout";
 // scripts/restaurant-grandmas-fridge-qa.mts). Re-baselined 2026-10-17: the old browser checks

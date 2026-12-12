@@ -1,3 +1,7 @@
+// STALE (documented 2026-12-12, NOT run in the gates, kept as the record of the old design; CLAUDE.md "Never cheat the tests"): written for the Playgama build's old opening, where a new
+// player landed straight on the cutting board at Level 1 with $0. In the YouTube fork a Level 1 save lands on the Kitchen with Paige's "This is the Market" card first (the fork's own
+// opening is guarded by `ytopening.mjs`, `youtube-ux-qa` O), so `playLevel()` waits 30 s for a cutting HUD that does not come (TimeoutError, identical with and without any change of
+// 2026-12-11). The rules it checks are covered by `restaurant-first-levels-qa` (passes). A rewrite for the fork needs a seed with Paige quiet and the Level 1 food bought; not done.
 // First levels (developer 2026-10-09, Levels 1–15 pass 1), restaurant build, in a real browser:
 //   1. Level 1 played: Level Complete carries Grandma's line; no day screen.
 //   2. Level 2 reached (the campaign redesign's levels: Inventory + Market at 3, Progress 10,
