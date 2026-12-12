@@ -21,6 +21,10 @@ import type { CollectionItem, QuickLook } from "@/game/collection/collection";
 import { collectionArt, itemArt } from "@/game/collection/art";
 import { CAST } from "@/game/collection/cast";
 import { CardPicture } from "../collection/CardPicture";
+import { gameReady } from "@/game/PlayablesSDK";
+import { LEVELS } from "@/game/levels/levelDefinitions";
+import { levelDishArts } from "@/game/dishArt";
+import { piecesToNextStar, type QuickInfo, type QuickRun } from "@/game/quickCut/progress";
 
 type Phase = "intro" | "playing" | "results";
 
@@ -44,6 +48,10 @@ export function PrepRush({
   chests = 0,
   onOpenChest,
   onBook,
+  info,
+  onQuickRun,
+  frontDoor = false,
+  onOpenRestaurant,
 }: {
   go: (s: ScreenId) => void;
   mode?: RushMode;
@@ -56,14 +64,30 @@ export function PrepRush({
   chests?: number;
   onOpenChest?: () => CollectionItem | null;
   onBook?: () => void;
+  /** Quick Cut's saved progress (quickCut/progress.ts): the best, today's challenge best, the day streak and today's seed. */
+  info?: QuickInfo;
+  /** Every finished Quick Cut run, for the app to save (best, daily best, streak). No money. */
+  onQuickRun?: (run: QuickRun) => void;
+  /** The first-screen taster of a brand-new player (developer 2026-12-12): a coach hand, no Reputation, no chest, and "Open your restaurant" instead of the kitchen. */
+  frontDoor?: boolean;
+  onOpenRestaurant?: () => void;
 }) {
   const quick = mode === "quick";
   const [bridge] = useState(() => new PrepRushBridge());
   // the subscription below is made once; it calls whatever the app handed over last
   const onQuickDoneRef = useRef(onQuickDone);
   onQuickDoneRef.current = onQuickDone;
+  const onQuickRunRef = useRef(onQuickRun);
+  onQuickRunRef.current = onQuickRun;
+  const infoRef = useRef(info);
+  infoRef.current = info;
+  /** This run is today's challenge (its seed comes from the day), not the plain run. */
+  const [daily, setDaily] = useState(false);
+  const dailyRef = useRef(false);
   const containerRef = useRef<HTMLDivElement>(null);
   // Quick Cut (YouTube build): no intro card, the first tap cuts; a run starts as soon as the scene is ready.
+  const frontDoorRef = useRef(frontDoor);
+  frontDoorRef.current = frontDoor;
   const [phase, setPhase] = useState<Phase>(quick ? "playing" : "intro");
   const [stats, setStats] = useState<RushStats>(EMPTY_STATS);
   /** Consecutive perfect (clean) cuts, read from the stats the scene sends after every cut. */
@@ -80,8 +104,14 @@ export function PrepRush({
     const el = containerRef.current;
     if (!el) return;
     bridge.mount(el);
+    // The taster is the first screen a brand-new player can touch: the platform hears "game ready" when the belt can be cut (or after 10 s, so a slow phone is never left "loading").
+    const readyTimer = window.setTimeout(() => {
+      if (frontDoorRef.current) gameReady();
+    }, 10_000);
     const unsubscribe = bridge.subscribe((event: PrepRushEvent) => {
-      if (event.type === "STATS") {
+      if (event.type === "READY") {
+        if (frontDoorRef.current) gameReady();
+      } else if (event.type === "STATS") {
         const was = lastStats.current;
         const now = event.payload.stats;
         lastStats.current = now;
@@ -102,10 +132,18 @@ export function PrepRush({
         setStats(event.payload.stats);
         setMsLeft(0);
         if (quick) {
-          const isNew = event.payload.stats.score > quickBest;
-          if (isNew) quickBest = event.payload.stats.score;
-          setResult({ stats: event.payload.stats, best: quickBest, isNew });
-          onQuickDoneRef.current?.(quickCutStars(event.payload.stats));
+          const run = event.payload.stats;
+          const stars = quickCutStars(run, frontDoorRef.current);
+          // The best to beat: today's challenge best for the challenge, otherwise the saved best (or this session's, if higher).
+          const before = dailyRef.current
+            ? (infoRef.current?.dailyBest ?? 0)
+            : Math.max(quickBest, infoRef.current?.best ?? 0);
+          const isNew = run.score > before;
+          if (!dailyRef.current && run.score > quickBest) quickBest = run.score;
+          setResult({ stats: run, best: Math.max(before, run.score), isNew });
+          onQuickRunRef.current?.({ score: run.score, stars, daily: dailyRef.current });
+          // The first-screen taster pays nothing: no Reputation and no chest (they start with the restaurant).
+          if (!frontDoorRef.current) onQuickDoneRef.current?.(stars);
         } else
           setResult({ stats: event.payload.stats, ...recordRushScore(event.payload.stats.score) });
         setPhase("results");
@@ -113,6 +151,7 @@ export function PrepRush({
     });
     const unsubscribePause = PauseManager.subscribe(setPaused);
     return () => {
+      window.clearTimeout(readyTimer);
       unsubscribe();
       unsubscribePause();
       bridge.stop();
@@ -143,7 +182,10 @@ export function PrepRush({
     }
   }
 
-  function startRun() {
+  function startRun(opts?: { daily?: boolean }) {
+    const asDaily = quick && opts?.daily === true && !!infoRef.current;
+    dailyRef.current = asDaily;
+    setDaily(asDaily);
     setAdNote("");
     setRevealed(null);
     PauseManager.resume();
@@ -155,7 +197,7 @@ export function PrepRush({
     setMsLeft(durationOf(mode));
     setPhase("playing");
     AudioManager.playSfx("tap");
-    bridge.start(mode, look);
+    bridge.start(mode, look, asDaily ? infoRef.current?.seed : undefined, frontDoorRef.current);
   }
 
   // Quick Cut begins on its own: the scene queues the start until it is ready.
@@ -167,9 +209,21 @@ export function PrepRush({
   function exit() {
     bridge.stop();
     PauseManager.resume();
+    if (frontDoor && onOpenRestaurant) {
+      onOpenRestaurant();
+      return;
+    }
     go(quick ? "kitchen" : "board");
   }
 
+  // The star meter (Gate 4): star 1 lights at the FIRST cut, the others at the run's own piece counts (the taster's are lighter).
+  const litStars = quick && stats.prepared >= 1 ? quickCutStars(stats, frontDoor) : 0;
+  const prevLit = useRef(0);
+  useEffect(() => {
+    if (litStars > prevLit.current) AudioManager.playSfx("bell");
+    prevLit.current = litStars;
+  }, [litStars]);
+  const guestArt = frontDoor ? (levelDishArts(LEVELS[0]!, 1)[0] ?? null) : null;
   const seconds = Math.ceil(msLeft / 1000);
   const missesLeft = PREP_RUSH.MAX_MISSES - stats.missed;
 
@@ -189,6 +243,20 @@ export function PrepRush({
         className="absolute inset-x-0 top-[13%] z-10 h-[80%] touch-none"
         data-testid="prep-rush-viewport"
       />
+
+      {frontDoor && phase === "playing" && !paused && stats.prepared === 0 ? (
+        <div
+          className="pointer-events-none absolute inset-x-0 top-[38%] z-20 flex flex-col items-center"
+          data-testid="quick-coach"
+        >
+          <span className="kc-coach-swipe text-[56px] leading-none" aria-hidden>
+            👆
+          </span>
+          <p className="mt-2 rounded-full bg-ivory/90 px-3 py-1 font-ui text-[14px] font-extrabold text-walnut-dark shadow-soft">
+            Swipe through the food!
+          </p>
+        </div>
+      ) : null}
 
       {/* HUD: always laid out so nothing jumps when the run starts. */}
       <div className="absolute inset-x-0 top-0 z-20 flex items-start gap-2 px-3 pt-3">
@@ -231,6 +299,26 @@ export function PrepRush({
               ×{stats.combo}
             </span>
           ) : null}
+          {quick ? (
+            <span
+              className="inline-flex items-center gap-0.5 rounded-full bg-ivory/85 px-2 py-0.5 shadow-soft"
+              data-testid="quick-meter"
+              data-lit={litStars}
+              role="img"
+              aria-label={`${litStars} of 3 stars so far`}
+            >
+              {[0, 1, 2].map((i) => (
+                <img
+                  key={i}
+                  src={collectionArt(i < litStars ? "star-full" : "star-empty")}
+                  alt=""
+                  width={96}
+                  height={96}
+                  className={`h-5 w-5 ${i < litStars ? "kc-star-pop" : "opacity-50"}`}
+                />
+              ))}
+            </span>
+          ) : null}
         </div>
         {phase === "playing" ? (
           <IconButton label="Pause" tone="dark" onClick={() => PauseManager.pause()}>
@@ -270,7 +358,7 @@ export function PrepRush({
               Just for fun — no money, no stock, no progress.
             </p>
             <div className="mt-4 space-y-2">
-              <KButton full size="lg" onClick={startRun}>
+              <KButton full size="lg" onClick={() => startRun()}>
                 Start Rush
               </KButton>
               <KButton full variant="ghost" onClick={exit}>
@@ -294,11 +382,15 @@ export function PrepRush({
               <KButton full onClick={() => PauseManager.resume()}>
                 Resume
               </KButton>
-              <KButton full variant="cream" onClick={startRun}>
+              <KButton full variant="cream" onClick={() => startRun({ daily })}>
                 {quick ? "Restart" : "Restart Rush"}
               </KButton>
               <KButton full variant="ghost" onClick={exit}>
-                {quick ? "Back to the kitchen" : "Back to Orders"}
+                {frontDoor
+                  ? "Open your restaurant"
+                  : quick
+                    ? "Back to the kitchen"
+                    : "Back to Orders"}
               </KButton>
             </div>
           </Panel>
@@ -314,7 +406,9 @@ export function PrepRush({
           >
             <p className="font-display text-[22px] font-black text-walnut-dark">
               {quick
-                ? "Nice cutting!"
+                ? daily
+                  ? "Daily challenge"
+                  : "Nice cutting!"
                 : result.stats.missed >= PREP_RUSH.MAX_MISSES
                   ? "Belt overflow!"
                   : "Time's up!"}
@@ -326,21 +420,29 @@ export function PrepRush({
               {result.stats.score}
             </p>
             <p className="font-hand text-[15px] text-walnut-dark" data-testid="rush-best">
-              {result.isNew ? "🏆 New best this session!" : `Best this session: ${result.best}`}
+              {quick
+                ? result.isNew
+                  ? daily
+                    ? "🏆 New best today!"
+                    : "🏆 New best!"
+                  : `${daily ? "Best today" : "Your best"}: ${result.best}`
+                : result.isNew
+                  ? "🏆 New best this session!"
+                  : `Best this session: ${result.best}`}
             </p>
             {quick ? (
               <p
                 className="mt-1 leading-none"
                 data-testid="quick-stars"
-                data-stars={quickCutStars(result.stats)}
+                data-stars={quickCutStars(result.stats, frontDoor)}
                 role="img"
-                aria-label={`${quickCutStars(result.stats)} of 3 stars`}
+                aria-label={`${quickCutStars(result.stats, frontDoor)} of 3 stars`}
               >
                 {[0, 1, 2].map((i) => (
                   <img
                     key={i}
                     src={collectionArt(
-                      i < quickCutStars(result.stats) ? "star-full" : "star-empty",
+                      i < quickCutStars(result.stats, frontDoor) ? "star-full" : "star-empty",
                     )}
                     alt=""
                     width={96}
@@ -348,6 +450,24 @@ export function PrepRush({
                     className="mx-0.5 inline-block h-9 w-9 align-middle"
                   />
                 ))}
+              </p>
+            ) : null}
+            {quick ? (
+              <p
+                className="mt-1 font-ui text-[12.5px] font-bold text-walnut-dark"
+                data-testid="quick-next-star"
+              >
+                {piecesToNextStar(result.stats.prepared, frontDoor) > 0
+                  ? `${piecesToNextStar(result.stats.prepared, frontDoor)} more ${piecesToNextStar(result.stats.prepared, frontDoor) === 1 ? "piece" : "pieces"} for the next star`
+                  : "All 3 stars!"}
+              </p>
+            ) : null}
+            {quick && !frontDoor && info && info.streak > 0 ? (
+              <p
+                className="font-ui text-[12.5px] font-bold text-walnut-dark"
+                data-testid="quick-streak-days"
+              >
+                {`🔥 ${info.streak} day${info.streak > 1 ? "s" : ""} in a row`}
               </p>
             ) : null}
             <div className="mt-3 grid grid-cols-2 gap-1.5 font-ui text-[12.5px] font-bold text-walnut-dark">
@@ -366,6 +486,15 @@ export function PrepRush({
                 🔥 best ×{result.stats.bestCombo}
               </span>
             </div>
+            {frontDoor && guestArt ? (
+              <div
+                className="mt-3 flex items-center gap-3 rounded-2xl bg-ivory/80 px-3 py-2 text-left font-ui text-[13px] font-bold text-walnut-dark"
+                data-testid="quick-next-guest"
+              >
+                <img src={guestArt} alt="" className="h-14 w-14 shrink-0 object-contain" />
+                <span>A guest is waiting for their first order.</span>
+              </div>
+            ) : null}
             {quick && revealed ? (
               <div
                 className="mt-3 flex items-center gap-3 rounded-2xl bg-ivory/80 px-3 py-2 text-left font-ui text-[13px] font-bold text-walnut-dark"
@@ -433,7 +562,7 @@ export function PrepRush({
               </div>
             ) : null}
             <div className="mt-4 space-y-2">
-              {quick && chests > 0 && onOpenChest ? (
+              {quick && !frontDoor && chests > 0 && onOpenChest ? (
                 <KButton
                   full
                   variant="sage"
@@ -450,7 +579,7 @@ export function PrepRush({
                   <span>{`Open a chest${chests > 1 ? ` · ${chests}` : ""}`}</span>
                 </KButton>
               ) : null}
-              {quick && ads.offer("quick_cut_extra") ? (
+              {quick && !frontDoor && ads.offer("quick_cut_extra") ? (
                 <KButton
                   full
                   adRep
@@ -466,15 +595,32 @@ export function PrepRush({
                   {adNote}
                 </p>
               ) : null}
+              {frontDoor && onOpenRestaurant ? (
+                <KButton full size="lg" onClick={exit} data-testid="quick-open-restaurant">
+                  Open your restaurant
+                </KButton>
+              ) : null}
+              {quick && !frontDoor && info && !daily ? (
+                <KButton
+                  full
+                  variant="sage"
+                  onClick={() => startRun({ daily: true })}
+                  data-testid="quick-daily"
+                >
+                  {info.dailyBest > 0
+                    ? `📅 Daily challenge · best ${info.dailyBest}`
+                    : "📅 Daily challenge"}
+                </KButton>
+              ) : null}
               <KButton
                 full
-                size="lg"
-                onClick={startRun}
+                {...(frontDoor ? { variant: "cream" as const } : { size: "lg" as const })}
+                onClick={() => startRun({ daily })}
                 data-testid={quick ? "quick-again" : "rush-replay"}
               >
                 {quick ? "Cut again" : "Replay"}
               </KButton>
-              {quick && onBook ? (
+              {quick && !frontDoor && onBook ? (
                 <KButton full variant="ghost" onClick={onBook} data-testid="quick-book">
                   <img
                     src={collectionArt("tile-collection")}
@@ -486,14 +632,16 @@ export function PrepRush({
                   <span>Collection</span>
                 </KButton>
               ) : null}
-              <KButton
-                full
-                variant="ghost"
-                onClick={exit}
-                data-testid={quick ? "quick-back" : "rush-back"}
-              >
-                {quick ? "Back to the kitchen" : "Back to Orders"}
-              </KButton>
+              {frontDoor ? null : (
+                <KButton
+                  full
+                  variant="ghost"
+                  onClick={exit}
+                  data-testid={quick ? "quick-back" : "rush-back"}
+                >
+                  {quick ? "Back to the kitchen" : "Back to Orders"}
+                </KButton>
+              )}
             </div>
           </Panel>
         </div>

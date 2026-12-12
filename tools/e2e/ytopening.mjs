@@ -6,6 +6,9 @@
 //   3. Cut and serve: the game asks for the Server when the plate is ready and the Cashier when the guest has eaten (hired from the opening
 //      cash); the waiter carries the dish's picture and the guest is on screen at a seat; serving pays Level 1 once.
 //   4. After serving no other customer comes: the player is back on the Kitchen (no cutting board, no new order card).
+// RULE CHANGE (developer 2026-12-12, "Quick Cut first"): a brand-new player now meets a Quick Cut taster BEFORE the name card (config/youtubeOpening.ts
+// YOUTUBE_FRONT_DOOR; tools/e2e/frontdoor.mjs walks it). This test's launch() leaves the taster at once (the harness pauses it and taps "Open your restaurant"), so
+// "the naming card is the first screen" below means the first screen AFTER the taster; everything else is the 2026-12-04 opening unchanged.
 // Prints PASS/FAIL per check and exits 1 on any failure.
 import {
   launch,

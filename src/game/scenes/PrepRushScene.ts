@@ -17,6 +17,7 @@ import {
   CHAOS_KINDS,
   CHAOS_NAMES,
   chaosAt,
+  QUICK_TASTER,
   type ChaosKind,
   intervalAt,
   isCleanCut,
@@ -88,6 +89,7 @@ export class PrepRushScene extends Phaser.Scene {
   private stats: RushStats = EMPTY_STATS;
   private running = false;
   private mode: RushMode = "rush";
+  private assist = false;
   /** Seconds added by the rewarded ad (Quick Cut only), in ms. */
   private extraMs = 0;
   /** Real milliseconds of slow motion still to go (Quick Cut juice). */
@@ -267,8 +269,15 @@ export class PrepRushScene extends Phaser.Scene {
 
   // ── run lifecycle ─────────────────────────────────────────────────────
   /** A fresh run (also Replay): every item, half and number back to the start. */
-  private start(cfg?: { mode?: RushMode; look?: QuickLook }): void {
+  private start(cfg?: {
+    mode?: RushMode;
+    look?: QuickLook;
+    seed?: number;
+    assist?: boolean;
+  }): void {
     this.mode = cfg?.mode === "quick" ? "quick" : "rush";
+    // The first-screen taster's assist (QUICK_TASTER): only Quick Cut, only when asked.
+    this.assist = this.mode === "quick" && cfg?.assist === true;
     // Collection cosmetics (collection/collection.ts): only Quick Cut wears them.
     this.look = this.mode === "quick" ? (cfg?.look ?? {}) : {};
     for (const it of this.items) {
@@ -288,7 +297,8 @@ export class PrepRushScene extends Phaser.Scene {
     this.tweens.timeScale = 1;
     this.sinceSpawn = intervalAt(0, this.mode) * 0.6;
     this.sinceStats = 0;
-    this.next = rushSequence();
+    // Quick Cut's daily challenge brings its own seed; every other run uses the fixed one.
+    this.next = rushSequence(this.mode === "quick" && cfg?.seed ? cfg.seed : undefined);
     this.swipe = null;
     this.running = true;
     this.emitStats();
@@ -432,7 +442,8 @@ export class PrepRushScene extends Phaser.Scene {
   private spawn(): void {
     const kind = this.next();
     const chaos = this.mode === "quick" ? chaosAt(this.playedMs) : null;
-    const big = chaos?.kind === "giant" ? QUICK_CHAOS.GIANT_SCALE : 1;
+    const assisted = this.assist && this.playedMs < QUICK_TASTER.ASSIST_MS ? QUICK_TASTER.SCALE : 1;
+    const big = chaos?.kind === "giant" ? QUICK_CHAOS.GIANT_SCALE : assisted;
     const golden = this.goldenNext;
     this.goldenNext = false;
     const r = this.radiusOf(kind) * big;

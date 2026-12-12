@@ -291,7 +291,9 @@ import { chestAt, chestCelebration } from "@/game/restaurant/milestoneChests";
 import { CelebrationCard } from "@/components/kc/common/CelebrationCard";
 import { recordEndlessDayStars, starsForDay } from "@/game/restaurant/restaurantStanding";
 import { RESTAURANT_MODE } from "@/game/config/restaurantMode";
-import { YOUTUBE_OPENING } from "@/game/config/youtubeOpening";
+import { YOUTUBE_FRONT_DOOR, YOUTUBE_OPENING } from "@/game/config/youtubeOpening";
+import { loadPrepRush } from "@/components/kc/prepRush/lazyPrepRush";
+import { needsTaster, withQuickRun, withTasterDone, type QuickRun } from "@/game/quickCut/progress";
 import { settleMementos } from "@/game/collection/mementos";
 import { marketPlanFor } from "@/game/restaurant/marketPlan";
 import {
@@ -1111,6 +1113,9 @@ export function App() {
           /[?&]quickCut\b/.test(location.search)
         )
           setScreen("quick-cut");
+        // The front door (developer 2026-12-12, "Quick Cut first"): a brand-new player's first screen is the Quick Cut taster (config/youtubeOpening.ts).
+        if (RESTAURANT_MODE && YOUTUBE_FRONT_DOOR && isFreshSave && needsTaster(loaded))
+          setScreen("quick-cut");
         // Dessert Run (was Plating Belt) stays isolated behind a developer preview until its
         // real-phone gameplay gate is approved: ?dessertRun=18.
         const dessertRunPreview =
@@ -1183,13 +1188,23 @@ export function App() {
           });
         }
         const first: string[] = [];
-        if (isFreshSave && shouldRunIntro(synced)) first.push(intro1Url, intro2Url);
+        // A brand-new player's first screen is the Quick Cut taster, which shows none of the Kitchen's pictures: the loading screen waits only for the fonts and the code (Gate 4: sooner).
+        const tasterFirst =
+          RESTAURANT_MODE && YOUTUBE_FRONT_DOOR && isFreshSave && needsTaster(loaded);
+        if (tasterFirst) {
+          // nothing else to wait for
+        } else if (isFreshSave && shouldRunIntro(synced)) first.push(intro1Url, intro2Url);
         else {
           first.push(
             KITCHEN_SKIN_SRC[kitchenUpgradeOrDefault(synced.equippedKitchenUpgradeId).asset],
           );
           if (RESTAURANT_MODE && assistantHired(synced)) first.push(paigeUrl("cutout-point"));
         }
+        // A brand-new player's first screen is the Quick Cut taster (YOUTUBE_FRONT_DOOR). The loading screen waits only for the first screen's code, as for everyone: the taster's SHELL
+        // (TasterShell, no Phaser) paints with it, and the belt's code (Phaser) is started now so it arrives while the player reads "Swipe through the food!". The platform hears
+        // "game ready" when the belt can be touched (PrepRush, `onReady`), not before.
+        if (RESTAURANT_MODE && YOUTUBE_FRONT_DOOR && isFreshSave && needsTaster(loaded))
+          void loadPrepRush();
         void preloadCritical(first, { from: 0.5, also: [loadScreensRouter()] }).then(finishBoot);
       })
       .catch((error) => {
@@ -2503,6 +2518,21 @@ export function App() {
     // A 3-star run also earns a cosmetic chest, once a game day (collection/collection.ts). Never money.
     const next = stars >= 3 ? withChestEarned(known) : known;
     if (next !== current) persist(next);
+  }
+
+  /** A finished Quick Cut run: the saved best, today's challenge best and the day streak (quickCut/progress.ts). No money, no ledger. */
+  function quickCutRun(run: QuickRun) {
+    const current = saveRef.current;
+    if (!RESTAURANT_MODE || !current) return;
+    persist(withQuickRun(current, run, new Date()));
+  }
+
+  /** The first-screen taster is over: on to the restaurant (the name card, then Level 1) and never shown again. */
+  function finishTaster() {
+    const current = saveRef.current;
+    if (!current) return;
+    persist(withTasterDone(current));
+    setScreen("kitchen");
   }
 
   /** Opens one of Quick Cut's chests: a cosmetic is added to the Collection (collection/collection.ts). No money, no ledger. */
@@ -4979,8 +5009,15 @@ export function App() {
   }, [showIntro]);
 
   // No intro in the YouTube build: the naming card is the first thing a new player can touch, so the game is ready then.
+  // The front door (config/youtubeOpening.ts YOUTUBE_FRONT_DOOR): a brand-new player's first touchable screen is the Quick Cut taster, so the name card waits for "Open your restaurant".
+  const tasterActive = RESTAURANT_MODE && YOUTUBE_FRONT_DOOR && !!save && needsTaster(save);
   const namingCardShown =
-    RESTAURANT_MODE && !!save && save.story.introDone && !showIntro && needsRestaurantName(save);
+    RESTAURANT_MODE &&
+    !!save &&
+    save.story.introDone &&
+    !showIntro &&
+    needsRestaurantName(save) &&
+    !tasterActive;
   useEffect(() => {
     if (!namingCardShown) return;
     const raf = requestAnimationFrame(() => requestAnimationFrame(() => gameReady()));
@@ -5127,6 +5164,7 @@ export function App() {
     milestoneNoticeQueue.length === 0 &&
     businessNoticeQueue.length === 0 &&
     !(RESTAURANT_MODE && save.story.introDone && needsRestaurantName(save)) &&
+    !tasterActive &&
     !(
       RESTAURANT_MODE &&
       !meetPending &&
@@ -5543,7 +5581,11 @@ export function App() {
   // Name the restaurant once (developer 2026-10-17): after the intro, before Level 1 starts;
   // an existing save is asked on its next launch. PICKED from a list, never typed (YouTube build).
   const askRestaurantName =
-    RESTAURANT_MODE && save.story.introDone && !showIntro && needsRestaurantName(save);
+    RESTAURANT_MODE &&
+    save.story.introDone &&
+    !showIntro &&
+    needsRestaurantName(save) &&
+    !tasterActive;
 
   // Grandma points at a section that just opened (firstLevels.ts SECTION_POINTER):
   // on the Kitchen only, when nothing else is on screen.
@@ -6061,6 +6103,9 @@ export function App() {
                   carParkTowAd={watchCarParkTowAd}
                   requiredGamePlayed={requiredGamePlayed}
                   quickCutDone={quickCutDone}
+                  quickCutRun={quickCutRun}
+                  tasterActive={tasterActive}
+                  finishTaster={finishTaster}
                   openChest={openChest}
                   equipCollection={equipCollection}
                   gameAds={gameAds}

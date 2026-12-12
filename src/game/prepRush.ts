@@ -87,9 +87,26 @@ export const QUICK_CUT = {
   STARS_AT: [8, 12] as const,
 } as const;
 
-/** Quick Cut's stars from a finished run: 1 for taking part, 2 and 3 by how many pieces were cut (the 3-star round gives Reputation, once a game day). */
-export const quickCutStars = (s: RushStats): 1 | 2 | 3 =>
-  s.prepared >= QUICK_CUT.STARS_AT[1] ? 3 : s.prepared >= QUICK_CUT.STARS_AT[0] ? 2 : 1;
+/**
+ * The FIRST-SCREEN TASTER's assist (developer 2026-12-12, Gate 4 of docs/planning/GATE4-GATE5-PLAN-2026-12-12.md: "a stranger always gets 2 stars"): a brand-new player's first run needs fewer pieces for
+ * its stars (4 and 8 instead of 8 and 12) and sees ingredients a fifth larger until the first chaos moment (ASSIST_MS is before QUICK_CHAOS.FIRST_MS, so the two never overlap). Difficulty only:
+ * nothing is hidden, no money, no Reputation (the taster pays none), and it never applies outside the taster.
+ */
+export const QUICK_TASTER = {
+  STARS_AT: [4, 8] as const,
+  ASSIST_MS: 8_000,
+  SCALE: 1.2,
+} as const;
+
+/** The stars' piece counts for a run: the taster's lighter table, or the normal one. */
+export const starsAtFor = (taster = false): readonly [number, number] =>
+  taster ? QUICK_TASTER.STARS_AT : QUICK_CUT.STARS_AT;
+
+/** Quick Cut's stars from a finished run: 1 for taking part, 2 and 3 by how many pieces were cut (the 3-star round gives Reputation, once a game day). `taster`: the first-screen run's table. */
+export const quickCutStars = (s: RushStats, taster = false): 1 | 2 | 3 => {
+  const [two, three] = starsAtFor(taster);
+  return s.prepared >= three ? 3 : s.prepared >= two ? 2 : 1;
+};
 
 /** Quick Cut's "juice" (developer 2026-12-04, plan section 5): how long and how slow the milestone beat is, and how the pieces fall. Looks only: no score reads it. */
 export const QUICK_JUICE = {

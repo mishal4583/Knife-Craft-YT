@@ -61,11 +61,14 @@ await page.setViewport({ width: 430, height: 900 });
 await boot(page, save);
 const saveBefore = JSON.stringify(await readSave(page));
 // Quick Cut may give Reputation (3 stars, once a game day); it must never move money, the ledger or progress.
+// RULE CHANGE (developer 2026-12-12, "a proper Quick Cut"): it now also SAVES its own progress (best, runs, daily best, streak) in business.quickCut, so that one
+// field is left out of the comparison; every other field, money and the ledger included, must still be exactly as it was (tools/e2e/frontdoor.mjs checks the field itself).
 const sameButReputation = (before, after) => {
   const strip = (j) => {
     const o = JSON.parse(j);
     delete o.business?.reputation;
     delete o.business?.gameAds;
+    delete o.business?.quickCut;
     return JSON.stringify(o);
   };
   return strip(before) === strip(after);

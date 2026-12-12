@@ -25,6 +25,7 @@ import { isRequiredNow, type RequiredPlayId } from "@/game/business/requiredPlay
 import type { PlayedRound } from "@/game/business/firstPlayReward";
 import type { GameAdsApi } from "@/game/ads/gameAds";
 import { openableChests, quickLookOf, type CollectionItem } from "@/game/collection/collection";
+import { quickInfoOf, type QuickRun } from "@/game/quickCut/progress";
 import { CollectionBook } from "@/components/kc/collection/CollectionBook";
 import { FESTIVAL_EVENTS } from "@/game/festival/events";
 import { Kitchen, OrderBoard, BottomNav } from "@/components/kc/Kitchen";
@@ -38,6 +39,7 @@ import type { PurchaseKitchenUpgradeResult } from "@/game/kitchen/KitchenUpgrade
 import { RecipeBook, RecipeDetail } from "@/components/kc/Recipes";
 import { Settings, DailyOrder, EndlessService } from "@/components/kc/Journal";
 import { PrepRush } from "@/components/kc/prepRush/lazyPrepRush";
+import { TasterShell } from "@/components/kc/prepRush/TasterShell";
 import type { AdvanceDayResult } from "@/components/kc/business/BusinessDashboard";
 import { businessTabForScreen } from "@/components/kc/business/businessTabs";
 import type { PurchaseIngredientResult } from "@/game/business/BusinessInventoryManager";
@@ -277,6 +279,9 @@ export function ScreensRouter({
   carParkTowAd,
   requiredGamePlayed,
   quickCutDone,
+  quickCutRun,
+  tasterActive,
+  finishTaster,
   openChest,
   equipCollection,
   gameAds,
@@ -386,6 +391,11 @@ export function ScreensRouter({
   requiredGamePlayed: (id: RequiredPlayId, round?: PlayedRound) => void;
   /** Quick Cut finished with this many stars (App: Reputation for 3, once a game day). */
   quickCutDone: (stars: number) => void;
+  /** Every finished Quick Cut run, to be saved (quickCut/progress.ts: best, daily best, streak). No money. */
+  quickCutRun: (run: QuickRun) => void;
+  /** A brand-new player's first-screen taster is showing (YOUTUBE_FRONT_DOOR), and its "Open your restaurant". */
+  tasterActive: boolean;
+  finishTaster: () => void;
   /** Quick Cut's chest and the Collection Book (collection/collection.ts): cosmetic only. */
   openChest: () => CollectionItem | null;
   equipCollection: (kind: "splash" | "belt" | "trail" | "sound", id: string | null) => void;
@@ -840,7 +850,13 @@ export function ScreensRouter({
               ) : null}
               {screen === "prep-rush" || screen === "quick-cut" ? (
                 <Suspense
-                  fallback={<div data-lazy-fallback className="h-full w-full bg-[#ecd7b1]" />}
+                  fallback={
+                    tasterActive && screen === "quick-cut" ? (
+                      <TasterShell />
+                    ) : (
+                      <div data-lazy-fallback className="h-full w-full bg-[#ecd7b1]" />
+                    )
+                  }
                 >
                   <PrepRush
                     key={screen}
@@ -852,6 +868,10 @@ export function ScreensRouter({
                     chests={openableChests(save)}
                     onOpenChest={openChest}
                     onBook={() => routeGo("collection")}
+                    info={quickInfoOf(save, new Date())}
+                    onQuickRun={quickCutRun}
+                    frontDoor={tasterActive && screen === "quick-cut"}
+                    onOpenRestaurant={finishTaster}
                   />
                 </Suspense>
               ) : null}

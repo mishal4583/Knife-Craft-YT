@@ -6,4 +6,6 @@ import { lazy } from "react";
  * shared with the Preparation chunk, so a player who has cut anything has
  * it already.
  */
-export const PrepRush = lazy(() => import("./PrepRush").then((m) => ({ default: m.PrepRush })));
+/** Starts (or joins) the download: the loading screen waits for it for a brand-new player, whose first screen is the Quick Cut taster (App load). */
+export const loadPrepRush = () => import("./PrepRush");
+export const PrepRush = lazy(() => loadPrepRush().then((m) => ({ default: m.PrepRush })));

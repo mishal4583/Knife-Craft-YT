@@ -28,6 +28,8 @@ export class PrepRushBridge {
   private pendingStart = false;
   private pendingMode: RushMode = "rush";
   private pendingLook: QuickLook | undefined;
+  private pendingSeed: number | undefined;
+  private pendingAssist = false;
   private teardownScheduled = false;
 
   mount(container: HTMLDivElement): void {
@@ -43,7 +45,12 @@ export class PrepRushBridge {
       this.ready = true;
       if (this.pendingStart) {
         this.pendingStart = false;
-        this.bus.emit(RUSH_CMD.START, { mode: this.pendingMode, look: this.pendingLook });
+        this.bus.emit(RUSH_CMD.START, {
+          mode: this.pendingMode,
+          look: this.pendingLook,
+          seed: this.pendingSeed,
+          assist: this.pendingAssist,
+        });
       }
       this.publish({ type: "READY" });
     });
@@ -89,15 +96,17 @@ export class PrepRushBridge {
     });
   }
 
-  /** A fresh run — also Replay. Queued until the scene is ready. */
-  start(mode: RushMode = "rush", look?: QuickLook): void {
+  /** A fresh run — also Replay. Queued until the scene is ready. `seed` (Quick Cut's daily challenge) picks the ingredient order; absent = the fixed one. */
+  start(mode: RushMode = "rush", look?: QuickLook, seed?: number, assist = false): void {
     if (!this.ready) {
       this.pendingStart = true;
       this.pendingMode = mode;
       this.pendingLook = look;
+      this.pendingSeed = seed;
+      this.pendingAssist = assist;
       return;
     }
-    this.bus.emit(RUSH_CMD.START, { mode, look });
+    this.bus.emit(RUSH_CMD.START, { mode, look, seed, assist });
   }
 
   /** Quick Cut: goes on for `ms` more (the rewarded "extra 10 seconds"); only after the run has ended. */

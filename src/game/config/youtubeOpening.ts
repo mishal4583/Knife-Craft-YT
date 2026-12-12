@@ -14,3 +14,11 @@
  */
 export const YOUTUBE_OPENING: boolean =
   typeof import.meta.env !== "undefined" && import.meta.env.VITE_YT_OPENING !== "0";
+
+/**
+ * YOUTUBE_FRONT_DOOR (RULE CHANGE, developer 2026-12-12, "Quick Cut first"): a brand-new player's FIRST screen is a 30 s Quick Cut taster (a coach hand, nothing to read or type), and only
+ * then "Open your restaurant" leads to the name card and Level 1 as before. The taster pays nothing (no Reputation, no chest). Needs the short opening; `VITE_YT_FRONTDOOR=0` (or
+ * `VITE_YT_OPENING=0`) builds the name-first opening of 2026-12-04, which the older browser tests walk. Plan: docs/planning/QUICK-CUT-PROPER-PLAN-2026-12-12.md.
+ */
+export const YOUTUBE_FRONT_DOOR: boolean =
+  YOUTUBE_OPENING && import.meta.env.VITE_YT_FRONTDOOR !== "0";

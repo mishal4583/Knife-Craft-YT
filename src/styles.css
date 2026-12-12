@@ -299,6 +299,60 @@ html.kc-reduced-motion .kc-chest-glow {
     animation: none;
   }
 }
+/* Quick Cut's star meter (Gate 4): a star pops when it lights. Looks only; still under Reduced motion. */
+@keyframes kc-star-pop {
+  0% {
+    transform: scale(0.4);
+  }
+  60% {
+    transform: scale(1.35);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+.kc-star-pop {
+  animation: kc-star-pop 380ms ease-out both;
+}
+html.kc-reduced-motion .kc-star-pop {
+  animation: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .kc-star-pop {
+    animation: none;
+  }
+}
+/* Quick Cut's first-screen coach (YouTube build): a hand swipes across the belt until the first cut. Looks only; still when Reduced motion is on. */
+@keyframes kc-coach-swipe {
+  0% {
+    opacity: 0;
+    transform: translate(-80px, 18px) rotate(-12deg);
+  }
+  18% {
+    opacity: 1;
+  }
+  78% {
+    opacity: 1;
+    transform: translate(80px, -10px) rotate(-12deg);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(100px, -14px) rotate(-12deg);
+  }
+}
+.kc-coach-swipe {
+  animation: kc-coach-swipe 1.5s ease-in-out infinite;
+}
+html.kc-reduced-motion .kc-coach-swipe {
+  animation: none;
+  opacity: 1;
+}
+@media (prefers-reduced-motion: reduce) {
+  .kc-coach-swipe {
+    animation: none;
+    opacity: 1;
+  }
+}
 /* Phase 5 (A): the light sweeping across a restoration reveal's wipe. */
 @keyframes kc-reveal-sweep {
   from {

@@ -253,6 +253,8 @@ export type BusinessState = {
   gameAds?: { day: string; used: Partial<Record<import("../ads/gameAds").GameAdSpot, number>> };
   /** Quick Cut's cosmetic collection (YouTube build, collection/collection.ts): chests earned, items owned, what is switched on. No money. Absent = empty. */
   collection?: import("../collection/collection").CollectionState;
+  /** Quick Cut's saved progress (YouTube build, quickCut/progress.ts): best score, runs, taster done, today's challenge best, day streak. No money. Absent = none. */
+  quickCut?: import("../quickCut/progress").QuickCutProgress;
   /** City Reputation on top of the campaign's own (restaurant/reputation.ts): the points awarded, their once-only markers and daily limits. No money. */
   reputation?: import("../restaurant/reputation").ReputationState;
   /** Skill badges: the tiers earned, the counts nothing else keeps and the Wall of Fame (progression/skillBadges.ts). Absent = not read yet. */

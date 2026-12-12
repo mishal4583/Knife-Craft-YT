@@ -1001,44 +1001,44 @@ service, {recipe, levelNumber, index})`; the guest gate
       move (completionist Local $132,088 → $132,066: soap and breakage one
       service later); hand washing only saves the odd broken piece.
       QA `dish-washing-qa`; browser `dishwashing.mjs`.
-    A Cleaner for today (developer 2026-10-17, in place of "Clean everything
-    I can"): with no Cleaner hired, the status card offers "Today · $X" (the
-    Cleaner's day wage, `dayCleanerPrice` = the catalog salary; all-or-nothing
-    `debitWallet`, ONE `staff-purchase` (Staff Hire) ledger entry "Cleaner ·
-    one day" — End Business Day stays the one payroll site) or "🎬 Free with an ad" (rewarded placement `day_cleaner`, granted
-    only on `rewarded`, no money, no ledger). `hireDayCleaner` stores the day
-    in `cleanliness.dayCleanerDay` and runs the Cleaner's round at once;
-    `cleanerOnDuty` (hired, or `dayCleanerToday`) drives the round after each
-    service, the restroom job on the map, the map's Cleaner and tonight's
-    inspection (`businessInspection` reads the day inline). Spills, and tasks
-    short of supplies, stay the player's. Once a day; not with a Cleaner
-    hired; the next day they're gone. QA `restaurant-cleanliness-qa` D1–D7;
-    e2e `restaurantcleanliness.mjs` 4 (paid) and 9 (ad).
-    Mechanics (`restaurant/cleanliness.ts`, state `business.cleanliness`,
-    clamped by `cleanlinessOf`): no clock — each first completion adds the
-    service's tasks after the report (`tasksAfterService`: equipment, bins,
-    grease for fry/sauté/grill dishes; dining floor, tables from dine-in,
-    seeded spills from messy dishes ~35 %; toilet, restroom floor, hand-soap
-    refill every 6 customers, paper every 8; one task per kind with a count ≤
-    9), then the Cleaner's round (`cleanerRound`: routine tasks of the
-    assigned areas, never spills; no new wage). `cleanTask` uses each
-    supply once from an opened unit (`USES_PER_UNIT`: floor cleaner 30,
-    sanitizer 20, hand soap 17, cloth 25; cleaning lifetime "used"), tools
-    must be owned; missing → stays open, names the need. Spotless
-    (`hygiene.isSpotless`): also no task open when the service started
-    (`snapshotServiceStart` in App.beginLevel) — hygiene is recorded from
-    L21 (soap / cleaning liquid count from L31); the streak and +1 % rule
-    unchanged. The inspector (L91+) warns "N cleaning tasks left undone"
-    without a Cleaner (existing fines). Grandma's cleaning cupboard once at
-    L10 (`giveGrandmasCupboard`, cost 0, no ledger; older saves on their next
-    level). Catalog: section `cleaning` (restaurant only —
-    `RESTAURANT_SUPPLY_SECTION_ORDER`; the classic order keeps 3): floor
-    cleaner, sanitizer, hand soap, toilet paper, hand towels, cloths, bin
-    liners (consumables, `supply-packaging-purchase`) and mop & bucket,
-    broom & dustpan, toilet brush (durable). Never blocks START; no money
-    moves except Market purchases. Pre-Service Check: a non-blocking
-    "🧹 N cleaning tasks left" row; Level Complete: the Cleaner's line and
-    what's waiting. Browser: `tools/e2e/restaurantcleanliness.mjs`.
+      A Cleaner for today (developer 2026-10-17, in place of "Clean everything
+      I can"): with no Cleaner hired, the status card offers "Today · $X" (the
+      Cleaner's day wage, `dayCleanerPrice` = the catalog salary; all-or-nothing
+      `debitWallet`, ONE `staff-purchase` (Staff Hire) ledger entry "Cleaner ·
+      one day" — End Business Day stays the one payroll site) or "🎬 Free with an ad" (rewarded placement `day_cleaner`, granted
+      only on `rewarded`, no money, no ledger). `hireDayCleaner` stores the day
+      in `cleanliness.dayCleanerDay` and runs the Cleaner's round at once;
+      `cleanerOnDuty` (hired, or `dayCleanerToday`) drives the round after each
+      service, the restroom job on the map, the map's Cleaner and tonight's
+      inspection (`businessInspection` reads the day inline). Spills, and tasks
+      short of supplies, stay the player's. Once a day; not with a Cleaner
+      hired; the next day they're gone. QA `restaurant-cleanliness-qa` D1–D7;
+      e2e `restaurantcleanliness.mjs` 4 (paid) and 9 (ad).
+      Mechanics (`restaurant/cleanliness.ts`, state `business.cleanliness`,
+      clamped by `cleanlinessOf`): no clock — each first completion adds the
+      service's tasks after the report (`tasksAfterService`: equipment, bins,
+      grease for fry/sauté/grill dishes; dining floor, tables from dine-in,
+      seeded spills from messy dishes ~35 %; toilet, restroom floor, hand-soap
+      refill every 6 customers, paper every 8; one task per kind with a count ≤
+      9), then the Cleaner's round (`cleanerRound`: routine tasks of the
+      assigned areas, never spills; no new wage). `cleanTask` uses each
+      supply once from an opened unit (`USES_PER_UNIT`: floor cleaner 30,
+      sanitizer 20, hand soap 17, cloth 25; cleaning lifetime "used"), tools
+      must be owned; missing → stays open, names the need. Spotless
+      (`hygiene.isSpotless`): also no task open when the service started
+      (`snapshotServiceStart` in App.beginLevel) — hygiene is recorded from
+      L21 (soap / cleaning liquid count from L31); the streak and +1 % rule
+      unchanged. The inspector (L91+) warns "N cleaning tasks left undone"
+      without a Cleaner (existing fines). Grandma's cleaning cupboard once at
+      L10 (`giveGrandmasCupboard`, cost 0, no ledger; older saves on their next
+      level). Catalog: section `cleaning` (restaurant only —
+      `RESTAURANT_SUPPLY_SECTION_ORDER`; the classic order keeps 3): floor
+      cleaner, sanitizer, hand soap, toilet paper, hand towels, cloths, bin
+      liners (consumables, `supply-packaging-purchase`) and mop & bucket,
+      broom & dustpan, toilet brush (durable). Never blocks START; no money
+      moves except Market purchases. Pre-Service Check: a non-blocking
+      "🧹 N cleaning tasks left" row; Level Complete: the Cleaner's line and
+      what's waiting. Browser: `tools/e2e/restaurantcleanliness.mjs`.
 - `cleaning-dirt-qa` — THE CLEANING MINI-GAME (developer 2026-10-21/22: "make it
   proper and satisfying, proper cleaning tools"). Tapping Clean on an interactive
   task (`INTERACTIVE_CLEANING_TASKS`, `BusinessCleanliness.tsx`) opens
@@ -2516,13 +2516,14 @@ make it short or show the issues with emojis." Builds on the 2026-10-16 short-co
 "Make sure all the images in the full game are of low size." Every bundled image was
 re-encoded (same file names, formats and aspect ratios, so no code changes): 126 images
 20.5 MB → 10.6 MB (dist images 20.0 → 10.4 MB, dist 29 → 19 MB). Rules for new art:
+
 - full-screen paintings (cleaning rooms, landscape sections, kitchen skins, banners): long
   side ≤ 1440 px (1.5× the 960 frame), WebP quality ~72;
 - the restaurant maps keep their size (the map zooms), WebP ~78;
 - the story intro keeps its native 941 × 1672 (`story-intro-qa` A23), WebP ~76;
 - staff portraits ≤ 320 px (shown ≤ 150 px), WebP ~78; thumbnails / clip posters as they are;
 - a file is only replaced when it gets ≥ 10% smaller.
-The largest image is now ~245 KB; the videos (six clips, ~4.5 MB) are unchanged.
+  The largest image is now ~245 KB; the videos (six clips, ~4.5 MB) are unchanged.
 
 ### Inventory in pictures (developer 2026-10-23)
 
@@ -2649,7 +2650,7 @@ remove anything important)."
   reads pale, then the golden window (0.55–0.80), then toasty.
   - "🧤 Take it out" ends it once.
   - Left alone, the tray comes out at toasty. There is no failure.
-  - A line follows (*Golden and crisp!* …) for 1.1 s.
+  - A line follows (_Golden and crisp!_ …) for 1.1 s.
 - **Presentation only:** the score, grade, pay, tip and stock come from the cut.
 - **Robustness:** an interrupted bake clears its timers. Reduced Motion drops the slide
   and glow and keeps the same bake.
@@ -2883,7 +2884,7 @@ All presentation except the tip (§7 "Customer tips"); no save field.
   a short buzz; the wet scrub sound follows the motion; the cloth picks up a
   faint stain. The card shows "🧽 Wipe it with the cloth" and a five-segment
   bar (`cleanProgress`, sent as `EVT.CLEANUP` "progress"). At `CLEAN_DONE`
-(every piece gone AND every patch of the film wiped — developer 2026-10-24:
+  (every piece gone AND every patch of the film wiped — developer 2026-10-24:
   "make the user wipe the board each and every corner, don't make it too
   easy") the cloth lifts off to the side, a polish glint, a squeak, sparkles
   and the spotless chime — then the ingredient is set down (a short drop and
@@ -2932,18 +2933,18 @@ Matched to the developer's reference board (2026-10-24, "make the effects
 like this": motion trail, impact, slice through, juice beads, combo build,
 combo high, perfect / last slice):
 
-| When | What |
-|---|---|
-| the knife moving | a soft motion trail — swooshes of the edge behind it (gold from ×10) |
-| every cut — impact | 16–25 juice teardrops and 4–7 seeds burst from the cut and arc onto the board, with a wet mist (dry food throws flecks of itself) |
-| every cut — slice through | a bright glint with a flare runs heel → tip (the spine catches it too); the edge's afterimage stays in the cut; the edge always carries a thin line of light; a 5 ms buzz |
-| juicy ingredient (`JUICE`) | juice beads (teardrops) stick to the blade, slide down leaving a wet streak, and dry |
-| combo ×5 (`bladeTier` 1) | the blade warms: a warm aura over the steel, a glowing edge |
-| combo ×10 (tier 2; Fever is at least this) | a gold edge with bloom and embers rising off it |
-| combo ×15 (tier 3) | pulsing white-gold, more embers, sparks off the tip |
-| combo milestones | a brighter glint and a lens-flare star at the tip; 14 ms buzz |
-| Perfect Slice | the whole blade flashes white; a big star; 18 ms buzz |
-| the step's last cut | a flash, a double glint, the steel's "shing" (`AudioManager.playBladeRing`, under the "prepped" chord), a big star, the juice flicked off; 24 ms buzz |
+| When                                       | What                                                                                                                                                                      |
+| ------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| the knife moving                           | a soft motion trail — swooshes of the edge behind it (gold from ×10)                                                                                                      |
+| every cut — impact                         | 16–25 juice teardrops and 4–7 seeds burst from the cut and arc onto the board, with a wet mist (dry food throws flecks of itself)                                         |
+| every cut — slice through                  | a bright glint with a flare runs heel → tip (the spine catches it too); the edge's afterimage stays in the cut; the edge always carries a thin line of light; a 5 ms buzz |
+| juicy ingredient (`JUICE`)                 | juice beads (teardrops) stick to the blade, slide down leaving a wet streak, and dry                                                                                      |
+| combo ×5 (`bladeTier` 1)                   | the blade warms: a warm aura over the steel, a glowing edge                                                                                                               |
+| combo ×10 (tier 2; Fever is at least this) | a gold edge with bloom and embers rising off it                                                                                                                           |
+| combo ×15 (tier 3)                         | pulsing white-gold, more embers, sparks off the tip                                                                                                                       |
+| combo milestones                           | a brighter glint and a lens-flare star at the tip; 14 ms buzz                                                                                                             |
+| Perfect Slice                              | the whole blade flashes white; a big star; 18 ms buzz                                                                                                                     |
+| the step's last cut                        | a flash, a double glint, the steel's "shing" (`AudioManager.playBladeRing`, under the "prepped" chord), a big star, the juice flicked off; 24 ms buzz                     |
 
 A fresh ingredient starts cool and dry. Reduced Motion keeps only the edge's
 colour and a short flash. QA: `knife-feel-qa`.
@@ -3078,28 +3079,28 @@ UNCOMMITTED at the time of writing; no Chef Pride build has reached players, so 
 
 **Features (what, where, tap, hidden):**
 
-| Feature | Rule file (pure) | Surface |
-|---|---|---|
-| Personal records, near-miss words | `restaurant/chefRecord.ts` (`chefRecordOf`, `recordRun`, `recordService`, `recordNews`, `nearMiss`, `bestPlateOf`) | Knife Report lines ("★ Longest combo yet: 12", "A hair from Masterful"): only on a STRICT earlier mark, never digits for the near-miss |
-| A plate's real time | `restaurant/runClock.ts` | starts at the first touch of the board, excludes pauses, a retry starts a new clock, the Prep Cook's plates count none |
-| Shift recognition | `restaurant/shiftRecognition.ts` | Level Complete shift card (`MilestoneBanner`): tier on the grade ladder, orders, accuracy, perfects, waste READ from the fridge (not tracked = nothing claimed); campaign, batch and Business services |
-| Six chef identities | `progression/chefTitles.ts` | Progress → City: title card with ⓘ; Kitchen chip (from 600 px tall); badge-only achievements `ach-chef-<identity>-<target>` |
-| 49 rival chefs | `restaurant/rivalChefs.ts` | Progress → City (rival line, respect line at rank ≤ 10 from Level 8); Kitchen rival line (from 700 px tall); celebration card; Paige's rival message |
-| Optional daily dares | `restaurant/skillChallenges.ts` | Kitchen's Next Customer details: "Take the dare" / "Not today"; from Level 5 (was 6 until 2026-12-11); a badge step, never money |
-| Restaurant Prestige | `restaurant/restaurantPrestige.ts` | five tiers, Progress → City card with ⓘ |
-| Weekly City League | `restaurant/cityLeague.ts` | local, against nine seeded city rivals; no demotion; Progress → City card with ⓘ; a result card on the first visit after the week ends |
-| Shareable chef cards | `components/kc/moments/*`, `kitchenMoments.ts` | title, prestige, league promotion, rival passed; only by tapping Share / Save image; hidden on YouTube |
+| Feature                           | Rule file (pure)                                                                                                   | Surface                                                                                                                                                                                                |
+| --------------------------------- | ------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Personal records, near-miss words | `restaurant/chefRecord.ts` (`chefRecordOf`, `recordRun`, `recordService`, `recordNews`, `nearMiss`, `bestPlateOf`) | Knife Report lines ("★ Longest combo yet: 12", "A hair from Masterful"): only on a STRICT earlier mark, never digits for the near-miss                                                                 |
+| A plate's real time               | `restaurant/runClock.ts`                                                                                           | starts at the first touch of the board, excludes pauses, a retry starts a new clock, the Prep Cook's plates count none                                                                                 |
+| Shift recognition                 | `restaurant/shiftRecognition.ts`                                                                                   | Level Complete shift card (`MilestoneBanner`): tier on the grade ladder, orders, accuracy, perfects, waste READ from the fridge (not tracked = nothing claimed); campaign, batch and Business services |
+| Six chef identities               | `progression/chefTitles.ts`                                                                                        | Progress → City: title card with ⓘ; Kitchen chip (from 600 px tall); badge-only achievements `ach-chef-<identity>-<target>`                                                                            |
+| 49 rival chefs                    | `restaurant/rivalChefs.ts`                                                                                         | Progress → City (rival line, respect line at rank ≤ 10 from Level 8); Kitchen rival line (from 700 px tall); celebration card; Paige's rival message                                                   |
+| Optional daily dares              | `restaurant/skillChallenges.ts`                                                                                    | Kitchen's Next Customer details: "Take the dare" / "Not today"; from Level 5 (was 6 until 2026-12-11); a badge step, never money                                                                       |
+| Restaurant Prestige               | `restaurant/restaurantPrestige.ts`                                                                                 | five tiers, Progress → City card with ⓘ                                                                                                                                                                |
+| Weekly City League                | `restaurant/cityLeague.ts`                                                                                         | local, against nine seeded city rivals; no demotion; Progress → City card with ⓘ; a result card on the first visit after the week ends                                                                 |
+| Shareable chef cards              | `components/kc/moments/*`, `kitchenMoments.ts`                                                                     | title, prestige, league promotion, rival passed; only by tapping Share / Save image; hidden on YouTube                                                                                                 |
 
 **The five identity conditions** (`chefTitles.ts`; tiers are earned in order, each tier needs its main number AND, where listed, its second requirement; the
 numbers are drafts to tune once players exist):
 
-| Identity | Main number | Second requirement per tier |
-|---|---|---|
-| Precision | perfect cuts 25 / 100 / 300 / 800 | Masterful (95+) plates 3 / 10 / 30 / 100 |
-| Speed | the fastest fair plate under 60 / 40 / 25 / 15 s (strict, to the millisecond) | none; a quick-clean counter alone gives nothing |
-| Cleanliness | spotless services 5 / 20 / 60 / 150 | best streak of spotless services 2 / 5 / 10 / 20 |
-| Customer Favourite | popularity 65 / 80 / 92 / 100 | lifetime customer tips $25 / $100 / $400 / $1,200 |
-| Restaurateur | places climbed in the city ranking 25 / 40 / 47 / 49 (49 = #1) | the top tier also needs 30 lifetime Endless stars |
+| Identity           | Main number                                                                   | Second requirement per tier                       |
+| ------------------ | ----------------------------------------------------------------------------- | ------------------------------------------------- |
+| Precision          | perfect cuts 25 / 100 / 300 / 800                                             | Masterful (95+) plates 3 / 10 / 30 / 100          |
+| Speed              | the fastest fair plate under 60 / 40 / 25 / 15 s (strict, to the millisecond) | none; a quick-clean counter alone gives nothing   |
+| Cleanliness        | spotless services 5 / 20 / 60 / 150                                           | best streak of spotless services 2 / 5 / 10 / 20  |
+| Customer Favourite | popularity 65 / 80 / 92 / 100                                                 | lifetime customer tips $25 / $100 / $400 / $1,200 |
+| Restaurateur       | places climbed in the city ranking 25 / 40 / 47 / 49 (49 = #1)                | the top tier also needs 30 lifetime Endless stars |
 
 Organizer is the sixth identity: Fridge Sort crates finished with three stars, 5 / 20 / 60 / 150 (unchanged by the audit). The Speed time is measured by `runClock.ts`; Speed no longer reads the older `quickClean` counter (it is still saved).
 
@@ -3124,6 +3125,7 @@ unchanged (`economy-v2-campaign-simulation`, `restaurant-final-economy-qa`, `ach
 ledger. League and prestige give no competitive advantage a player can buy.
 
 **Known limitations:**
+
 - Titles earned under the pre-Batch 4 rules are not carried over (the rules got stricter); no Chef Pride build had shipped.
 - Speed times, streaks, tips and the 30 stars are drafts. A Prep Cook plate gives no perfects and no fastest time (honest, not a bug).
 - League points are earned from Level 10; a week is Monday to Sunday of the device's calendar (a clock change moves the week).
@@ -3223,15 +3225,16 @@ Auto (the hired Prep Cook, Level 30 and up) used to serve each order from an old
 **Known test failures and their status (audit Batch 5, 2026-11-24).** Each was run on the current build AND on a checkout of committed HEAD (`fe6ebbe`, built and served
 on port 4174). None was a gameplay defect; every one is a test or harness problem, and none was "fixed" by deleting or weakening an assertion.
 
-| Test | Reproduced | On committed HEAD | Cause | Status |
-|---|---|---|---|---|
-| `oven-step-qa` E2 | yes, exit 1 | yes, exit 1 | The test lists the restaurant files an approved phase may add; six files committed since were not listed: `ambientDiners.ts`, `staffLifeWide.ts`, `cleaningDirt.ts` (wide dining-room scenery), `quickRestock.ts` (clears expired lots first, `d4dbda8`), `cityLeague.ts`, `restaurantPrestige.ts` (Chef Pride). Each was read for money, save, random and ranking code first. A test issue | FIXED: those six, plus `runClock.ts` and `shiftRecognition.ts`, are listed with a RULE CHANGE note. Exit 0 |
-| `tools/e2e/knifereport.mjs` | yes, `TimeoutError` after 30 s | yes | Written for a brand-new player who lands on the cutting board after the intro. Since the developer's 2026-10-30 rule ("nothing is given free") that player lands in the Kitchen and must buy the first food, so the board never came. A test issue | FIXED: the setup is now a seeded player with the food, as in `chefrecords.mjs`. All 26 layout checks (six screen sizes, the longest content) are unchanged and PASS on the current and the HEAD build |
-| `tools/e2e/kitchenstrip.mjs` K1 | yes | yes | Expected "$16,000.00" and "Lv 5"; the restaurant's Growing Kitchen costs $6,000 since 2026-11-02 and the lock badge counts services ("2 services"). A stale test | FIXED: expectation updated to the current rules with a RULE CHANGE note (same intent: the strip names the Growing Kitchen with its real price, locked until its level) |
-| `tools/e2e/chefrecords.mjs` (intermittent) | yes: 5 of 9 runs, 1 of 8, and 4 of 6 on HEAD | yes | The solver aims at fixed 430x900 points. At 390x844 they sit 26 px right and 28 px low of the ingredient (measured from the canvas), so the last slice sometimes missed: `STUCK at Strawberry\|11\|12\|slice`. The cutting game is fine (with the real canvas position the same plate completes every time). A solver geometry defect | FIXED: the test aims from the real canvas at every size (`geometryFromCanvas`; identical at 430x900). Assertions unchanged. 25 of 25 runs pass on the current build |
-| Harness: Chrome profile folders piled up (618 once) and slowed the dev server until `shiftcard.mjs` timed out | yes | yes | `launch()` never removed its profile folder | FIXED: per-launch folder removed on close and on exit; `clean-profiles.mjs`; `harness-cleanup.mjs` self-test |
+| Test                                                                                                          | Reproduced                                   | On committed HEAD | Cause                                                                                                                                                                                                                                                                                                                                                                                       | Status                                                                                                                                                                                                |
+| ------------------------------------------------------------------------------------------------------------- | -------------------------------------------- | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `oven-step-qa` E2                                                                                             | yes, exit 1                                  | yes, exit 1       | The test lists the restaurant files an approved phase may add; six files committed since were not listed: `ambientDiners.ts`, `staffLifeWide.ts`, `cleaningDirt.ts` (wide dining-room scenery), `quickRestock.ts` (clears expired lots first, `d4dbda8`), `cityLeague.ts`, `restaurantPrestige.ts` (Chef Pride). Each was read for money, save, random and ranking code first. A test issue | FIXED: those six, plus `runClock.ts` and `shiftRecognition.ts`, are listed with a RULE CHANGE note. Exit 0                                                                                            |
+| `tools/e2e/knifereport.mjs`                                                                                   | yes, `TimeoutError` after 30 s               | yes               | Written for a brand-new player who lands on the cutting board after the intro. Since the developer's 2026-10-30 rule ("nothing is given free") that player lands in the Kitchen and must buy the first food, so the board never came. A test issue                                                                                                                                          | FIXED: the setup is now a seeded player with the food, as in `chefrecords.mjs`. All 26 layout checks (six screen sizes, the longest content) are unchanged and PASS on the current and the HEAD build |
+| `tools/e2e/kitchenstrip.mjs` K1                                                                               | yes                                          | yes               | Expected "$16,000.00" and "Lv 5"; the restaurant's Growing Kitchen costs $6,000 since 2026-11-02 and the lock badge counts services ("2 services"). A stale test                                                                                                                                                                                                                            | FIXED: expectation updated to the current rules with a RULE CHANGE note (same intent: the strip names the Growing Kitchen with its real price, locked until its level)                                |
+| `tools/e2e/chefrecords.mjs` (intermittent)                                                                    | yes: 5 of 9 runs, 1 of 8, and 4 of 6 on HEAD | yes               | The solver aims at fixed 430x900 points. At 390x844 they sit 26 px right and 28 px low of the ingredient (measured from the canvas), so the last slice sometimes missed: `STUCK at Strawberry\|11\|12\|slice`. The cutting game is fine (with the real canvas position the same plate completes every time). A solver geometry defect                                                       | FIXED: the test aims from the real canvas at every size (`geometryFromCanvas`; identical at 430x900). Assertions unchanged. 25 of 25 runs pass on the current build                                   |
+| Harness: Chrome profile folders piled up (618 once) and slowed the dev server until `shiftcard.mjs` timed out | yes                                          | yes               | `launch()` never removed its profile folder                                                                                                                                                                                                                                                                                                                                                 | FIXED: per-launch folder removed on close and on exit; `clean-profiles.mjs`; `harness-cleanup.mjs` self-test                                                                                          |
 
 **Still open (not caused by Chef Pride, not changed here):**
+
 - (The Prep Cook Auto persistence bug listed here earlier is fixed: `docs/planning/PREP-COOK-AUTO-FIX-2026-11-24.md`; `prepcook.mjs` and `tablecash.mjs` still fail on their stale setup and need migrating, see the table above.)
 - Release verification (2026-11-24): the twelve tests below were diagnosed one by one. NONE is a gameplay defect found so far; each is a stale expectation or setup. `guide` G1: since
   2026-11-08 the guide points upstairs only with the first machine's price plus $300 in the till, and the knife step comes first, so the old $20 seed cannot reach it. `restaurantday` 1: a
@@ -3312,7 +3315,9 @@ build): `Knifecraft vegetables/`, `Knifecraft Phase 1 review/`, `Shop UI/`,
 `knifecraft_kitchen_webp/`, `Market.png`, `*.docx`, `*.md` audits.
 `.github/workflows/deploy.yml` deploys GitHub Pages on every push to `main`
 (the live test site, §0).
+
 - **First 20 levels, round 2 (2026-11-10):** `restaurant/levelTeasers.ts` (a "Next: ..." line on the last plate of Levels 1-20), `config/featureUnlocks.ts` (one `feature_unlocked` analytics event per opening, once per first completion), `restaurant/milestoneChests.ts` (Hype chests at Levels 5 / 10 / 15 / 20; never money), Sauce Station at Level 7 (first round = Lemon Dressing), Delivery Inspection at Level 9. Suites: `level-teaser-qa`, `milestone-chest-qa`. Plan: docs/planning/FIRST-20-LEVELS-ENGAGEMENT-PLAN-2026-11-10.md.
+
 ## Bug report 2026-11-29 (eight fixes)
 
 1. **Kitchen steam** (`game/kitchen/steamFilm.ts`, `KitchenAmbient.tsx`): each pot's steam is one canvas painted by one rAF loop (two neighbouring film frames crossfaded
@@ -3391,6 +3396,20 @@ A mode of Endless Prep Rush (`game/prepRush.ts` `QUICK_CUT`, `RushMode`, `durati
 30 s; the same belt, cuts, bowl and scoring; no intro card (it starts when the scene is ready); a miss only resets the combo (no hearts, no miss limit); a perfect (clean) streak chip; results "Nice cutting!" with "Cut again" (one tap) and "Back to the kitchen"; a haptic tick per cut through `game/haptics.ts`.
 Production rules: plain art, memory-only best score, no save, ledger, money, ad or Reputation until the developer has played it on a phone. Guards: `quick-cut-qa`, `tools/e2e/quickcut.mjs`. Plan: `docs/planning/YOUTUBE-LAUNCH-CHECKLIST-2026-12-04.md` step 3.
 
+### YouTube fork: proper Quick Cut: the front door and the daily loop (2026-12-12)
+
+RULE CHANGE (developer 2026-12-12, asked and answered "Quick Cut first"): the opening of 2026-12-04 now starts with a Quick Cut. Plan `docs/planning/QUICK-CUT-PROPER-PLAN-2026-12-12.md`.
+
+- **Front door:** `YOUTUBE_FRONT_DOOR` (`config/youtubeOpening.ts`; needs `YOUTUBE_OPENING`; `VITE_YT_FRONTDOOR=0` switches it off). App's load puts a fresh save (`isFreshSave && needsTaster`) on screen `quick-cut`; `tasterActive` holds back the name card and the prompts behind it; `gameReady` is sent when the taster is the first touchable screen (`firstScreenShown`). `PrepRush` `frontDoor`: a coach hand (`quick-coach`, `kc-coach-swipe`, still under Reduced motion) until the first cut; the run pays nothing (`onQuickDone` is not called: no Reputation, no chest); the card offers only "Open your restaurant" and "Cut again", pause offers "Open your restaurant". `finishTaster` saves `tasterDone` and goes to the Kitchen, where the name card shows and the 2026-12-04 opening goes on.
+- **Saved progress:** `game/quickCut/progress.ts`, `business.quickCut` (optional, nested; `v: 1`, `best`, `bestStars`, `runs`, `tasterDone`, `daily { day, best, stars }`, `streak`, `lastDay`). `withQuickRun` is the one writer for a finished run (App `quickCutRun`); read defensively by `quickCutOf`. Days are the device's calendar day (`dailyKeyFor`), not the game day. No money, no ledger entry, no Reputation (those stay in `quickCutDone`).
+- **Daily challenge:** `dailySeedFor(now)` (a hash of the day) goes through `PrepRushBridge.start(mode, look, seed)` to `PrepRushScene.start({ seed })` and `rushSequence(seed)`; only Quick Cut takes a seed. The same order for the whole day, a different one tomorrow; unlimited tries, only the day's best is kept; the plain run keeps its fixed seed.
+- **Streak:** days in a row with at least one run (`withQuickRun`); a missed day starts at 1 again; nothing is taken away or locked (`streakToday` shows it for today and yesterday only).
+- **Result card:** "Your best" / "New best!" (saved, not only this session), `quick-next-star` ("N more pieces for the next star", from `piecesToNextStar`), `quick-streak-days`, `quick-daily` (Daily challenge), and for a challenge run "Daily challenge" / "Best today".
+- **Loading, shell and "game ready" (measured 2026-12-12, 4x CPU, fast 4G, no cache, `loadtime.mjs`):** the belt needs Phaser (about 1.2 MB), so a brand-new player first sees `TasterShell` (plain React, the coach hand and "Swipe through the food!", shown by `ScreensRouter`'s Suspense fallback, no Phaser); App starts `loadPrepRush()` at once for a fresh save; `PrepRush` sends `gameReady` when its scene is READY (or after 10 s), not before. Numbers: the shell paints at about 2.9 s, the belt can be cut at about 4.8-5.0 s (YouTube SHOULD: interactive within 5 s: borderline), on slow 4G 6.3 s and 11.3 s. The name-first opening showed its card at about 1.1 s and the first cut about 3 s after the pick, so the front door is SLOWER to the first touch on a slow phone; this is the cost of "Quick Cut first".
+- **Gate 4 (2026-12-12):** `QUICK_TASTER` / `starsAtFor` / `quickCutStars(stats, taster)` (`prepRush.ts`): the first-screen run needs 4 and 8 pieces for 2 and 3 stars (normal 8 and 12) and shows ingredients 1.2x for the first 8 s (the scene's `assist`, set by `PrepRushBridge.start(mode, look, seed, assist)`; only Quick Cut, only the front door); `piecesToNextStar(prepared, taster)`. HUD: `quick-meter` (three stars, star 1 at the first cut, `kc-star-pop`, the "bell" sound). The taster's card shows `quick-next-guest` (Level 1's dish picture via `levelDishArts`). For a fresh save App's loading screen waits for no Kitchen picture (`tasterFirst`). The taster still pays nothing.
+- **Kitchen tile:** `quickTileLine(info)` (progress.ts): "30 seconds · swipe the belt · no fail" for a new player, then "🔥 N days in a row" after today's run, "🔥 N-day streak · today's challenge is open" the next day, "a new daily challenge is open" after a longer gap (the streak is the only thing lost). Guard `quick-cut-proper-qa` K, `frontdoor.mjs` P2d.
+- **Guards:** `quick-cut-proper-qa`, `tools/e2e/frontdoor.mjs`; harness `launch({ taster })`.
+
 ### YouTube fork: cut feel levels and the feel lab (2026-12-06)
 
 The normal cutting has four feel levels (`config/cutFeel.ts`): 0 calm, 1 juicy (as before the plan), 2 spicy (default), 3 unhinged. Presentation only: no cut, grade, pay, Reputation, ledger or save field reads it. `feelAtLeast(n)` gates each later effect; calm is read by `PreparationScene.reducedMotion()` as Reduced motion. `?feel=0..3` (or a name) starts at a level; the level lives in memory.
@@ -3410,6 +3429,7 @@ Step 6 (clips): `tools/e2e/feelclip.mjs [portrait|wide] [level]` and `docs/youtu
 ### YouTube fork: Quick Cut rewards, juice, chaos and the Collection (2026-12-04, developer "do all the tasks")
 
 RULE CHANGE of the Quick Cut production rules ("no rewards or ads until the phone test"): the developer said to do the whole checklist, so these are built; the phone test is still the developer's to do.
+
 - **Offer:** Paige's beat `quick-cut-offer` (`restaurant/assistant.ts`, YouTube build only, completed 1 to 4, priority 60 after her first-pay tip, NO Later because `rival-chefs-qa` I2 keeps Later for rival messages; never required, the Kitchen tile stays). It arrives only at a calm Kitchen visit once Grandma's Market pointer is answered; browser guard `tools/e2e/qcoffer.mjs`. After the first serve the game no longer rolls on to Level 2 by itself (`finishCampaignLevel`, `firstOfYouTube`): the Kitchen shows one card at a time.
 - **Reputation:** a 3-star run (`quickCutStars`: 8 and 12 prepared pieces for 2 and 3 stars) is one more game in `withGameReputation(save, "quick-cut", stars)`: +10, once a game day (the existing limit; `reputation-qa` A2b). No money.
 - **Ad:** `quick_cut_extra` ("+10 seconds" on the result card, `ads/gameAds.ts`, daily cap 3, `AD_PLACEMENT.quickCutExtra`), through App's `watchGameAd` -> `watchRewarded` (+10 Reputation like every ad), the run continues with its score and combo (`RUSH_CMD.EXTEND`). No money, no ledger. With no ad (missing function or refusal) the button simply says so and "Cut again" stays (`youtubeBridge.ts` `askYouTube`; `tools/e2e/yt-noads.mjs`).
@@ -3432,21 +3452,20 @@ RULE CHANGE of the Quick Cut production rules ("no rewards or ads until the phon
 
 Schedule and rules: `docs/planning/REQUIRED-UPGRADES-PLAN-2026-12-08.md`. Wiring:
 
-| Step | Where |
-|---|---|
-| Schedule, "is it due", purchase | `restaurant/requiredUpgrades.ts` (`REQUIRED_UPGRADES`, `upgradeNeedFor`, `upgradeSoonFor`, `buyRequiredUpgrade`) |
-| The check's data | `restaurant/preServiceCheck.ts servicePlanFor` (`upgradeNeed`, `upgradeSoon`); `servicePlanNeedsSheet` opens the sheet |
-| The block and the card | `PreServiceCheck.tsx` (`canStart` includes `!upgradeNeed`), `RequiredUpgradeCard.tsx`, passed by `ServiceCheckLayer.tsx` |
-| Buying | `App.buyRequiredNow` on the latest save; a kitchen's ledger entry through `App.withKitchenEntry` (its one site) |
-| Pay later | kitchen: lent, spent, `takeOnCredit`; machine: `buyStation(..., { onCredit: true })`; repaid by `supplierCredit.repayFromEarnings` |
-| Save | `business.expansion.paidLevel` (one required purchase a service); ownership is the stores' own |
-| Bought on its own screen | `withRequiredCounted` (App `countedAsRequired`: Kitchen Upgrades and the Second Floor) counts the asked-for item as that service's purchase |
-| Countdown | `Kitchen.tsx` next-upgrade strip, `SecondFloorView.tsx` card and pill, the check's `psc-upgrade-soon` line |
-| Analytics | `required_upgrade_shown`, `required_upgrade_bought` (`item`, `level`, `credit`) |
+| Step                            | Where                                                                                                                                       |
+| ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| Schedule, "is it due", purchase | `restaurant/requiredUpgrades.ts` (`REQUIRED_UPGRADES`, `upgradeNeedFor`, `upgradeSoonFor`, `buyRequiredUpgrade`)                            |
+| The check's data                | `restaurant/preServiceCheck.ts servicePlanFor` (`upgradeNeed`, `upgradeSoon`); `servicePlanNeedsSheet` opens the sheet                      |
+| The block and the card          | `PreServiceCheck.tsx` (`canStart` includes `!upgradeNeed`), `RequiredUpgradeCard.tsx`, passed by `ServiceCheckLayer.tsx`                    |
+| Buying                          | `App.buyRequiredNow` on the latest save; a kitchen's ledger entry through `App.withKitchenEntry` (its one site)                             |
+| Pay later                       | kitchen: lent, spent, `takeOnCredit`; machine: `buyStation(..., { onCredit: true })`; repaid by `supplierCredit.repayFromEarnings`          |
+| Save                            | `business.expansion.paidLevel` (one required purchase a service); ownership is the stores' own                                              |
+| Bought on its own screen        | `withRequiredCounted` (App `countedAsRequired`: Kitchen Upgrades and the Second Floor) counts the asked-for item as that service's purchase |
+| Countdown                       | `Kitchen.tsx` next-upgrade strip, `SecondFloorView.tsx` card and pill, the check's `psc-upgrade-soon` line                                  |
+| Analytics                       | `required_upgrade_shown`, `required_upgrade_bought` (`item`, `level`, `credit`)                                                             |
 
 To move or add a requirement, edit `REQUIRED_UPGRADES` only and run `required-upgrades-qa` (A and F).
 The header comment in `kitchenUpgradeDefinitions.ts` still says a tier "never gates play": that is out of date (`phase5-qa` A1 freezes the file, comments included).
-
 
 ## Dining room seating (2026-12-08)
 

@@ -73,8 +73,10 @@ export const SAVE_KEY = "knifecraft_save";
  * `nameCard: true` leaves the one-time restaurant naming card (2026-10-17) on screen for the
  * test to answer (restaurantname.mjs); otherwise a new player's card is answered with
  * "Keep" as soon as it shows, so tests about other things carry on past it.
+ * `taster: true` leaves the Quick Cut first screen (the front door, 2026-12-12, config/youtubeOpening.ts YOUTUBE_FRONT_DOOR) for the test to play (frontdoor.mjs);
+ * otherwise a new player's taster is left at once (pause, "Open your restaurant"), so the tests that walk the name card and Level 1 carry on as before.
  */
-export async function launch({ nameCard = false } = {}) {
+export async function launch({ nameCard = false, taster = false } = {}) {
   const profileDir = `${OUT}profile-${Date.now()}-${process.pid}-${++launchCount}`;
   profiles.add(profileDir);
   hookExit();
@@ -116,6 +118,18 @@ export async function launch({ nameCard = false } = {}) {
           .find((b) => /^Keep /.test(b.textContent.trim()))
           ?.click();
       new MutationObserver(keep).observe(document, { childList: true, subtree: true });
+    });
+  if (!taster)
+    await page.evaluateOnNewDocument(() => {
+      const leave = () => {
+        const open = [...document.querySelectorAll('[data-testid="rush-paused"] button')].find(
+          (b) => /^Open your restaurant/.test(b.textContent.trim()),
+        );
+        if (open) return open.click();
+        if (document.querySelector('[data-testid="quick-coach"]'))
+          document.querySelector('[aria-label="Pause"]')?.click();
+      };
+      new MutationObserver(leave).observe(document, { childList: true, subtree: true });
     });
   // Offline runs (2026-11-07: the Playgama CDN was unreachable and every test timed out waiting for the Bridge): with KC_OFFLINE_BRIDGE=1 the
   // CDN script is answered by a small local stand-in (storage in localStorage, no ads), so the game boots without the network.

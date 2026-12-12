@@ -81,6 +81,7 @@ import {
   requiredIn,
 } from "@/game/restaurant/requiredUpgrades";
 import type { SaveData } from "@/game/SaveManager";
+import { quickInfoOf, quickTileLine } from "@/game/quickCut/progress";
 import { ScrollCue } from "./common/ScrollCue";
 import { IngredientIcon } from "@/components/kc/common/IngredientIcon";
 import { AskPaigeButton } from "./assistant/AskPaigeButton";
@@ -1152,8 +1153,11 @@ export function OrderBoard({
                   <span className="block font-display text-[13.5px] font-black text-walnut-dark">
                     Quick Cut
                   </span>
-                  <span className="block font-hand text-[13px] text-walnut-dark">
-                    30 seconds · swipe the belt · no fail
+                  <span
+                    className="block font-hand text-[13px] text-walnut-dark"
+                    data-testid="quick-cut-tile-line"
+                  >
+                    {quickTileLine(quickInfoOf(save, new Date()))}
                   </span>
                 </span>
               </button>
