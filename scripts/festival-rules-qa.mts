@@ -92,13 +92,14 @@ console.log("A. The fifteen events");
   );
   // RULE CHANGE (developer 2026-11-28): "the final 3rd round unlocks the next festival ... playable only after 10 serves or levels" replaces the
   // schedule of Levels 10-90 and the 25 orders after the campaign
+  // RULE CHANGE (developer 2026-12-13, "make the festivals every 5 levels, start at level 5, then 10, 15"): the first opens at Level 5 (was 10) and the wait is 5 services (was 10)
   assert(
     FESTIVAL_STAGES === 3 &&
-      FESTIVAL_WAIT_SERVICES === 10 &&
-      FESTIVAL_FIRST_LEVEL === 10 &&
-      JSON.stringify(FESTIVAL_EVENTS[0]!.unlock) === JSON.stringify({ kind: "level", level: 10 }) &&
+      FESTIVAL_WAIT_SERVICES === 5 &&
+      FESTIVAL_FIRST_LEVEL === 5 &&
+      JSON.stringify(FESTIVAL_EVENTS[0]!.unlock) === JSON.stringify({ kind: "level", level: 5 }) &&
       FESTIVAL_EVENTS.slice(1).every((e) => e.unlock.kind === "previous"),
-    "A4: the first opens at Level 10; every other one after the third stage of the one before, 10 services later",
+    "A4: the first opens at Level 5; every other one after the third stage of the one before, 5 services later",
   );
   // RULE CHANGE (developer 2026-11-28, "design for all the levels and build"): all fifteen are built (was: only the Burger Festival)
   assert(

@@ -172,13 +172,13 @@ console.log("B. The planned surprises");
     restaurant: true,
     longestStepCuts: 9,
     giantOk: true,
-    planned: { id: "avalanche", slot: "event:6", order, teaching },
+    planned: { id: "giant", slot: "event:9", order, teaching }, // (was the avalanche at Level 6: removed 2026-12-12; the same one-order-only rule is shown on Level 9's Giant)
   });
   assert(
     chaosForOrder(planned("t", true)) === null &&
-      chaosForOrder(planned("one")) === "avalanche" &&
+      chaosForOrder(planned("one")) === "giant" &&
       chaosForOrder(planned("two")) === null &&
-      chaosForOrder(planned("one")) === "avalanche",
+      chaosForOrder(planned("one")) === "giant",
     "B4: never while teaching; the first order only (and that one again if asked twice)",
   );
   resetSurprisesForTests();

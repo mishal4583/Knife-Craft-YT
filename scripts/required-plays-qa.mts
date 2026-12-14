@@ -121,11 +121,11 @@ console.log("A. The levels");
     INSPECTION_FIRST_LEVEL === 3 &&
       FRIDGE_SORT_FIRST_LEVEL === 5 &&
       FRIDGE_CHECK_FIRST_LEVEL === 9 &&
-      FESTIVAL_FIRST_LEVEL === 10 &&
+      FESTIVAL_FIRST_LEVEL === 5 &&
       CAR_PARK_FIRST_LEVEL === 12 &&
       CRATE_FIRST_LEVEL === 15 &&
       DESSERT_RUN_FIRST_LEVEL === 18,
-    "A2: they open at Levels 3, 5, 9, 10, 12 and 15; Dessert Run at 18",
+    "A2: they open at Levels 3, 5, 5 (the festival, RULE CHANGE developer 2026-12-13: was 10), 9, 12 and 15; Dessert Run at 18",
   );
   const shelf: Partial<Record<RequiredPlayId, string>> = {
     stockroom: "stockroom",
@@ -137,7 +137,7 @@ console.log("A. The levels");
   };
   const shut = REQUIRED_PLAYS.filter((r) => {
     const id = shelf[r.id];
-    if (!id) return r.beforeLevel <= FESTIVAL_FIRST_LEVEL;
+    if (!id) return r.beforeLevel <= FESTIVAL_FIRST_LEVEL; // shut when asked for at or before the level it opens (festival: opens at 5, asked for before 11)
     return !MINI_GAMES.find((g) => g.id === id)!.open(at(r.beforeLevel), r.beforeLevel);
   });
   assert(shut.length === 0, "A3: every required game is open by the level that asks for it", shut);

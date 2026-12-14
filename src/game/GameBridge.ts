@@ -16,7 +16,6 @@ import {
   type CleanupPayload,
   type FeverPayload,
   type SpecialsPayload,
-  type AvalanchePayload,
 } from "./events";
 import type { KnifeDefinition } from "./knives/knifeTypes";
 import type { BoardDefinition } from "./boards/boardTypes";
@@ -43,8 +42,7 @@ export type GameBridgeEvent =
   | { type: "CLEANUP"; payload: CleanupPayload }
   | { type: "FEVER"; payload: FeverPayload }
   | { type: "CUT_WORD"; payload: { up: boolean } }
-  | { type: "SPECIALS"; payload: SpecialsPayload }
-  | { type: "AVALANCHE"; payload: AvalanchePayload };
+  | { type: "SPECIALS"; payload: SpecialsPayload };
 
 type Listener = (event: GameBridgeEvent) => void;
 
@@ -91,9 +89,6 @@ export class GameBridge {
     );
     this.bus.on(EVT.SPECIALS, (payload: SpecialsPayload) =>
       this.publish({ type: "SPECIALS", payload }),
-    );
-    this.bus.on(EVT.AVALANCHE, (payload: AvalanchePayload) =>
-      this.publish({ type: "AVALANCHE", payload }),
     );
     this.bus.on(EVT.PEEL_PROGRESS, (payload: PeelProgressPayload) =>
       this.publish({ type: "PEEL_PROGRESS", payload }),
@@ -266,11 +261,6 @@ export class GameBridge {
 
   setKnife(knife: KnifeDefinition): void {
     this.bus.emit(CMD.SET_KNIFE, knife);
-  }
-
-  /** Phase 3 (C) — "Skip" on the Vegetable Avalanche. */
-  skipAvalanche(): void {
-    this.bus.emit(CMD.AVALANCHE_SKIP);
   }
 
   setBoard(board: BoardDefinition): void {

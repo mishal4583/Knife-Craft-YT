@@ -1,3 +1,4 @@
+import { FestivalMark } from "../poster/FestivalMark";
 import { formatUsd } from "@/game/money";
 import type { FestivalReward } from "@/game/festival/rewards";
 import { GameAdButton } from "@/components/kc/ads/GameAdButton";
@@ -1082,7 +1083,7 @@ export function FestivalGame({
             <div className="fest-col">
               <p className="fest-kicker">Event {event.number}</p>
               <h1 className="fest-title">
-                {event.emoji} {event.name}
+                <FestivalMark event={event} size={34} /> {event.name}
               </h1>
               {stage !== null ? (
                 <div className="fest-stagepick" data-testid="fest-stage-pick">

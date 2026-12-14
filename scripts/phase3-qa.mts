@@ -268,9 +268,9 @@ assert(
     "B12: leaving tears the game down (no WebGL build-up) and never leaves the game paused",
   );
   assert(
-    /lazy\(\(\) => import\("\.\/PrepRush"\)/.test(
-      code("src/components/kc/prepRush/lazyPrepRush.ts"),
-    ) &&
+    // (2026-12-12: the front door starts the same download early, so the lazy file exports `loadPrepRush = () => import("./PrepRush")` and `lazy(() => loadPrepRush()...)`; still its own dynamic chunk)
+    /import\("\.\/PrepRush"\)/.test(code("src/components/kc/prepRush/lazyPrepRush.ts")) &&
+      /lazy\(\(\) => loadPrepRush\(\)/.test(code("src/components/kc/prepRush/lazyPrepRush.ts")) &&
       /screen === "prep-rush"/.test(code("src/ScreensRouter.tsx")) &&
       /\| "prep-rush"/.test(read("src/components/kc/data.ts")) &&
       /data-testid="prep-rush-tile"/.test(code("src/components/kc/Kitchen.tsx")),
@@ -303,8 +303,10 @@ function run(ctxs: ChaosContext[]): (ChaosEventId | null)[] {
     at,
   );
   assert(
-    seq.filter(Boolean).join() === [...CHAOS.ORDER, CHAOS.ORDER[0]].join(),
-    "C2: a fixed rotation: giant, avalanche, rush hour, Grandma, perfect plating, inspection, then round again",
+    // (28 orders = 7 events: the 5-event rotation once round and its first two again; was 6 events + 1 before the avalanche's removal)
+    seq.filter(Boolean).join() ===
+      Array.from({ length: 7 }, (_, i) => CHAOS.ORDER[i % CHAOS.ORDER.length]).join(),
+    "C2: a fixed rotation: giant, rush hour, Grandma, perfect plating, inspection, then round again (RULE CHANGE developer 2026-12-12: the Vegetable Avalanche was removed from the rotation)",
     seq.filter(Boolean),
   );
   assert(
@@ -329,7 +331,7 @@ function run(ctxs: ChaosContext[]): (ChaosEventId | null)[] {
   for (let i = 0; i < 3; i++) chaosForOrder(fitsAll);
   const skipped = chaosForOrder({ ...fitsAll, giantOk: false });
   assert(
-    skipped === "avalanche",
+    skipped === "rush-hour", // (was "avalanche": removed 2026-12-12; the next in the rotation after Giant is now Rush Hour)
     "C6: an event that can't happen on this order is passed over for the next in the rotation",
     skipped,
   );
@@ -390,33 +392,25 @@ function run(ctxs: ChaosContext[]): (ChaosEventId | null)[] {
       !/RX_FRAC \* w\b/.test(layout.slice(layout.indexOf("const iw"))),
     "C13: Giant scales the ingredient's own geometry only, clamped to the board",
   );
-  assert(
-    /this\.cleanup\)[\s\S]{0,80}onClothDown[\s\S]{0,200}this\.avalanche\)[\s\S]{0,40}onAvalancheDown/.test(
-      body(scene, "private onPointerDown("),
-    ) &&
-      /onAvalancheMove/.test(body(scene, "private onPointerMove(")) &&
-      /this\.avalanche\.swipe = null/.test(body(scene, "private onPointerUp(")) &&
-      /if \(this\.avalanche\) return true;/.test(body(scene, "private coachBlocked(")),
-    "C14: the avalanche owns the board's pointer (no cut can start) and blocks the coach",
-  );
-  const startAv = body(scene, "private startAvalanche(");
-  const endAv = body(scene, "private endAvalanche(");
-  assert(
-    /CHAOS\.AVALANCHE_COUNT/.test(startAv) &&
-      /it\.img\.destroy\(\)/.test(endAv) &&
-      /h\.destroy\(\)/.test(endAv) &&
-      /this\.endAvalanche\("restart"\)/.test(onRestart) &&
-      /AVALANCHE_SKIP/.test(scene),
-    "C15: the avalanche is bounded (a fixed count), Skip-able, and fully destroyed (also on restart)",
-  );
-  // Developer 2026-12-08 ("what is this thing": flat shapes lying on the bread).
-  assert(
-    /targets: \[\.\.\.this\.pieceImages\.values\(\)\],\s*alpha: 0/.test(startAv) &&
-      /this\.paintAvalanche\(/.test(startAv) &&
-      /business\/ingredients\/\$\{kind\}\.webp/.test(body(scene, "private paintAvalanche(")) &&
-      /this\.dropFoodIn\(\)/.test(endAv),
-    "C15b: the order's food waits off the board until the avalanche is gone; the vegetables are the game's own paintings",
-  );
+  // RULE CHANGE (developer 2026-12-12: "remove that loose vegetables from the game, players may get confused"): C14, C15 and C15b (the avalanche owned the
+  // pointer, was bounded and skippable, and painted the game's vegetables) are replaced by one check that the Vegetable Avalanche is gone everywhere.
+  {
+    const gone = [
+      ["PreparationScene", scene],
+      ["kitchenChaos", code("src/game/kitchenChaos.ts")],
+      ["events", code("src/game/events.ts")],
+      ["GameBridge", code("src/game/GameBridge.ts")],
+      ["specialsReport", code("src/game/specialsReport.ts")],
+      ["Preparation.tsx", code("src/components/kc/game/Preparation.tsx")],
+    ].filter(([, text]) => /avalanche/i.test(text as string));
+    assert(
+      gone.length === 0 &&
+        /onClothDown/.test(body(scene, "private onPointerDown(")) &&
+        !/dropFoodIn\(\)/.test(body(scene, "private onRestart(")),
+      "C14: the Vegetable Avalanche is removed (no state, no pointer branch, no event, no Skip, no report line, no card); the cloth still owns the pointer while offered",
+      gone.map(([n]) => n),
+    );
+  }
   assert(
     /this\.chaos === "rush-hour"[\s\S]{0,200}CHAOS\.RUSH_PACE/.test(
       body(scene, "private startPlating("),
@@ -461,15 +455,12 @@ function run(ctxs: ChaosContext[]): (ChaosEventId | null)[] {
     variant: null,
     grandmaBest: 0,
     evenness: 80,
-    avalanche: null,
     inspection: null,
   } as const;
   const L = (o: Partial<Parameters<typeof specialsReportLines>[0]>) =>
     specialsReportLines({ ...base, ...o });
   const all = [
     L({ chaos: "giant" }),
-    L({ chaos: "avalanche", avalanche: { sliced: 8, total: 8 } }),
-    L({ chaos: "avalanche", avalanche: { sliced: 3, total: 8 } }),
     L({ chaos: "rush-hour" }),
     L({ chaos: "grandma", grandmaBest: 8 }),
     L({ chaos: "grandma", grandmaBest: 6 }),
@@ -493,18 +484,16 @@ function run(ctxs: ChaosContext[]): (ChaosEventId | null)[] {
   ];
   const texts = all.map((ls) => ls.map((l) => l.text));
   assert(
-    texts[1]![0]!.includes("all 8") &&
-      texts[2]![0]!.includes("3 of 8") &&
+    all[2]![0]!.good &&
+      !all[3]![0]!.good &&
+      texts[3]![0]!.includes("×6") &&
       all[4]![0]!.good &&
+      texts[4]![0]!.includes("93") &&
       !all[5]![0]!.good &&
-      texts[5]![0]!.includes("×6") &&
-      all[6]![0]!.good &&
-      texts[6]![0]!.includes("93") &&
-      !all[7]![0]!.good &&
-      texts[7]![0]!.includes("71") &&
-      texts[8]![0]!.includes("all clear") &&
-      texts[9]![0]!.includes("2 items near expiry.") &&
-      texts[10]!.join("|") ===
+      texts[5]![0]!.includes("71") &&
+      texts[6]![0]!.includes("all clear") &&
+      texts[7]![0]!.includes("2 items near expiry.") &&
+      texts[8]!.join("|") ===
         "✨ Made with a Golden Tomato|🍅 Giant Ingredient — cut down to size!",
     "C21: the Knife Report's words follow the result (Grandma ×8, Evenness 90, the inspection's own reason)",
     texts,

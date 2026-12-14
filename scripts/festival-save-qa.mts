@@ -219,8 +219,9 @@ console.log("A. The save");
 console.log("B. The unlocks");
 {
   assert(
-    status(at(9), "burger").state === "level" && status(at(10), "burger").state === "open",
-    "B1: the Burger Festival opens at Level 10",
+    // RULE CHANGE (developer 2026-12-13, "make the festivals every 5 levels, start at level 5, then 10, 15"): opens at Level 5 (was 10), the wait is 5 services (was 10)
+    status(at(4), "burger").state === "level" && status(at(5), "burger").state === "open",
+    "B1: the Burger Festival opens at Level 5",
   );
   // RULE CHANGE (developer 2026-11-28): "the final 3rd round unlocks the next festival ... playable only after 10 serves or levels". The old B2-B13
   // (Levels 20-90, then the 25-order schedule after the campaign) are replaced by these.
@@ -246,28 +247,28 @@ console.log("B. The unlocks");
   );
   const three = win(two, "burger", 3);
   assert(
-    left(three, "pizza") === 10 && left(moved(three, 21), "pizza") === 1,
-    "B4: the third stage won: Pizza is 10 services away, then 1 after nine more levels",
-    [left(three, "pizza"), left(moved(three, 21), "pizza")],
+    left(three, "pizza") === 5 && left(moved(three, 16), "pizza") === 1,
+    "B4: the third stage won: Pizza is 5 services away, then 1 after four more levels",
+    [left(three, "pizza"), left(moved(three, 16), "pizza")],
   );
-  assert(left(moved(three, 22), "pizza") === "open", "B5: after the tenth, it is open");
+  assert(left(moved(three, 17), "pizza") === "open", "B5: after the fifth, it is open");
   assert(
-    left(win(moved(three, 17), "burger", 3), "pizza") === 5,
+    left(win(moved(three, 14), "burger", 3), "pizza") === 3,
     "B6: replaying the third stage never starts the wait again",
   );
   // won near the campaign's end: the Endless Restaurant's orders finish the wait
   const nearEnd = win(win(win(at(91), "burger", 1), "burger", 2), "burger", 3);
   const doneSave: SaveData = orders({ ...nearEnd, levelProgress: finished.levelProgress }, 100);
   assert(
-    servicesOf(doneSave) === levels.length && left(doneSave, "pizza") === 9,
+    servicesOf(doneSave) === levels.length && left(doneSave, "pizza") === 4,
     "B7: menu guests served during the campaign are not services; the last level is one",
     [servicesOf(doneSave), left(doneSave, "pizza")],
   );
   const endless = withFestivalBaseline(orders(doneSave, 101), 100);
   assert(
-    left(endless, "pizza") === 8 && left(orders(endless, 109), "pizza") === "open",
+    left(endless, "pizza") === 3 && left(orders(endless, 104), "pizza") === "open",
     "B8: then each Endless Restaurant order is a service, from the first one",
-    [left(endless, "pizza"), left(orders(endless, 109), "pizza")],
+    [left(endless, "pizza"), left(orders(endless, 104), "pizza")],
   );
   assert(
     status(moved(three, 91), "sandwich").state === "previous",
@@ -295,7 +296,7 @@ console.log("B. The unlocks");
     waitingFestival(at(12))?.id === "burger" &&
       waitingFestival(recordFestivalRound(at(12), "burger", { score: 1, stars: 0, won: false })) ===
         undefined &&
-      waitingFestival(at(9)) === undefined,
+      waitingFestival(at(4)) === undefined,
     "B14: the Kitchen points at an open festival never played (only one that can be played)",
   );
 }

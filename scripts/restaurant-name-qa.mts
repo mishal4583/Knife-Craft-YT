@@ -119,7 +119,9 @@ console.log("W. Wiring");
   const journal = read("src/components/kc/Journal.tsx");
   const ranking = read("src/components/kc/CityRanking.tsx");
   assert(
-    /RESTAURANT_MODE && save\.story\.introDone && !showIntro && needsRestaurantName\(save\)/.test(
+    // RULE CHANGE (developer 2026-12-12, "Quick Cut first"): a brand-new player meets the 30 s taster before anything else, so the naming card also waits while the
+    // taster is up (`&& !tasterActive`); the line broke across lines when that was added, so the pattern now ignores line breaks.
+    /RESTAURANT_MODE\s*&&\s*save\.story\.introDone\s*&&\s*!showIntro\s*&&\s*needsRestaurantName\(save\)\s*&&\s*!tasterActive/.test(
       app,
     ) &&
       /\{showIntro \|\| askRestaurantName \? \(/.test(app) &&

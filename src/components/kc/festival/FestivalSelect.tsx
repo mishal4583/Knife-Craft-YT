@@ -1,3 +1,4 @@
+import { FestivalMark } from "../poster/FestivalMark";
 import type { SaveData } from "@/game/SaveManager";
 import { AudioManager } from "@/game/AudioManager";
 import { rivalPortraitPath } from "@/game/chefArt";
@@ -96,7 +97,7 @@ export function FestivalSelect({
                 aria-hidden="true"
                 className={`grid h-14 w-14 shrink-0 place-items-center rounded-2xl bg-[#ffe2b0] text-[30px] ${state === "locked" ? "grayscale" : ""}`}
               >
-                {event.emoji}
+                <FestivalMark event={event} size={40} />
               </span>
               <span className="min-w-0 flex-1">
                 <span className="block font-ui text-[11px] font-black uppercase tracking-wide text-[#a4581c]">

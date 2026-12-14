@@ -1,5 +1,5 @@
 import { useEscapeClose } from "./common/useEscapeClose";
-import { useEffect, useRef, useState } from "react";
+import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { cn } from "@/lib/utils";
 import type { SaveData } from "@/game/SaveManager";
 import { miniGameViews, type MiniGameView } from "@/game/business/miniGames";
@@ -15,6 +15,14 @@ import { FESTIVAL_FIRST_LEVEL } from "@/game/festival/events";
 import { waitingFestival } from "@/game/festival/schedule";
 import { masteryShort } from "@/game/progression/miniGameMastery";
 import { YOUTUBE_OPENING } from "@/game/config/youtubeOpening";
+import { miniGamePoster, miniGamePosterDue, miniGamesCoach } from "@/game/poster/posterData";
+import { CoachMarks, Poster } from "./poster/lazyPoster";
+import { posterHeroReady } from "./poster/posterArt";
+
+/** The mini-games whose poster was shown in this visit (session memory only; nothing is saved: plan POSTERS section 6). */
+const posterSeen = new Set<string>();
+/** Whether the sheet's tutorial overlay was shown in this visit (session memory only; nothing is saved). */
+let coachSeen = false;
 import { openableChests } from "@/game/collection/collection";
 
 /**
@@ -44,11 +52,16 @@ export function MiniGamesSheet({
   useEscapeClose(onClose);
   const u = useUnlockText();
   const has = useMiniGameArt();
-  const views = miniGameViews(save, level);
+  const views = useMemo(() => miniGameViews(save, level), [save, level]);
   const open = views.filter((v) => v.state !== "locked").length;
   const closeRef = useRef<HTMLButtonElement>(null);
   // Two sections (developer 2026-11-22: Cleaning is a section of its own under this button, apart from the games and from Business).
   const [section, setSection] = useState<"games" | "cleaning">("games");
+  // the game whose poster is up over the sheet (a game never played shows it once a visit, then the game's own how-to as before)
+  const [poster, setPoster] = useState<MiniGameView | null>(null);
+  // the tutorial overlay: due until "Stock the shelves" is played (derived, no save field), shown once a visit
+  const coachMarks = useMemo(() => miniGamesCoach(save, level, views), [save, level, views]);
+  const [coachOn, setCoachOn] = useState(() => !coachSeen && coachMarks.length > 0);
   const cleaningLocked = level < CLEANING_FROM_LEVEL;
   const cleaningWaiting = cleaningLocked ? 0 : cleanlinessOf(save).tasks.length;
 
@@ -89,251 +102,291 @@ export function MiniGamesSheet({
   const festival = RESTAURANT_MODE && section === "games";
 
   return (
-    <div
-      className="absolute inset-0 z-40 flex items-end justify-center bg-walnut-dark/60 backdrop-blur-[2px]"
-      onClick={onClose}
-      data-testid="minigames-backdrop"
-    >
-      {/* Flush with the bottom of the window at every size, never a floating card: the dim strip round it stays (a tap there closes it). */}
-      <section
-        ref={sheetRef}
-        role="dialog"
-        aria-modal="true"
-        aria-label="Mini-games"
-        data-testid="minigames-sheet"
-        data-art={painted ? "1" : "0"}
-        onClick={(e) => e.stopPropagation()}
-        className="anim-up relative flex h-[90%] w-full max-w-[560px] flex-col overflow-hidden rounded-t-[24px] px-3 pb-2 pt-[26px] shadow-[0_-8px_28px_rgba(34,18,8,0.45)] land:h-[min(92%,520px)] land:max-w-[780px] [@media(max-height:430px)]:pt-[16px]"
+    <>
+      <div
+        className="absolute inset-0 z-40 flex items-end justify-center bg-walnut-dark/60 backdrop-blur-[2px]"
+        onClick={onClose}
+        data-testid="minigames-backdrop"
       >
-        <div
-          aria-hidden
-          data-testid="minigames-panel"
-          className="pointer-events-none absolute inset-0 border-x-[5px] border-[#e9a83c] bg-[radial-gradient(circle_at_50%_26%,#fff6dd_0%,#fbe6b8_62%,#efc986_100%)]"
-        />
-        <Awning painted={has("awning")} />
-        <Leaves has={has} />
-        <div className="relative flex items-center justify-between gap-2">
-          <div className="flex min-w-0 items-center gap-2">
-            {has("title-plaque") ? (
-              <div className="relative h-[54px] w-[171px] shrink-0 [@media(max-width:359px)]:h-[44px] [@media(max-width:359px)]:w-[139px] [@media(max-height:430px)]:h-[50px] [@media(max-height:430px)]:w-[159px]">
+        {/* Flush with the bottom of the window at every size, never a floating card: the dim strip round it stays (a tap there closes it). */}
+        <section
+          ref={sheetRef}
+          role="dialog"
+          aria-modal="true"
+          aria-label="Mini-games"
+          data-testid="minigames-sheet"
+          data-art={painted ? "1" : "0"}
+          onClick={(e) => e.stopPropagation()}
+          className="anim-up relative flex h-[90%] w-full max-w-[560px] flex-col overflow-hidden rounded-t-[24px] px-3 pb-2 pt-[26px] shadow-[0_-8px_28px_rgba(34,18,8,0.45)] land:h-[min(92%,520px)] land:max-w-[780px] [@media(max-height:430px)]:pt-[16px]"
+        >
+          <div
+            aria-hidden
+            data-testid="minigames-panel"
+            className="pointer-events-none absolute inset-0 border-x-[5px] border-[#e9a83c] bg-[radial-gradient(circle_at_50%_26%,#fff6dd_0%,#fbe6b8_62%,#efc986_100%)]"
+          />
+          <Awning painted={has("awning")} />
+          <Leaves has={has} />
+          <div className="relative flex items-center justify-between gap-2">
+            <div className="flex min-w-0 items-center gap-2">
+              {has("title-plaque") ? (
+                <div className="relative h-[54px] w-[171px] shrink-0 [@media(max-width:359px)]:h-[44px] [@media(max-width:359px)]:w-[139px] [@media(max-height:430px)]:h-[50px] [@media(max-height:430px)]:w-[159px]">
+                  <img
+                    src={mgUrl("title-plaque")}
+                    alt=""
+                    aria-hidden
+                    draggable={false}
+                    className="absolute inset-0 h-full w-full drop-shadow-[0_4px_4px_rgba(60,15,0,0.4)]"
+                  />
+                  {/* (the plaque's middle sits below its chef's hat) */}
+                  <h2 className="relative flex h-full items-center justify-center whitespace-nowrap pt-[9%] font-display text-[18px] [@media(max-width:359px)]:text-[15px] font-black leading-none text-[#fff3d4] [text-shadow:0_2px_2px_rgba(60,8,0,0.75)] [@media(max-height:430px)]:text-[17px]">
+                    Mini-games
+                  </h2>
+                </div>
+              ) : (
+                <div className="relative shrink-0 rounded-[16px] border-[3px] border-[#ffd36b] bg-[linear-gradient(180deg,#d4311f,#8e130c)] px-4 py-1.5 shadow-[0_0_0_2px_#a4611a,0_4px_6px_rgba(60,15,0,0.35)]">
+                  <h2 className="whitespace-nowrap font-display text-[19px] font-black leading-none text-[#fff3d4] [text-shadow:0_2px_2px_rgba(60,8,0,0.7)]">
+                    Mini-games
+                  </h2>
+                </div>
+              )}
+              <p
+                data-testid="minigames-count"
+                className="min-w-0 whitespace-nowrap rounded-full border-2 border-[#d9ae62] [@media(max-width:359px)]:px-1.5 [@media(max-width:359px)]:text-[11px] bg-[#fff6df] px-3 py-1 font-display text-[12.5px] font-black leading-tight text-[#4a2410] shadow-sm"
+              >
+                {section === "cleaning"
+                  ? cleaningLocked
+                    ? "locked"
+                    : cleaningWaiting > 0
+                      ? `${cleaningWaiting} ${cleaningWaiting === 1 ? "job" : "jobs"} waiting`
+                      : "all clean"
+                  : `${open} of ${views.length} open`}
+              </p>
+            </div>
+            <button
+              ref={closeRef}
+              type="button"
+              aria-label="Close mini-games"
+              data-testid="minigames-close"
+              onClick={onClose}
+              className={cn(
+                "press relative grid h-12 w-12 shrink-0 place-items-center rounded-full font-ui text-[22px] font-black leading-none text-white",
+                !has("close-button") &&
+                  "border-[3px] border-[#ffd36b] bg-[radial-gradient(circle_at_40%_30%,#f2573f,#a8160c_72%)] shadow-[0_0_0_2px_#a4611a,0_4px_6px_rgba(60,15,0,0.4)] [text-shadow:0_2px_2px_rgba(60,8,0,0.6)]",
+              )}
+            >
+              {has("close-button") ? (
+                // the painted button carries its own cross
                 <img
-                  src={mgUrl("title-plaque")}
+                  src={mgUrl("close-button")}
                   alt=""
                   aria-hidden
                   draggable={false}
-                  className="absolute inset-0 h-full w-full drop-shadow-[0_4px_4px_rgba(60,15,0,0.4)]"
+                  className="absolute inset-0 h-full w-full object-contain drop-shadow-[0_3px_4px_rgba(60,15,0,0.45)]"
                 />
-                {/* (the plaque's middle sits below its chef's hat) */}
-                <h2 className="relative flex h-full items-center justify-center whitespace-nowrap pt-[9%] font-display text-[18px] [@media(max-width:359px)]:text-[15px] font-black leading-none text-[#fff3d4] [text-shadow:0_2px_2px_rgba(60,8,0,0.75)] [@media(max-height:430px)]:text-[17px]">
-                  Mini-games
-                </h2>
-              </div>
-            ) : (
-              <div className="relative shrink-0 rounded-[16px] border-[3px] border-[#ffd36b] bg-[linear-gradient(180deg,#d4311f,#8e130c)] px-4 py-1.5 shadow-[0_0_0_2px_#a4611a,0_4px_6px_rgba(60,15,0,0.35)]">
-                <h2 className="whitespace-nowrap font-display text-[19px] font-black leading-none text-[#fff3d4] [text-shadow:0_2px_2px_rgba(60,8,0,0.7)]">
-                  Mini-games
-                </h2>
-              </div>
-            )}
-            <p
-              data-testid="minigames-count"
-              className="min-w-0 whitespace-nowrap rounded-full border-2 border-[#d9ae62] [@media(max-width:359px)]:px-1.5 [@media(max-width:359px)]:text-[11px] bg-[#fff6df] px-3 py-1 font-display text-[12.5px] font-black leading-tight text-[#4a2410] shadow-sm"
-            >
-              {section === "cleaning"
-                ? cleaningLocked
-                  ? "locked"
-                  : cleaningWaiting > 0
-                    ? `${cleaningWaiting} ${cleaningWaiting === 1 ? "job" : "jobs"} waiting`
-                    : "all clean"
-                : `${open} of ${views.length} open`}
-            </p>
+              ) : (
+                "✕"
+              )}
+            </button>
           </div>
-          <button
-            ref={closeRef}
-            type="button"
-            aria-label="Close mini-games"
-            data-testid="minigames-close"
-            onClick={onClose}
-            className={cn(
-              "press relative grid h-12 w-12 shrink-0 place-items-center rounded-full font-ui text-[22px] font-black leading-none text-white",
-              !has("close-button") &&
-                "border-[3px] border-[#ffd36b] bg-[radial-gradient(circle_at_40%_30%,#f2573f,#a8160c_72%)] shadow-[0_0_0_2px_#a4611a,0_4px_6px_rgba(60,15,0,0.4)] [text-shadow:0_2px_2px_rgba(60,8,0,0.6)]",
-            )}
-          >
-            {has("close-button") ? (
-              // the painted button carries its own cross
-              <img
-                src={mgUrl("close-button")}
-                alt=""
-                aria-hidden
-                draggable={false}
-                className="absolute inset-0 h-full w-full object-contain drop-shadow-[0_3px_4px_rgba(60,15,0,0.45)]"
-              />
-            ) : (
-              "✕"
-            )}
-          </button>
-        </div>
 
-        <div
-          className={cn(
-            "relative mt-2 flex min-h-0 flex-1 flex-col gap-2",
-            festival &&
-              "land:grid land:grid-cols-[minmax(0,1fr)_clamp(160px,23%,180px)] land:grid-rows-[auto_minmax(0,1fr)] land:gap-x-3",
-          )}
-        >
           <div
-            role="tablist"
-            aria-label="Mini-games sections"
-            data-testid="minigames-tabs"
             className={cn(
-              "flex shrink-0 gap-1.5",
-              !tabsPainted &&
-                "rounded-full border-[3px] border-[#ffd36b] bg-[linear-gradient(180deg,#fff1cc,#f4d391)] p-[3px] shadow-[0_0_0_2px_#a4611a,0_3px_5px_rgba(60,20,0,0.3)]",
+              "relative mt-2 flex min-h-0 flex-1 flex-col gap-2",
+              festival &&
+                "land:grid land:grid-cols-[minmax(0,1fr)_clamp(160px,23%,180px)] land:grid-rows-[auto_minmax(0,1fr)] land:gap-x-3",
             )}
           >
-            {(
-              [
-                { id: "games", icon: "🎮", label: "Mini-games", badge: null },
-                { id: "cleaning", icon: "🧹", label: "Cleaning", badge: cleaningWaiting },
-                // The Collection Book (retention Batch 4, developer 2026-12-11): the way in for the normal game, YouTube build only. It opens the Book, not a section.
-                ...(RESTAURANT_MODE && YOUTUBE_OPENING
-                  ? ([
-                      {
-                        id: "collection",
-                        icon: "📖",
-                        label: "Collection",
-                        badge: openableChests(save),
-                      },
-                    ] as const)
-                  : []),
-              ] as const
-            ).map((t) => {
-              const on = section === t.id;
-              return (
-                <button
-                  key={t.id}
-                  type="button"
-                  role="tab"
-                  aria-selected={on}
-                  data-testid={`minigames-tab-${t.id}`}
-                  onClick={() => {
-                    if (t.id === "collection") {
-                      onClose();
-                      go("collection");
-                    } else setSection(t.id);
-                  }}
-                  aria-label={t.id === "collection" ? "Collection" : undefined}
-                  className={cn(
-                    "press relative flex h-12 items-center justify-center gap-2 rounded-full font-display text-[15px] font-black",
-                    // the Mini-games half takes the bar, as in the mock-up; Cleaning keeps its place beside it
-                    t.id === "games"
-                      ? "flex-[1.5] land:flex-[2.2]"
-                      : t.id === "collection"
-                        ? "w-12 flex-none min-[520px]:w-auto min-[520px]:flex-1"
-                        : "flex-1",
-                    "min-w-0 whitespace-nowrap [@media(max-width:359px)]:gap-1 [@media(max-width:359px)]:text-[13px]",
-                    on
-                      ? "text-[#fff6df] [text-shadow:0_1px_2px_rgba(30,0,40,0.75)]"
-                      : "text-[#4a2410]",
-                    on &&
-                      !tabsPainted &&
-                      "bg-[linear-gradient(180deg,#8d2bb0,#521170)] shadow-[inset_0_2px_0_rgba(255,255,255,0.28)]",
-                  )}
-                >
-                  {tabsPainted ? <Stretched name={on ? "tab-on" : "tab-off"} /> : null}
-                  {t.id === "games" && has("icon-gamepad") ? (
-                    <img
-                      src={mgUrl("icon-gamepad")}
-                      alt=""
-                      aria-hidden
-                      draggable={false}
-                      className="relative h-[28px] w-[42px] shrink-0 object-contain [@media(max-width:359px)]:w-[30px]"
-                    />
-                  ) : t.id === "cleaning" ? (
-                    <span
-                      aria-hidden
-                      className="relative grid h-[28px] w-[28px] shrink-0 place-items-center"
-                    >
-                      <PaintedPic name="broom" fallback={t.icon} />
-                    </span>
-                  ) : (
-                    <span aria-hidden className="relative text-[20px] leading-none">
-                      {t.icon}
-                    </span>
-                  )}
-                  <span
-                    className={cn("relative", t.id === "collection" && "hidden min-[520px]:inline")}
+            <div
+              role="tablist"
+              aria-label="Mini-games sections"
+              data-testid="minigames-tabs"
+              className={cn(
+                "flex shrink-0 gap-1.5",
+                !tabsPainted &&
+                  "rounded-full border-[3px] border-[#ffd36b] bg-[linear-gradient(180deg,#fff1cc,#f4d391)] p-[3px] shadow-[0_0_0_2px_#a4611a,0_3px_5px_rgba(60,20,0,0.3)]",
+              )}
+            >
+              {(
+                [
+                  { id: "games", icon: "🎮", label: "Mini-games", badge: null },
+                  { id: "cleaning", icon: "🧹", label: "Cleaning", badge: cleaningWaiting },
+                  // The Collection Book (retention Batch 4, developer 2026-12-11): the way in for the normal game, YouTube build only. It opens the Book, not a section.
+                  ...(RESTAURANT_MODE && YOUTUBE_OPENING
+                    ? ([
+                        {
+                          id: "collection",
+                          icon: "📖",
+                          label: "Collection",
+                          badge: openableChests(save),
+                        },
+                      ] as const)
+                    : []),
+                ] as const
+              ).map((t) => {
+                const on = section === t.id;
+                return (
+                  <button
+                    key={t.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={on}
+                    data-testid={`minigames-tab-${t.id}`}
+                    onClick={() => {
+                      if (t.id === "collection") {
+                        onClose();
+                        go("collection");
+                      } else setSection(t.id);
+                    }}
+                    aria-label={t.id === "collection" ? "Collection" : undefined}
+                    className={cn(
+                      "press relative flex h-12 items-center justify-center gap-2 rounded-full font-display text-[15px] font-black",
+                      // the Mini-games half takes the bar, as in the mock-up; Cleaning keeps its place beside it
+                      t.id === "games"
+                        ? "flex-[1.5] land:flex-[2.2]"
+                        : t.id === "collection"
+                          ? "w-12 flex-none min-[520px]:w-auto min-[520px]:flex-1"
+                          : "flex-1",
+                      "min-w-0 whitespace-nowrap [@media(max-width:359px)]:gap-1 [@media(max-width:359px)]:text-[13px]",
+                      on
+                        ? "text-[#fff6df] [text-shadow:0_1px_2px_rgba(30,0,40,0.75)]"
+                        : "text-[#4a2410]",
+                      on &&
+                        !tabsPainted &&
+                        "bg-[linear-gradient(180deg,#8d2bb0,#521170)] shadow-[inset_0_2px_0_rgba(255,255,255,0.28)]",
+                    )}
                   >
-                    {t.label}
-                  </span>
-                  {t.badge ? (
+                    {tabsPainted ? <Stretched name={on ? "tab-on" : "tab-off"} /> : null}
+                    {t.id === "games" && has("icon-gamepad") ? (
+                      <img
+                        src={mgUrl("icon-gamepad")}
+                        alt=""
+                        aria-hidden
+                        draggable={false}
+                        className="relative h-[28px] w-[42px] shrink-0 object-contain [@media(max-width:359px)]:w-[30px]"
+                      />
+                    ) : t.id === "cleaning" ? (
+                      <span
+                        aria-hidden
+                        className="relative grid h-[28px] w-[28px] shrink-0 place-items-center"
+                      >
+                        <PaintedPic name="broom" fallback={t.icon} />
+                      </span>
+                    ) : (
+                      <span aria-hidden className="relative text-[20px] leading-none">
+                        {t.icon}
+                      </span>
+                    )}
                     <span
-                      data-testid={`minigames-tab-badge-${t.id}`}
-                      className="relative grid h-6 min-w-6 place-items-center rounded-full bg-tomato px-1.5 font-ui text-[12px] font-black text-ivory"
+                      className={cn(
+                        "relative",
+                        t.id === "collection" && "hidden min-[520px]:inline",
+                      )}
                     >
-                      {t.badge}
+                      {t.label}
                     </span>
-                  ) : null}
-                </button>
-              );
-            })}
-          </div>
+                    {t.badge ? (
+                      <span
+                        data-testid={`minigames-tab-badge-${t.id}`}
+                        className="relative grid h-6 min-w-6 place-items-center rounded-full bg-tomato px-1.5 font-ui text-[12px] font-black text-ivory"
+                      >
+                        {t.badge}
+                      </span>
+                    ) : null}
+                  </button>
+                );
+              })}
+            </div>
 
-          {RESTAURANT_MODE ? (
-            section === "games" ? (
-              <div className="shrink-0 land:col-start-2 land:row-span-2 land:row-start-1 land:min-h-0">
-                <FestivalCard
-                  save={save}
-                  level={level}
-                  opensText={u.when(FESTIVAL_FIRST_LEVEL)}
-                  has={has}
-                  onPlay={() => {
-                    onClose();
-                    go("festival");
-                  }}
-                />
-              </div>
-            ) : null
-          ) : null}
-
-          {section === "games" ? (
-            <ul className="-mx-1 grid min-h-0 flex-1 auto-rows-[minmax(182px,1fr)] grid-cols-2 gap-x-2.5 gap-y-3 overflow-y-auto overscroll-contain px-2 pb-3 pt-3 [-webkit-overflow-scrolling:touch] land:auto-rows-[minmax(132px,1fr)] land:grid-cols-4 land:gap-x-2 land:gap-y-2.5 land:pt-2">
-              {ordered.map((v, i) => (
-                <li key={v.entry.id} className="flex min-w-0 flex-col">
-                  <Tile
-                    view={v}
-                    tone={CARD_TONES[i % CARD_TONES.length]!}
-                    opensText={u.when(v.entry.firstLevel)}
+            {RESTAURANT_MODE ? (
+              section === "games" ? (
+                <div className="shrink-0 land:col-start-2 land:row-span-2 land:row-start-1 land:min-h-0">
+                  <FestivalCard
+                    save={save}
+                    level={level}
+                    opensText={u.when(FESTIVAL_FIRST_LEVEL)}
                     has={has}
-                    mastery={v.state === "locked" ? null : masteryShort(save, v.entry.id)}
                     onPlay={() => {
                       onClose();
-                      go(v.entry.screen);
+                      go("festival");
                     }}
                   />
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <div
-              data-testid="minigames-cleaning-section"
-              className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-1 pb-5 pt-3 [-webkit-overflow-scrolling:touch]"
-            >
-              <CleaningSection
-                save={save}
-                level={level}
-                opensText={u.when(CLEANING_FROM_LEVEL)}
-                onOpen={() => {
-                  onClose();
-                  go("business-cleanliness");
-                }}
-              />
-            </div>
-          )}
-        </div>
-      </section>
-    </div>
+                </div>
+              ) : null
+            ) : null}
+
+            {section === "games" ? (
+              <ul className="-mx-1 grid min-h-0 flex-1 auto-rows-[minmax(182px,1fr)] grid-cols-2 gap-x-2.5 gap-y-3 overflow-y-auto overscroll-contain px-2 pb-3 pt-3 [-webkit-overflow-scrolling:touch] land:auto-rows-[minmax(132px,1fr)] land:grid-cols-4 land:gap-x-2 land:gap-y-2.5 land:pt-2">
+                {ordered.map((v, i) => (
+                  <li key={v.entry.id} className="flex min-w-0 flex-col">
+                    <Tile
+                      view={v}
+                      tone={CARD_TONES[i % CARD_TONES.length]!}
+                      opensText={u.when(v.entry.firstLevel)}
+                      has={has}
+                      mastery={v.state === "locked" ? null : masteryShort(save, v.entry.id)}
+                      onPlay={() => {
+                        if (
+                          miniGamePosterDue(save, v.entry.id, level) &&
+                          posterHeroReady(miniGamePoster(save, v.entry.id, level).hero.file) &&
+                          !posterSeen.has(v.entry.id)
+                        ) {
+                          posterSeen.add(v.entry.id);
+                          setPoster(v);
+                          return;
+                        }
+                        onClose();
+                        go(v.entry.screen);
+                      }}
+                    />
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <div
+                data-testid="minigames-cleaning-section"
+                className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-1 pb-5 pt-3 [-webkit-overflow-scrolling:touch]"
+              >
+                <CleaningSection
+                  save={save}
+                  level={level}
+                  opensText={u.when(CLEANING_FROM_LEVEL)}
+                  onOpen={() => {
+                    onClose();
+                    go("business-cleanliness");
+                  }}
+                />
+              </div>
+            )}
+          </div>
+        </section>
+      </div>
+      {coachOn ? (
+        <Suspense fallback={null}>
+          <CoachMarks
+            id="minigames"
+            marks={coachMarks}
+            onDone={() => {
+              coachSeen = true;
+              setCoachOn(false);
+            }}
+          />
+        </Suspense>
+      ) : null}
+      {poster ? (
+        <Suspense fallback={null}>
+          <Poster
+            data={miniGamePoster(save, poster.entry.id, level)}
+            onGo={() => {
+              const screen = poster.entry.screen;
+              setPoster(null);
+              onClose();
+              go(screen);
+            }}
+            onClose={() => setPoster(null)}
+          />
+        </Suspense>
+      ) : null}
+    </>
   );
 }
 

@@ -17,17 +17,20 @@
 //      no canvas (also after five round trips, and leaving while paused doesn't leave the game
 //      paused); the save is untouched; 320×568 screenshots fit.
 //   C. Kitchen Chaos (classic dev, Level 12 unless noted): Giant (bigger than the same level's
-//      normal ingredient, still on the board, kept on restart), Avalanche (holds the board: a
-//      tap doesn't cut; a sweep slices; Skip clears it; restart doesn't bring it back; the report
-//      counts it), Rush Hour (the cooking film plays at 1.5×; report line), Grandma (live chip;
+//      normal ingredient, still on the board, kept on restart), [the Avalanche was removed 2026-12-12], Rush Hour (the cooking film plays at 1.5×; report line), Grandma (live chip;
 //      report says whether ×8 was reached), Perfect Plating (report line quotes the report's own
 //      Evenness), Inspection (restaurant dev, Level 13: a report line from the live inspection,
 //      the wallet and ledger untouched by it); a Level 11 order that teaches Rings, and Level 9,
 //      get no event even when one is forced.
-//   D. Variants (classic dev): Golden Tomato (L12), Giant Cucumber (L46, bigger), Rainbow Carrot
-//      (L14), Frosted Onion (L21; L18's dice stalls the solver on HEAD too), Heirloom Pepper (L52) — each one's skin pixels move to its
+//   D. Variants (classic dev): Golden Tomato (L13), Giant Cucumber (L72, bigger), Rainbow Carrot
+//      (L49), Frosted Onion (L23), Heirloom Pepper (L12) — each one's skin pixels move to its
 //      colour (sampled from the scene's ingredient canvas) while the order plays to the report
 //      with "Made with …"; screenshots at 320×568.
+// STATE OF THIS FILE (2026-12-13, checked with ONLY=BCDZ and ONLY=I against :4173 / :8080 / :8081):
+//   B, C1-C12 (C10 now picks the first level from 12 whose order fits Grandma; C12 probes Level 5, not 9), D1-D6 (levels re-pointed, see D) and Z PASS: 11/11 for D.
+//   A is STALE: a brand-new player has no cinematic intro in the YouTube build (no "Skip intro" button; the front door is the Quick Cut taster, 2026-12-04 / 12-12).
+//   C13-C15 are STALE: the Level 13 service now starts only after the Pre-Service Check clears (daily supplies "19 urgent", ingredients for the day's tickets), which this seed
+//   does not stock; the navigation was brought up to date (Kitchen > Open for service > gate) but the supplies are not seeded. QA covers the rules (phase3-qa, healthinspector).
 // Prints PASS/FAIL per check and exits 1 on any failure.
 import {
   launch,
@@ -41,6 +44,11 @@ import {
   readSave,
   MOVED_IN_BUSINESS,
   SAVE_KEY,
+  openShortcut,
+  PAIGE_QUIET,
+  INSPECTOR_AWAY,
+  REQUIRED_PLAYS_DONE,
+  ROUTINE_DONE_DAY_1,
 } from "./harness.mjs";
 import { playToReport, stepInfo, CX, CY } from "./solver.mjs";
 
@@ -140,7 +148,7 @@ async function stroke(x0, y0, x1, y1, steps = 18) {
 
 /**
  * Read-only look into the Preparation scene (through React's fiber tree, as phase2's aim
- * helper does): the ingredient's size, the board, this order's specials, the avalanche, the
+ * helper does): the ingredient's size, the board, this order's specials, the
  * clocks — and the hue of the ingredient canvas's skin pixels.
  */
 const probe = () =>
@@ -193,9 +201,6 @@ const probe = () =>
       boardHalfH: Math.round((q.yb - q.yt) / 2),
       chaos: sc.chaos,
       variant: sc.variant,
-      avalanche: sc.avalanche ? sc.avalanche.items.filter((i) => !i.cut).length : null,
-      avalancheObjects: sc.children.list.filter((o) => /^avalanche-/.test(o.texture?.key ?? ""))
-        .length,
       hues,
     };
   });
@@ -584,69 +589,9 @@ if (ONLY.includes("C")) {
     gLines,
   );
 
-  // C4 Avalanche
-  await orderAt(12, "avalanche", null);
-  await page.waitForSelector('[data-testid="avalanche"]', { timeout: 8000 }).catch(() => null);
-  await sleep(1400); // let them land
-  const av0 = await probe();
-  await page.mouse.click(CX, CY);
-  await sleep(700);
-  const s0 = await stepInfo(page);
-  check(
-    "C4 Avalanche: 8 vegetables land and hold the board (a tap on the food doesn't cut)",
-    av0?.avalanche === 8 && s0.n === 0 && !!(await page.$('[data-testid="avalanche"]')),
-    { av0, n: s0.n },
-  );
-  await stroke(CX - 190, CY, CX + 190, CY, 24);
-  await sleep(700);
-  const av1 = await probe();
-  const leftShown = await page
-    .$eval('[data-testid="avalanche-left"]', (e) => Number(e.textContent))
-    .catch(() => null);
-  check(
-    "C5 a sweep slices the ones it crosses (the card counts down)",
-    av1.avalanche < 8 && leftShown === av1.avalanche,
-    { left: av1.avalanche, leftShown },
-  );
-  await page.setViewport({ width: 320, height: 568 });
-  await sleep(600);
-  await shot(page, "phase3-avalanche-320");
-  await page.setViewport({ width: 430, height: 900 });
-  await sleep(600);
-  await page.click('[data-testid="avalanche-skip"]');
-  await sleep(1200);
-  const av2 = await probe();
-  await page.mouse.click(CX, CY);
-  await sleep(900);
-  check(
-    "C6 Skip rolls the rest away (no avalanche objects left) and cutting works at once",
-    av2.avalanche === null &&
-      av2.avalancheObjects === 0 &&
-      !(await page.$('[data-testid="avalanche"]')) &&
-      (await stepInfo(page)).n === 1,
-    av2,
-  );
-  await page.click('[aria-label="Pause"]');
-  await sleep(400);
-  await clickButton(page, /^Restart Prep$/);
-  await sleep(1500);
-  const av3 = await probe();
-  check(
-    "C7 a restart doesn't bring the avalanche back (once per order)",
-    av3.avalanche === null && av3.chaos === "avalanche",
-    av3,
-  );
-  const a = await playToReport(page, { maxMs: 150000 });
-  await sleep(600);
-  const aLines = await reportSpecials();
-  check(
-    "C8 the report counts the avalanche (sliced of 8)",
-    a.ok &&
-      aLines.some(
-        (l) => l.id === "avalanche" && new RegExp(`${8 - av1.avalanche} of 8`).test(l.text),
-      ),
-    aLines,
-  );
+  // C4-C8 (the Vegetable Avalanche: land and hold the board, a sweep slices, Skip, restart, the report line) were REMOVED with the avalanche itself
+  // (developer 2026-12-12: "remove that loose vegetables from the game, players may get confused"). Not deleted silently: the scene's source check
+  // that it is gone is phase3-qa C14.
 
   // C9 Rush Hour: the cooking film's speed, recorded as it plays.
   await orderAt(12, "rush-hour", null);
@@ -667,9 +612,18 @@ if (ONLY.includes("C")) {
     { rates, rLines },
   );
 
-  // C10 Grandma's Challenge
-  await orderAt(12, "grandma", null);
-  await sleep(3600); // the announcement card goes, the chip shows
+  // C10 Grandma's Challenge. It only fits an order whose longest cutting step asks for GRANDMA_COMBO (8) cuts, and the "less cutting" change of 2026-12-10
+  // took them out of Level 12's first order (6 dice), so the test takes the first level from 12 whose first order does fit (a card says so), instead of a fixed one.
+  let grandmaLevel = 0;
+  for (let n = 12; n <= 40 && !grandmaLevel; n++) {
+    await orderAt(n, "grandma", null);
+    if (await page.evaluate(() => window.__kcCards.some((c) => c.chaos === "grandma")))
+      grandmaLevel = n;
+  }
+  // the announcement card goes (3.4 s), then the chip shows: wait for the chip itself, not a fixed time
+  await page
+    .waitForSelector('[data-testid="grandma-progress"]', { timeout: 10000 })
+    .catch(() => null);
   const chip0 = await page
     .$eval('[data-testid="grandma-progress"]', (e) => e.innerText)
     .catch(() => null);
@@ -680,7 +634,7 @@ if (ONLY.includes("C")) {
   check(
     "C10 Grandma's Challenge: a live ×N/8 chip, and the report says whether ×8 was reached",
     /×0 \/ 8/.test(chip0 ?? "") && gr.ok && !!grLine && /(she's proud|next time)/.test(grLine.text),
-    { chip0, grLine },
+    { grandmaLevel, chip0, grLine },
   );
 
   // C11 Perfect Plating
@@ -699,13 +653,14 @@ if (ONLY.includes("C")) {
     { ev, ppLine },
   );
 
-  // C12 an order that teaches a technique (Level 11, Rings) and an early level (9): never.
+  // C12 an order that teaches a technique (Level 11, Rings) and an early level: never. (The early level is 5, not 9: Level 9 has carried a PLANNED Giant since the
+  // early surprises of 2026-11-28 (earlySurprises.ts), which is the product's own rule and not a forced event, so Level 9 is covered by early-engagement-qa.)
   await orderAt(11, "giant", null);
   const teach = await probe();
-  await orderAt(9, "giant", null);
+  await orderAt(5, "giant", null);
   const early = await probe();
   check(
-    "C12 no event while a technique is taught (L11 Rings) or on Levels 1–10, even forced",
+    "C12 no event while a technique is taught (L11 Rings) or on an early level (5), even forced",
     teach?.chaos === null && early?.chaos === null,
     { teach: teach?.chaos, early: early?.chaos },
   );
@@ -713,11 +668,20 @@ if (ONLY.includes("C")) {
 if (ONLY.includes("C") || ONLY.includes("I")) {
   // C13 Kitchen Inspection — restaurant dev, Level 13 with its food in the fridge.
   const foods = ["tomato", "zucchini", "basil", "onion"];
+  // (credits: the Pre-Service Check restocks what the day's tickets need before it lets the service start)
   await bootAt(
     DEV,
     levelSave(13, {
+      credits: 900_000,
       business: {
         ...MOVED_IN_BUSINESS,
+        assistant: PAIGE_QUIET,
+        healthInspector: INSPECTOR_AWAY,
+        // The required games asked for before Level 13 (business/requiredPlays.ts) and the day's sauce and car-park routine already done, or the Pre-Service Check and the
+        // delivery routine come first (the Sauce Station was on screen); plus the two hired roles.
+        ...REQUIRED_PLAYS_DONE,
+        ...ROUTINE_DONE_DAY_1,
+        staff: { hiredRoles: ["server", "cashier"] },
         restaurantStaff: { specialists: ["mexican-chef"] },
         inventory: Object.fromEntries(
           foods.map((id) => [id, { ingredientId: id, quantity: 8, unitCost: 0, purchaseDay: 1 }]),
@@ -726,25 +690,29 @@ if (ONLY.includes("C") || ONLY.includes("I")) {
     }),
   );
   // Level 13 is a first play here, but it teaches nothing (Rings is Level 11's), so it can have an event.
+  // (RULE CHANGE of the Kitchen's front door: the old "Prepare" button is gone. The Kitchen's "Open for service" leads through the Pre-Service Check's gate and the order
+  // card to the cutting, as game-ads.mjs and required-plays.mjs walk it.)
   await force("inspection", null);
-  if (
-    await page.evaluate(() =>
-      [...document.querySelectorAll("button")].some((b) => b.textContent.trim() === "Later"),
-    )
-  )
-    await clickButton(page, /^Later$/);
-  await clickButton(page, /Prepare$/);
+  await openShortcut(page, "kitchen");
   await sleep(1200);
-  await clickButton(
-    page,
-    /^((?:OPEN THE RESTAURANT|🚪 Open restaurant)|(?:START SERVICE|🔥 Start service))$/i,
-  );
-  await page.waitForFunction(
-    () => /·\s*(?:\d+\/\d+\s+[a-z-]+|\d+% peeled)/i.test(document.body.innerText),
-    {
-      timeout: 30000,
-    },
-  );
+  await clickButton(page, /^Open for service$/);
+  await sleep(1500);
+  const cookingShown = () =>
+    page.evaluate(() => /·\s*(?:\d+\/\d+\s+[a-z-]+|\d+% peeled)/i.test(document.body.innerText));
+  for (let i = 0; i < 40 && !(await cookingShown()); i++) {
+    await page.evaluate(() => {
+      for (const id of ["gate-go", "order-card-start"])
+        document.querySelector(`[data-testid="${id}"]`)?.click();
+      [...document.querySelectorAll("button")]
+        .find((b) =>
+          /(Open restaurant|Start service|Open the doors|Quick restock here · .+|Restock to start)$/.test(
+            b.textContent.trim(),
+          ),
+        )
+        ?.click();
+    });
+    await sleep(1000);
+  }
   const iCard = await card();
   const before = await readSave(page);
   const ins = await playToReport(page, { maxMs: 180000 });
@@ -788,17 +756,20 @@ if (ONLY.includes("C") || ONLY.includes("I")) {
 
 // ================================================================== D. Variants
 if (ONLY.includes("D")) {
+  // RULE CHANGE (campaign re-plans of 2026-11-08 and 2026-12-10, "less cutting"): the levels' foods moved, so each case uses a level whose order holds its food (Level 12 holds a pepper, not a tomato).
+  // Tomato L13, cucumber L72 (first step, so the "bigger" comparison is like for like), carrot L49 (first), onion L23 (first), pepper L12 (first); was L12, 46, 14, 21, 52.
+  // (A level that TEACHES a technique gets no variant: L14 teaches julienne and L38 a new cut, so the first tries there showed no card.)
   const variants = [
     {
       id: "golden-tomato",
-      level: 12,
+      level: 13,
       base: "tomato",
       name: "Golden Tomato",
       look: (h) => h.gold >= 0.5 && h.red < 0.2,
     },
     {
       id: "giant-cucumber",
-      level: 46,
+      level: 72,
       base: "cucumber",
       name: "Giant Cucumber",
       look: (h) => h.green >= 0.5,
@@ -806,21 +777,21 @@ if (ONLY.includes("D")) {
     },
     {
       id: "rainbow-carrot",
-      level: 14,
+      level: 49,
       base: "carrot",
       name: "Rainbow Carrot",
       look: (h) => h.purple >= 0.08 && h.gold >= 0.08,
     },
     {
       id: "frosted-onion",
-      level: 21,
+      level: 23,
       base: "onion",
       name: "Frosted Onion",
       look: (h) => h.blue >= 0.5,
     },
     {
       id: "heirloom-pepper",
-      level: 52,
+      level: 12,
       base: "pepper",
       name: "Grandma's Heirloom Pepper",
       look: (h) => h.red >= 0.5 && h.orange < 0.25,
@@ -873,7 +844,7 @@ if (ONLY.includes("D")) {
     );
   }
   // A normal tomato is red: the colour check above is not satisfied by the plain ingredient.
-  await orderAt(12, null, null);
+  await orderAt(13, null, null);
   await playToReport(page, {
     maxMs: 90000,
     until: `window.__kcScene()?.ingredientId === "tomato"`,

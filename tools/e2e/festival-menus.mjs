@@ -3,7 +3,8 @@
 //   G1 all fifteen festivals, their third stage (the whole menu), on two desktop shapes, an upright phone and the smallest phone: twelve pans and nothing
 //      locked, no broken picture, every tap target 48 px, no name cut off or lying on another, each chef's whole name
 //   G2 the first stage of each: what is not on the menu yet waits locked, with its stage
-//   G3 a whole PIZZA round with real taps: toppings on the raw dough, the pizza into the oven, out when baked, served; a win, nothing paid
+//   G3 a whole PIZZA round with real taps: toppings on the raw dough, the pizza into the oven, out when baked, served; a win that pays the stage's prize ONCE, as one
+//      festival-prize ledger entry (RULE CHANGE 2026-11-29, festival/rewards.ts: was "nothing paid"; this check had not been updated until 2026-12-13)
 //   G4 no console errors
 // Screenshots: out/festival-menus-*.png. Prints PASS/FAIL per check and exits 1 on any failure.
 import {
@@ -18,6 +19,7 @@ import {
 import { nextAction } from "../../src/game/festival/bot.ts";
 import { FESTIVAL_EVENTS, festivalEvent, paceOfStage } from "../../src/game/festival/events.ts";
 import { cookerOf } from "../../src/game/festival/kitchen.ts";
+import { festivalPrize } from "../../src/game/festival/rewards.ts";
 
 const results = [];
 const check = (id, ok, detail) => {
@@ -295,17 +297,34 @@ const selectorFor = (a) =>
   const won = await page.$eval(q("fest-result"), (e) => e.dataset.won).catch(() => null);
   const served = await page.$eval('[data-testid="festival-game"]', (e) => e.dataset.served);
   const after = await stored();
+  const prize = festivalPrize("pizza", 1);
+  const prizeEntries =
+    (after.economyLedger ?? []).filter((e) => e.category === "festival-prize").length -
+    (before.economyLedger ?? []).filter((e) => e.category === "festival-prize").length;
   check(
-    "G3 a pizza round with real taps: the brick oven, Bake on a finished pizza, pizzas taken out of the oven, every customer served, a win, no money moved",
+    "G3 a pizza round with real taps: the brick oven, Bake on a finished pizza, pizzas taken out of the oven, every customer served, a win that pays stage 1's prize once",
     oven &&
       sawBake &&
       sawOven &&
       baked >= 5 &&
       won === "true" &&
       Number(served) === round.orders.length &&
-      after.credits === before.credits &&
+      prize > 0 &&
+      after.credits - before.credits === prize &&
+      prizeEntries === 1 &&
       after.business.festivals?.record?.pizza?.wins === 1,
-    { oven, sawBake, sawOven, baked, won, served, record: after.business.festivals?.record?.pizza },
+    {
+      oven,
+      sawBake,
+      sawOven,
+      baked,
+      won,
+      served,
+      prize,
+      paidCents: after.credits - before.credits,
+      prizeEntries,
+      record: after.business.festivals?.record?.pizza,
+    },
   );
 }
 

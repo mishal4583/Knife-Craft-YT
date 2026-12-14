@@ -17,8 +17,6 @@ export function specialsReportLines(input: {
   grandmaBest: number;
   /** The run's Evenness (the plating judge reads it). */
   evenness: number;
-  /** The avalanche: how many of how many were sliced (null if it never landed). */
-  avalanche: { sliced: number; total: number } | null;
   /** The live inspection, read when the report opens (null when there is none). */
   inspection: InspectionReport | null;
 }): SpecialsLine[] {
@@ -33,19 +31,6 @@ export function specialsReportLines(input: {
     case "giant":
       lines.push({ id: "giant", text: "🍅 Giant Ingredient — cut down to size!", good: true });
       break;
-    case "avalanche": {
-      const a = input.avalanche;
-      if (a)
-        lines.push({
-          id: "avalanche",
-          text:
-            a.sliced >= a.total
-              ? `🥕 Avalanche cleared — all ${a.total} sliced!`
-              : `🥕 Avalanche: ${a.sliced} of ${a.total} sliced`,
-          good: a.sliced >= a.total,
-        });
-      break;
-    }
     case "rush-hour":
       lines.push({ id: "rush-hour", text: "⏱️ Rush Hour — the plate went out fast!", good: true });
       break;

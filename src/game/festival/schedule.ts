@@ -1,6 +1,6 @@
 /**
  * WHICH FESTIVALS ARE OPEN. RULE CHANGE (developer 2026-11-28: "the final 3rd round unlocks the next festival round and playable only after 10 serves or
- * levels"): the first opens at campaign level 10; every other one when the third stage of the festival before has been won AND 10 more services have been
+ * levels"): the first opens at campaign level 5 (RULE CHANGE developer 2026-12-13: was 10); every other one when the third stage of the festival before has been won AND 5 more services (was 10) have been
  * played since (campaign levels, then Endless Restaurant orders: state.ts `servicesOf`). A festival once played stays open. Pure; it opens nothing on its
  * own and never blocks the campaign.
  */

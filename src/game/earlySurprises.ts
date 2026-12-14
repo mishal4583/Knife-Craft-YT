@@ -16,7 +16,7 @@ export type EarlySurprise = { event?: ChaosEventId; guest?: PersonalityId };
 
 export const EARLY_SURPRISES: Readonly<Record<number, EarlySurprise>> = {
   4: { guest: "food-critic" },
-  6: { event: "avalanche" },
+  6: { guest: "impatient-regular" }, // was the Vegetable Avalanche (removed 2026-12-12): a customer's face only, which may visit a teaching level
   7: { guest: "mystery-customer" },
   8: { guest: "grandmas-old-friend" },
   9: { event: "giant" },

@@ -1,0 +1,490 @@
+/**
+ * POSTER QA (developer 2026-12-13, plan docs/planning/POSTERS-PLAN-2026-12-13.md). What must hold:
+ *   A  every festival has a poster whose words are short, honest and read from the save (its stage, its bar, its prize);
+ *   B  a festival never played is "due" once; nothing is saved to remember it (rule D7: no new save field);
+ *   C  a poster is READ-ONLY: it never changes the save, moves no money and uses no dice;
+ *   D  the pictures: the manifest and the public/poster folder agree, so no request is ever made for a missing file;
+ *   E  wiring: its own lazy chunk, Esc through useEscapeClose (never preventDefault), a button AND an X, scoped classes, stable analytics names,
+ *      no storage of its own, and the festival list is where it appears.
+ *
+ * Run: npx tsx scripts/poster-qa.mts
+ */
+import fs from "node:fs";
+import path from "node:path";
+import { DEFAULT_SAVE, type SaveData } from "../src/game/SaveManager";
+import { FESTIVAL_EVENTS, FESTIVAL_STAGES } from "../src/game/festival/events";
+import { applyFestivalResult } from "../src/game/festival/rewards";
+import { recordFestivalRound } from "../src/game/festival/state";
+import {
+  POSTER_FACTS_MAX,
+  POSTER_LINE_MAX,
+  festivalPoster,
+  festivalPosterDue,
+  festivalTint,
+  miniGamePoster,
+  miniGamePosterDue,
+  miniGamesCoach,
+} from "../src/game/poster/posterData";
+import { MINI_GAMES, miniGameViews } from "../src/game/business/miniGames";
+import { requiredPlayDone, withRequiredPlayed } from "../src/game/business/requiredPlays";
+import { DESSERT_RUN_FIRST_LEVEL } from "../src/game/business/dessertRun";
+import { POSTER_FILES } from "../src/components/kc/poster/posterManifest";
+import { emptyReputation } from "../src/game/restaurant/reputation";
+
+let failures = 0;
+function assert(cond: boolean, msg: string, detail?: unknown): void {
+  console.log(
+    `  ${cond ? "ok " : "FAIL"} ${msg}${cond || detail === undefined ? "" : " " + JSON.stringify(detail)}`,
+  );
+  if (!cond) failures++;
+}
+const root = path.resolve(import.meta.dirname, "..");
+const read = (p: string) => fs.readFileSync(path.join(root, p), "utf8");
+
+const fresh = (): SaveData => ({
+  ...structuredClone(DEFAULT_SAVE),
+  economyLedger: [],
+  business: { ...structuredClone(DEFAULT_SAVE.business), reputation: emptyReputation() },
+});
+const burger = FESTIVAL_EVENTS[0]!;
+
+console.log("A. Every festival has an honest, short poster");
+{
+  const s = fresh();
+  const posters = FESTIVAL_EVENTS.map((e) => festivalPoster(s, e));
+  assert(
+    posters.length === 15 && new Set(posters.map((p) => p.id)).size === 15,
+    "A1: fifteen festivals, fifteen posters, each its own id",
+  );
+  const bad = posters.flatMap((p) =>
+    [p.title, p.kicker, p.line, p.cta, ...p.facts.map((f) => f.text)]
+      .filter((t) => t.length === 0 || t.length > POSTER_LINE_MAX)
+      .map((t) => `${p.id}: ${t}`),
+  );
+  assert(bad.length === 0, "A2: every title, line, fact and button is 1 to 48 characters", bad);
+  // RULE CHANGE 2026-12-14 (developer: "dont use stupid emojis in center, use high quality images"): a poster's hero is a painted picture or nothing; there is no emoji
+  // stand-in any more, so the old A3 (the fallback emoji equals the festival's) is replaced by: the title is the festival's own name and the hero carries no emoji.
+  assert(
+    posters.every((p, i) => p.title === FESTIVAL_EVENTS[i]!.name && !("emoji" in p.hero)),
+    "A3: the title is the festival's own name and the hero has NO emoji (a painted file or nothing)",
+  );
+  assert(
+    posters.every((p) => p.facts.length >= 1 && p.facts.length <= POSTER_FACTS_MAX),
+    "A4: one to three facts",
+  );
+  assert(
+    posters.every((p) => p.hero.file === `fest-${p.id.replace("festival-", "")}`),
+    "A5: each hero file is fest-<id> (what scripts/make-poster-assets.py will write)",
+  );
+  assert(
+    posters.every(
+      (p) => !/level\s*\d|lvl\s*\d/i.test([p.line, ...p.facts.map((f) => f.text)].join(" ")),
+    ),
+    "A6: no copy names a level (unlock copy never does, service-loop-qa U1)",
+  );
+  assert(
+    new Set(FESTIVAL_EVENTS.slice(0, 4).map((e) => festivalTint(e))).size === 4,
+    "A7: neighbouring festivals take different colours",
+  );
+  // the facts are the save's: stage 1 of 3 with an empty bar, then stage 2 of 3 with one lit
+  const first = festivalPoster(s, burger);
+  const stage = (p: ReturnType<typeof festivalPoster>) => p.facts.find((f) => f.id === "stages")!;
+  assert(
+    stage(first).text === `Stage 1 of ${FESTIVAL_STAGES}` &&
+      stage(first).bar!.on === 0 &&
+      stage(first).bar!.of === FESTIVAL_STAGES,
+    "A8: a new festival says Stage 1 of 3 with no segment lit",
+    stage(first),
+  );
+  const won1 = applyFestivalResult(s, burger.id, {
+    score: 500,
+    stars: 2,
+    won: true,
+    stage: 1,
+  }).save;
+  const second = festivalPoster(won1, burger);
+  assert(
+    stage(second).text === `Stage 2 of ${FESTIVAL_STAGES}` && stage(second).bar!.on === 1,
+    "A9: after stage 1 it says Stage 2 of 3 with one segment lit",
+    stage(second),
+  );
+  // the prize: shown while it is unpaid, gone once paid (never a made-up number)
+  const prize = (p: ReturnType<typeof festivalPoster>) => p.facts.find((f) => f.id === "prize");
+  assert(
+    prize(first)?.text === "Prize $100.00" && prize(second)?.text === "Prize $150.00",
+    "A10: the prize is the stage's real purse share ($100 then $150 of the Burger Festival's $500)",
+    [prize(first)?.text, prize(second)?.text],
+  );
+  assert(
+    prize(festivalPoster(won1, burger)) !== undefined &&
+      festivalPoster(won1, burger).facts.length <= POSTER_FACTS_MAX,
+    "A11: still at most three facts with the prize",
+  );
+  assert(
+    JSON.stringify(festivalPoster(s, burger)) === JSON.stringify(festivalPoster(s, burger)),
+    "A12: the same save always gives the same poster (no dice)",
+  );
+}
+
+console.log("B. Due once, nothing saved");
+{
+  const s = fresh();
+  assert(
+    festivalPosterDue(s, burger) && FESTIVAL_EVENTS.every((e) => festivalPosterDue(s, e)),
+    "B1: on a new save every festival's poster is due",
+  );
+  const played = recordFestivalRound(s, burger.id, { score: 1, stars: 0, won: false });
+  assert(
+    !festivalPosterDue(played, burger) && festivalPosterDue(played, FESTIVAL_EVENTS[1]!),
+    "B2: a festival once played is no longer due; the others still are",
+  );
+  const types = read("src/game/business/businessTypes.ts");
+  assert(
+    !/poster/i.test(types) && !/poster/i.test(read("src/game/SaveManager.ts")),
+    "B3: no save field of any kind holds a poster (rule D7)",
+  );
+}
+
+console.log("C. Read-only");
+{
+  const s = fresh();
+  const before = JSON.stringify(s);
+  FESTIVAL_EVENTS.forEach((e) => festivalPoster(s, e));
+  festivalPosterDue(s, burger);
+  assert(
+    JSON.stringify(s) === before,
+    "C1: reading every poster leaves the save exactly as it was",
+  );
+  const files = [
+    "src/game/poster/posterData.ts",
+    "src/components/kc/poster/Poster.tsx",
+    "src/components/kc/poster/posterArt.ts",
+  ].map(read);
+  assert(
+    files.every((f) => !/Math\.random|Date\.now|new Date\(/.test(f)),
+    "C2: no dice and no clock in the poster files",
+  );
+  assert(
+    files.every((f) => !/credits|economyLedger|addHype|addReputation|persist\(/.test(f)),
+    "C3: no money, ledger, Reputation or save write in the poster files",
+  );
+}
+
+console.log("D. The pictures");
+{
+  const dir = path.join(root, "public/poster");
+  const onDisk = fs.existsSync(dir)
+    ? fs
+        .readdirSync(dir)
+        .filter((f) => f.endsWith(".webp"))
+        .map((f) => f.replace(/\.webp$/, ""))
+    : [];
+  assert(
+    [...onDisk].sort().join(",") === [...POSTER_FILES].sort().join(","),
+    "D1: the manifest lists exactly the files in public/poster (run scripts/make-poster-assets.py to change it)",
+    { onDisk, manifest: POSTER_FILES },
+  );
+  const big = onDisk.filter((n) => fs.statSync(path.join(dir, `${n}.webp`)).size > 90 * 1024);
+  assert(big.length === 0, "D2: no poster picture is over 90 KB", big);
+  const art = read("src/components/kc/poster/posterArt.ts");
+  assert(
+    /POSTER_FILES/.test(art) && !/new Image|fetch\(/.test(art),
+    "D3: a picture is used only when the manifest has it (no probe, so no 404 for a missing one)",
+  );
+}
+
+console.log("E. Wiring and rules");
+{
+  const poster = read("src/components/kc/poster/Poster.tsx");
+  const css = read("src/components/kc/poster/poster.css");
+  const lazy = read("src/components/kc/poster/lazyPoster.ts");
+  const screen = read("src/components/kc/festival/FestivalScreen.tsx");
+  assert(
+    /lazy\(\(\) => import\("\.\/Poster"\)/.test(lazy) &&
+      !/from "\.\.\/poster\/Poster"/.test(screen) &&
+      /from "\.\.\/poster\/lazyPoster"/.test(screen) &&
+      /<Suspense/.test(screen),
+    "E1: the poster is its own lazy chunk, loaded behind Suspense (never in the first load)",
+  );
+  assert(
+    /useEscapeClose\(onClose\)/.test(poster) && !/\.preventDefault\(/.test(poster),
+    "E2: Esc closes through useEscapeClose and never calls preventDefault",
+  );
+  assert(
+    /data-testid="poster-go"/.test(poster) &&
+      /data-testid="poster-close"/.test(poster) &&
+      /aria-modal="true"/.test(poster),
+    "E3: a big button AND an X, in a modal dialog",
+  );
+  // the inline SVG noise (a data: url) contains "www.w3.org"; a url("...") payload is not a selector, so it is cut out before the classes are read
+  const classes = [
+    ...css
+      .replace(/\/\*[\s\S]*?\*\//g, "")
+      .replace(/url\("[^"]*"\)/g, "")
+      .matchAll(/\.([a-z][\w-]*)/gi),
+  ].map((m) => m[1]!);
+  assert(
+    classes.length > 0 && classes.every((c) => /^kc-poster/.test(c)),
+    "E4: every class in poster.css is kc-poster-* (it cannot style another screen)",
+    classes.filter((c) => !/^kc-poster/.test(c)),
+  );
+  assert(
+    /sendAnalyticsEvent\("poster_shown"/.test(poster) &&
+      /sendAnalyticsEvent\("poster_cta"/.test(poster) &&
+      /sendAnalyticsEvent\("poster_closed"/.test(poster),
+    "E5: poster_shown, poster_cta and poster_closed, each with the poster's id only (no personal data)",
+  );
+  assert(
+    !/localStorage|sessionStorage|document\.cookie/.test(
+      poster + screen.slice(screen.indexOf("posterSeen")),
+    ),
+    "E6: the poster remembers nothing but a module variable (no storage, cookie or sessionStorage)",
+  );
+  assert(
+    /const posterSeen = new Set<string>\(\)/.test(screen) &&
+      /festivalPosterDue\(save, event\)\s*&&\s*!posterSeen\.has\(event\.id\)\s*&&\s*posterHeroReady\(/.test(
+        screen,
+      ),
+    "E7: a festival's poster shows once per visit, only for a festival never played, and only when its hero picture exists",
+  );
+  assert(
+    /@media \(prefers-reduced-motion: reduce\)/.test(css) &&
+      !/animation-timeline|@import url\(http/.test(css),
+    "E8: motion stops under reduced motion; no remote import",
+  );
+  assert(
+    // 2026-12-14: the redesign (reference pop-up) made the button 58 px (66 painted); the rule is unchanged: a target of 48 px or more, the button 56 px or more.
+    /min-height:\s*(5[6-9]|[6-9]\d)px/.test(css) &&
+      /width:\s*48px/.test(css) &&
+      /height:\s*48px/.test(css),
+    "E9: the button is 56 px or more and the X 48 px (touch targets)",
+  );
+}
+
+console.log("F. The mini-game posters");
+{
+  const s = fresh();
+  const level = 30;
+  const posters = MINI_GAMES.map((g) => miniGamePoster(s, g.id, level));
+  assert(
+    posters.length === 8 && new Set(posters.map((p) => p.id)).size === 8,
+    "F1: eight mini-games, eight posters, each its own id",
+  );
+  const bad = posters.flatMap((p) =>
+    [p.title, p.kicker, p.line, p.cta, ...p.facts.map((f) => f.text)]
+      .filter((t) => t.length === 0 || t.length > POSTER_LINE_MAX)
+      .map((t) => `${p.id}: ${t}`),
+  );
+  assert(bad.length === 0, "F2: every title, line, fact and button is 1 to 48 characters", bad);
+  assert(
+    posters.every((p, i) => p.title === MINI_GAMES[i]!.name && !("emoji" in p.hero)),
+    "F3: the title is the game's own name and the hero has no emoji (2026-12-14 rule change, see A3)",
+  );
+  assert(
+    posters.every((p, i) => p.hero.file === `mg-${MINI_GAMES[i]!.id}`),
+    "F4: each hero file is mg-<mini-game id> (what scripts/make-poster-assets.py writes)",
+  );
+  assert(
+    posters.every((p) => p.facts.length >= 1 && p.facts.length <= POSTER_FACTS_MAX),
+    "F5: one to three facts",
+  );
+  assert(
+    posters.every(
+      (p) =>
+        !/level\s*\d|lvl\s*\d|plate|reward|\$/i.test(
+          [p.line, ...p.facts.map((f) => f.text)].join(" "),
+        ),
+    ),
+    "F6: no copy names a level, a plate (a dare's word), a reward or a price",
+  );
+  // the Mastery bar is the real tier (0 of 3 on a new save), only where a Mastery exists
+  const withBar = posters.filter((p) => p.facts.some((f) => f.bar));
+  assert(
+    withBar.length === 6 &&
+      withBar.every(
+        (p) =>
+          p.facts.find((f) => f.bar)!.bar!.on === 0 && p.facts.find((f) => f.bar)!.bar!.of === 3,
+      ),
+    "F7: six games with a Mastery show its bar (0 of 3 new); Dessert Run and the van show none",
+    withBar.map((p) => p.id),
+  );
+  assert(
+    ["mini-dessert-run", "mini-kitchen-dispatch"].every((id) =>
+      posters.find((p) => p.id === id)!.facts.some((f) => f.id === "free"),
+    ),
+    "F8: the two free-play games say so and nothing else about reward",
+  );
+  assert(
+    JSON.stringify(posters) ===
+      JSON.stringify(MINI_GAMES.map((g) => miniGamePoster(s, g.id, level))),
+    "F9: the same save always gives the same posters (no dice)",
+  );
+  // due: a game played is never due again, read from the record the game already keeps
+  const due = (save: SaveData, id: (typeof MINI_GAMES)[number]["id"]) =>
+    miniGamePosterDue(save, id, level);
+  assert(
+    due(s, "stockroom") && due(s, "car-park") && due(s, "sauce"),
+    "F10: on a new save the new games are due",
+  );
+  const played = withRequiredPlayed(s, "car-park");
+  assert(
+    requiredPlayDone(played, "car-park") && !due(played, "car-park") && due(played, "stockroom"),
+    "F11: Car Park once played is no longer due; the others still are",
+  );
+  assert(
+    !miniGamePosterDue(s, "dessert-run", DESSERT_RUN_FIRST_LEVEL + 5) &&
+      miniGamePosterDue(s, "dessert-run", DESSERT_RUN_FIRST_LEVEL),
+    "F12: Dessert Run keeps no record, so it is new only on the first two levels it is open",
+  );
+  const before = JSON.stringify(s);
+  MINI_GAMES.forEach((g) => miniGamePoster(s, g.id, level));
+  assert(JSON.stringify(s) === before, "F13: reading the posters leaves the save untouched");
+  const sheet = read("src/components/kc/MiniGamesSheet.tsx");
+  assert(
+    /from "\.\/poster\/lazyPoster"/.test(sheet) &&
+      !/from "\.\/poster\/Poster"/.test(sheet) &&
+      /const posterSeen = new Set<string>\(\)/.test(sheet) &&
+      /miniGamePosterDue\(save, v\.entry\.id, level\)\s*&&\s*posterHeroReady\([\s\S]*?\)\s*&&\s*!posterSeen\.has\(v\.entry\.id\)/.test(
+        sheet,
+      ),
+    "F14: the Mini-games sheet shows it once a visit, only for a game still new, from the lazy chunk",
+  );
+}
+
+console.log("G. The tutorial overlay (CoachMarks)");
+{
+  const s = fresh();
+  const level = 12;
+  const views = miniGameViews(s, level);
+  const marks = miniGamesCoach(s, level, views);
+  assert(
+    marks.length >= 1 && marks.length <= 3,
+    "G1: the Mini-games sheet's overlay has one to three marks",
+    marks,
+  );
+  assert(
+    marks.every(
+      (m) => m.label.length > 0 && m.label.length <= 40 && m.target.startsWith("[data-testid="),
+    ),
+    "G2: every label is 1 to 40 characters and points at a real element by its test id",
+    marks,
+  );
+  assert(
+    marks.some((m) => /festival/.test(m.target)) &&
+      !miniGamesCoach(s, 2, miniGameViews(s, 2)).some((m) => /festival/.test(m.target)),
+    "G3: the Festival card is pointed at only once the festival is open",
+  );
+  const played = withRequiredPlayed(s, "stockroom");
+  assert(
+    miniGamesCoach(played, level, miniGameViews(played, level)).length === 0,
+    "G4: it is due only until Stock the shelves is played (read from the record the game keeps; no save field)",
+  );
+  const before = JSON.stringify(s);
+  miniGamesCoach(s, level, views);
+  assert(JSON.stringify(s) === before, "G5: reading it leaves the save untouched");
+  const comp = read("src/components/kc/poster/CoachMarks.tsx");
+  const css = read("src/components/kc/poster/coach.css").replace(/\/\*[\s\S]*?\*\//g, "");
+  assert(
+    /useEscapeClose\(/.test(comp) && !/\.preventDefault\(/.test(comp),
+    "G6: Esc closes it through useEscapeClose and it never calls preventDefault",
+  );
+  const classes = [...css.matchAll(/\.([a-zA-Z][\w-]*)/g)].map((m) => m[1]!);
+  assert(
+    classes.length > 0 && classes.every((c) => c.startsWith("kc-coach")),
+    "G7: every class in coach.css is kc-coach-* (it cannot style another screen)",
+    classes.filter((c) => !c.startsWith("kc-coach")),
+  );
+  assert(
+    /prefers-reduced-motion/.test(css) &&
+      !/(^|[;{\s])(top|left|width|height)\s*:[^;]*;?\s*[^}]*@keyframes/.test(css),
+    "G8: its motion stops under prefers-reduced-motion",
+  );
+  const sheet = read("src/components/kc/MiniGamesSheet.tsx");
+  assert(
+    /CoachMarks[^;]*from "\.\/poster\/lazyPoster"/.test(sheet) &&
+      /let coachSeen = false/.test(sheet),
+    "G9: the sheet loads it from the lazy chunk and shows it once a visit (session memory only)",
+  );
+}
+
+console.log("H. Hooks (honest), no emoji, no sparkle star");
+{
+  const s = fresh();
+  const poster = read("src/components/kc/poster/Poster.tsx");
+  const data = read("src/game/poster/posterData.ts");
+  const css = read("src/components/kc/poster/poster.css");
+  assert(
+    !/\.emoji|kc-poster-emoji/.test(poster) &&
+      !/emoji/.test(data.replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/.*$/gm, "")),
+    "H1: no emoji anywhere in the poster's markup or data (a painted hero or no poster)",
+  );
+  assert(
+    !/sparkle/i.test(css.replace(/\/\*[\s\S]*?\*\//g, "")) &&
+      !POSTER_FILES.includes("sparkles") &&
+      !fs.existsSync(path.join(root, "public/poster/sparkles.webp")),
+    "H2: the four-point sparkle star is gone (no class, no piece, no file); the texture is bokeh, dust, grain and a sheen",
+  );
+  const missing = FESTIVAL_EVENTS.filter((e) => {
+    const f = festivalPoster(s, e).facts.find((x) => x.id === "rival");
+    return !f?.portrait || !fs.existsSync(path.join(root, "public", f.portrait));
+  }).map((e) => e.id);
+  assert(
+    missing.length === 0,
+    "H3: every festival poster shows its rival chef's real painted face (an existing file)",
+    missing,
+  );
+  const p0 = festivalPoster(s, burger);
+  assert(
+    p0.line === "Win all 3 stages: $500.00 in prizes.",
+    "H4: the goal line is the real total of the stages still to win (goal gradient, in real money)",
+    p0.line,
+  );
+  const won1 = applyFestivalResult(s, burger.id, {
+    score: 500,
+    stars: 2,
+    won: true,
+    stage: 1,
+  }).save;
+  const p1 = festivalPoster(won1, burger);
+  assert(
+    p1.line === "Win 2 stages: $400.00 in prizes.",
+    "H5: after stage 1 the goal shrinks to what is really left (2 stages, $400.00)",
+    p1.line,
+  );
+  const all = [
+    ...FESTIVAL_EVENTS.map((e) => festivalPoster(s, e)),
+    ...MINI_GAMES.map((g) => miniGamePoster(s, g.id, 30)),
+  ];
+  assert(
+    all.every((p) => p.badge === "New") &&
+      !/hurry|ends in|last chance|only \d+ left|limited|expires|countdown/i.test(
+        [poster, data.replace(/\/\*[\s\S]*?\*\//g, "")].join("\n") +
+          all.map((p) => [p.line, ...p.facts.map((f) => f.text)].join(" ")).join(" "),
+      ),
+    "H6: the only tag is an honest 'New' (the poster is due only while the subject is new); no fake timer, scarcity or hurry wording",
+  );
+  assert(
+    /import \{ buzz \} from "@\/game\/haptics"/.test(poster) && !/navigator\.vibrate/.test(poster),
+    "H7: its haptics go only through game/haptics.ts (which has the Settings toggle)",
+  );
+  const rm = css.slice(css.indexOf("@media (prefers-reduced-motion"));
+  assert(
+    [
+      "kc-poster-sheen",
+      "kc-poster-badge",
+      "kc-poster-hero",
+      "kc-poster-bar i",
+      "kc-poster-go::after",
+      "kc-poster-bokeh",
+    ].every((c) => rm.includes(c)),
+    "H8: every attention animation (sheen, tag, hero pop, bars, button shine, bokeh) stops under prefers-reduced-motion",
+  );
+  assert(
+    /posterHeroReady/.test(read("src/components/kc/poster/posterArt.ts")) &&
+      /posterHeroReady\(/.test(read("src/components/kc/MiniGamesSheet.tsx")),
+    "H9: a poster is shown only when its hero picture exists (posterHeroReady)",
+  );
+}
+
+console.log(failures === 0 ? "\nPOSTER QA: ALL PASS" : `\nPOSTER QA: ${failures} FAILURE(S)`);
+process.exit(failures === 0 ? 0 : 1);

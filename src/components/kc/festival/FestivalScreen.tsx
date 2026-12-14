@@ -1,6 +1,6 @@
 import { festivalPrize, NO_REWARD, prizePaid, type FestivalReward } from "@/game/festival/rewards";
 import { formatUsd } from "@/game/money";
-import { useRef, useState } from "react";
+import { Suspense, useRef, useState } from "react";
 import type { SaveData } from "@/game/SaveManager";
 import {
   FESTIVAL_EVENTS,
@@ -17,6 +17,12 @@ import { paceFor } from "@/game/festival/tiers";
 import type { Pace } from "@/game/festival/types";
 import { FestivalSelect } from "./FestivalSelect";
 import { FestivalGame } from "./FestivalGame";
+import { festivalPoster, festivalPosterDue } from "@/game/poster/posterData";
+import { Poster } from "../poster/lazyPoster";
+import { posterHeroReady } from "../poster/posterArt";
+
+/** The festivals whose poster was shown in this visit (session memory only: nothing is saved, plan POSTERS section 6; a festival never played has no record). */
+const posterSeen = new Set<string>();
 
 /** The developer's preview link: ?festival=<event number> opens its round at once; &stage=<1-3>, or &pace=<1-15> for a row of the pace table. */
 export type FestivalPreview = { eventId: string; stage: number; pace: number | null } | null;
@@ -84,6 +90,8 @@ export function FestivalScreen({
       return { event, pace: paceFor(preview!.pace), stage: null, attempt: 0, coach: false };
     return { ...atStage(event, preview!.stage) };
   });
+  // the festival whose poster is up over the list (posters/posterData.ts)
+  const [poster, setPoster] = useState<FestivalEvent | null>(null);
   // a new round gets new customers; the same day and attempt always the same ones
   const rounds = useRef(0);
   const seedFor = (p: Playing) =>
@@ -99,13 +107,39 @@ export function FestivalScreen({
     setPlaying(next);
   };
 
+  const go = (event: FestivalEvent) => play(atStage(event, openStage(event)));
   if (!playing)
     return (
-      <FestivalSelect
-        save={save}
-        onExit={onExit}
-        onPlay={(event) => play(atStage(event, openStage(event)))}
-      />
+      <>
+        <FestivalSelect
+          save={save}
+          onExit={onExit}
+          onPlay={(event) => {
+            // a festival never played shows its poster once; the button goes on to the start card, the X steps back to the list
+            if (
+              festivalPosterDue(save, event) &&
+              !posterSeen.has(event.id) &&
+              posterHeroReady(festivalPoster(save, event).hero.file)
+            ) {
+              posterSeen.add(event.id);
+              setPoster(event);
+            } else go(event);
+          }}
+        />
+        {poster ? (
+          <Suspense fallback={null}>
+            <Poster
+              data={festivalPoster(save, poster)}
+              onGo={() => {
+                const event = poster;
+                setPoster(null);
+                go(event);
+              }}
+              onClose={() => setPoster(null)}
+            />
+          </Suspense>
+        ) : null}
+      </>
     );
   return (
     <FestivalGame

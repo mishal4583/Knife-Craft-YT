@@ -74,7 +74,7 @@ import { paintCloth, paintDebrisPiece, paintPoolBody } from "../textures/boardMe
 import { cutMoment } from "../knifeFeel";
 import { KnifeFx } from "./knifeFx";
 import { CutStage } from "./cutStage";
-import { CUT_THEMES, stageNow, themeForFood } from "../config/cutThemes";
+import { CUT_THEMES, LEGEND, stageNow, themeForFood } from "../config/cutThemes";
 
 /** Phase 2: the one CanvasTexture all the cutting debris is painted into, and the cloth's. */
 const DEBRIS_TEXTURE = "board-debris";
@@ -796,26 +796,6 @@ type KnifePhase =
   | "tapImpact"
   | "tapRetract";
 
-/** Phase 3 (C) — the Vegetable Avalanche: the little vegetables on the board, the halves still flying, the stroke in progress. */
-type AvalancheState = {
-  /** `u`, `v`: where on the board face it lies (fractions, like the debris), so a resize keeps it there. */
-  items: {
-    img: Phaser.GameObjects.Image;
-    kind: AvalancheKind;
-    r: number;
-    cut: boolean;
-    u: number;
-    v: number;
-  }[];
-  halves: Phaser.GameObjects.Image[];
-  swipe: { x: number; y: number } | null;
-  left: number;
-  /** Cleared or skipped and playing out: no more input, no Skip. */
-  finishing: boolean;
-};
-const AVALANCHE_KINDS = ["tomato", "onion", "potato", "orange"] as const;
-type AvalancheKind = (typeof AVALANCHE_KINDS)[number];
-
 /** Phase 2 (A2) — the cleaning cloth while it is offered (PreparationScene.cleanup). Canvas px. */
 type CleanupState = {
   img: Phaser.GameObjects.Image;
@@ -1002,8 +982,6 @@ export class PreparationScene extends Phaser.Scene {
   /** Phase 3 (C/D) — this order's Kitchen Chaos event and special ingredient variant (kitchenChaos.ts, specialVariants.ts): decided once in onStart, kept on restart. */
   private chaos: ChaosEventId | null = null;
   private variant: VariantId | null = null;
-  /** Phase 3 (C) — the Vegetable Avalanche while it is on the board; null otherwise. While set, the board's pointer is its own, never a cut. */
-  private avalanche: AvalancheState | null = null;
   private guideGfx!: Phaser.GameObjects.Graphics;
   private seamGfx!: Phaser.GameObjects.Graphics; // committed cut marks + live in-stroke seam preview
   private knifeGfx!: Phaser.GameObjects.Graphics;
@@ -1315,7 +1293,6 @@ export class PreparationScene extends Phaser.Scene {
 
     this.bus.on(CMD.START, this.onStart, this);
     this.bus.on(CMD.RESTART, this.onRestart, this);
-    this.bus.on(CMD.AVALANCHE_SKIP, () => this.skipAvalanche());
     this.bus.on(CMD.SET_KNIFE, (knife: KnifeDefinition) => {
       this.knifeStats = knife;
     });
@@ -1397,8 +1374,6 @@ export class PreparationScene extends Phaser.Scene {
     this.clearCutWord();
     this.goldenStep = -1;
     this.maybeOfferCleanup();
-    // Phase 3 (C): the avalanche lands as the order begins (never with the cloth — kitchenChaos.ts).
-    if (this.chaos === "avalanche" && !this.cleanup) this.startAvalanche();
   }
 
   /** "Restart Prep"/"Retry" — always returns to step 0 of the CURRENT session's steps, fully fresh, whichever step the player was actually on. */
@@ -1425,7 +1400,6 @@ export class PreparationScene extends Phaser.Scene {
     this.tweens.timeScale = 1;
     this.time.timeScale = 1;
     this.platingSkipped = false;
-    this.endAvalanche("restart"); // its tweens died with killAll above; its objects go now
     this.beginStep(0);
     this.endFever("restart");
     this.feverUsed = false;
@@ -2141,14 +2115,6 @@ export class PreparationScene extends Phaser.Scene {
     // Phase 2: debris is stored as board fractions, so it just redraws on
     // the new board; a resting cloth moves to the new board's corner.
     this.redrawDebris();
-    // Phase 3 (C): so is the avalanche — each vegetable back to its place on the new board.
-    if (this.avalanche && !this.avalanche.finishing)
-      for (const it of this.avalanche.items) {
-        if (it.cut) continue;
-        this.tweens.killTweensOf(it.img);
-        const p = this.facePoint(it.u, it.v);
-        it.img.setPosition(p.x, p.y);
-      }
     const c = this.cleanup;
     if (c && !c.dragging && !c.finishing) {
       this.ensureClothTexture();
@@ -3219,9 +3185,11 @@ export class PreparationScene extends Phaser.Scene {
       }
     }
     this.escAhead += (ahead - this.escAhead) * Math.min(1, delta / 160);
-    // The dressed-up board (config/cutThemes.ts): coloured by the food, purple in Fever. A worn blade trail still colours the edge light.
+    // The dressed-up board (config/cutThemes.ts): coloured by the food, a gold edge at the Blade Legend (x10). A worn blade trail still colours the edge light.
     const look = stageNow(tier, this.ingredientId);
-    this.knifeFx?.setStageColor(look.tier >= 2 ? CUT_THEMES[look.theme].glow : null);
+    this.knifeFx?.setStageColor(
+      look.tier >= 3 ? LEGEND.glow : look.tier >= 2 ? CUT_THEMES[look.theme].glow : null,
+    );
     this.cutStage ??= new CutStage(this);
     this.cutStage.update(delta, {
       quad: this.boardQuad,
@@ -3762,226 +3730,6 @@ export class PreparationScene extends Phaser.Scene {
     }
   }
 
-  /**
-   * Vegetable Avalanche: CHAOS.AVALANCHE_COUNT little vegetables tumble onto
-   * the board as the order begins. Until they are all sliced (a stroke
-   * through one cuts it) or the player skips, the board's pointer is the
-   * avalanche's — no cut of the order can start. Bounded: a fixed count,
-   * every object it makes is in `items`/`halves` and dies in endAvalanche.
-   */
-  private startAvalanche(): void {
-    if (this.avalanche) return;
-    this.castReact("wince");
-    this.faceFlash("wince");
-    const w = this.scale.width;
-    if (!(w > 1)) return;
-    const r = w * 0.055;
-    for (const kind of AVALANCHE_KINDS) {
-      const key = `avalanche-${kind}`;
-      if (this.textures.exists(key)) continue;
-      const m = Math.ceil(r * 0.15);
-      const ry = r * (kind === "potato" ? 0.72 : 0.9);
-      const tex = this.textures.createCanvas(key, Math.ceil(2 * (r + m)), Math.ceil(2 * (ry + m)));
-      if (!tex) continue;
-      if (kind === "tomato") paintTomatoTexture(tex.context, r, ry, m);
-      else if (kind === "onion") paintOnionTexture(tex.context, r, ry, m, false);
-      else if (kind === "potato") paintPotatoTexture(tex.context, r, ry, m, false);
-      else paintOrangeTexture(tex.context, r, ry, m);
-      tex.refresh();
-    }
-    // A fixed scatter (no randomness): a golden-angle spiral over the board face.
-    const reduced = this.reducedMotion();
-    const items: AvalancheState["items"] = [];
-    for (let i = 0; i < CHAOS.AVALANCHE_COUNT; i++) {
-      const t = (i + 0.5) / CHAOS.AVALANCHE_COUNT;
-      const ang = i * 2.39996;
-      const u = 0.5 + Math.cos(ang) * 0.32 * Math.sqrt(t);
-      const v = 0.5 + Math.sin(ang) * 0.3 * Math.sqrt(t);
-      const p = this.facePoint(u, v);
-      const kind = AVALANCHE_KINDS[i % AVALANCHE_KINDS.length]!;
-      const img = this.add.image(p.x, reduced ? p.y : -r * 2, `avalanche-${kind}`).setDepth(26);
-      img.setAngle((i * 47) % 360);
-      if (!reduced)
-        this.tweens.add({
-          targets: img,
-          y: p.y,
-          duration: 420 + i * 40,
-          delay: i * 70,
-          ease: Phaser.Math.Easing.Bounce.Out,
-          onComplete: () => {
-            if (this.avalanche) AudioManager.playSfx("tap");
-          },
-        });
-      items.push({ img, kind, r: r * 1.1, cut: false, u, v });
-    }
-    this.avalanche = { items, halves: [], swipe: null, left: items.length, finishing: false };
-    this.paintAvalanche(2 * r);
-    // The order's food waits, as it does for the cloth (developer 2026-12-08, "what is this thing": the vegetables lay on the bread).
-    // (after a moment, so the wince shows on the food before it leaves)
-    this.tweens.add({
-      targets: [...this.pieceImages.values()],
-      alpha: 0,
-      delay: reduced ? 0 : 420,
-      duration: reduced ? 1 : 220,
-    });
-    this.guideGfx.setVisible(false);
-    this.knifeGfx.setVisible(false);
-    this.setCoachVisible(false);
-    this.bus.emit(EVT.AVALANCHE, { state: "start", left: items.length, total: items.length });
-  }
-
-  /**
-   * The game's own painted vegetables (public/business/ingredients), each with a soft shadow, in place of the flat drawn ones (developer
-   * 2026-12-08). The drawn ones stay if a picture cannot be fetched. `size`: the width of one on screen.
-   */
-  private paintAvalanche(size: number): void {
-    const apply = () => {
-      for (const kind of AVALANCHE_KINDS) {
-        const from = `avalanche-file-${kind}`;
-        const key = `avalanche-art-${kind}-${Math.round(size)}`;
-        if (!this.textures.exists(from)) continue;
-        if (!this.textures.exists(key)) {
-          const side = Math.ceil(size * 1.45);
-          const tex = this.textures.createCanvas(key, side, side);
-          if (!tex) continue;
-          const ctx = tex.context;
-          ctx.shadowColor = "rgba(20, 10, 4, 0.55)";
-          ctx.shadowBlur = size * 0.12;
-          ctx.shadowOffsetY = size * 0.09;
-          const art = size * 1.2;
-          const source = this.textures.get(from).getSourceImage() as HTMLImageElement;
-          ctx.drawImage(source, (side - art) / 2, (side - art) / 2, art, art);
-          tex.refresh();
-        }
-        for (const it of this.avalanche?.items ?? [])
-          if (it.kind === kind && !it.cut) it.img.setTexture(key);
-      }
-    };
-    const missing = AVALANCHE_KINDS.filter((k) => !this.textures.exists(`avalanche-file-${k}`));
-    if (!missing.length) {
-      apply();
-      return;
-    }
-    for (const kind of missing)
-      this.load.image(
-        `avalanche-file-${kind}`,
-        `${import.meta.env.BASE_URL}business/ingredients/${kind}.webp`,
-      );
-    this.load.once(Phaser.Loader.Events.COMPLETE, apply);
-    this.load.start();
-  }
-
-  private onAvalancheDown(pointer: Phaser.Input.Pointer): void {
-    const a = this.avalanche;
-    if (!a || a.finishing) return;
-    a.swipe = this.worldPointer(pointer);
-  }
-
-  private onAvalancheMove(pointer: Phaser.Input.Pointer): void {
-    const a = this.avalanche;
-    if (!a || a.finishing || !a.swipe || !pointer.isDown) return;
-    const now = this.worldPointer(pointer);
-    const from = a.swipe;
-    if (Math.hypot(now.x - from.x, now.y - from.y) < 4) return;
-    for (const it of a.items) {
-      if (it.cut || !segmentNear(from, now, it.img.x, it.img.y, it.r)) continue;
-      this.sliceAvalancheItem(it, Math.atan2(now.y - from.y, now.x - from.x));
-    }
-    a.swipe = now;
-  }
-
-  /** One vegetable sliced: its two halves part along the stroke and fade. Each one once. */
-  private sliceAvalancheItem(it: AvalancheState["items"][number], angle: number): void {
-    const a = this.avalanche;
-    if (!a || it.cut) return;
-    it.cut = true;
-    a.left -= 1;
-    AudioManager.playIngredientSlice(it.kind, 0.8, 90);
-    const key = it.img.texture.key;
-    const src = this.textures.get(key).getSourceImage() as HTMLCanvasElement;
-    const nx = Math.cos(angle + Math.PI / 2);
-    const ny = Math.sin(angle + Math.PI / 2);
-    const reduced = this.reducedMotion();
-    [-1, 1].forEach((side) => {
-      const half = this.add
-        .image(it.img.x, it.img.y, key)
-        .setDepth(26)
-        .setRotation(angle - Math.PI / 2);
-      half.setCrop(side < 0 ? 0 : src.width / 2, 0, src.width / 2, src.height);
-      a.halves.push(half);
-      this.tweens.add({
-        targets: half,
-        x: half.x + nx * side * it.r * (reduced ? 0.2 : 1.4),
-        y: half.y + ny * side * it.r * (reduced ? 0.2 : 1.4) + (reduced ? 0 : it.r * 0.6),
-        alpha: 0,
-        duration: reduced ? 160 : 520,
-        ease: Phaser.Math.Easing.Cubic.Out,
-        onComplete: () => {
-          half.destroy();
-          if (this.avalanche)
-            this.avalanche.halves = this.avalanche.halves.filter((h) => h !== half);
-        },
-      });
-    });
-    this.tweens.killTweensOf(it.img);
-    it.img.setVisible(false);
-    this.bus.emit(EVT.AVALANCHE, { state: "progress", left: a.left, total: a.items.length });
-    if (a.left === 0) {
-      a.finishing = true;
-      this.spawnSparkle(this.ingCx, this.ingCy);
-      this.time.delayedCall(280, () => this.endAvalanche("done"));
-    }
-  }
-
-  /** "Skip": what is left rolls off the board's side, then the order starts. */
-  private skipAvalanche(): void {
-    const a = this.avalanche;
-    if (!a || a.finishing) return;
-    a.finishing = true;
-    a.swipe = null;
-    const left = a.items.filter((it) => !it.cut);
-    if (this.reducedMotion() || left.length === 0) {
-      this.endAvalanche("skipped");
-      return;
-    }
-    left.forEach((it, i) => {
-      this.tweens.killTweensOf(it.img);
-      this.tweens.add({
-        targets: it.img,
-        x: it.img.x < this.ingCx ? -it.r * 2 : this.scale.width + it.r * 2,
-        angle: it.img.angle + (it.img.x < this.ingCx ? -240 : 240),
-        duration: 380,
-        delay: i * 30,
-        ease: Phaser.Math.Easing.Quadratic.In,
-      });
-    });
-    this.time.delayedCall(380 + left.length * 30, () => this.endAvalanche("skipped"));
-  }
-
-  /** The avalanche is over: everything it made is destroyed and cutting is back. A restart clears it silently. */
-  private endAvalanche(state: "done" | "skipped" | "restart"): void {
-    const a = this.avalanche;
-    if (!a) return;
-    for (const it of a.items) {
-      this.tweens.killTweensOf(it.img);
-      it.img.destroy();
-    }
-    for (const h of a.halves) {
-      this.tweens.killTweensOf(h);
-      h.destroy();
-    }
-    this.avalanche = null;
-    this.knifeGfx.setVisible(true);
-    this.guideGfx.setVisible(true);
-    // The order's food drops onto the cleared board (a restart builds its own).
-    for (const im of this.pieceImages.values()) this.tweens.killTweensOf(im);
-    if (state !== "restart") this.dropFoodIn();
-    this.coachStepT = this.time.now;
-    this.coachInputT = this.time.now;
-    if (state !== "restart")
-      this.bus.emit(EVT.AVALANCHE, { state, left: a.left, total: a.items.length });
-  }
-
   // ── Phase 2 (A1/A2): cutting debris and the cleaning cloth ──────────────
   // Presentation only. Nothing below reads or writes cuts, pieces, grades,
   // the order or the wallet; the rules (how much, when, how hard each piece
@@ -4208,7 +3956,7 @@ export class PreparationScene extends Phaser.Scene {
     this.bus.emit(EVT.CLEANUP, { state: "offered", pieces: boardDebris().length, progress: 0 });
   }
 
-  /** The food that waited (for the cloth, or the avalanche) lands on the board. */
+  /** The food that waited (for the cloth) lands on the board. */
   private dropFoodIn(): void {
     const drop = this.reducedMotion() ? 0 : this.scale.width * 0.06;
     for (const im of this.pieceImages.values()) {
@@ -4686,11 +4434,6 @@ export class PreparationScene extends Phaser.Scene {
       return;
     }
     this.clothGestureLeft = false;
-    // Phase 3 (C): the same for the Vegetable Avalanche.
-    if (this.avalanche) {
-      this.onAvalancheDown(pointer);
-      return;
-    }
     this.coachTouched = true;
     this.coachInputT = this.time.now;
     this.setCoachVisible(false);
@@ -4803,10 +4546,6 @@ export class PreparationScene extends Phaser.Scene {
       return;
     }
     if (this.clothGestureLeft) return;
-    if (this.avalanche) {
-      this.onAvalancheMove(pointer);
-      return;
-    }
     if (this.fever && pointer.isDown)
       this.fever.trail.push({ x: pointer.x, y: pointer.y, t: this.time.now });
     if (pointer.isDown) this.coachInputT = this.time.now;
@@ -4923,10 +4662,6 @@ export class PreparationScene extends Phaser.Scene {
     // The rub the cloth finished during ends here — it never becomes a cut.
     if (this.clothGestureLeft) {
       this.clothGestureLeft = false;
-      return;
-    }
-    if (this.avalanche) {
-      this.avalanche.swipe = null;
       return;
     }
     if (this.technique.interactionMode === "peel") {
@@ -7724,7 +7459,6 @@ export class PreparationScene extends Phaser.Scene {
     if (this.cleanup?.dragging && !this.input.activePointer.isDown) this.onClothUp();
     this.stepCloth();
     if (this.debrisDirty) this.redrawDebris();
-    if (this.avalanche?.swipe && !this.input.activePointer.isDown) this.avalanche.swipe = null;
     this.tickPeel(delta);
     this.drawKnife();
     if (this.fever) this.drawFever();
@@ -7734,7 +7468,6 @@ export class PreparationScene extends Phaser.Scene {
   /** True while the current step can't take a demonstration: input in flight, the step already done, or the plate on its way. */
   private coachBlocked(): boolean {
     if (this.cleanup) return true; // Phase 2: no knife demonstration over the cloth
-    if (this.avalanche) return true; // Phase 3: nor over the avalanche
     if (this.pendingRecipePayload || this.tapBusy || this.isDragging || this.peeling) return true;
     if (this.cutBlockedUntilPeeled()) return true;
     const mode = this.technique.interactionMode;

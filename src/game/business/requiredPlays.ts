@@ -19,7 +19,7 @@
  */
 import type { SaveData } from "../SaveManager";
 import { festivalsOf } from "../festival/state";
-import { FESTIVAL_EVENTS, FESTIVAL_FIRST_LEVEL, FESTIVAL_STAGES } from "../festival/events";
+import { FESTIVAL_EVENTS, FESTIVAL_REQUIRED_BEFORE, FESTIVAL_STAGES } from "../festival/events";
 import { carParkStateOf, CAR_PARK_FIRST_LEVEL } from "./carPark";
 import { CRATE_FIRST_LEVEL } from "./crateDispatch";
 import { deliveryInspectionOf, INSPECTION_FIRST_LEVEL } from "./deliveryInspection";
@@ -48,7 +48,7 @@ export const REQUIRED_PLAYS: readonly RequiredPlay[] = [
   { id: "inspection", beforeLevel: INSPECTION_FIRST_LEVEL },
   { id: "fridge-sort", beforeLevel: FRIDGE_SORT_FIRST_LEVEL },
   { id: "fridge-check", beforeLevel: FRIDGE_CHECK_FIRST_LEVEL },
-  { id: "festival", beforeLevel: FESTIVAL_FIRST_LEVEL + 1 },
+  { id: "festival", beforeLevel: FESTIVAL_REQUIRED_BEFORE },
   { id: "car-park", beforeLevel: CAR_PARK_FIRST_LEVEL + 1 },
   { id: "kitchen-dispatch", beforeLevel: CRATE_FIRST_LEVEL },
 ];

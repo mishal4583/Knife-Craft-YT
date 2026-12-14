@@ -75,8 +75,16 @@ export const SAVE_KEY = "knifecraft_save";
  * "Keep" as soon as it shows, so tests about other things carry on past it.
  * `taster: true` leaves the Quick Cut first screen (the front door, 2026-12-12, config/youtubeOpening.ts YOUTUBE_FRONT_DOOR) for the test to play (frontdoor.mjs);
  * otherwise a new player's taster is left at once (pause, "Open your restaurant"), so the tests that walk the name card and Level 1 carry on as before.
+ * `poster: true` leaves a festival's first-open poster (2026-12-13, game/poster, plan POSTERS-PLAN) on screen for the test to answer (posters.mjs); otherwise the poster's
+ * big button is pressed as soon as it shows, so the festival tests that tap a festival's Play carry on to its start card as before.
+ * `coach: true` leaves the Mini-games sheet's tutorial overlay (2026-12-14, CoachMarks) on screen for the test (posters.mjs C); otherwise a tap on it is made as soon as it shows.
  */
-export async function launch({ nameCard = false, taster = false } = {}) {
+export async function launch({
+  nameCard = false,
+  taster = false,
+  poster = false,
+  coach = false,
+} = {}) {
   const profileDir = `${OUT}profile-${Date.now()}-${process.pid}-${++launchCount}`;
   profiles.add(profileDir);
   hookExit();
@@ -118,6 +126,16 @@ export async function launch({ nameCard = false, taster = false } = {}) {
           .find((b) => /^Keep /.test(b.textContent.trim()))
           ?.click();
       new MutationObserver(keep).observe(document, { childList: true, subtree: true });
+    });
+  if (!poster)
+    await page.evaluateOnNewDocument(() => {
+      const go = () => document.querySelector('[data-testid="poster-go"]')?.click();
+      new MutationObserver(go).observe(document, { childList: true, subtree: true });
+    });
+  if (!coach)
+    await page.evaluateOnNewDocument(() => {
+      const next = () => document.querySelector('[data-testid="coach-next"]')?.click();
+      new MutationObserver(next).observe(document, { childList: true, subtree: true });
     });
   if (!taster)
     await page.evaluateOnNewDocument(() => {

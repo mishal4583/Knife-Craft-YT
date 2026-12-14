@@ -1,5 +1,5 @@
 import Phaser from "phaser";
-import { CUT_THEMES, NEON_BLUE, STAGE_LOOKS, type CutThemeId } from "../config/cutThemes";
+import { CUT_THEMES, LEGEND, STAGE_LOOKS, type CutThemeId } from "../config/cutThemes";
 import type { BoardQuad } from "../textures/boardTexture";
 
 /**
@@ -297,20 +297,19 @@ export class CutStage {
       img.setAlpha(Math.min(1, alpha)).setVisible(alpha > 0.01);
 
     show(this.shade!, a.shade);
-    this.shade!.setTint(t.shade);
-    const edge = s.tier === 0 ? s.aheadColor : (s.glow ?? t.glow);
+    // The Blade Legend (x10): a warm gold edge and board whatever the food; the swirls and sprigs below stay the food's own colour.
+    const legend = s.tier === 3;
+    this.shade!.setTint(legend ? LEGEND.shade : t.shade);
+    const edge = s.tier === 0 ? s.aheadColor : (s.glow ?? (legend ? LEGEND.glow : t.glow));
     show(this.rim!, a.rim * breathe + this.kick * 0.2);
-    if (this.theme === "neon" && s.tier > 0 && s.glow === null)
-      this.rim!.setTint(t.glow, NEON_BLUE, t.glow, NEON_BLUE);
-    else this.rim!.setTint(edge);
+    this.rim!.setTint(edge);
     show(this.rimCore!, s.tier > 0 ? a.rim : 0);
-    this.rimCore!.setTint(t.core);
+    this.rimCore!.setTint(legend ? LEGEND.core : t.core);
 
     const swirl = this.swirls!;
     show(swirl, a.swirl + this.kick * 0.3 * (a.swirl > 0.05 ? 1 : 0));
     swirl.setScale(1 + this.kick * 0.06).setAngle(Math.sin(now / 700) * 1.6);
-    if (this.theme === "neon") swirl.setTint(t.glow, NEON_BLUE, NEON_BLUE, t.glow);
-    else swirl.setTint(t.core, t.core, s.glow ?? t.glow, s.glow ?? t.glow);
+    swirl.setTint(t.core, t.core, s.glow ?? t.glow, s.glow ?? t.glow);
 
     this.sparks.forEach((sp, i) => {
       const on = i < look.sparkles && s.strength > 0;
@@ -318,7 +317,7 @@ export class CutStage {
       if (!on) return;
       const tw = 0.5 + 0.5 * Math.sin(now / 180 + i * 1.9);
       sp.setAlpha(0.35 + 0.65 * tw)
-        .setTint(t.core)
+        .setTint(legend ? LEGEND.core : t.core)
         .setAngle(tw * 14);
     });
 

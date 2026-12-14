@@ -5,8 +5,9 @@ import { forceNextPersonality, type PersonalityId } from "./customers/personalit
 /**
  * KITCHEN_CHAOS — Phase 3 (C, developer 2026-10-21): the Kitchen Chaos
  * Director. Now and then an order comes with a twist — a giant
- * ingredient, a vegetable avalanche, a rush hour, Grandma's challenge, a
+ * ingredient, a rush hour, Grandma's challenge, a
  * plating judge or a friendly inspection. Presentation and play only:
+ * (The Vegetable Avalanche, loose vegetables to swipe off the board, was REMOVED on the developer's word 2026-12-12: players were confused by it.)
  * no event changes a score, a payout, a ledger entry, stock or progress,
  * and none is saved (the brief's "no new save fields").
  *
@@ -24,8 +25,7 @@ import { forceNextPersonality, type PersonalityId } from "./customers/personalit
  *   the next one in the rotation, so the same seed of play always gives the
  *   same events — deterministic, testable, never random.
  */
-export type ChaosEventId =
-  "giant" | "avalanche" | "rush-hour" | "grandma" | "perfect-plating" | "inspection";
+export type ChaosEventId = "giant" | "rush-hour" | "grandma" | "perfect-plating" | "inspection";
 
 export const CHAOS = {
   FIRST_AT: 4,
@@ -34,7 +34,6 @@ export const CHAOS = {
   MIN_LEVEL: 10,
   ORDER: [
     "giant",
-    "avalanche",
     "rush-hour",
     "grandma",
     "perfect-plating",
@@ -44,8 +43,6 @@ export const CHAOS = {
   GIANT_SCALE: 1.35,
   /** The largest share of the board's half-width / half-height a scaled ingredient may take. */
   MAX_BOARD_FRAC: 0.86,
-  /** Vegetable Avalanche: how many little vegetables tumble onto the board before the order. */
-  AVALANCHE_COUNT: 8,
   /** Rush Hour: the pass is busy — plating, the hand-off and the cooking film run this much faster. */
   RUSH_PACE: 1.6,
   RUSH_CLIP_RATE: 1.5,
@@ -168,11 +165,6 @@ export const CHAOS_COPY: Record<ChaosEventId, { icon: string; title: string; lin
     icon: "🍅",
     title: "Giant Ingredient!",
     line: "A whopper came in — same cuts, bigger target.",
-  },
-  avalanche: {
-    icon: "🥕",
-    title: "Vegetable Avalanche!",
-    line: "The crate tipped over — swipe them off the board.",
   },
   "rush-hour": { icon: "⏱️", title: "Rush Hour!", line: "The pass is busy — plates go out fast." },
   grandma: {

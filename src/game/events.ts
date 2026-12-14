@@ -22,8 +22,6 @@ export const CMD = {
   SET_KNIFE: "cmd:setKnife",
   SET_BOARD: "cmd:setBoard",
   /** Phase 2 (A2) — the player chose "Skip" on the bench-scraper offer: the debris stays, cutting resumes. */
-  /** Phase 3 (C) — "Skip" on the Vegetable Avalanche: the rest roll off, the order starts. */
-  AVALANCHE_SKIP: "cmd:avalancheSkip",
 } as const;
 
 /**
@@ -54,8 +52,6 @@ export const EVT = {
   CUT_WORD: "evt:cut-word",
   /** Phase 3 (C/D) — this order's Kitchen Chaos event and special ingredient variant (or none), once per order as it starts. */
   SPECIALS: "evt:specials",
-  /** Phase 3 (C) — the Vegetable Avalanche: on the board, a vegetable sliced, all cleared or skipped. */
-  AVALANCHE: "evt:avalanche",
 } as const;
 
 /**
@@ -142,12 +138,6 @@ export type FeverPayload = {
 
 /** Phase 3 (C/D) — see EVT.SPECIALS. */
 export type SpecialsPayload = { chaos: ChaosEventId | null; variant: VariantId | null };
-/** Phase 3 (C) — see EVT.AVALANCHE. `left` of `total` vegetables are still on the board. */
-export type AvalanchePayload = {
-  state: "start" | "progress" | "done" | "skipped";
-  left: number;
-  total: number;
-};
 
 /** Scene -> Bridge -> React: which step is now active, so the HUD can show the right ingredient/technique/progress without the whole session being one fixed pair (§ "step-aware HUD"). */
 export type StepStartedPayload = {

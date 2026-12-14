@@ -6,13 +6,13 @@
 //   E the lab's report: per level, from the frames and cuts it was given (no clock, no random)
 //   F Step 1, the juicier cut: the table is neutral at calm and juicy and only grows with the level; the scene reads it as looks and sounds only, never in a rule
 //   G Step 2, the ladder: three tiers of the combo (4 / 7 / 10) glow the board's edge, swell the cutting music and pop an original word; off at calm and juicy, capped, rule-free
-//   H Step 3, the cast: one of the six guest-card characters peeks in with a short original line (hype on a tier-up, wow at the top, wince at the avalanche); spicy and up only, its own card as the picture, rule-free
+//   H Step 3, the cast: one of the six guest-card characters peeks in with a short original line (hype on a tier-up, wow at the top; the wince at the avalanche went with the avalanche, 2026-12-12); spicy and up only, its own card as the picture, rule-free
 //   I Step 4, the golden cut: a seeded surprise in the middle of a dish (a gold burst, a chime, a word, the cast's wow); one a step, never first three nor the last cut; changes nothing else
 //   J Step 5, collect it: the blade trail (a Collection item) colours the cutting; a Masterful dish earns a chest (collection-qa T)
 //   L Review 2026-12-06: faces only on vegetables and fruit at the special moments, the food's sound before the pack's, perfect seam, anticipation, finish, roles, Calm cuts
 //   K The cast's voices and the three cut-sound packs: fifteen recorded CC0 files, credited, small, played from files at each character's own pitch
 //   F Step 1, the juicier cut: the table is calm/juicy-neutral and only grows with the level; the scene reads it as looks and sounds only, never in a rule
-//   M 2026-12-07, the dressed board: the colour follows the food (wine, sage, garden gold), purple from x10, more of it with each tier; looks only
+//   M 2026-12-07, the dressed board: the colour follows the food (wine, sage, garden gold), more of it with each tier; x10 (Blade Legend) keeps the food's colour and adds a warm gold edge and the sprigs (RULE CHANGE developer 2026-12-12: it was purple); looks only
 // Run: npx tsx scripts/cut-feel-qa.mts
 import fs from "node:fs";
 import {
@@ -40,6 +40,7 @@ import {
 import { CAST } from "../src/game/collection/cast.ts";
 import {
   CUT_THEMES,
+  LEGEND,
   SAGE_FOODS,
   STAGE_LOOKS,
   WINE_FOODS,
@@ -353,9 +354,9 @@ console.log("H. Step 3: the cast reacts");
     "H6: the cast reads the level through juice(), fetches the character's own close-up heads and the ingredient faces (RULE CHANGE 2026-12-06: the Codex art now exists, was the guest card), takes no input and touches no save, money, ledger, cut or random",
   );
   assert(
-    /this\.castReact\("wince"\)/.test(scene) &&
+    !/this\.castReact\("wince"\)/.test(scene) &&
       /this\.castReact\(tier >= 3 \? "wow" : "hype"\)/.test(scene),
-    "H7: the reactions are wired to the combo's tiers (hype, wow) and to the vegetable avalanche (wince)",
+    "H7: the reactions are wired to the combo's tiers (hype, wow); the wince mood has no trigger since the Vegetable Avalanche was removed (RULE CHANGE developer 2026-12-12)",
   );
 }
 
@@ -496,7 +497,7 @@ console.log(
       !/faceFlash\("ow"\)/.test(scene) &&
       /if \(isFinalCut\) this\.faceFlash\("dizzy"\)/.test(scene) &&
       /else if \(perfect\) this\.faceFlash\("happy"\)/.test(scene),
-    "L2: the face shows only at the special moments (perfect, tier-up, golden, last cut, avalanche), never on an ordinary cut",
+    "L2: the face shows only at the special moments (perfect, tier-up, golden, last cut), never on an ordinary cut",
   );
   const crunchOnSteak = packForMaterial("crunch", "Protein");
   const crunchOnCarrot = packForMaterial("crunch", "Vegetable");
@@ -589,20 +590,24 @@ console.log("M. 2026-12-07: the dressed board's colours (plan CUTTING-STAGE-THEM
       all
         .filter((i) => i.category === "Bakery" || i.category === "Dairy")
         .every((i) => themeForFood(i.id) === "garden") &&
-      all.every((i) => themeForFood(i.id) !== "neon"),
+      all.every((i) => ["wine", "sage", "garden"].includes(themeForFood(i.id))),
     "M2: meat and fish are wine, herbs sage, bread and dairy garden gold; no food is purple",
   );
   assert(
     stageNow(0, "bread").tier === 0 &&
       stageNow(2, "steak").theme === "wine" &&
       stageNow(2, "cucumber").theme === "sage" &&
-      ["steak", "cucumber", "bread"].every((id) => stageNow(3, id).theme === "neon"),
-    "M3: nothing before x4; the food's own colour at x4 and x7; purple from x10 whatever the food",
+      // RULE CHANGE (developer 2026-12-12, the developer's picture of a Blade Legend fennel board): x10 is no longer purple; it keeps the food's own colour (swirls, sprigs) on LEGEND's gold edge
+      stageNow(3, "steak").theme === "wine" &&
+      stageNow(3, "cucumber").theme === "sage" &&
+      stageNow(3, "bread").theme === "garden" &&
+      LEGEND.glow === 0xff9d1c,
+    "M3: nothing before x4; the food's own colour at every tier; x10 (Blade Legend) adds the gold edge, never purple",
   );
   assert(
     STAGE_LOOKS.every((l, i) => !i || (l.shade > STAGE_LOOKS[i - 1]!.shade && l.shade <= 0.5)) &&
-      STAGE_LOOKS.map((l) => l.leaves).join() === "false,false,true,false",
-    "M4: more with each tier, leaves at x7, and the board is never more than half shaded",
+      STAGE_LOOKS.map((l) => l.leaves).join() === "false,false,true,true",
+    "M4: more with each tier, leaves from x7 (x10 keeps them, RULE CHANGE 2026-12-12), and the board is never more than half shaded",
   );
   const scene = read("src/game/scenes/PreparationScene.ts");
   assert(
@@ -613,7 +618,10 @@ console.log("M. 2026-12-07: the dressed board's colours (plan CUTTING-STAGE-THEM
       /this\.boardQuad\.yt - free \* 0\.1 - \(tall \* fit\) \/ 2/.test(scene),
     "M4b: RULE CHANGE 2026-12-07 - the milestone word is plain lettering with no ribbon or hat, placed above the board's far edge",
   );
-  assert(Object.keys(CUT_THEMES).length === 4, "M5: four themes");
+  assert(
+    Object.keys(CUT_THEMES).length === 3,
+    "M5: three themes (Neon Night, the old x10 purple, was removed 2026-12-12)",
+  );
   const code = (p: string) =>
     read(p)
       .replace(/\/\*[\s\S]*?\*\//g, "")

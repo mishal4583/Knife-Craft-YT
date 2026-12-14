@@ -1,7 +1,7 @@
 // The early surprises and the mini-games' rewarded ads (developer 2026-11-28; game/earlySurprises.ts, game/ads/gameAds.ts), restaurant build, real
 // browser, with a stand-in ad platform. Every game is really lost: no state is forced.
-//   S1 Level 2 asks for Stock the shelves and opens a practice board though nothing was bought
-//   S2 Level 4: the Food Critic is the first guest      S3 Level 6: the vegetable crate tips over on the board
+//   S1 Level 2 asks for Stock the shelves only when a delivery of supplies waits on the crate (RULE CHANGE developer 2026-12-05); with nothing bought it does not
+//   S2 Level 4: the Food Critic is the first guest      S3 Level 6: the Regular is the first guest, no loose vegetables (the avalanche was removed 2026-12-12)
 //   C1 Car Park: after three honks, "3 more honks"; an ad closed early gives nothing; rewarded keeps the same lot with three hearts
 //   C2 …after the second failure the pass is offered and counts the lot as done; no money moves
 //   V1 Unload the Van: time runs out; "+45 seconds" keeps the crates      V2 …the second time-out offers the pass, which finishes the van
@@ -175,14 +175,26 @@ const openForService = async () => {
   await tapText(/^Open for service$/, 1500);
 };
 
-// S1
+// S1 (RULE CHANGE, developer 2026-12-05, "the game is asking to sort the shelves without even purchasing anything"): Stock the shelves is asked for only while a
+// delivery of supplies waits on the crate; with nothing bought it is not asked for and no practice shelf is forced on the player. (Was: always asked, with a practice board.)
+const stepsOfSheet = () =>
+  page.evaluate(() =>
+    [...document.querySelectorAll('[data-testid="service-gate"] [data-testid^="flow-step-"]')].map(
+      (e) => e.textContent.replace(/\s+/g, " ").trim(),
+    ),
+  );
 await boot(page, saveAt(2));
 await openForService();
-const sheetSteps = await page.evaluate(() =>
-  [...document.querySelectorAll('[data-testid="service-gate"] [data-testid^="flow-step-"]')].map(
-    (e) => e.textContent.replace(/\s+/g, " ").trim(),
-  ),
+const emptySteps = await stepsOfSheet();
+await shot(page, "gameads-1-nothing-bought");
+check(
+  "S1a Level 2 with nothing bought does not ask for Stock the shelves",
+  !emptySteps.some((t) => /Stock the shelves/.test(t)),
+  { emptySteps },
 );
+await boot(page, saveAt(2, { stockroomSort: { crate: [{ id: "tongs", sets: 2 }], seed: 1 } }));
+await openForService();
+const sheetSteps = await stepsOfSheet();
 await tap('[data-testid="gate-go"]', 2200);
 const practice = await page.evaluate(
   () => document.querySelector("[data-practice]")?.dataset.practice ?? null,
@@ -190,11 +202,11 @@ const practice = await page.evaluate(
 const shelfText = await body();
 await shot(page, "gameads-1-shelves");
 check(
-  "S1 Level 2 asks for Stock the shelves and opens a practice board with nothing bought",
+  "S1b Level 2 with a delivery waiting asks for Stock the shelves and opens the delivery's own board (not a practice one)",
   sheetSteps.length === 1 &&
     /Stock the shelves/.test(sheetSteps[0]) &&
     /Must play/.test(sheetSteps[0]) &&
-    practice === "1" &&
+    practice !== "1" &&
     !/Nothing to stock/i.test(shelfText),
   { sheetSteps, practice },
 );
@@ -255,9 +267,13 @@ check(
 const six = await firstOrderCard(6);
 const sixText = await body();
 check(
-  "S3 Level 6: the vegetable crate tips over",
-  /Vegetable Avalanche/i.test(sixText) && /clear the board/i.test(sixText),
-  sixText.slice(0, 220),
+  // RULE CHANGE (developer 2026-12-12): the Vegetable Avalanche was removed ("players may get confused"); Level 6 now brings the Regular instead.
+  "S3 Level 6: the Regular is the first guest, named on the order card with their own line, and no loose vegetables fall",
+  six?.customer === "impatient-regular" &&
+    /Regular's order/.test(orderCard) &&
+    /quick/i.test(orderCard) &&
+    !/Vegetable Avalanche|clear the board/i.test(sixText),
+  { six, orderCard },
 );
 
 // ONLY=early runs just S1-S3 (the games below take about six minutes of real clocks)

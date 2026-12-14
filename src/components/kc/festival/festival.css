@@ -381,6 +381,7 @@ img.fest-inline,
 }
 .fest-wide .fest-bubble.fest-order {
   padding-top: 18px;
+  padding-bottom: 4px;
 }
 .fest-wide .fest-place {
   top: -6px;
@@ -482,8 +483,11 @@ img.fest-inline,
   object-fit: contain;
 }
 .fest-wide .fest-heart {
-  width: 17px;
-  height: 16px;
+  width: 15px;
+  height: 14px;
+}
+.fest-wide .fest-hearts {
+  margin-top: 1px;
 }
 .fest-hearts.low {
   animation: fest-blink 0.6s ease-in-out infinite alternate;
@@ -526,22 +530,38 @@ img.fest-inline,
 }
 
 /* an order with sides has more rows: its pictures are a little smaller, so they all stay inside the upright bubble */
+/* FIX (developer 2026-12-12, hearts on the pictures): with sides the burger stood above a side's picture and the pair was taller than the room above the hearts. The sides now stand
+   to the RIGHT of the burger (as on the landscape card), so the card holds one row of pictures and the hearts have their own row. */
+.fest-tall .fest-multi .fest-wants {
+  display: grid;
+  grid-template-columns: auto auto;
+  justify-content: center;
+  align-content: center;
+  column-gap: 4px;
+}
+.fest-tall .fest-multi .fest-want-dish {
+  grid-row: span 2;
+  width: auto;
+}
+.fest-tall .fest-multi .fest-want-side {
+  grid-column: 2;
+}
 .fest-tall .fest-multi .fest-want-burger {
-  width: 72px;
-  height: 40px;
+  width: 68px;
+  height: 38px;
 }
 .fest-tall .fest-multi .fest-chips {
-  min-height: 24px;
+  min-height: 22px;
 }
 .fest-tall .fest-multi .fest-chip,
 .fest-tall .fest-multi .fest-chip img,
 .fest-tall .fest-multi .fest-chip svg {
-  width: 24px;
-  height: 24px;
+  width: 22px;
+  height: 22px;
 }
 .fest-tall .fest-multi .fest-want-pic {
-  width: 36px;
-  height: 32px;
+  width: 34px;
+  height: 30px;
 }
 
 /* the landscape bubbles are low and wide, so the faces under them show: the burger on the left, its sides stacked on the right */
@@ -552,13 +572,19 @@ img.fest-inline,
   align-content: center;
   column-gap: 4px;
 }
+/* FIX (developer 2026-12-12, "the ingredients are not properly visible due to the hearts"): the low landscape card has 48 units under its name, and the burger (36) with the
+   toppings UNDER it (20) and the hearts (16) wanted 72, so the toppings sat on the hearts. The toppings now stand BESIDE the burger and the hearts get their own row beneath. */
 .fest-wide .fest-want-dish {
   grid-row: span 2;
   width: auto;
+  flex-direction: row;
+  justify-content: center;
+  gap: 3px;
 }
 .fest-wide .fest-want-burger {
-  width: 72px;
-  height: 36px;
+  width: 64px;
+  height: 32px;
+  flex: none;
 }
 .fest-wide .fest-want-side {
   grid-column: 2;
@@ -569,6 +595,30 @@ img.fest-inline,
 }
 .fest-wide .fest-chips {
   min-height: 20px;
+  flex: 0 1 auto;
+  min-width: 0;
+}
+/* with sides the card holds three columns' worth, so the burger and its toppings stand in one column (toppings under the burger) and the sides stack on the right */
+.fest-wide .fest-multi .fest-want-dish {
+  flex-direction: column;
+  gap: 0;
+}
+.fest-wide .fest-multi .fest-want-burger {
+  width: 56px;
+  height: 28px;
+}
+.fest-wide .fest-multi .fest-chips {
+  min-height: 18px;
+  flex-wrap: nowrap;
+}
+.fest-wide .fest-multi .fest-chip,
+.fest-wide .fest-multi .fest-chip img {
+  width: 18px;
+  height: 18px;
+}
+.fest-wide .fest-multi .fest-want-pic {
+  width: 28px;
+  height: 22px;
 }
 .fest-wide .fest-chip,
 .fest-wide .fest-chip img {

@@ -5,7 +5,7 @@
  *  L2  Stock the shelves (a required first play; a practice shelf when nothing was bought)
  *  L3  check the delivery (Delivery Inspection, business/deliveryFlow.ts), the daily gift and the ad bonuses
  *  L5  Fridge Sort. The mini-games the player must play once, and before which level: business/requiredPlays.ts (developer 2026-11-28).
- *      Their own levels: Fridge Check game L9, Burger Festival L10, Car Park L12, Unload the Van L15, Dessert Run L18.
+ *      Their own levels: Fridge Check game L9, Burger Festival L5 (RULE CHANGE developer 2026-12-13: was L10; still required before Level 11), Car Park L12, Unload the Van L15, Dessert Run L18.
  *  L4  cleaning (CLEANING_FROM_LEVEL): one closing chore, more as their cause arrives
  *  L6  the first shopping list and Stock the shelves
  *  L8  the frying pan list; degreasing; the sweep

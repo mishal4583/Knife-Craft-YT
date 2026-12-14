@@ -477,8 +477,8 @@ export function Preparation({
   const [feverDone, setFeverDone] = useState(false);
   const feverDoneTimer = useRef<number | null>(null);
   // Phase 3 (C/D): this order's chaos event and variant (EVT.SPECIALS, once per
-  // order; a restart keeps them), the card that announces them, the
-  // avalanche while it is on the board, and Grandma's Challenge.
+  // order; a restart keeps them), the card that announces them, and
+  // Grandma's Challenge.
   const [orderSpecials, setOrderSpecials] = useState<SpecialsPayload>({
     chaos: null,
     variant: null,
@@ -488,9 +488,6 @@ export function Preparation({
   const variantOnBoard = useRef(false);
   const [specialsCard, setSpecialsCard] = useState(false);
   const specialsTimer = useRef<number | null>(null);
-  const [avalanche, setAvalanche] = useState<{ left: number; total: number; on: boolean } | null>(
-    null,
-  );
   const grandmaBest = useRef(0);
   const [grandmaDone, setGrandmaDone] = useState(false);
   const [inspection, setInspection] = useState<InspectionReport | null>(null);
@@ -798,10 +795,6 @@ export function Preparation({
           if (specialsTimer.current !== null) window.clearTimeout(specialsTimer.current);
           specialsTimer.current = window.setTimeout(() => setSpecialsCard(false), 3200);
         }
-      } else if (event.type === "AVALANCHE") {
-        const { state, left, total } = event.payload;
-        setAvalanche({ left, total, on: state === "start" || state === "progress" });
-        if (state === "start") setSpecialsCard(false); // the avalanche card takes over
       } else if (event.type === "CLEANUP") {
         const { state, progress } = event.payload;
         setCleanupOffered(state === "offered" || state === "progress");
@@ -1073,7 +1066,6 @@ export function Preparation({
     setComboMilestone(null);
     setFever(null); // the scene ends it on restart too (endFever)
     setFeverDone(false);
-    setAvalanche((a) => (a ? { ...a, on: false } : a)); // the scene clears it on restart (once per order)
     grandmaBest.current = 0;
     setGrandmaDone(false);
     setInspection(null);
@@ -1439,32 +1431,7 @@ export function Preparation({
           touch through to the board (the swipe is the whole interaction),
           except its Skip, which leaves the debris and goes straight to
           cutting, so the scrape can never hold a player up. */}
-      {/* Phase 3 (C) — the Vegetable Avalanche: same slot as the scraper (they
-          never share a start); touches go through to the board except Skip. */}
-      {avalanche?.on && phase === "prep" ? (
-        <div
-          className="kc-prep-side pointer-events-none absolute inset-x-0 bottom-[6%] z-20 flex justify-center px-4"
-          data-testid="avalanche"
-        >
-          <div className="anim-pop w-full max-w-[400px] rounded-[18px] border border-gold/40 bg-walnut-dark/80 px-4 py-3 text-center shadow-lift backdrop-blur-[2px]">
-            <p className="font-ui text-[12px] font-extrabold uppercase tracking-[0.14em] text-gold">
-              {CHAOS_COPY.avalanche.icon} {CHAOS_COPY.avalanche.title}
-            </p>
-            <p className="mt-0.5 font-ui text-[15px] font-bold leading-snug text-ivory">
-              Swipe through them to clear the board ·{" "}
-              <span data-testid="avalanche-left">{avalanche.left}</span> left
-            </p>
-            <button
-              type="button"
-              className="pointer-events-auto mt-1 min-h-12 rounded-full px-5 font-ui text-[13px] font-extrabold uppercase tracking-[0.12em] text-ivory/70"
-              onClick={() => bridge.skipAvalanche()}
-              data-testid="avalanche-skip"
-            >
-              Skip
-            </button>
-          </div>
-        </div>
-      ) : cleanupOffered && phase === "prep" ? (
+      {cleanupOffered && phase === "prep" ? (
         <div
           className="kc-prep-side pointer-events-none absolute inset-x-0 bottom-[6%] z-20 flex justify-center px-4"
           data-testid="board-cleanup"
@@ -1836,9 +1803,6 @@ export function Preparation({
               variant: orderSpecials.variant,
               grandmaBest: grandmaBest.current,
               evenness: result.evenness,
-              avalanche: avalanche
-                ? { sliced: avalanche.total - avalanche.left, total: avalanche.total }
-                : null,
               inspection,
             }),
             ...prideLines,

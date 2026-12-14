@@ -1,6 +1,6 @@
 // THE FESTIVAL FAST FOOD COMPETITION in a real browser, restaurant build (developer 2026-11-27: game/festival + components/kc/festival).
 // Run with tsx, because it plays rounds with the game's own simulated player:  npx tsx tools/e2e/festival.mjs
-//   F1 the Kitchen's Mini-games sheet: the Festival card is locked below Level 10 ("opens in N services", no level number), ready from it
+//   F1 the Kitchen's Mini-games sheet: the Festival card is locked below Level 5 ("opens in N services", no level number), ready from it
 //   F2 the select screen: 15 cards; Event 1 playable; the others locked behind the one before and say so; no level number anywhere (every festival is
 //       built since 2026-11-28; each is checked by festival-menus.mjs)
 //   F3 the intro card names the rival and the goals; the round waits until Start
@@ -8,7 +8,7 @@
 //      the stars; the save records it (business.festivals) and the money and ledger do not move
 //   F10 the stages (RULE CHANGE, developer 2026-11-28: three, each against another rival): a win names the next rival and what the stage adds, and
 //      "Next rival" opens it; the arrows go back to an earlier stage and never past the open one; the festival list shows the stages won
-//   F13 the third stage's win unlocks the next festival, 10 services later
+//   F13 the third stage's win unlocks the next festival, 5 services later
 //   F13b a festival WON ON ALL THREE STAGES (retention Batch 5): the champion card opens once on the Kitchen, the memento is saved, and a reload shows no second card
 //   F5 pause: the clock and the food wait; Resume; the platform's pause stops it too
 //   F6 doing nothing: the rival wins; a constructive tip; Try again starts a fresh round
@@ -232,7 +232,8 @@ async function openSheet() {
 }
 
 // F1: the Mini-games sheet's card
-await open("", 7);
+// RULE CHANGE (developer 2026-12-13, festivals every 5 levels): the festival opens at Level 5 (was 10) and the wait is 5 services (was 10), so the locked state is read at Level 3 (two services away; one away reads "opens after the next service")
+await open("", 3);
 const noStar = !(await has("minigames-shortcut-star"));
 await openSheet();
 const f1Locked = {
@@ -249,7 +250,7 @@ const f1Open = {
 };
 await shot(page, "festival-sheet");
 check(
-  "F1 the Mini-games sheet: locked below Level 10 in services (no level number), ready from it with the Burger Festival waiting",
+  "F1 the Mini-games sheet: locked below Level 5 in services (no level number), ready from it with the Burger Festival waiting",
   noStar &&
     star &&
     f1Locked.state === "locked" &&
@@ -451,15 +452,15 @@ await page.waitForSelector(q("festival-select"), { timeout: 8000 });
 const pizza = await text(q("festival-card-pizza"));
 await shot(page, "festival-select-unlocked");
 check(
-  "F13 the third stage (its own rival) wins the festival: Pizza is unlocked and opens in 10 services",
+  "F13 the third stage (its own rival) wins the festival: Pizza is unlocked and opens in 5 services",
   /Stage 3 of 3/.test(third.number) &&
     third.rival === "the-rustic-table" &&
     thirdWon === "true" &&
     noNext &&
-    /Pizza Festival unlocked! Play it in 10 more services\./.test(opens) &&
+    /Pizza Festival unlocked! Play it in 5 more services\./.test(opens) &&
     thirdSave.cleared === 3 &&
     thirdSave.wonAt === 11 &&
-    /Opens in 10 services/.test(pizza),
+    /Opens in 5 services/.test(pizza),
   { third, thirdWon, opens, thirdSave, pizza },
 );
 

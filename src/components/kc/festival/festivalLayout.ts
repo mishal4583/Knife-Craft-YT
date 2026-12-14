@@ -393,9 +393,11 @@ export function wideLayout(counts: Counts, width: number = WIDE.w): FestivalLayo
   const start = Math.min(to - span, Math.max(from, mx(930) - span / 2));
   // The order cards start BELOW the power-ups (which end at 76): at 71 they ran 5 under them, and the main's name on a card's top edge covered the
   // buttons' lower edge (found by festival.mjs F16, 2026-11-29). The cards end 3 lower than before, still above the faces.
-  const seats = row(counts.atOnce, start, span, 77, seatW, 78, gap).map(([x, y, w, h]) => ({
+  // (developer 2026-12-12, "the ingredients are not properly visible due to the hearts": the card is 12 taller, 90, so a burger, its toppings, a side or two AND the hearts each have a row;
+  // the faces move 4 down, so the card still covers under a quarter of a face (festival.mjs F16 allows 25 %), and a face is no more cut by the counter than before)
+  const seats = row(counts.atOnce, start, span, 77, seatW, 90, gap).map(([x, y, w, h]) => ({
     bubble: [x, y, w, h] as const,
-    person: [x + (w - 124) / 2, 142, 124, 88] as const,
+    person: [x + (w - 124) / 2, 146, 124, 88] as const,
   }));
 
   // the drinks keep their own places, left to right; one not on this stage's menu waits there, locked

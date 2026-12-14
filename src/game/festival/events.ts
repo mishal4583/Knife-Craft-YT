@@ -1,7 +1,7 @@
 /**
  * THE FIFTEEN FESTIVALS (developer 2026-11-27). RULE CHANGE (developer 2026-11-28): every festival has THREE STAGES, each against a different one of
  * the city's 49 rival restaurants ("use existing ones": 45 of them, none twice). Winning the third unlocks the next festival, which can be played
- * after 10 more services (schedule.ts); the first opens at campaign level 10. RULE CHANGE (developer 2026-11-28, "design for all the levels and
+ * after 5 more services (schedule.ts); the first opens at campaign level 5. RULE CHANGE (developer 2026-12-13, "make the festivals every 5 levels, start at level 5, then 10, 15": was Level 10 and 10 services) RULE CHANGE (developer 2026-11-28, "design for all the levels and
  * build"): every festival is built from its menu (menus.ts) and its rivals' lines (lines.ts). A `round` is what makes one playable.
  */
 import type { FoodId, Pace, RoundConfig } from "./types";
@@ -19,7 +19,7 @@ export type FestivalUnlock =
 /** Every festival's stages, one rival each. */
 export const FESTIVAL_STAGES = 3;
 /** Services (campaign levels, then Endless Restaurant orders) between a festival's third win and the next one opening. */
-export const FESTIVAL_WAIT_SERVICES = 10;
+export const FESTIVAL_WAIT_SERVICES = 5;
 
 /** One value a stage, first to third. */
 export type ByStage<T> = readonly [T, T, T];
@@ -89,7 +89,7 @@ const LIST: readonly FestivalEvent[] = [
     number: 1,
     name: "Burger Festival",
     emoji: "🍔",
-    unlock: level(10),
+    unlock: level(5),
     rivals: ["sunny-side", "harbor-grill", "the-rustic-table"],
     lines: [DOLLY, NILS, WALT],
   },
@@ -226,7 +226,9 @@ export const FESTIVAL_EVENTS: readonly FestivalEvent[] = LIST.map(built);
 export const festivalEvent = (id: string): FestivalEvent | undefined =>
   FESTIVAL_EVENTS.find((e) => e.id === id);
 
-export const FESTIVAL_FIRST_LEVEL = 10;
+export const FESTIVAL_FIRST_LEVEL = 5;
+/** The first festival must be won before this level's first play (required-plays: it stays the developer's 2026-11-28 "before Level 11", although the festival now opens at Level 5). */
+export const FESTIVAL_REQUIRED_BEFORE = 11;
 
 /** The pace a stage of an event plays at (tiers.ts), with that stage's part of the event's menu. */
 export const paceOfStage = (event: FestivalEvent, stage: number): Pace => {

@@ -258,7 +258,7 @@ assert(
   );
 }
 const endBody = body(scene, "private endCleanup(");
-// (2026-12-08: setting the food down moved into `dropFoodIn`, which the Vegetable Avalanche uses too; A16 follows it there)
+// (2026-12-08: setting the food down moved into `dropFoodIn`, which the Vegetable Avalanche used too until its removal 2026-12-12; A16 follows it there)
 const dropBody = body(scene, "private dropFoodIn(");
 assert(
   /c\.img\.destroy\(\)/.test(endBody) &&
