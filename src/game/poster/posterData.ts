@@ -1,6 +1,12 @@
 import type { SaveData } from "../SaveManager";
-import { FESTIVAL_FIRST_LEVEL, FESTIVAL_STAGES, type FestivalEvent } from "../festival/events";
-import { festivalPrize, prizePaid } from "../festival/rewards";
+import {
+  FESTIVAL_EVENTS,
+  FESTIVAL_FIRST_LEVEL,
+  FESTIVAL_STAGES,
+  type FestivalEvent,
+} from "../festival/events";
+import { festivalPrize, festivalPurse, prizePaid } from "../festival/rewards";
+import type { QuickInfo } from "../quickCut/progress";
 import { festivalsOf, stageToPlay } from "../festival/state";
 import { rivalChefOf } from "../restaurant/rivalChefs";
 import { formatUsd } from "../money";
@@ -36,9 +42,13 @@ export type PosterFact = {
   portrait?: string;
 };
 
+/** Where a poster is shown; sent with every poster analytics event so each placement can be judged on its own (plan section 6). */
+export type PosterPlacement = "festival" | "minigame" | "streak" | "unlock";
+
 export type PosterData = {
   /** Stable id, also the analytics id: "festival-burger". */
   id: string;
+  placement: PosterPlacement;
   tint: PosterTint;
   /** "Event 1" over the title. */
   kicker: string;
@@ -102,6 +112,7 @@ export function festivalPoster(save: SaveData, event: FestivalEvent): PosterData
   const left = FESTIVAL_STAGES - won;
   return {
     id: `festival-${event.id}`,
+    placement: "festival",
     tint: festivalTint(event),
     kicker: `Event ${event.number}`,
     title: event.name,
@@ -166,6 +177,7 @@ export function miniGamePoster(save: SaveData, id: MiniGameId, level: number): P
     facts.push({ id: "now", text: now.text });
   return {
     id: `mini-${id}`,
+    placement: "minigame",
     tint: miniTint(id),
     kicker: "Mini-game",
     title: entry.name,
@@ -218,4 +230,100 @@ export function miniGamesCoach(
   if (level >= FESTIVAL_FIRST_LEVEL)
     marks.push({ target: '[data-testid="mg-festival"]', label: "Win festival stages for prizes." });
   return marks;
+}
+
+/**
+ * QUICK CUT STREAK POSTER (developer 2026-12-14, plan section 3 C: "on the result card"). A day streak is the game's loss-aversion hook, shown only at the
+ * MILESTONES below (a banner for every day would be noise), and only on the first run of a day, so it is at most one a day. Every number is read from the
+ * Quick Cut record the game already keeps (`business.quickCut`, no new field, rule D7); the streak after a run is computed from the record BEFORE it
+ * (the app saves the run after the screen has been told).
+ */
+export const STREAK_POSTER_DAYS: readonly number[] = [2, 3, 5, 7, 10, 14, 21, 30, 50, 100];
+
+/** The day streak once today's run is counted (see `withQuickRun`): today already played keeps it, yesterday adds one, a longer gap starts again at 1. */
+export const streakAfterRun = (info: Pick<QuickInfo, "streak" | "playedToday">): number =>
+  info.playedToday ? Math.max(1, info.streak) : info.streak + 1;
+
+/** True when the run that just ended is the first of today and takes the streak to a milestone. */
+export const quickCutPosterDue = (info: Pick<QuickInfo, "streak" | "playedToday">): boolean =>
+  !info.playedToday && STREAK_POSTER_DAYS.includes(streakAfterRun(info));
+
+export function quickCutPoster(info: QuickInfo, run: { score: number }): PosterData {
+  const days = streakAfterRun(info);
+  const week = ((days - 1) % 7) + 1;
+  return {
+    id: `quickcut-streak-${days}`,
+    placement: "streak",
+    tint: "red",
+    kicker: "Quick Cut",
+    title: `${days}-day streak`,
+    line: "Back tomorrow for a new board.",
+    hero: { file: "ev-streak" },
+    badge: "Streak",
+    facts: [
+      { id: "week", text: `This week: ${week} of 7`, bar: { on: week, of: 7 }, icon: "fire" },
+      { id: "best", text: `Best: ${Math.max(info.best, run.score)}`, icon: "trophy" },
+    ],
+    cta: "Cut again!",
+  };
+}
+
+/**
+ * NO CHAMPION POSTER (decided 2026-12-14 while building the plan): a festival champion is already celebrated by the Congratulations card the memento system opens
+ * on the next calm Kitchen visit (`MementoNews`, `championCelebration`, retention Batch 5), once. A poster on the result would be a second celebration of the same
+ * win, the stacking the plan warns about. The painted `ev-champion` hero is kept for the day that card is restyled.
+ *
+ * THE UNLOCK POSTER (plan section 3 E): a feature that has just opened and that nothing else announces, shown on a calm Kitchen visit. Only the Festival:
+ * the mini-games already show their own poster when tapped, the Second Floor is led by the guide hand, and the Health Inspector has his own card, so a poster
+ * for them would only repeat. Derived from the level and from whether the player has entered a festival (the festival record), so nothing is saved; it stops
+ * being offered a few levels after it opened (UNLOCK_POSTER_LEVELS), so a player who ignores it is not nagged for ever. The Kitchen shows it at most once a
+ * session (the gate).
+ */
+export const UNLOCK_POSTER_LEVELS = 3;
+
+export function unlockPoster(save: SaveData, level: number): PosterData | null {
+  const first = FESTIVAL_EVENTS[0];
+  if (!first) return null;
+  if (
+    level >= FESTIVAL_FIRST_LEVEL &&
+    level <= FESTIVAL_FIRST_LEVEL + UNLOCK_POSTER_LEVELS &&
+    Object.keys(festivalsOf(save).record).length === 0
+  )
+    return {
+      id: "unlock-festival",
+      placement: "unlock",
+      tint: "purple",
+      kicker: "New!",
+      title: "Festivals are open",
+      line: `Beat rivals. The first purse is ${formatUsd(festivalPurse(1))}.`,
+      hero: { file: "ev-unlock" },
+      badge: "New",
+      facts: [
+        { id: "count", text: `${FESTIVAL_EVENTS.length} festivals to win` },
+        {
+          id: "rival",
+          text: `First rival: ${firstRivalName(first)}`,
+          ...(rivalPortraitPath(first.rivals[0])
+            ? { portrait: rivalPortraitPath(first.rivals[0])! }
+            : {}),
+        },
+      ],
+      cta: "See festivals",
+    };
+  return null;
+}
+
+/**
+ * The festival list's tutorial overlay (plan section 4.4): due until the player has entered any festival, so it comes from the festival record the game
+ * already keeps. It points at the first festival's Play button. The list shows it at most once a visit.
+ */
+export function festivalListCoach(save: SaveData): CoachMarkData[] {
+  const first = FESTIVAL_EVENTS[0];
+  if (!first || Object.keys(festivalsOf(save).record).length > 0) return [];
+  return [
+    {
+      target: `[data-testid="festival-play-${first.id}"]`,
+      label: "Tap a festival to meet your rival.",
+    },
+  ];
 }

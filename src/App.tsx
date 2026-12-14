@@ -84,6 +84,9 @@ import type { IngredientId } from "@/game/definitions";
 import { levelNumber } from "@/game/levels/levelMastery";
 import { CHAOS } from "@/game/kitchenChaos";
 import { RestorationReveal } from "@/components/kc/RestorationReveal";
+import { PosterHost } from "@/components/kc/poster/PosterHost";
+import { usePosterOpen } from "@/components/kc/poster/posterBus";
+import { unlockPoster } from "@/game/poster/posterData";
 import { KITCHEN_SKIN_SRC } from "@/components/kc/KitchenBackground";
 import { kitchenUpgradeOrDefault } from "@/game/kitchen/kitchenUpgradeDefinitions";
 import { giftStreakState, streakRewardOnTake } from "@/game/daily/giftStreak";
@@ -1021,6 +1024,8 @@ export function App() {
   const [paigeNotebook, setPaigeNotebook] = useState(false);
   // A moment worth feeling (game/restaurant/celebrations.ts): the ranking climbed, popularity rose, a spotless run.
   const [celebration, setCelebration] = useState<Celebration | null>(null);
+  /** A poster is up (components/kc/poster/posterBus.ts): the calm moments below wait for it, so nothing stacks on a poster. */
+  const posterOpen = usePosterOpen();
   /** The titles of dares won and not yet told on their own card (developer 2026-12-03): a dare's card waits behind any other card and the level notice. */
   const [dareCards, setDareCards] = useState<string[]>([]);
   // A tip is on screen: the daily gift and welcome back wait for it (developer 2026-11-16: they used to open over it and make it show again).
@@ -5152,6 +5157,7 @@ export function App() {
   const homeCalm =
     !!save &&
     (screen === "kitchen" || screen === "restaurant-map") &&
+    !posterOpen &&
     !showIntro &&
     !storyEvent &&
     !levelRewardNotice &&
@@ -5679,6 +5685,38 @@ export function App() {
     !pointedTab &&
     !paigeNotebook &&
     (screen === "kitchen" || screen === "restaurant-map");
+  // POSTERS pushed on their own (components/kc/poster/posterBus.ts, plan POSTERS-INTEGRATION section 4): the gate may show one only when nothing else is on
+  // screen. A poster that arrives mid-screen (a Quick Cut streak, a festival champion) uses this; the unlock poster also needs a calm Kitchen below.
+  const pushCalm =
+    !!save &&
+    !showIntro &&
+    !storyEvent &&
+    !levelRewardNotice &&
+    !serviceCheckLevelId &&
+    !replayOffer &&
+    lateReplayBonus === null &&
+    !adBonus &&
+    !adActive &&
+    !closingShown &&
+    !celebration &&
+    !restorationReveal &&
+    milestoneNoticeQueue.length === 0 &&
+    businessNoticeQueue.length === 0 &&
+    !tasterActive;
+  // THE UNLOCK POSTER (posterData.ts): the Festival has opened and the player has not entered one; offered on a calm Kitchen visit that has nothing more
+  // important (no guide step, Dare popup, Paige tip or Grandma's pointer), a moment after arriving.
+  const unlockData =
+    save &&
+    homeCalm &&
+    pushCalm &&
+    screen === "kitchen" &&
+    !guideStep &&
+    !dareDue &&
+    !paigeOpen &&
+    !pointedTab &&
+    !paigeNotebook
+      ? unlockPoster(save, restaurantLevelOf(save.levelProgress))
+      : null;
   const hirePaige = () => {
     const cur = saveRef.current;
     if (!cur || assistantHired(cur)) return;
@@ -6545,6 +6583,7 @@ export function App() {
           onClose={() => setPaigeNotebook(false)}
         />
       ) : null}
+      <PosterHost calm={pushCalm} unlock={unlockData} onUnlockGo={() => go("festival")} />
     </GameShell>
   );
 }

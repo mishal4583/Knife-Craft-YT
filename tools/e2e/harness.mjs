@@ -77,6 +77,9 @@ export const SAVE_KEY = "knifecraft_save";
  * otherwise a new player's taster is left at once (pause, "Open your restaurant"), so the tests that walk the name card and Level 1 carry on as before.
  * `poster: true` leaves a festival's first-open poster (2026-12-13, game/poster, plan POSTERS-PLAN) on screen for the test to answer (posters.mjs); otherwise the poster's
  * big button is pressed as soon as it shows, so the festival tests that tap a festival's Play carry on to its start card as before.
+ * `pushPosters: true` lets the posters that arrive on their own (a Quick Cut streak, a festival champion, the Festival-opens poster; posterGate.ts) show at once; otherwise they are
+ * held back for the whole test (the gate's quiet start is made very long, `window.__KC_POSTER_QUIET_MS`), so the tests about other things never meet a poster they did not ask for
+ * (the harness presses a poster's button as soon as it shows). A poster the player's own tap asks for is never held back.
  * `coach: true` leaves the Mini-games sheet's tutorial overlay (2026-12-14, CoachMarks) on screen for the test (posters.mjs C); otherwise a tap on it is made as soon as it shows.
  */
 export async function launch({
@@ -84,6 +87,7 @@ export async function launch({
   taster = false,
   poster = false,
   coach = false,
+  pushPosters = false,
 } = {}) {
   const profileDir = `${OUT}profile-${Date.now()}-${process.pid}-${++launchCount}`;
   profiles.add(profileDir);
@@ -119,6 +123,9 @@ export async function launch({
     }
   };
   const page = await browser.newPage();
+  // a slow or busy machine can take longer than puppeteer's 30 s to finish a cold page load: KC_NAV_TIMEOUT (ms) lengthens only the wait for a page to load, never an assertion
+  if (Number(process.env.KC_NAV_TIMEOUT) > 0)
+    page.setDefaultNavigationTimeout(Number(process.env.KC_NAV_TIMEOUT));
   if (!nameCard)
     await page.evaluateOnNewDocument(() => {
       const keep = () =>
@@ -127,6 +134,12 @@ export async function launch({
           ?.click();
       new MutationObserver(keep).observe(document, { childList: true, subtree: true });
     });
+  await page.evaluateOnNewDocument(
+    (quiet) => {
+      window.__KC_POSTER_QUIET_MS = quiet;
+    },
+    pushPosters ? 0 : 1e12,
+  );
   if (!poster)
     await page.evaluateOnNewDocument(() => {
       const go = () => document.querySelector('[data-testid="poster-go"]')?.click();

@@ -13,6 +13,11 @@
 //   P12 a mini-game already played shows no poster
 //   P13 no emoji and no four-point sparkle star on a poster (a painted hero image; the texture layers are bokeh, dust, grain and a sheen)
 //   P14 the attention animations run (hero pop, sheen, tag, button shine) and stop under prefers-reduced-motion
+//   P15 the Festival-opens poster (a pushed one): on a calm Kitchen at Level 6 with no festival entered it appears by itself, a moment after arriving, with the real
+//       purse and the first rival's face; its button opens the festival list; the X closes it and it does not come back this session; at Level 12 it never shows
+//   P16 the Quick Cut streak poster (a pushed one): a real 30 s run that is the first of the day and takes the streak from 1 to 2 shows "2-day streak" over the result a
+//       moment later, with the week bar at 2 of 7; its button starts another run
+//   P17 a second run the same day shows no poster (at most one a day)
 // Screenshots: out/posters-*.png. Prints PASS/FAIL per check and exits 1 on any failure.
 import {
   MOVED_IN_BUSINESS,
@@ -51,7 +56,7 @@ const saveAt = (n, extra = {}) =>
     story: { introDone: true, milestoneMask: 0xffff, finaleSeen: true },
   });
 
-const { browser, page, logs } = await launch({ poster: true });
+const { browser, page, logs } = await launch({ poster: true, pushPosters: true });
 const requested = [];
 page.on("request", (r) => requested.push(r.url()));
 const has = async (id) => !!(await page.$(q(id)));
@@ -168,7 +173,17 @@ async function openSheet() {
 await open(saveAt(30));
 await openSheet();
 await page.click(q("minigame-car-park"));
-await sleep(900);
+// wait for the poster and its picture (the lazy chunk and the hero load from the network: a fixed sleep is not a measure on a slow machine)
+await page.waitForSelector(q("poster"), { timeout: 15000 }).catch(() => {});
+await page
+  .waitForFunction(
+    () => {
+      const i = document.querySelector('[data-testid="poster-hero"]');
+      return !!i && i.complete && i.naturalWidth > 100;
+    },
+    { timeout: 15000 },
+  )
+  .catch(() => {});
 const mini = (await has("poster"))
   ? await page.evaluate(() => ({
       id: document.querySelector('[data-testid="poster"]').dataset.poster,
@@ -398,6 +413,125 @@ check(
   !(await has("poster")) &&
     (await page.evaluate(() => document.body.textContent.includes("Clear the car park"))),
 );
+
+// P15 the Festival-opens poster on a calm Kitchen
+async function calmKitchen() {
+  await page.waitForSelector(q("minigames-shortcut"), { timeout: 15000 });
+  for (let i = 0; i < 6; i++) {
+    const clear = await page.evaluate(() => {
+      const card = document.querySelector('[data-testid="guide-card"]');
+      if (!card) return true;
+      [...card.querySelectorAll("button")].find((b) => b.textContent.includes("Later"))?.click();
+      return false;
+    });
+    if (clear) break;
+    await sleep(600);
+  }
+}
+await open(saveAt(6));
+await calmKitchen();
+await page.waitForSelector(q("poster"), { timeout: 12000 }).catch(() => {});
+const unlock = (await has("poster"))
+  ? await page.evaluate(() => ({
+      id: document.querySelector('[data-testid="poster"]').dataset.poster,
+      title: document.querySelector('[data-testid="poster-title"]').textContent,
+      line: document.querySelector('[data-testid="poster-line"]').textContent,
+      badge: document.querySelector('[data-testid="poster-badge"]')?.textContent,
+      face: !!document.querySelector('[data-testid="poster-face"]'),
+      heroLoaded: (() => {
+        const i = document.querySelector('[data-testid="poster-hero"]');
+        return !!i && i.complete && i.naturalWidth > 100;
+      })(),
+    }))
+  : null;
+await sleep(1800); // the entrance animation settles before the picture is taken
+await shot(page, "posters-unlock");
+await page.click(q("poster-close"));
+await sleep(3500);
+const unlockBack = await has("poster");
+await page.click(q("minigames-shortcut")).catch(() => {});
+await open(saveAt(6));
+await calmKitchen();
+await page.waitForSelector(q("poster"), { timeout: 12000 }).catch(() => {});
+await page.click(q("poster-go")).catch(() => {});
+await sleep(1500);
+const onList = await has("festival-play-burger");
+await open(saveAt(12));
+await calmKitchen();
+await sleep(3500);
+const lateUnlock = await has("poster");
+check(
+  "P15 the Festival-opens poster appears by itself on a calm Kitchen at Level 6 (the real purse, the first rival's face, a painted hero), its button opens the festival list, the X closes it and it does not come back this session, and at Level 12 it never shows",
+  unlock?.id === "unlock-festival" &&
+    unlock.title === "Festivals are open" &&
+    /\$500\.00/.test(unlock.line) &&
+    unlock.badge === "New" &&
+    unlock.face &&
+    unlock.heroLoaded &&
+    !unlockBack &&
+    onList &&
+    !lateUnlock,
+  { unlock, unlockBack, onList, lateUnlock },
+);
+
+// P16 / P17 the Quick Cut streak poster over a real run's result
+const dayKey = (d) =>
+  `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+const yest = new Date();
+yest.setDate(yest.getDate() - 1);
+await open(
+  saveAt(30, {
+    business: {
+      quickCut: {
+        v: 1,
+        best: 500,
+        bestStars: 1,
+        runs: 4,
+        tasterDone: true,
+        streak: 1,
+        lastDay: dayKey(yest),
+      },
+    },
+  }),
+);
+await page.goto(`${base}?quickCut`, { waitUntil: "networkidle0" });
+await page.waitForSelector(q("rush-results"), { timeout: 50000 });
+await page.waitForSelector(q("poster"), { timeout: 6000 }).catch(() => {});
+const streak = (await has("poster"))
+  ? await page.evaluate(() => ({
+      id: document.querySelector('[data-testid="poster"]').dataset.poster,
+      title: document.querySelector('[data-testid="poster-title"]').textContent,
+      line: document.querySelector('[data-testid="poster-line"]').textContent,
+      facts: [...document.querySelectorAll('[data-testid="poster-facts"] li')].map((l) =>
+        l.textContent.replace(/\s+/g, " ").trim(),
+      ),
+      bar: document.querySelector(".kc-poster-bar")?.getAttribute("data-lit"),
+      go: document.querySelector('[data-testid="poster-go"]').textContent,
+      resultBehind: !!document.querySelector('[data-testid="rush-results"]'),
+    }))
+  : null;
+await sleep(1800);
+await shot(page, "posters-streak");
+await page.click(q("poster-go"));
+await sleep(1200);
+const again = await page.evaluate(() =>
+  document.querySelector('[data-testid="quick-cut"]')?.getAttribute("data-phase"),
+);
+check(
+  "P16 a real first run of the day that takes the streak from 1 to 2 shows the streak poster over its result: '2-day streak', the week bar at 2 of 7, the real best, the result card behind it; its button starts another run",
+  streak?.id === "quickcut-streak-2" &&
+    streak.title === "2-day streak" &&
+    streak.facts.some((f) => /This week: 2 of 7/.test(f)) &&
+    streak.facts.some((f) => /Best: \d+/.test(f)) &&
+    streak.bar === "2" &&
+    streak.go === "Cut again!" &&
+    streak.resultBehind &&
+    again === "playing",
+  { streak, again },
+);
+await page.waitForSelector(q("rush-results"), { timeout: 50000 });
+await sleep(3000);
+check("P17 a second run the same day shows no poster (at most one a day)", !(await has("poster")));
 
 check(
   "P8 no console errors",

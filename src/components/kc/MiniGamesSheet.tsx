@@ -16,11 +16,9 @@ import { waitingFestival } from "@/game/festival/schedule";
 import { masteryShort } from "@/game/progression/miniGameMastery";
 import { YOUTUBE_OPENING } from "@/game/config/youtubeOpening";
 import { miniGamePoster, miniGamePosterDue, miniGamesCoach } from "@/game/poster/posterData";
-import { CoachMarks, Poster } from "./poster/lazyPoster";
-import { posterHeroReady } from "./poster/posterArt";
+import { CoachMarks } from "./poster/lazyPoster";
+import { offerPoster, warmPoster } from "./poster/posterBus";
 
-/** The mini-games whose poster was shown in this visit (session memory only; nothing is saved: plan POSTERS section 6). */
-const posterSeen = new Set<string>();
 /** Whether the sheet's tutorial overlay was shown in this visit (session memory only; nothing is saved). */
 let coachSeen = false;
 import { openableChests } from "@/game/collection/collection";
@@ -57,8 +55,14 @@ export function MiniGamesSheet({
   const closeRef = useRef<HTMLButtonElement>(null);
   // Two sections (developer 2026-11-22: Cleaning is a section of its own under this button, apart from the games and from Business).
   const [section, setSection] = useState<"games" | "cleaning">("games");
-  // the game whose poster is up over the sheet (a game never played shows it once a visit, then the game's own how-to as before)
-  const [poster, setPoster] = useState<MiniGameView | null>(null);
+  // A game never played shows its poster when tapped (the poster bus: once a session, then the game's own how-to as before). The first one or two that
+  // are open and still new get their picture fetched while the sheet is idle, so the poster opens with it already there.
+  useEffect(() => {
+    views
+      .filter((v) => v.state === "ready" && miniGamePosterDue(save, v.entry.id, level))
+      .slice(0, 2)
+      .forEach((v) => warmPoster(miniGamePoster(save, v.entry.id, level).hero.file));
+  }, [views, save, level]);
   // the tutorial overlay: due until "Stock the shelves" is played (derived, no save field), shown once a visit
   const coachMarks = useMemo(() => miniGamesCoach(save, level, views), [save, level, views]);
   const [coachOn, setCoachOn] = useState(() => !coachSeen && coachMarks.length > 0);
@@ -325,17 +329,20 @@ export function MiniGamesSheet({
                       has={has}
                       mastery={v.state === "locked" ? null : masteryShort(save, v.entry.id)}
                       onPlay={() => {
+                        const play = () => {
+                          onClose();
+                          go(v.entry.screen);
+                        };
                         if (
                           miniGamePosterDue(save, v.entry.id, level) &&
-                          posterHeroReady(miniGamePoster(save, v.entry.id, level).hero.file) &&
-                          !posterSeen.has(v.entry.id)
-                        ) {
-                          posterSeen.add(v.entry.id);
-                          setPoster(v);
+                          offerPoster({
+                            data: miniGamePoster(save, v.entry.id, level),
+                            kind: "tap",
+                            onGo: play,
+                          })
+                        )
                           return;
-                        }
-                        onClose();
-                        go(v.entry.screen);
+                        play();
                       }}
                     />
                   </li>
@@ -369,20 +376,6 @@ export function MiniGamesSheet({
               coachSeen = true;
               setCoachOn(false);
             }}
-          />
-        </Suspense>
-      ) : null}
-      {poster ? (
-        <Suspense fallback={null}>
-          <Poster
-            data={miniGamePoster(save, poster.entry.id, level)}
-            onGo={() => {
-              const screen = poster.entry.screen;
-              setPoster(null);
-              onClose();
-              go(screen);
-            }}
-            onClose={() => setPoster(null)}
           />
         </Suspense>
       ) : null}

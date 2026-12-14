@@ -1,6 +1,6 @@
 import { festivalPrize, NO_REWARD, prizePaid, type FestivalReward } from "@/game/festival/rewards";
 import { formatUsd } from "@/game/money";
-import { Suspense, useRef, useState } from "react";
+import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import type { SaveData } from "@/game/SaveManager";
 import {
   FESTIVAL_EVENTS,
@@ -17,12 +17,12 @@ import { paceFor } from "@/game/festival/tiers";
 import type { Pace } from "@/game/festival/types";
 import { FestivalSelect } from "./FestivalSelect";
 import { FestivalGame } from "./FestivalGame";
-import { festivalPoster, festivalPosterDue } from "@/game/poster/posterData";
-import { Poster } from "../poster/lazyPoster";
-import { posterHeroReady } from "../poster/posterArt";
+import { festivalListCoach, festivalPoster, festivalPosterDue } from "@/game/poster/posterData";
+import { CoachMarks } from "../poster/lazyPoster";
+import { offerPoster, warmPoster } from "../poster/posterBus";
 
-/** The festivals whose poster was shown in this visit (session memory only: nothing is saved, plan POSTERS section 6; a festival never played has no record). */
-const posterSeen = new Set<string>();
+/** Whether the list's tutorial overlay was shown this session (session memory only; nothing is saved). */
+let coachSeen = false;
 
 /** The developer's preview link: ?festival=<event number> opens its round at once; &stage=<1-3>, or &pace=<1-15> for a row of the pace table. */
 export type FestivalPreview = { eventId: string; stage: number; pace: number | null } | null;
@@ -90,8 +90,14 @@ export function FestivalScreen({
       return { event, pace: paceFor(preview!.pace), stage: null, attempt: 0, coach: false };
     return { ...atStage(event, preview!.stage) };
   });
-  // the festival whose poster is up over the list (posters/posterData.ts)
-  const [poster, setPoster] = useState<FestivalEvent | null>(null);
+  // The list's tutorial overlay: due until the player has entered any festival (the festival record), shown once a session. A festival never played shows its
+  // poster when its Play is tapped (the poster bus); the first festival's picture is fetched while the list is idle so the poster opens with it.
+  const coachMarks = useMemo(() => festivalListCoach(save), [save]);
+  const [coachOn, setCoachOn] = useState(() => !coachSeen && coachMarks.length > 0);
+  useEffect(() => {
+    const first = FESTIVAL_EVENTS.find((e) => festivalPosterDue(save, e));
+    if (first) warmPoster(festivalPoster(save, first).hero.file);
+  }, [save]);
   // a new round gets new customers; the same day and attempt always the same ones
   const rounds = useRef(0);
   const seedFor = (p: Playing) =>
@@ -118,24 +124,25 @@ export function FestivalScreen({
             // a festival never played shows its poster once; the button goes on to the start card, the X steps back to the list
             if (
               festivalPosterDue(save, event) &&
-              !posterSeen.has(event.id) &&
-              posterHeroReady(festivalPoster(save, event).hero.file)
-            ) {
-              posterSeen.add(event.id);
-              setPoster(event);
-            } else go(event);
+              offerPoster({
+                data: festivalPoster(save, event),
+                kind: "tap",
+                onGo: () => go(event),
+              })
+            )
+              return;
+            go(event);
           }}
         />
-        {poster ? (
+        {coachOn ? (
           <Suspense fallback={null}>
-            <Poster
-              data={festivalPoster(save, poster)}
-              onGo={() => {
-                const event = poster;
-                setPoster(null);
-                go(event);
+            <CoachMarks
+              id="festivals"
+              marks={coachMarks}
+              onDone={() => {
+                coachSeen = true;
+                setCoachOn(false);
               }}
-              onClose={() => setPoster(null)}
             />
           </Suspense>
         ) : null}

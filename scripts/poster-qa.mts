@@ -4,6 +4,11 @@
  *   B  a festival never played is "due" once; nothing is saved to remember it (rule D7: no new save field);
  *   C  a poster is READ-ONLY: it never changes the save, moves no money and uses no dice;
  *   D  the pictures: the manifest and the public/poster folder agree, so no request is ever made for a missing file;
+ *   I  the gate (2026-12-14): one poster at a time, once a session per id, a tap is allowed, a push needs calm, the quiet start, the cap and the gap, and a loser is dropped;
+ *   J  the Quick Cut streak poster: milestones only, the first run of a day only, every number from the record;
+ *   K  one champion moment: no second celebration on the festival result (the memento's card already is the one);
+ *   L  the unlock poster: the Festival only, derived from the level and the festival record, never nags;
+ *   M  the integration wiring: ONE host in App, the bus is the only thing that shows a poster, placement in the analytics, pushes wait for calm, no storage;
  *   E  wiring: its own lazy chunk, Esc through useEscapeClose (never preventDefault), a button AND an X, scoped classes, stable analytics names,
  *      no storage of its own, and the festival list is where it appears.
  *
@@ -24,7 +29,24 @@ import {
   miniGamePoster,
   miniGamePosterDue,
   miniGamesCoach,
+  STREAK_POSTER_DAYS,
+  UNLOCK_POSTER_LEVELS,
+  festivalListCoach,
+  quickCutPoster,
+  quickCutPosterDue,
+  streakAfterRun,
+  unlockPoster,
+  type PosterData,
 } from "../src/game/poster/posterData";
+import {
+  POSTER_PUSH_CAP,
+  POSTER_PUSH_GAP_MS,
+  POSTER_QUIET_START_MS,
+  createPosterGate,
+} from "../src/game/poster/posterGate";
+import { festivalPrize, festivalPurse } from "../src/game/festival/rewards";
+import { FESTIVAL_FIRST_LEVEL } from "../src/game/festival/events";
+import type { QuickInfo } from "../src/game/quickCut/progress";
 import { MINI_GAMES, miniGameViews } from "../src/game/business/miniGames";
 import { requiredPlayDone, withRequiredPlayed } from "../src/game/business/requiredPlays";
 import { DESSERT_RUN_FIRST_LEVEL } from "../src/game/business/dessertRun";
@@ -236,17 +258,23 @@ console.log("E. Wiring and rules");
   );
   assert(
     !/localStorage|sessionStorage|document\.cookie/.test(
-      poster + screen.slice(screen.indexOf("posterSeen")),
+      poster +
+        read("src/components/kc/poster/posterBus.ts") +
+        read("src/game/poster/posterGate.ts"),
     ),
-    "E6: the poster remembers nothing but a module variable (no storage, cookie or sessionStorage)",
+    "E6: the poster, its bus and its gate remember nothing but module variables (no storage, cookie or sessionStorage)",
   );
+  // RULE CHANGE 2026-12-14 (plan POSTERS-INTEGRATION section 4.1, "implement the best"): the per-screen `posterSeen` set, Suspense wrapper and hero check moved
+  // into ONE poster bus (posterBus.ts + posterGate.ts), so this screen only offers its poster as a "tap". The same guarantees are asserted below (I, M): once a
+  // session per id, a painted hero only, the lazy chunk. The old assertions looked for the code in the screen and so no longer matched.
   assert(
-    /const posterSeen = new Set<string>\(\)/.test(screen) &&
-      /festivalPosterDue\(save, event\)\s*&&\s*!posterSeen\.has\(event\.id\)\s*&&\s*posterHeroReady\(/.test(
-        screen,
+    /festivalPosterDue\(save, event\)\s*&&\s*offerPoster\(\{[\s\S]*?kind: "tap"/.test(screen) &&
+      !/posterSeen|from "\.\.\/poster\/lazyPoster"\s*;?\s*$/m.test(
+        screen.replace(/import \{ CoachMarks \} from "\.\.\/poster\/lazyPoster";/, ""),
       ),
-    "E7: a festival's poster shows once per visit, only for a festival never played, and only when its hero picture exists",
+    "E7: a festival's poster is offered as a tap to the shared poster bus, only for a festival never played (the bus holds the once-a-session and hero checks: I, M)",
   );
+
   assert(
     /@media \(prefers-reduced-motion: reduce\)/.test(css) &&
       !/animation-timeline|@import url\(http/.test(css),
@@ -340,14 +368,14 @@ console.log("F. The mini-game posters");
   MINI_GAMES.forEach((g) => miniGamePoster(s, g.id, level));
   assert(JSON.stringify(s) === before, "F13: reading the posters leaves the save untouched");
   const sheet = read("src/components/kc/MiniGamesSheet.tsx");
+  // RULE CHANGE 2026-12-14: as E7, the sheet offers its poster to the shared bus ("tap") instead of keeping its own once-a-visit set.
   assert(
-    /from "\.\/poster\/lazyPoster"/.test(sheet) &&
-      !/from "\.\/poster\/Poster"/.test(sheet) &&
-      /const posterSeen = new Set<string>\(\)/.test(sheet) &&
-      /miniGamePosterDue\(save, v\.entry\.id, level\)\s*&&\s*posterHeroReady\([\s\S]*?\)\s*&&\s*!posterSeen\.has\(v\.entry\.id\)/.test(
-        sheet,
-      ),
-    "F14: the Mini-games sheet shows it once a visit, only for a game still new, from the lazy chunk",
+    /miniGamePosterDue\(save, v\.entry\.id, level\)\s*&&\s*offerPoster\(\{[\s\S]*?kind: "tap"/.test(
+      sheet,
+    ) &&
+      !/posterSeen|from "\.\/poster\/Poster"/.test(sheet) &&
+      /import \{ CoachMarks \} from "\.\/poster\/lazyPoster"/.test(sheet),
+    "F14: the Mini-games sheet offers its poster as a tap to the shared poster bus, only for a game still new (the bus holds the once-a-session and hero checks: I, M)",
   );
 }
 
@@ -479,10 +507,303 @@ console.log("H. Hooks (honest), no emoji, no sparkle star");
     ].every((c) => rm.includes(c)),
     "H8: every attention animation (sheen, tag, hero pop, bars, button shine, bokeh) stops under prefers-reduced-motion",
   );
+  // RULE CHANGE 2026-12-14: the hero check lives in the bus's offerPoster (the one place a poster is shown), not in each screen.
   assert(
     /posterHeroReady/.test(read("src/components/kc/poster/posterArt.ts")) &&
-      /posterHeroReady\(/.test(read("src/components/kc/MiniGamesSheet.tsx")),
-    "H9: a poster is shown only when its hero picture exists (posterHeroReady)",
+      /if \(!posterHeroReady\(offer\.data\.hero\.file\)\) return false/.test(
+        read("src/components/kc/poster/posterBus.ts"),
+      ),
+    "H9: a poster is shown only when its hero picture exists (posterHeroReady, checked once in the bus's offerPoster)",
+  );
+}
+
+console.log("I. The gate");
+{
+  const T0 = 1_000_000;
+  const quiet = POSTER_QUIET_START_MS;
+  let g = createPosterGate(T0);
+  assert(
+    g.canShow("a", "tap", T0, false),
+    "I1: a tap poster is allowed at once, even uncalm and in the first seconds (the player asked for it)",
+  );
+  assert(
+    !g.canShow("p", "push", T0 + 1000, true),
+    "I2: a push waits out the quiet start (no poster in the first seconds of a session)",
+  );
+  assert(
+    g.canShow("p", "push", T0 + quiet, true),
+    "I3: after the quiet start a push is allowed when calm",
+  );
+  assert(
+    !g.canShow("p", "push", T0 + quiet, false),
+    "I4: a push is refused while anything else is on screen (not calm)",
+  );
+  g.open("a", "tap", T0);
+  assert(
+    !g.canShow("b", "tap", T0 + 10, true) && !g.canShow("p", "push", T0 + quiet, true),
+    "I5: only one poster at a time, never a second over the first",
+  );
+  g.close("a", T0 + 5000);
+  assert(
+    !g.canShow("a", "tap", T0 + 6000, true),
+    "I6: a poster id is shown at most once a session",
+  );
+  assert(
+    g.canShow("b", "tap", T0 + 6000, true),
+    "I7: a tap poster never waits for a gap (taps do not count toward the push cap)",
+  );
+  g = createPosterGate(T0);
+  let t = T0 + quiet;
+  const shown: string[] = [];
+  for (let i = 0; i < 6; i++) {
+    if (g.canShow(`p${i}`, "push", t, true)) {
+      g.open(`p${i}`, "push", t);
+      shown.push(`p${i}`);
+      g.close(`p${i}`, t + 3000);
+    }
+    t += POSTER_PUSH_GAP_MS + 4000;
+  }
+  assert(
+    shown.length === POSTER_PUSH_CAP,
+    "I8: a session shows at most the cap of pushed posters",
+    { shown, cap: POSTER_PUSH_CAP },
+  );
+  g = createPosterGate(T0);
+  g.open("x", "push", T0 + quiet);
+  g.close("x", T0 + quiet + 2000);
+  assert(
+    !g.canShow("y", "push", T0 + quiet + 2000 + POSTER_PUSH_GAP_MS - 1, true) &&
+      g.canShow("y", "push", T0 + quiet + 2000 + POSTER_PUSH_GAP_MS, true),
+    "I9: two pushed posters are at least the gap apart",
+  );
+  g = createPosterGate(T0);
+  assert(
+    !g.canShow("late", "push", T0 + 100, true),
+    "I10: a push that loses the gate is not remembered as shown...",
+  );
+  assert(
+    g.canShow("late", "push", T0 + quiet + 1, true) && g.stats().shown === 0,
+    "I10b: ...so it is DROPPED, never queued, and can still be offered at a later calm moment",
+  );
+  assert(
+    createPosterGate(T0, 0).canShow("q", "push", T0, true),
+    "I11: the quiet start can be shortened (a browser test does), never lengthened by the code's own state",
+  );
+}
+
+console.log("J. The Quick Cut streak poster");
+{
+  const info = (streak: number, playedToday: boolean, best = 800): QuickInfo => ({
+    best,
+    dailyBest: 0,
+    streak,
+    playedToday,
+    seed: 1,
+  });
+  assert(
+    streakAfterRun(info(0, false)) === 1 &&
+      streakAfterRun(info(2, false)) === 3 &&
+      streakAfterRun(info(4, true)) === 4 &&
+      streakAfterRun(info(0, true)) === 1,
+    "J1: the streak after a run is computed from the record before it: a gap starts at 1, yesterday adds one, today's repeat keeps it",
+  );
+  assert(
+    STREAK_POSTER_DAYS.every((d, i, a) => i === 0 || d > a[i - 1]!) && STREAK_POSTER_DAYS[0]! >= 2,
+    "J2: the milestones rise and start at 2 (a banner for day 1 or every day would be noise)",
+  );
+  assert(
+    quickCutPosterDue(info(1, false)) && // day 2
+      quickCutPosterDue(info(2, false)) && // day 3
+      quickCutPosterDue(info(6, false)) && // day 7
+      !quickCutPosterDue(info(3, false)) && // day 4 is not a milestone
+      !quickCutPosterDue(info(0, false)), // day 1 is not one either
+    "J3: due on the first run of a day that reaches a milestone (days 2, 3, 7) and on no other day (day 1 and day 4 show nothing)",
+  );
+  assert(
+    !quickCutPosterDue(info(6, true)) && !quickCutPosterDue(info(1, true)),
+    "J4: a second run the same day shows nothing (playedToday), so it is at most one a day",
+  );
+  const p = quickCutPoster(info(6, false, 900), { score: 1240 });
+  assert(
+    p.id === "quickcut-streak-7" &&
+      p.title === "7-day streak" &&
+      p.placement === "streak" &&
+      p.hero.file === "ev-streak",
+    "J5: it names the real day count and uses the flame hero",
+    p,
+  );
+  assert(
+    p.facts.some((f) => f.bar?.on === 7 && f.bar.of === 7) &&
+      p.facts.some((f) => f.text === "Best: 1240"),
+    "J6: the week bar and the best are real (the week position from the streak, the best the higher of the saved best and this run)",
+    p.facts,
+  );
+  const w = quickCutPoster(info(1, false), { score: 100 });
+  assert(
+    w.facts.some((f) => f.bar?.on === 2 && f.bar.of === 7),
+    "J7: the bar fills with the streak (day 2 = 2 of 7) and wraps each week",
+    w.facts,
+  );
+  const bad = [p, w, quickCutPoster(info(29, false), { score: 5 })].flatMap((x) =>
+    [x.title, x.line, x.cta, x.kicker, ...x.facts.map((f) => f.text)].filter(
+      (t) =>
+        t.length > POSTER_LINE_MAX ||
+        /!{2,}|hurry|only \d+ left|last chance|don't lose|dont lose|miss out/i.test(t),
+    ),
+  );
+  assert(
+    bad.length === 0,
+    "J8: short copy and no guilt, hurry or scarcity wording ('don't lose your streak' is exactly what we refuse)",
+    bad,
+  );
+  const rush = read("src/components/kc/prepRush/PrepRush.tsx");
+  assert(
+    /!frontDoorRef\.current && pre && quickCutPosterDue\(pre\)/.test(rush) &&
+      /kind: "push"/.test(rush) &&
+      /phaseRef\.current !== "results"/.test(rush),
+    "J9: the poster is a pushed one, never over the first-screen taster, and only if the player is still on the result a moment later",
+  );
+}
+
+console.log("K. One champion moment");
+{
+  // DECIDED 2026-12-14 (plan section 3 D, revised): a champion poster would double the Congratulations card that the memento system already opens, once, on the next
+  // calm Kitchen visit. This guard keeps it that way: no second champion celebration may be added to the festival result.
+  const game = read("src/components/kc/festival/FestivalGame.tsx");
+  assert(
+    !/offerPoster|championPoster/.test(game),
+    "K1: the festival result does not offer a champion poster (the memento's card is the one champion moment)",
+  );
+  assert(
+    /championCelebration/.test(read("src/components/kc/collection/MementoNews.tsx")) &&
+      /export function championCelebration/.test(read("src/game/collection/mementoCards.ts")),
+    "K2: the existing champion Congratulations card is still there",
+  );
+  assert(
+    !/championPoster|"champion"/.test(
+      read("src/game/poster/posterData.ts").replace(/\/\*[\s\S]*?\*\//g, ""),
+    ),
+    "K3: there is no champion poster or champion placement in the poster data",
+  );
+}
+
+console.log("L. The unlock poster");
+{
+  const s = fresh();
+  const at = (lv: number, save = s): PosterData | null => unlockPoster(save, lv);
+  assert(
+    at(FESTIVAL_FIRST_LEVEL - 1) === null && at(FESTIVAL_FIRST_LEVEL) !== null,
+    "L1: nothing before the festival opens; the poster on the level it opens",
+  );
+  assert(
+    at(FESTIVAL_FIRST_LEVEL + UNLOCK_POSTER_LEVELS) !== null &&
+      at(FESTIVAL_FIRST_LEVEL + UNLOCK_POSTER_LEVELS + 1) === null,
+    "L2: it stops being offered a few levels later, so it never nags",
+  );
+  const entered = recordFestivalRound(s, burger.id, {
+    stars: 1,
+    score: 10,
+    won: false,
+    stage: 1,
+  } as never);
+  assert(
+    at(FESTIVAL_FIRST_LEVEL, entered) === null,
+    "L3: a player who has entered any festival is never shown it",
+  );
+  const p = at(FESTIVAL_FIRST_LEVEL)!;
+  assert(
+    p.id === "unlock-festival" &&
+      p.placement === "unlock" &&
+      p.hero.file === "ev-unlock" &&
+      p.line.includes("$500.00") &&
+      p.facts.some((f) => f.text === "15 festivals to win") &&
+      p.facts.some((f) => !!f.portrait),
+    "L4: it carries the real purse of the first festival, the real festival count and the first rival's face",
+    p,
+  );
+  const before = JSON.stringify(s);
+  at(FESTIVAL_FIRST_LEVEL);
+  assert(
+    JSON.stringify(s) === before,
+    "L5: reading it leaves the save untouched (no new field, rule D7)",
+  );
+  const posterData = read("src/game/poster/posterData.ts");
+  assert(
+    /Only the Festival:[\s\S]*?mini-games already show their own poster/.test(posterData),
+    "L6: it deliberately covers only the Festival: the mini-games have their own poster, the Second Floor is led by the guide hand and the Health Inspector has his own card",
+  );
+  const coach = festivalListCoach(s);
+  assert(
+    coach.length === 1 &&
+      coach[0]!.target === `[data-testid="festival-play-${burger.id}"]` &&
+      festivalListCoach(entered).length === 0,
+    "L7: the festival list's tutorial overlay points at the first festival's Play and is due only until a festival has been entered",
+    coach,
+  );
+  assert(
+    read("src/components/kc/festival/FestivalSelect.tsx").includes(
+      "data-testid={`festival-play-${event.id}`}",
+    ),
+    "L8: the overlay's target exists in the list",
+  );
+}
+
+console.log("M. Integration wiring");
+{
+  const app = read("src/App.tsx");
+  const host = read("src/components/kc/poster/PosterHost.tsx");
+  const bus = read("src/components/kc/poster/posterBus.ts");
+  assert(
+    (app.match(/<PosterHost/g) ?? []).length === 1 &&
+      /<PosterHost[\s\S]*?\/>\s*<\/GameShell>/.test(app),
+    "M1: ONE poster host, mounted last in App so it sits over the screen",
+  );
+  assert(
+    /const homeCalm =[\s\S]*?!posterOpen &&/.test(app),
+    "M2: the Kitchen's other calm moments (guide, Dare popup, Paige, daily gift) wait while a poster is up",
+  );
+  const callers = [
+    "src/components/kc/festival/FestivalScreen.tsx",
+    "src/components/kc/MiniGamesSheet.tsx",
+    "src/components/kc/prepRush/PrepRush.tsx",
+    "src/components/kc/poster/PosterHost.tsx",
+  ];
+  assert(
+    callers.every((f) => /offerPoster\(/.test(read(f))),
+    "M3: every placement shows its poster through offerPoster",
+  );
+  assert(
+    callers.every(
+      (f) => !/<Poster\b/.test(read(f).replace(/<PosterHost/g, "")) || f.endsWith("PosterHost.tsx"),
+    ) && /<Poster\b/.test(host),
+    "M4: only the host draws a <Poster>: no screen has its own copy",
+  );
+  assert(
+    /placement: data\.placement/.test(read("src/components/kc/poster/Poster.tsx")),
+    "M5: poster_shown, poster_cta and poster_closed carry the placement, so each can be judged alone",
+  );
+  assert(
+    /const pushCalm =[\s\S]*?!tasterActive;/.test(app) && /setPosterCalm\(calm\)/.test(host),
+    "M6: a pushed poster needs calm: no story, level reward, service check, ad, celebration, notice or first-screen taster is up",
+  );
+  assert(
+    /class PosterGuard/.test(host) &&
+      /resolvePoster\(this\.props\.offer\.kind === "tap" \? "go" : "close"\)/.test(host),
+    "M7: a poster that fails to load or throws steps aside and lets the player's own action go on (it never blocks)",
+  );
+  assert(
+    /warmPoster\(/.test(read("src/components/kc/festival/FestivalScreen.tsx")) &&
+      /requestIdleCallback/.test(bus),
+    "M8: a due poster's hero is fetched when idle, so it opens with its picture",
+  );
+  const allowed = ["festival", "minigame", "streak", "unlock"];
+  const placements = [...read("src/game/poster/posterData.ts").matchAll(/placement: "(\w+)"/g)].map(
+    (m) => m[1]!,
+  );
+  assert(
+    placements.length >= 4 && placements.every((x) => allowed.includes(x)),
+    "M9: every poster has one of the four placements",
+    placements,
   );
 }
 

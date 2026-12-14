@@ -30,9 +30,9 @@ export function Poster({
   useEffect(() => {
     if (shown.current) return;
     shown.current = true;
-    sendAnalyticsEvent("poster_shown", { id: data.id });
+    sendAnalyticsEvent("poster_shown", { id: data.id, placement: data.placement });
     buzz(12);
-  }, [data.id]);
+  }, [data.id, data.placement]);
 
   const art = (name: string): CSSProperties | undefined => {
     const url = posterArt(name);
@@ -76,7 +76,7 @@ export function Poster({
           data-painted={posterArt("close") ? "" : undefined}
           onClick={() => {
             AudioManager.playSfx("tap");
-            sendAnalyticsEvent("poster_closed", { id: data.id });
+            sendAnalyticsEvent("poster_closed", { id: data.id, placement: data.placement });
             onClose();
           }}
         >
@@ -103,18 +103,25 @@ export function Poster({
           <ul className="kc-poster-facts" data-testid="poster-facts">
             {data.facts.map((f, i) => (
               <li key={f.id} data-fact={f.id} style={{ "--i": i } as CSSProperties}>
-                {f.portrait ? (
-                  <img
-                    className="kc-poster-face"
-                    src={assetUrl(f.portrait)}
-                    alt=""
-                    draggable={false}
-                    data-testid="poster-face"
-                  />
-                ) : f.icon ? (
-                  <img className="kc-poster-icon" src={iconUrl(f.icon)} alt="" draggable={false} />
-                ) : null}
-                <span>{f.text}</span>
+                <span className="kc-poster-factline">
+                  {f.portrait ? (
+                    <img
+                      className="kc-poster-face"
+                      src={assetUrl(f.portrait)}
+                      alt=""
+                      draggable={false}
+                      data-testid="poster-face"
+                    />
+                  ) : f.icon ? (
+                    <img
+                      className="kc-poster-icon"
+                      src={iconUrl(f.icon)}
+                      alt=""
+                      draggable={false}
+                    />
+                  ) : null}
+                  <span>{f.text}</span>
+                </span>
                 {f.bar ? (
                   <span
                     className="kc-poster-bar"
@@ -145,7 +152,7 @@ export function Poster({
             onClick={() => {
               AudioManager.playSfx("tap");
               buzz(18);
-              sendAnalyticsEvent("poster_cta", { id: data.id });
+              sendAnalyticsEvent("poster_cta", { id: data.id, placement: data.placement });
               onGo();
             }}
           >

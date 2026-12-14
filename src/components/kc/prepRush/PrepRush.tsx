@@ -25,6 +25,8 @@ import { gameReady } from "@/game/PlayablesSDK";
 import { LEVELS } from "@/game/levels/levelDefinitions";
 import { levelDishArts } from "@/game/dishArt";
 import { piecesToNextStar, type QuickInfo, type QuickRun } from "@/game/quickCut/progress";
+import { quickCutPoster, quickCutPosterDue } from "@/game/poster/posterData";
+import { offerPoster, warmPoster } from "../poster/posterBus";
 
 type Phase = "intro" | "playing" | "results";
 
@@ -81,6 +83,10 @@ export function PrepRush({
   onQuickRunRef.current = onQuickRun;
   const infoRef = useRef(info);
   infoRef.current = info;
+  // the streak poster (posterData.ts) is offered a moment after the result shows, and only while the player is still on it
+  const phaseRef = useRef<Phase>("playing");
+  const startRunRef = useRef<(o?: { daily?: boolean }) => void>(() => {});
+  const posterTimer = useRef(0);
   /** This run is today's challenge (its seed comes from the day), not the plain run. */
   const [daily, setDaily] = useState(false);
   const dailyRef = useRef(false);
@@ -144,6 +150,19 @@ export function PrepRush({
           onQuickRunRef.current?.({ score: run.score, stars, daily: dailyRef.current });
           // The first-screen taster pays nothing: no Reputation and no chest (they start with the restaurant).
           if (!frontDoorRef.current) onQuickDoneRef.current?.(stars);
+          // The day-streak poster: the first run of a day that takes the streak to a milestone (read from the record BEFORE this run, which the app saves next).
+          const pre = infoRef.current;
+          if (!frontDoorRef.current && pre && quickCutPosterDue(pre)) {
+            window.clearTimeout(posterTimer.current);
+            posterTimer.current = window.setTimeout(() => {
+              if (phaseRef.current !== "results") return;
+              offerPoster({
+                data: quickCutPoster(pre, { score: run.score }),
+                kind: "push",
+                onGo: () => startRunRef.current({ daily: dailyRef.current }),
+              });
+            }, 900);
+          }
         } else
           setResult({ stats: event.payload.stats, ...recordRushScore(event.payload.stats.score) });
         setPhase("results");
@@ -152,6 +171,7 @@ export function PrepRush({
     const unsubscribePause = PauseManager.subscribe(setPaused);
     return () => {
       window.clearTimeout(readyTimer);
+      window.clearTimeout(posterTimer.current);
       unsubscribe();
       unsubscribePause();
       bridge.stop();
@@ -200,6 +220,13 @@ export function PrepRush({
     bridge.start(mode, look, asDaily ? infoRef.current?.seed : undefined, frontDoorRef.current);
   }
 
+  phaseRef.current = phase;
+  startRunRef.current = startRun;
+  // when this run could take the streak to a milestone, its poster's picture is fetched while the run is played
+  useEffect(() => {
+    if (quick && !frontDoor && info && quickCutPosterDue(info)) warmPoster("ev-streak");
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   // Quick Cut begins on its own: the scene queues the start until it is ready.
   useEffect(() => {
     if (quick) startRun();

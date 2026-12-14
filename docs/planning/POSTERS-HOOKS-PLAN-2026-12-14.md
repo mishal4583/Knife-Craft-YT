@@ -37,7 +37,7 @@ The web has plenty of live-ops and short-form-video advice and very little hard 
 | H4 | Progress that fills: lit bar segments animate in one by one | goal gradient, anticipation | BUILT |
 | H5 | Juice: a haptic tick when it opens and a firmer one on the button, a shine that crosses the button every few seconds, a gold sheen across the panel | stacked cues | BUILT |
 | H6 | One tap out: the X, Esc, once a visit | Playables guidance | BUILT |
-| H7 | Streak poster on the Quick Cut result card: the real day streak, tomorrow's cut as the next goal | loss aversion, open loop | DECIDED (developer 2026-12-14): it goes on the Quick Cut RESULT CARD, to be built when the E02 flame art arrives (a poster with no painted hero is not shown). Real day streak only, tomorrow's board as the goal, no guilt copy |
+| H7 | Streak poster on the Quick Cut result card: the real day streak, tomorrow's cut as the next goal | loss aversion, open loop | BUILT (2026-12-14) on the Quick Cut RESULT CARD with the E02 flame art: milestone days only (2, 3, 5, 7, 10, 14, 21, 30, 50, 100), the first run of a day, the real day streak with a week bar, tomorrow's board as the goal, no guilt copy |
 | H8 | Celebration posters (unlock, champion, new guest) with the reward shown | reward preview | PLANNED (needs E03-E05 art) |
 | H9 | "Next up" teaser after a win: the real next unlock level, from `levelTeasers` | open loop | PLANNED |
 | H10 | More tutorial overlays (Market, Kitchen, Business) | contextual prompts, not opening screens | PLANNED (awaiting the developer's list) |

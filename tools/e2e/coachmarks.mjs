@@ -7,6 +7,8 @@
 //   C4 Esc closes only the overlay (the sheet stays) and never calls preventDefault
 //   C5 once a visit: reopening the sheet shows no second overlay
 //   C6 a player who has played "Stock the shelves" never gets it
+//   C9 the festival list's own overlay (2026-12-14, plan POSTERS-INTEGRATION 4.4): a player who has entered no festival gets it on the list, its ring on the first festival's Play button; a tap goes on and the list stays
+//   C10 a player who has entered a festival never gets it
 //   C7 its own lazy chunk (not requested before it is due), C8 no console errors
 // Screenshots: out/coach-*.png. Prints PASS/FAIL per check and exits 1 on any failure.
 import {
@@ -215,6 +217,65 @@ check(
 await open(saveAt(12, { business: { firstPlays: ["stockroom"] } }));
 await openSheet();
 check("C6 a player who has played Stock the shelves never gets the overlay", !(await has("coach")));
+
+// C9 / C10 the festival list's overlay (first visit to the list, no festival entered)
+await open(saveAt(12, { business: { firstPlays: ["stockroom"] } }));
+await openSheet();
+await page.click(q("mg-festival"));
+await page.waitForSelector(q("festival-play-burger"), { timeout: 15000 });
+await page.waitForSelector(q("coach"), { timeout: 8000 }).catch(() => {});
+await sleep(900);
+const fc = await coachInfo();
+const playBtn = await page.evaluate(() => {
+  const r = document.querySelector('[data-testid="festival-play-burger"]')?.getBoundingClientRect();
+  return r ? { l: r.left, t: r.top, w: r.width, h: r.height } : null;
+});
+await shot(page, "coach-festivals");
+const fr = fc?.rings[0];
+const sits =
+  !!fr &&
+  !!playBtn &&
+  fr.l <= playBtn.l + 1 &&
+  fr.r >= playBtn.l + playBtn.w - 1 &&
+  fr.t <= playBtn.t + 1 &&
+  fr.b >= playBtn.t + playBtn.h - 1 &&
+  fr.w <= playBtn.w + 40;
+await page.click(q("coach-next"));
+await sleep(600);
+const listStays = await has("festival-play-burger");
+const coachGone = !(await has("coach"));
+check(
+  "C9 the festival list shows its overlay to a player who has entered no festival: the ring sits on the first festival's Play button, the label is short, a tap goes on and the list stays",
+  !!fc &&
+    fc.rings.length === 1 &&
+    sits &&
+    fc.labels.every((l) => l.text.length <= 40) &&
+    coachGone &&
+    listStays,
+  {
+    fc: fc && { rings: fc.rings, labels: fc.labels.map((l) => l.text) },
+    playBtn,
+    sits,
+    listStays,
+    coachGone,
+  },
+);
+await open(
+  saveAt(12, {
+    business: {
+      firstPlays: ["stockroom"],
+      festivals: { v: 1, record: { burger: { plays: 1, wins: 0, best: 0, stars: 0, cleared: 0 } } },
+    },
+  }),
+);
+await openSheet();
+await page.click(q("mg-festival"));
+await page.waitForSelector(q("festival-play-burger"), { timeout: 15000 });
+await sleep(1500);
+check(
+  "C10 a player who has entered a festival never gets the list's overlay",
+  !(await has("coach")),
+);
 
 const chunkAfter = requested.filter((u) => /\/assets\/CoachMarks-[^/]*\.js/.test(u)).length;
 check(
