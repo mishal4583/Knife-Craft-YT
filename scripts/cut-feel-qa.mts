@@ -60,7 +60,12 @@ import {
 } from "../src/game/collection/castReactions.ts";
 import { FEEL_AUDIO_FILES } from "../src/game/audio/feelAudioFiles.ts";
 import { feelCut, feelFrame, feelReport } from "../src/game/feelLab.ts";
-import { CUT_SPRITES, JUICE_SETS, juiceSetFor } from "../src/game/config/cutSpriteList.ts";
+import {
+  CUT_SPRITES,
+  JUICE_SETS,
+  juiceSetFor,
+  juiceStyleFor,
+} from "../src/game/config/cutSpriteList.ts";
 
 let failures = 0;
 function assert(cond: unknown, msg: string, detail?: unknown) {
@@ -703,6 +708,30 @@ console.log(
       JUICE_SETS.every((j) => j.set in CUT_SPRITES),
     "N3: a food's own juice colour picks the nearest of the six splash colours",
   );
+  // developer 2026-12-15 (a phone screenshot of a mushroom cut): the white crescent beside the blade read as a bent knife, the spark burst covered the splash, and the
+  // mushroom splashed bright green (green was only the nearest of six colours; its juice is brown).
+  {
+    const mushroom = juiceStyleFor(0x8a6a4a);
+    const tomato = juiceStyleFor(0xc4301e);
+    const cucumber = juiceStyleFor(0x77c040);
+    assert(
+      mushroom.set === "juice-splat-white" &&
+        mushroom.tint === 0x8a6a4a &&
+        tomato.set === "juice-splat-red" &&
+        tomato.tint === undefined &&
+        cucumber.set === "juice-splat-green" &&
+        cucumber.tint === undefined,
+      "N3b a juice colour with no painted match (a mushroom's brown) uses the white splash tinted to it; a close one keeps its own painted colour",
+      { mushroom, tomato, cucumber },
+    );
+    const sceneSrc = read("src/game/scenes/PreparationScene.ts");
+    const at = sceneSrc.indexOf("private cutSpriteFx(");
+    const body = sceneSrc.slice(at, sceneSrc.indexOf("private tierSpriteFx(", at));
+    assert(
+      !/fx\.play\(\s*"slash-(white|gold)"/.test(sceneSrc) && !/"impact-(star|boom)"/.test(body),
+      "N3c an ordinary cut plays no swipe crescent (it read as a bent knife) and no impact spark (it covered the splash); a golden cut has no crescent either",
+    );
+  }
   assert(
     CUT_JUICE.SPRITES[0] === 0 &&
       CUT_JUICE.SPRITES[1] === 0 &&

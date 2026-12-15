@@ -53,3 +53,20 @@ export function juiceSetFor(color: number): CutSpriteSet {
   }
   return best;
 }
+
+/** How far (squared RGB distance) a juice colour may be from a painted splash colour and still use that splash. */
+const JUICE_NEAR = 6000;
+
+/**
+ * The splash for a food's juice: the nearest painted colour when the food's own is close to one (a tomato bleeds red, a cucumber green), else the WHITE splash tinted
+ * to the food's colour (developer 2026-12-15, a mushroom splashed bright green because green was merely the nearest of six: its juice is brown).
+ */
+export function juiceStyleFor(color: number): { set: CutSpriteSet; tint?: number } {
+  const set = juiceSetFor(color);
+  const rgb = JUICE_SETS.find((j) => j.set === set)!.rgb;
+  const d =
+    (((color >> 16) & 255) - ((rgb >> 16) & 255)) ** 2 +
+    (((color >> 8) & 255) - ((rgb >> 8) & 255)) ** 2 +
+    ((color & 255) - (rgb & 255)) ** 2;
+  return d <= JUICE_NEAR ? { set } : { set: "juice-splat-white", tint: color };
+}

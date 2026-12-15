@@ -9,7 +9,13 @@
 import Phaser from "phaser";
 import { CUT_SPRITES, type CutSpriteSet } from "../config/cutSpriteList";
 
-export { CUT_SPRITES, JUICE_SETS, juiceSetFor, type CutSpriteSet } from "../config/cutSpriteList";
+export {
+  CUT_SPRITES,
+  JUICE_SETS,
+  juiceSetFor,
+  juiceStyleFor,
+  type CutSpriteSet,
+} from "../config/cutSpriteList";
 
 const base = (): string =>
   (import.meta as unknown as { env?: { BASE_URL?: string } }).env?.BASE_URL ?? "./";
@@ -40,6 +46,8 @@ export type PlayOpts = {
   dy?: number;
   /** Add the light on top of the board instead of covering it (default true: these are glows). */
   add?: boolean;
+  /** Colours the picture (multiplied, so use it on the white splash only). */
+  tint?: number;
 };
 
 export class CutSprites {
@@ -94,6 +102,7 @@ export class CutSprites {
       .setFlipX(!!o.flip)
       .setAlpha(0);
     if (o.add ?? true) first.setBlendMode(Phaser.BlendModes.ADD);
+    if (o.tint !== undefined) first.setTint(o.tint);
     const w0 = first.width || 256;
     const k0 = o.size / w0;
     const grow = o.grow ?? 1.25;

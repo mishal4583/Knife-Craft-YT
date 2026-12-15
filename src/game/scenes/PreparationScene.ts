@@ -22,7 +22,7 @@ import {
   packForMaterial,
 } from "../config/cutFeel";
 import { feelCut, feelFrame, feelHudHide, feelHudShow } from "../feelLab";
-import { CutSprites, juiceSetFor, type CutSpriteSet } from "./cutSprites";
+import { CutSprites, juiceStyleFor, type CutSpriteSet } from "./cutSprites";
 import Phaser from "phaser";
 import {
   knifeTapCadence,
@@ -3466,10 +3466,9 @@ export class PreparationScene extends Phaser.Scene {
     const fx = (this.sprites ??= new CutSprites(this));
     if (!this.spritesAsked) {
       this.spritesAsked = true;
-      fx.request(["slash-white", "impact-star", "ring-shock", "star-pop"]);
+      fx.request(["impact-star", "ring-shock", "star-pop"]);
       this.time.delayedCall(2500, () =>
         this.sprites?.request([
-          "slash-gold",
           "impact-boom",
           "speed-lines",
           "heart-pop",
@@ -3495,21 +3494,14 @@ export class PreparationScene extends Phaser.Scene {
     const n = this.cuts.length;
     const tier = this.escTier;
     const horizontal = cut.axis === "h";
-    // the swipe lies along the cut: a flat one for a horizontal cut, an upright one for a vertical cut, a slant for anything else
-    const lean = (n % 3) * 5 - 5;
-    const angle = horizontal ? lean : cut.axis === "v" ? 90 + lean : 35 + lean;
-    fx.play("slash-white", at.x, at.y, {
-      size: w * 0.42,
-      angle,
-      flip: n % 2 === 1,
-      ms: 260,
-      grow: 1.1,
-      alpha: 0.9,
-    });
+    // No swipe crescent and no impact spark on an ordinary cut (developer 2026-12-15, a phone screenshot): the white crescent beside the blade read as a BENT
+    // knife and the spark burst covered the splash. What is left is the food's own juice, the speed lines, the ice shards and the fever lightning.
     // the food's own juice, on the cuts that count (every second, and every perfect one)
     const juice = JUICE[this.ingredientId];
-    if (juice && (n % 2 === 1 || perfect))
-      fx.play(juiceSetFor(juice.color), at.x, at.y + w * 0.01, {
+    const style = juice ? juiceStyleFor(juice.color) : null;
+    if (juice && style && (n % 2 === 1 || perfect))
+      fx.play(style.set, at.x, at.y + w * 0.01, {
+        ...(style.tint !== undefined ? { tint: style.tint } : {}),
         size: w * 0.15,
         ms: 440,
         grow: 1.3,
@@ -3518,14 +3510,7 @@ export class PreparationScene extends Phaser.Scene {
         alpha: 0.85,
         angle: ((n * 37) % 60) - 30,
       });
-    // the ladder: a small burst from the first tier, a bigger fiery one from the top tier, speed lines when it is fast
-    if (tier >= 1)
-      fx.play(tier >= 3 ? "impact-boom" : "impact-star", at.x, at.y, {
-        size: w * (tier >= 3 ? 0.24 : 0.17),
-        ms: 320,
-        grow: 1.4,
-        depth: 26,
-      });
+    // the ladder: speed lines when it is fast (the burst that was here is gone, see above)
     if (tier >= 2 && n % 2 === 0)
       fx.play("speed-lines", at.x, at.y, {
         size: w * 0.5,
@@ -3695,12 +3680,6 @@ export class PreparationScene extends Phaser.Scene {
     const fx = this.cutFx();
     if (fx) {
       const w = this.scale.width;
-      fx.play("slash-gold", at.x, at.y, {
-        size: w * 0.62,
-        angle: this.cuts.length % 2 ? -14 : 14,
-        ms: 420,
-        grow: 1.15,
-      });
       fx.play("ribbon-sparkle", at.x, at.y, {
         size: w * 0.5,
         ms: 600,
