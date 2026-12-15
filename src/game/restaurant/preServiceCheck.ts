@@ -49,6 +49,7 @@ import {
   type UpgradeNeed,
   type UpgradeSoon,
 } from "./requiredUpgrades";
+import { toolNeedFor, toolSoonFor, type ToolNeed, type ToolSoon } from "./requiredTools";
 import { inspectorAt, type InspectorView } from "./healthInspector";
 import type { IngredientId } from "../definitions";
 import { serviceShape, staffRequirementsFor, type StaffRequirement } from "./staffRequirements";
@@ -104,6 +105,10 @@ export type ServicePlan = {
   upgradeNeed: UpgradeNeed | null;
   /** The next required one, a few services ahead. */
   upgradeSoon: UpgradeSoon | null;
+  /** The knife or board this service cannot start without, asked ONLY of a rich player (requiredTools.ts); it blocks START. */
+  toolNeed: ToolNeed | null;
+  /** The next required knife or board, a few services ahead (only for a player who is rich enough for it). */
+  toolSoon: ToolSoon | null;
   /** The health inspector at the door, or this level's visit (healthInspector.ts); "due" blocks START until he is let in. */
   inspector: InspectorView | null;
   progress: LevelProgress;
@@ -225,6 +230,7 @@ export function servicePlanFor(
     (check.applies && !check.ready ? check.missingCost : 0) +
     (supplies.applies && !supplies.ready ? supplies.missingCost : 0) +
     (tools.applies && !tools.ready ? tools.missingCost : 0);
+  const upgradeNeed = upgradeNeedFor(save, n, todayCost);
   return {
     level,
     levelNumber: n,
@@ -232,8 +238,10 @@ export function servicePlanFor(
     check,
     fridgeStuck: fridgeStuckFor(save, check),
     fridgeNeed: fridgeNeedFor(save, n, check, now),
-    upgradeNeed: upgradeNeedFor(save, n, todayCost),
+    upgradeNeed,
     upgradeSoon: upgradeSoonFor(save, n),
+    toolNeed: toolNeedFor(save, n, todayCost, !!upgradeNeed),
+    toolSoon: toolSoonFor(save, n, todayCost),
     inspector: inspectorAt(save, level, n),
     progress,
     day: restaurantDayOf(save).day,
@@ -279,6 +287,8 @@ export function servicePlanNeedsSheet(plan: ServicePlan | null): boolean {
   if (!staffReady(plan)) return true;
   // A required kitchen or machine (requiredUpgrades.ts).
   if (plan.upgradeNeed) return true;
+  // A required knife or board, for a player who is rich enough (requiredTools.ts).
+  if (plan.toolNeed) return true;
   // The health inspector is at the door (healthInspector.ts).
   if (plan.inspector?.status === "due") return true;
   // The bigger fridge (fridgeUpgradeNeed.ts): required, or within reach with the ad's discount.

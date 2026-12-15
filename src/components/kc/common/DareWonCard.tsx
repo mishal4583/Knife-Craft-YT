@@ -2,6 +2,8 @@ import type { Celebration } from "@/game/restaurant/celebrations";
 import { rivalChefOf } from "@/game/restaurant/rivalChefs";
 import { rivalPortraitPath } from "@/game/chefArt";
 import { PaintedPortrait } from "./PaintedPortrait";
+import { PaigeAvatar } from "../assistant/PaigeArt";
+import { KButton } from "./primitives";
 import { darePicture } from "./darePictures";
 
 const art = (path: string) => `${import.meta.env.BASE_URL}${path}.webp`;
@@ -11,9 +13,16 @@ const bare = (line: string) => line.replace(/^\S+\s+/, "");
 /**
  * THE DARE-WON CARD (developer 2026-12-07: "the dare completion should be properly appreciated", with his mock-up: a red ribbon "Dare Completed!", the chef who gave the dare
  * beside what was won, a gold-framed card). The chef is the daring rival's own painted portrait and speaks in their own voice (`RivalChef.beaten`); the rows are the dare, its
- * Reputation and the badge ladder. Paige stays at the foot of the screen, as before, with her appreciation and the "Keep going" button (CelebrationCard). Looks only: it moves no money.
+ * Reputation and the badge ladder. Paige's appreciation and the "Keep going" button are part of the SAME card (developer 2026-12-15: her big cutout and bubble used to
+ * share the screen with the card and cut its lower rows off on a phone), so it is one card that always fits. Looks only: it moves no money.
  */
-export function DareWonCard({ celebration }: { celebration: Celebration }) {
+export function DareWonCard({
+  celebration,
+  onClose,
+}: {
+  celebration: Celebration;
+  onClose: () => void;
+}) {
   const dare = celebration.dare!;
   const rivalId = celebration.portrait?.kind === "rival" ? celebration.portrait.id : "";
   const chef = rivalChefOf(rivalId);
@@ -103,6 +112,36 @@ export function DareWonCard({ celebration }: { celebration: Celebration }) {
             </li>
           ))}
         </ul>
+        {/* Paige's appreciation INSIDE the card (developer 2026-12-15: the card was cut off by her big bubble; "as a single card"): her cameo, her line, the one button */}
+        <div
+          className="mt-2 flex items-center gap-2.5 rounded-2xl border border-[#c9dca6] bg-[linear-gradient(180deg,#f6faea,#e6efce)] px-2.5 py-2 [@media(max-height:640px)]:mt-1 [@media(max-height:640px)]:py-1.5"
+          data-testid="celebration-paige"
+          data-tone="success"
+        >
+          <PaigeAvatar
+            face="laugh"
+            className="h-[48px] w-[63px] shrink-0 drop-shadow-[0_3px_5px_rgba(60,40,10,0.35)] [@media(max-height:640px)]:h-[38px] [@media(max-height:640px)]:w-[50px]"
+          />
+          <div className="min-w-0 flex-1">
+            <p className="font-ui text-[10px] font-extrabold uppercase tracking-[0.2em] text-[#4f6b2a]">
+              Paige
+            </p>
+            <p
+              className="font-display text-[15px] font-extrabold leading-snug text-walnut-dark [@media(max-height:640px)]:text-[13px]"
+              data-testid="dare-won-paige-says"
+            >
+              {celebration.paige}
+            </p>
+          </div>
+        </div>
+        <KButton
+          variant="sage"
+          className="mt-2 w-full [@media(max-height:640px)]:mt-1"
+          data-testid="dare-won-continue"
+          onClick={onClose}
+        >
+          Keep going ›
+        </KButton>
       </div>
     </div>
   );

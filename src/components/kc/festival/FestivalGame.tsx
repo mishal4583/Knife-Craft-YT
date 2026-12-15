@@ -87,6 +87,7 @@ import {
 } from "./festivalLayout";
 import { StallBack, StallCounter, StallSides } from "./FestivalStall";
 import "./festival.css";
+import { useGameTour, useTourOpen } from "../poster/tourBus";
 
 type Phase = "intro" | "play" | "result";
 /** A customer who has just left, drawn for a moment: happily served, or walking off. */
@@ -284,6 +285,9 @@ export function FestivalGame({
   const margin = scale > 0 ? Math.max(0, (box.w / scale - layout.w) / 2) : 0;
 
   const [phase, setPhase] = useState<Phase>("intro");
+  // the first-play tour (tourBus.ts): over the live board when the very first festival stage starts; the round is held by PauseManager meanwhile
+  useGameTour("festival", phase === "play", coach);
+  const tourOn = useTourOpen();
   const [view, setView] = useState<RoundState>(() => startState(round));
   const [paused, setPaused] = useState(false);
   const [held, setHeld] = useState(() => PauseManager.isPaused());
@@ -1162,7 +1166,7 @@ export function FestivalGame({
         </div>
       ) : null}
 
-      {stopped && phase === "play" ? (
+      {stopped && !tourOn && phase === "play" ? (
         <div className="fest-veil" data-testid="fest-paused">
           <section className="fest-card">
             <h2 className="fest-title">⏸️ Paused</h2>

@@ -62,7 +62,8 @@ export function upgradeGives(u: RequiredUpgrade): string {
   return kitchenTierBenefit(u.id) ?? "A bigger, better kitchen";
 }
 
-const paidLevelOf = (save: SaveData): number => {
+/** The last service that already had its one required purchase (kitchen or machine). Read by requiredTools.ts too: one required purchase a service. */
+export const paidLevelOf = (save: SaveData): number => {
   const n = save.business.expansion?.paidLevel;
   return typeof n === "number" && Number.isFinite(n) ? Math.max(0, Math.floor(n)) : 0;
 };

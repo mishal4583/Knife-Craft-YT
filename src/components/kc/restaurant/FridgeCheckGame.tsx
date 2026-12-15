@@ -41,6 +41,8 @@ import { clock, fsUrl } from "../inventory/sort/sortUtils";
 import { useLandscape } from "@/components/kc/game/layoutMode";
 import { usePaused } from "@/components/kc/story/usePausableTimeout";
 import { landscapeGameArt } from "@/game/landscapeArt";
+import { tourDue } from "@/game/poster/tourData";
+import { useGameTour } from "../poster/tourBus";
 
 /**
  * FRIDGE CHECK — the screen of the closing-night inspection (rules: restaurant/fridgeCheck.ts, plan: docs/planning/FRIDGE-CHECK-MINIGAME-PLAN-2026-11-06.md).
@@ -164,6 +166,7 @@ function Round({
   const [phase, setPhase] = useState<Phase>("ready");
   // The tour shows by itself the first time for EVERY player (practice included), whatever they played before; the ? button brings it back.
   const [guide, setGuide] = useState(!howtoSeen(save, stage));
+  useGameTour("fridge-check", !guide, tourDue(save, "fridge-check"));
   const [msLeft, setMsLeft] = useState(timeMs);
   const [note, setNote] = useState<Note | null>(null);
   // sort

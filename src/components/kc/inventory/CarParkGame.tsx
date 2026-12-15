@@ -20,6 +20,8 @@ import {
 import type { SaveData } from "@/game/SaveManager";
 import { useLandscape } from "@/components/kc/game/layoutMode";
 import { landscapeGameArt } from "@/game/landscapeArt";
+import { tourDue } from "@/game/poster/tourData";
+import { useGameTour } from "../poster/tourBus";
 
 type Phase = "playing" | "paused" | "failed" | "won";
 const art = (name: string) => `${import.meta.env.BASE_URL}business/carpark/${name}.webp`;
@@ -125,6 +127,7 @@ export function CarParkGame({
   const [hintId, setHintId] = useState<string | null>(null);
   const [bumpId, setBumpId] = useState<string | null>(null);
   const [showHowto, setShowHowto] = useState(!carParkStateOf(save).howto);
+  useGameTour("car-park", !showHowto, tourDue(save, "car-park"));
   const [showWhy, setShowWhy] = useState(false);
   /** Vehicles that are driving off the lot right now (they are already gone from the lot itself). */
   const [leaving, setLeaving] = useState<CarParkVehicle[]>([]);
@@ -301,7 +304,11 @@ export function CarParkGame({
           />
           <span className="text-xs font-black">Patience</span>
         </div>
-        <div className="flex gap-1" aria-label={`${3 - honks} patience hearts left`}>
+        <div
+          className="flex gap-1"
+          data-testid="carpark-honks"
+          aria-label={`${3 - honks} patience hearts left`}
+        >
           {hearts.map((full, i) => (
             <img key={i} src={art(`heart-${full ? "full" : "empty"}`)} alt="" className="h-7 w-7" />
           ))}
@@ -316,6 +323,7 @@ export function CarParkGame({
       >
         {cell > 0 ? (
           <div
+            data-testid="carpark-board"
             className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2"
             style={{ width: cell * lot.cols, height: cell * lot.rows }}
           >

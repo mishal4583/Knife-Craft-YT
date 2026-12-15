@@ -148,6 +148,22 @@ const S12345 = [...S1234, [3, 3]] as const;
  * is 36 px on a 390 px phone there. A board is never filled more than about two thirds, so a crate can always be moved.
  */
 export const CRATE_TIERS: readonly DispatchTier[] = [
+  // RULE CHANGE (developer 2026-12-15, "after 10+ levels all levels feel the same, difficulty has not increased"): Levels 15-27 were ONE 5 x 5 board with 3 doors whose crate count
+  // crept up by one; two steps are added so those thirteen levels climb in plain sight: a gentler first van (Level 15 is also the REQUIRED first play: 4-5 crates, two waves) and,
+  // from Level 21, a fourth door (a fourth ingredient to track) and a firmer board a little before the first trapped crates at Level 23.
+  {
+    from: 15,
+    trapped: 0,
+    cols: 5,
+    rows: 5,
+    bricks: [4, 5],
+    colors: 3,
+    wallCells: [1, 2],
+    sizes: S12,
+    span: 2,
+    minWaves: 2,
+    maxFree: 4,
+  },
   {
     from: 18,
     trapped: 0,
@@ -162,12 +178,25 @@ export const CRATE_TIERS: readonly DispatchTier[] = [
     maxFree: 4,
   },
   {
+    from: 21,
+    trapped: 0,
+    cols: 5,
+    rows: 5,
+    bricks: [6, 6],
+    colors: 4,
+    wallCells: [3, 3],
+    sizes: S12,
+    span: 2,
+    minWaves: 4,
+    maxFree: 3,
+  },
+  {
     from: 23,
     trapped: 2,
     cols: 5,
     rows: 5,
     bricks: [6, 7],
-    colors: 3,
+    colors: 4,
     wallCells: [3, 3],
     sizes: S12,
     span: 2,
@@ -319,6 +348,9 @@ export const CRATE_TIERS: readonly DispatchTier[] = [
   },
 ];
 
+/** The first level with trapped crates (23): none before it, and never exactly one, so the ramp holds at 0 until then. */
+const FIRST_TRAPPED_LEVEL = CRATE_TIERS.find((t) => (t.trapped ?? 0) > 0)!.from;
+
 export function crateTierFor(level: number): DispatchTier {
   let tier = CRATE_TIERS[0]!;
   for (const next of CRATE_TIERS) if (level >= next.from) tier = next;
@@ -353,7 +385,7 @@ export function crateTierAt(level: number): DispatchTier {
     minWaves: at((t) => t.minWaves),
     maxFree: at((t) => t.maxFree),
     // none until the first trapped level, then a steady climb
-    trapped: level < CRATE_TIERS[1]!.from ? 0 : at((t) => t.trapped ?? 0),
+    trapped: level < FIRST_TRAPPED_LEVEL ? 0 : at((t) => t.trapped ?? 0),
   };
 }
 export const crateTierIndex = (level: number) => CRATE_TIERS.indexOf(crateTierFor(level)) + 1;

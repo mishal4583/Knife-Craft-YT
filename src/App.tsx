@@ -85,6 +85,7 @@ import { levelNumber } from "@/game/levels/levelMastery";
 import { CHAOS } from "@/game/kitchenChaos";
 import { RestorationReveal } from "@/components/kc/RestorationReveal";
 import { PosterHost } from "@/components/kc/poster/PosterHost";
+import { TourHost } from "@/components/kc/poster/TourHost";
 import { usePosterOpen } from "@/components/kc/poster/posterBus";
 import { unlockPoster } from "@/game/poster/posterData";
 import { KITCHEN_SKIN_SRC } from "@/components/kc/KitchenBackground";
@@ -310,6 +311,7 @@ import { consumeCampaignOrderStock } from "@/game/restaurant/campaignStock";
 import { purchaseParts } from "@/game/restaurant/purchaseParts";
 import { servicePlanFor, servicePlanNeedsSheet } from "@/game/restaurant/preServiceCheck";
 import { buyRequiredUpgrade, withRequiredCounted } from "@/game/restaurant/requiredUpgrades";
+import { buyRequiredTool } from "@/game/restaurant/requiredTools";
 import { buyNeededFridge, newFridgeDiscountRewardId } from "@/game/restaurant/fridgeUpgradeNeed";
 import { runInspectorVisit } from "@/game/restaurant/healthInspector";
 import {
@@ -3014,6 +3016,38 @@ export function App() {
     });
     return true;
   }
+  /**
+   * The Pre-Service Check's required knife or board (requiredTools.ts, developer 2026-12-15): the Market's own purchase on the LATEST save, ONE `knife-purchase` /
+   * `board-purchase` ledger entry (the same one the Market writes), the better tool put in hand. Asked only of a rich player, so it is never on credit.
+   */
+  function buyRequiredToolNow(): boolean {
+    const latest = saveRef.current;
+    const level = serviceCheckRef.current ? getLevel(serviceCheckRef.current) : undefined;
+    const plan = latest && level ? servicePlanFor(latest, level) : null;
+    if (!latest || !plan?.toolNeed) return false;
+    const result = buyRequiredTool(
+      latest,
+      plan.levelNumber,
+      plan.toolNeed.todayCost,
+      !!plan.upgradeNeed,
+    );
+    if (!result.ok) return false;
+    persist(
+      appendLedgerEntry(
+        result.save,
+        result.need.kind === "knife" ? "knife-purchase" : "board-purchase",
+        -result.spent,
+        result.need.id,
+      ),
+    );
+    sendAnalyticsEvent("required_tool_bought", {
+      item: result.need.id,
+      kind: result.need.kind,
+      level: plan.levelNumber,
+      equipped: result.equipped ? 1 : 0,
+    });
+    return true;
+  }
   function fridgeNeedNow(latest: SaveData | null) {
     const level = serviceCheckRef.current ? getLevel(serviceCheckRef.current) : undefined;
     return latest && level ? (servicePlanFor(latest, level)?.fridgeNeed ?? null) : null;
@@ -3330,6 +3364,12 @@ export function App() {
         if (pending.upgradeNeed)
           sendAnalyticsEvent("required_upgrade_shown", {
             item: pending.upgradeNeed.upgrade.id,
+            level: pending.levelNumber,
+          });
+        if (pending.toolNeed)
+          sendAnalyticsEvent("required_tool_shown", {
+            item: pending.toolNeed.id,
+            kind: pending.toolNeed.kind,
             level: pending.levelNumber,
           });
         // The check shows over the Order Board / Kitchen (e.g. after "Next Level").
@@ -6264,6 +6304,7 @@ export function App() {
             onCoverWithCredit={coverServiceWithCredit}
             onLetInspectorIn={letInspectorIn}
             onBuyUpgrade={buyRequiredNow}
+            onBuyRequiredTool={buyRequiredToolNow}
             onBuyFridge={buyNeededFridgeNow}
             onBuyFridgeWithAd={buyNeededFridgeWithAd}
             cleanlinessAction={cleanlinessAction}
@@ -6584,6 +6625,7 @@ export function App() {
         />
       ) : null}
       <PosterHost calm={pushCalm} unlock={unlockData} onUnlockGo={() => go("festival")} />
+      <TourHost />
     </GameShell>
   );
 }

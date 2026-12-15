@@ -32,6 +32,8 @@ import { SupplyBottle } from "./SupplyBottle";
 import { CoverActions, type CoverAdOutcome } from "./CoverActions";
 import { FridgeNeedCard } from "./FridgeNeedCard";
 import { RequiredUpgradeCard } from "./RequiredUpgradeCard";
+import { RequiredToolCard } from "./RequiredToolCard";
+import type { ToolNeed, ToolSoon } from "@/game/restaurant/requiredTools";
 import { neededText, type UpgradeNeed, type UpgradeSoon } from "@/game/restaurant/requiredUpgrades";
 import { HealthInspectorCard } from "./HealthInspectorCard";
 import type { InspectorView } from "@/game/restaurant/healthInspector";
@@ -152,6 +154,9 @@ export function PreServiceCheck({
   upgradeNeed = null,
   upgradeSoon = null,
   onBuyUpgrade = () => false,
+  toolNeed = null,
+  toolSoon = null,
+  onBuyRequiredTool = () => false,
   onBuyFridge = () => false,
   onBuyFridgeWithAd = async () => ({ ok: false, reason: "nothingToCover" }),
   owed = 0,
@@ -224,6 +229,10 @@ export function PreServiceCheck({
   upgradeNeed?: UpgradeNeed | null;
   upgradeSoon?: UpgradeSoon | null;
   onBuyUpgrade?: (onCredit: boolean) => boolean;
+  /** The knife or board this service cannot start without, asked only of a rich player (requiredTools.ts), and the next one coming. */
+  toolNeed?: ToolNeed | null;
+  toolSoon?: ToolSoon | null;
+  onBuyRequiredTool?: () => boolean;
   onBuyFridge?: () => boolean;
   onBuyFridgeWithAd?: () => Promise<CoverAdOutcome>;
   /** What the restaurant owes its supplier (supplierCredit.ts), cents. */
@@ -293,6 +302,7 @@ export function PreServiceCheck({
     staff.every((r) => r.met) &&
     !fridgeNeed?.required &&
     !upgradeNeed &&
+    !toolNeed &&
     inspector?.status !== "due";
   const staffMissing = staff.filter((r) => !r.met);
   const urgentIngredientRows = stock?.missingRows.length ?? 0;
@@ -314,6 +324,7 @@ export function PreServiceCheck({
     openCleaningTasks > 0,
     // a required kitchen or machine is its own card below: the badge must not say READY over a blocked START
     !!upgradeNeed,
+    !!toolNeed,
   ].filter(Boolean).length;
   const jumpToRoutineSection = (id: string) => {
     document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "center" });
@@ -333,19 +344,21 @@ export function PreServiceCheck({
     ? null
     : upgradeNeed
       ? () => jumpToRoutineSection("psc-upgrade-need")
-      : stockBlocks
-        ? canBuy && onBuyAllInMarket && stock && !stock.ready && stock.affordable && !fridgeShort
-          ? onBuyAllInMarket
-          : () => jumpToRoutineSection("psc-ingredients")
-        : sup && !sup.ready
-          ? () => jumpToRoutineSection("psc-supplies")
-          : kit && !kit.ready
-            ? () => jumpToRoutineSection("psc-tools")
-            : fridgeNeed?.required
-              ? () => jumpToRoutineSection("psc-fridge-need")
-              : inspector?.status === "due"
-                ? () => jumpToRoutineSection("psc-inspector")
-                : null;
+      : toolNeed
+        ? () => jumpToRoutineSection("psc-tool-need")
+        : stockBlocks
+          ? canBuy && onBuyAllInMarket && stock && !stock.ready && stock.affordable && !fridgeShort
+            ? onBuyAllInMarket
+            : () => jumpToRoutineSection("psc-ingredients")
+          : sup && !sup.ready
+            ? () => jumpToRoutineSection("psc-supplies")
+            : kit && !kit.ready
+              ? () => jumpToRoutineSection("psc-tools")
+              : fridgeNeed?.required
+                ? () => jumpToRoutineSection("psc-fridge-need")
+                : inspector?.status === "due"
+                  ? () => jumpToRoutineSection("psc-inspector")
+                  : null;
   return (
     <div
       className="absolute inset-0 z-40 flex items-end justify-center"
@@ -546,6 +559,17 @@ export function PreServiceCheck({
             >
               🔜 {upgradeSoon.name} · {formatUsd(upgradeSoon.price)} ·{" "}
               {neededText(upgradeSoon.inServices).toLowerCase()}
+            </p>
+          ) : null}
+          {toolNeed ? (
+            <RequiredToolCard key={toolNeed.id} need={toolNeed} onBuy={onBuyRequiredTool} />
+          ) : toolSoon ? (
+            <p
+              className="mb-2 rounded-2xl border border-copper/30 bg-gold/10 px-3 py-2 font-ui text-[12.5px] font-bold text-walnut-dark"
+              data-testid="psc-tool-soon"
+            >
+              🔜 {toolSoon.name} · {formatUsd(toolSoon.price)} ·{" "}
+              {neededText(toolSoon.inServices).toLowerCase()}
             </p>
           ) : null}
           {inspector ? (
@@ -1372,13 +1396,17 @@ export function PreServiceCheck({
                     ? upgradeNeed.upgrade.kind === "kitchen"
                       ? "🏠 Build it to start"
                       : "⚙️ Buy it to start"
-                    : stockOrSuppliesShort
-                      ? "🛒 Restock to start"
-                      : staffMissing.length > 0
-                        ? "👥 Hire staff to start"
-                        : fridgeNeed?.required
-                          ? "❄️ Buy the fridge to start"
-                          : "🕵️ Let the inspector in"}
+                    : toolNeed
+                      ? toolNeed.kind === "knife"
+                        ? "🔪 Buy the knife to start"
+                        : "🪵 Buy the board to start"
+                      : stockOrSuppliesShort
+                        ? "🛒 Restock to start"
+                        : staffMissing.length > 0
+                          ? "👥 Hire staff to start"
+                          : fridgeNeed?.required
+                            ? "❄️ Buy the fridge to start"
+                            : "🕵️ Let the inspector in"}
               </KButton>
             </div>
           )}

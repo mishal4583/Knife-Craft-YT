@@ -3,7 +3,7 @@ import { castHeadArt, faceArt } from "../collection/art";
 import { CAST } from "../collection/cast";
 import {
   CAST_FACE,
-  CAST_REACTIONS,
+  castLine,
   CAST_VOICE_RATE,
   castTrio,
   type CastMood,
@@ -12,6 +12,8 @@ import {
   cutJuice,
   CUT_JUICE,
   CUT_WORDS,
+  GOLDEN_WORDS,
+  PERFECT_WORDS,
   escalationTier,
   isGoldenCut,
   feelCalm,
@@ -20,6 +22,7 @@ import {
   packForMaterial,
 } from "../config/cutFeel";
 import { feelCut, feelFrame, feelHudHide, feelHudShow } from "../feelLab";
+import { CutSprites, juiceSetFor, type CutSpriteSet } from "./cutSprites";
 import Phaser from "phaser";
 import {
   knifeTapCadence,
@@ -1132,6 +1135,9 @@ export class PreparationScene extends Phaser.Scene {
   private castReady = false;
   private castAt = -1e9;
   private castObjs: Phaser.GameObjects.GameObject[] = [];
+  /** The painted effect sprites (2026-12-15, cutSprites.ts): made on first use, fetched in the background. */
+  private sprites: CutSprites | null = null;
+  private spritesAsked = false;
   /** When the small PERFECT! last showed, and when a ladder word last did (real ms of the scene clock). */
   private perfectWordAt = -1e9;
   private tierWordAt = -1e9;
@@ -3040,6 +3046,24 @@ export class PreparationScene extends Phaser.Scene {
     const timer = this.time.delayedCall(FEVER.MS, () => this.endFever("time"));
     this.fever = { gfx, timer, trail: [] };
     AudioManager.playFeverStart();
+    const fx = this.cutFx();
+    if (fx) {
+      const w = this.scale.width;
+      fx.play("lightning", this.ingCx - this.ingRx * 1.1, this.ingCy, {
+        size: w * 0.3,
+        ms: 520,
+        grow: 1.2,
+        angle: -10,
+      });
+      fx.play("lightning", this.ingCx + this.ingRx * 1.1, this.ingCy, {
+        size: w * 0.3,
+        ms: 520,
+        grow: 1.2,
+        angle: 10,
+        flip: true,
+      });
+      fx.play("ring-shock", this.ingCx, this.ingCy, { size: w * 0.6, ms: 560, grow: 1.6 });
+    }
     this.bus.emit(EVT.FEVER, { state: "start", ms: FEVER.MS });
   }
 
@@ -3150,6 +3174,7 @@ export class PreparationScene extends Phaser.Scene {
         this.tierWordAt = this.time.now;
       }
       if (tier > this.escTier) {
+        this.tierSpriteFx(tier);
         this.castReact(tier >= 3 ? "wow" : "hype");
         this.faceFlash("happy");
       }
@@ -3249,7 +3274,7 @@ export class PreparationScene extends Phaser.Scene {
     const who = this.castOnDish?.[mood];
     if (!who) return;
     const key = `cast-${who}-${mood}`;
-    const line = CAST_REACTIONS[who]?.[mood];
+    const line = castLine(who, mood, this.cuts.length);
     const now = this.time.now;
     if (
       !this.castReady ||
@@ -3298,6 +3323,29 @@ export class PreparationScene extends Phaser.Scene {
     const tx = bb.x + Math.min(bb.width * 0.5, cw * 0.55);
     bubbleBg.fillTriangle(tx - 9, bb.bottom - 1, tx + 9, bb.bottom - 1, tx - 2, bb.bottom + 13);
     this.castObjs = [card, bubble, bubbleBg];
+    // the character's cheer: a few hearts float up beside the head (hype), stars for the amazed one (wow); nothing for a wince
+    const peekFx = mood === "wince" ? null : this.cutFx();
+    if (peekFx) {
+      const set: CutSpriteSet = mood === "hype" ? "heart-pop" : "star-pop";
+      peekFx.play(set, x + cw * 0.92, home + ch * 0.12, {
+        size: cw * 0.34,
+        ms: 700,
+        grow: 1.4,
+        add: false,
+        depth: 38,
+        dy: -ch * 0.3,
+        dx: cw * 0.06,
+      });
+      peekFx.play(set, x + cw * 0.78, home + ch * 0.3, {
+        size: cw * 0.22,
+        ms: 760,
+        grow: 1.4,
+        add: false,
+        depth: 38,
+        dy: -ch * 0.34,
+        dx: -cw * 0.05,
+      });
+    }
     // Where the head stands, in window pixels (the canvas draws it, so the browser test `castpeek.mjs` could not see it otherwise): left, top, right, bottom; the canvas's own box.
     const cr = this.game.canvas?.getBoundingClientRect();
     if (cr && cr.width > 0) {
@@ -3410,6 +3458,129 @@ export class PreparationScene extends Phaser.Scene {
   }
 
   /**
+   * THE PAINTED EFFECTS (developer 2026-12-15, "add more effects ... to make cutting less boring"; `cutSprites.ts`): the sprite player, or null where there are none (calm,
+   * juicy, Reduced motion, a plated dish). The first time it is asked for, the four most used sets are fetched at once and the rest a moment later. Looks only.
+   */
+  private cutFx(): CutSprites | null {
+    if (this.escOff || this.reducedMotion() || !this.juice("SPRITES", 0)) return null;
+    const fx = (this.sprites ??= new CutSprites(this));
+    if (!this.spritesAsked) {
+      this.spritesAsked = true;
+      fx.request(["slash-white", "impact-star", "ring-shock", "star-pop"]);
+      this.time.delayedCall(2500, () =>
+        this.sprites?.request([
+          "slash-gold",
+          "impact-boom",
+          "speed-lines",
+          "heart-pop",
+          "ribbon-sparkle",
+          "crown-pop",
+          "lightning",
+        ]),
+      );
+    }
+    return fx;
+  }
+
+  /** The blade, juice, impact and speed effects of an ordinary cut: more of them the higher the run climbs (the ladder tier), never random (the cut count picks the side). */
+  private cutSpriteFx(
+    cut: { axis: string },
+    at: { x: number; y: number },
+    combo: number,
+    perfect: boolean,
+  ): void {
+    const fx = this.cutFx();
+    if (!fx) return;
+    const w = this.scale.width;
+    const n = this.cuts.length;
+    const tier = this.escTier;
+    const horizontal = cut.axis === "h";
+    // the swipe lies along the cut: a flat one for a horizontal cut, an upright one for a vertical cut, a slant for anything else
+    const lean = (n % 3) * 5 - 5;
+    const angle = horizontal ? lean : cut.axis === "v" ? 90 + lean : 35 + lean;
+    fx.play("slash-white", at.x, at.y, {
+      size: w * 0.42,
+      angle,
+      flip: n % 2 === 1,
+      ms: 260,
+      grow: 1.1,
+      alpha: 0.9,
+    });
+    // the food's own juice, on the cuts that count (every second, and every perfect one)
+    const juice = JUICE[this.ingredientId];
+    if (juice && (n % 2 === 1 || perfect))
+      fx.play(juiceSetFor(juice.color), at.x, at.y + w * 0.01, {
+        size: w * 0.15,
+        ms: 440,
+        grow: 1.3,
+        add: false,
+        dy: w * 0.02,
+        alpha: 0.85,
+        angle: ((n * 37) % 60) - 30,
+      });
+    // the ladder: a small burst from the first tier, a bigger fiery one from the top tier, speed lines when it is fast
+    if (tier >= 1)
+      fx.play(tier >= 3 ? "impact-boom" : "impact-star", at.x, at.y, {
+        size: w * (tier >= 3 ? 0.24 : 0.17),
+        ms: 320,
+        grow: 1.4,
+        depth: 26,
+      });
+    if (tier >= 2 && n % 2 === 0)
+      fx.play("speed-lines", at.x, at.y, {
+        size: w * 0.5,
+        angle: horizontal ? 0 : 90,
+        flip: n % 4 === 0,
+        ms: 300,
+        grow: 1.05,
+        alpha: 0.8,
+      });
+    // the equipped Ice trail: a few cold shards
+    if (this.trailColor === 0x6fc8ff && n % 2 === 0)
+      fx.play("ice-shard", at.x, at.y, {
+        size: w * 0.16,
+        ms: 380,
+        grow: 1.3,
+        angle: ((n * 53) % 90) - 45,
+        dy: w * 0.03,
+      });
+    if (this.fever && n % 3 === 0)
+      fx.play("lightning", at.x, at.y - w * 0.04, {
+        size: w * 0.2,
+        ms: 300,
+        grow: 1.1,
+        angle: n % 2 ? 12 : -12,
+      });
+    void combo;
+  }
+
+  /** A ladder tier reached: a shockwave from the food, a bigger burst each tier. */
+  private tierSpriteFx(tier: number): void {
+    const fx = this.cutFx();
+    if (!fx) return;
+    const w = this.scale.width;
+    fx.play("ring-shock", this.ingCx, this.ingCy, {
+      size: w * (0.4 + 0.08 * tier),
+      ms: 460,
+      grow: 1.5,
+    });
+    if (tier >= 2)
+      fx.play(tier >= 3 ? "impact-boom" : "impact-star", this.ingCx, this.ingCy, {
+        size: w * (tier >= 3 ? 0.5 : 0.36),
+        ms: 480,
+        grow: 1.35,
+        depth: 27,
+      });
+    if (tier >= 3)
+      fx.play("star-pop", this.ingCx, this.ingCy - this.ingRy * 0.9, {
+        size: w * 0.14,
+        ms: 520,
+        grow: 1.5,
+        dy: -w * 0.04,
+      });
+  }
+
+  /**
    * A perfect cut (cut feel, review 2026-12-06): a thin gold line along the seam with one sparkle running down it, and a small PERFECT! (at most every 2.5 s, and never on top of a ladder
    * word). Quick: the line is gone in a third of a second. Distinct from the golden cut's ring, burst and big word. Presentation only; `axis` and `c` are the cut already made.
    */
@@ -3439,6 +3610,18 @@ export class PreparationScene extends Phaser.Scene {
       ease: Phaser.Math.Easing.Sine.Out,
       onComplete: () => star.destroy(),
     });
+    const fx = this.cutFx();
+    if (fx) {
+      const mx = (x0 + x1) / 2;
+      const my = (y0 + y1) / 2;
+      fx.play("ring-shock", mx, my, { size: this.scale.width * 0.3, ms: 380, grow: 1.4 });
+      fx.play("star-pop", mx, my, {
+        size: this.scale.width * 0.1,
+        ms: 420,
+        grow: 1.3,
+        dy: -this.scale.width * 0.03,
+      });
+    }
     const now = this.time.now;
     if (
       this.juice("WORDS", 0) > 0 &&
@@ -3446,7 +3629,7 @@ export class PreparationScene extends Phaser.Scene {
       now - this.tierWordAt > 900
     ) {
       this.perfectWordAt = now;
-      this.popWord(1, "PERFECT!", 0.62);
+      this.popWord(1, PERFECT_WORDS[this.cuts.length % PERFECT_WORDS.length]!, 0.62);
     }
     void combo;
   }
@@ -3456,6 +3639,18 @@ export class PreparationScene extends Phaser.Scene {
     if (!this.juice("FINISH", 0) || this.escOff) return;
     this.escAhead = Math.max(this.escAhead, 0.5);
     this.cutStage?.pulse(true);
+    const fx = this.cutFx();
+    if (fx) {
+      const w = this.scale.width;
+      fx.play("ring-shock", this.ingCx, this.ingCy, { size: w * 0.55, ms: 520, grow: 1.5 });
+      fx.play("crown-pop", this.ingCx, this.ingCy - this.ingRy * 1.05, {
+        size: w * 0.15,
+        ms: 640,
+        grow: 1.25,
+        add: false,
+        dy: -w * 0.03,
+      });
+    }
     const n = 9;
     for (let i = 0; i < n; i++) {
       const a = (i / n) * Math.PI * 2;
@@ -3495,8 +3690,30 @@ export class PreparationScene extends Phaser.Scene {
     AudioManager.playComboHit(8, 0.55);
     this.goldenAt = this.time.now;
     this.tierWordAt = this.time.now;
-    this.popWord(2, "GOLDEN CUT!");
+    this.popWord(2, GOLDEN_WORDS[this.cuts.length % GOLDEN_WORDS.length]!);
     this.castReact("wow");
+    const fx = this.cutFx();
+    if (fx) {
+      const w = this.scale.width;
+      fx.play("slash-gold", at.x, at.y, {
+        size: w * 0.62,
+        angle: this.cuts.length % 2 ? -14 : 14,
+        ms: 420,
+        grow: 1.15,
+      });
+      fx.play("ribbon-sparkle", at.x, at.y, {
+        size: w * 0.5,
+        ms: 600,
+        grow: 1.2,
+        flip: this.cuts.length % 2 === 0,
+      });
+      fx.play("star-pop", at.x, at.y - w * 0.05, {
+        size: w * 0.1,
+        ms: 560,
+        grow: 1.5,
+        dy: -w * 0.05,
+      });
+    }
     const ring = this.add
       .circle(at.x, at.y, this.scale.width * 0.05, PALETTE.gold, 0.55)
       .setDepth(24)
@@ -6076,6 +6293,7 @@ export class PreparationScene extends Phaser.Scene {
       this.spawnCutFleck(cutPoint.x, cutPoint.y);
     }
     if (this.fever) this.spawnFeverFlecks(cutPoint.x, cutPoint.y);
+    this.cutSpriteFx(cut, cutPoint, combo, perfect);
     // The knife itself answers the cut (knifeFeel.ts): a glint, a hotter edge as
     // the combo grows, juice on the blade; the step's last cut rings the steel.
     const stepDone = combo >= this.requiredCuts;

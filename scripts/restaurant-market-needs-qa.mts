@@ -27,7 +27,10 @@ import { LEVELS } from "../src/game/levels/levelDefinitions.ts";
 import { servicePlanFor } from "../src/game/restaurant/preServiceCheck.ts";
 import { quickRestock, quickRestockPlan } from "../src/game/restaurant/quickRestock.ts";
 import { restaurantQuote } from "../src/game/restaurant/restaurantEconomy.ts";
-import { closingSuppliesFor } from "../src/game/restaurant/serviceSupplies.ts";
+import {
+  closingSuppliesFor,
+  restaurantSuppliesOf,
+} from "../src/game/restaurant/serviceSupplies.ts";
 import {
   marketNeeds,
   needsFirst,
@@ -277,6 +280,51 @@ console.log("L. Which level the Market plans for");
       /Also buy the \$\{neededSoon\.length\} needed soon/.test(sup2) &&
       /Buy all \$\{neededSoon\.length\} now/.test(sup2),
     "L6: the cards marked 'needed soon' have their own buy button (developer 2026-11-11: 'Buy everything' left some behind): beside the main one, and alone when nothing is needed right now",
+  );
+}
+
+console.log("B. The two gallon bottles (developer 2026-12-15)");
+{
+  // Inventory said "Empty, buy another bottle", but the Market showed no "Needed" label and "Buy everything needed" left them out
+  const s0 = atLevel(14);
+  const level = LEVELS.find((l) => l.id === "level-14")!;
+  const plan = servicePlanFor(s0, level);
+  const bottles = plan && plan.supplies.applies ? [plan.supplies.soap, plan.supplies.cleaner] : [];
+  const need = marketNeeds(s0).supplies;
+  assert(
+    bottles.length === 2 &&
+      bottles.every((b) => b.status === "empty") &&
+      need["dish-soap"]?.when === "today" &&
+      need["cleaning-liquid"]?.when === "today" &&
+      need["dish-soap"]?.buy === 1 &&
+      need["cleaning-liquid"]?.buy === 1,
+    "B1: an EMPTY dish soap and cleaning liquid are needed today, one pack each (what the Inventory shows is what the Market says)",
+    { bottles: bottles.map((b) => b.status), need: [need["dish-soap"], need["cleaning-liquid"]] },
+  );
+  // a full open bottle is "ok" and not needed
+  const stocked: SaveData = {
+    ...s0,
+    business: {
+      ...s0.business,
+      restaurantSupplies: { ...restaurantSuppliesOf(s0), soapPct: 100, cleanerPct: 100 },
+    },
+  };
+  const n2 = marketNeeds(stocked).supplies;
+  const p2 = servicePlanFor(stocked, level);
+  assert(
+    !!p2 &&
+      p2.supplies.applies &&
+      p2.supplies.soap.status === "ok" &&
+      p2.supplies.cleaner.status === "ok" &&
+      !n2["dish-soap"] &&
+      !n2["cleaning-liquid"],
+    "B2: a full open bottle is not needed (no label, not in 'Buy everything needed')",
+    { soap: n2["dish-soap"], cleaner: n2["cleaning-liquid"] },
+  );
+  // before supplies are planned (a classic save or the first levels) nothing is invented
+  assert(
+    !marketNeeds(atLevel(1)).supplies["dish-soap"],
+    "B3: before the service supplies apply, the bottles are not asked for",
   );
 }
 

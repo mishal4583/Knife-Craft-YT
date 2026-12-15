@@ -204,7 +204,9 @@ await open(22);
   const t = await text();
   check(
     "P6 the Tow takes one blocked vehicle and is then used up",
-    after === before - 1 && /Tow used/.test(t),
+    // RULE (developer 2026-11-15, `car_park_tow`; the test predates it): once the free tow is spent the button offers the rewarded second tow where an ad is
+    // available ("Watch for extra tow") and says "Tow used" only where none is; either way the free "Tow · costs 1★" is gone.
+    after === before - 1 && /Tow used|Watch for extra tow/.test(t) && !/Tow · costs/.test(t),
     { before, after },
   );
 }

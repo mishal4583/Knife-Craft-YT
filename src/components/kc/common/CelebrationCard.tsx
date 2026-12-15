@@ -49,15 +49,15 @@ export function CelebrationCard({
       data-celebration={celebration.kind}
       className={cn(
         "absolute inset-0 z-[75] flex flex-col items-center bg-walnut-dark/55 px-3 pt-3 backdrop-blur-[3px]",
-        // a dare won in a wide window: the card and Paige stand SIDE BY SIDE (her bubble used to cover the card's lower rows)
-        dareVariant && "land:flex-row land:items-end land:justify-center land:gap-2",
+        // a dare won is ONE card with Paige's line and the button inside it (developer 2026-12-15), so it takes the whole height and is centred
+        dareVariant && "justify-center pb-3",
       )}
       onClick={onClose}
     >
       <div
         className={cn(
-          "flex min-h-0 w-full flex-1 items-center justify-center",
-          dareVariant && "land:w-[430px] land:flex-none land:self-center",
+          "flex min-h-0 w-full items-center justify-center",
+          dareVariant ? "max-h-full" : "flex-1",
         )}
       >
         <div
@@ -70,7 +70,7 @@ export function CelebrationCard({
         >
           <CelebrationFx />
           {dareVariant ? (
-            <DareWonCard celebration={celebration} />
+            <DareWonCard celebration={celebration} onClose={onClose} />
           ) : (
             <>
               <PaigePiece
@@ -165,34 +165,33 @@ export function CelebrationCard({
           )}
         </div>
       </div>
-      <div
-        data-edge="bottom"
-        className={cn(
-          "paige-stage paige-in pointer-events-none relative w-full max-w-[520px]",
-          dareVariant && "land:w-[520px] land:flex-none",
-        )}
-        data-tone="success"
-        data-testid="celebration-paige"
-      >
-        <PaigeCutout pose={celebration.pose} className="paige-cutout absolute bottom-0 left-0" />
+      {dareVariant ? null : (
         <div
-          className="paige-speech pointer-events-auto absolute"
+          data-edge="bottom"
+          className="paige-stage paige-in pointer-events-none relative w-full max-w-[520px]"
           data-tone="success"
-          onClick={(e) => e.stopPropagation()}
+          data-testid="celebration-paige"
         >
-          <PaigeNameplate tone="success" />
-          <div className="paige-scroll">
-            <p className="paige-words font-display font-extrabold text-walnut-dark">
-              {celebration.paige}
-            </p>
-            <div className="paige-actions">
-              <KButton variant="sage" className="paige-btn" onClick={onClose}>
-                Keep going ›
-              </KButton>
+          <PaigeCutout pose={celebration.pose} className="paige-cutout absolute bottom-0 left-0" />
+          <div
+            className="paige-speech pointer-events-auto absolute"
+            data-tone="success"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <PaigeNameplate tone="success" />
+            <div className="paige-scroll">
+              <p className="paige-words font-display font-extrabold text-walnut-dark">
+                {celebration.paige}
+              </p>
+              <div className="paige-actions">
+                <KButton variant="sage" className="paige-btn" onClick={onClose}>
+                  Keep going ›
+                </KButton>
+              </div>
             </div>
           </div>
         </div>
-      </div>
+      )}
       {preview && shares.length ? (
         <div onClick={(e) => e.stopPropagation()}>
           <MomentPreview moments={shares} onClose={() => setPreview(false)} />

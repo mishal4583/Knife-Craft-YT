@@ -103,6 +103,11 @@ WAVE_2 = [
     "sensei-garlic", "rockstar-chili", "queen-berry", "wizard-broccoli", "dj-donut", "auntie-avocado",
     "detective-mushroom", "cowboy-corn", "viking-potato", "astro-lemon", "skater-radish", "sleepy-cheese",
 ]
+# The third wave (developer 2026-12-15, "add more different characters"; docs/planning/CUT-FEEL-V2-CODEX-PROMPTS-2026-12-15.md): twelve more, the same sheet layout.
+WAVE_3 = [
+    "noodle-ninja", "super-pepper", "surfer-pineapple", "granny-ginger", "coach-pretzel", "ballerina-pear",
+    "dumpling-dragon", "doctor-eggplant", "opera-olive", "lumberjack-leek", "frosty-cone", "pharaoh-pumpkin",
+]
 BUST_TRIM = 0.06  # the sheets' busts end in an arc; cut it off so the lower edge is flat, as the first six heads' is
 
 
@@ -134,7 +139,7 @@ def head(im: Image.Image) -> Image.Image:
     return out
 
 
-for c in WAVE_2:
+for c in WAVE_2 + WAVE_3:
     sheet = unblue(load(f"sheet-{c}"))
     half = sheet.width // 2
     quarter = lambda col, row: sheet.crop((col * half, row * half, (col + 1) * half, (row + 1) * half))

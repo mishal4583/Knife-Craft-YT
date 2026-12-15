@@ -99,15 +99,19 @@ console.log("A. When it opens");
   // RULE CHANGE (developer 2026-12-10: "currently the easiest and slowest levels look same ... as the game gradually progress increase the number of rows
   // and columns and reduce the time available"): the cabinet GROWS, 6 / 8 / 10 / 12 / 12 cubbies (it was twelve at every level since 2026-11-29), so a board holds
   // 4 / 6 / 9 / 12 / 12 sets (was 10 / 10 / 11 / 12 / 12), and the clock tightens a step more at the top: x2 / 1.6 / 1.3 / 1 / 0.9 (was 2 / 1.6 / 1.3 / 1.1 / 1).
+  // RULE CHANGE (developer 2026-12-15, bug document "Stock the shelves: make the shelf big ... extra items hidden behind and coming forward", answer "don't add
+  // columns, add rows"): the cabinet starts BIGGER, 8 / 10 / 12 / 12 / 12 cubbies (4 / 5 / 6 / 6 / 6 rows on a phone, still two across; it was 6 / 8 / 10 / 12 / 12 and 3 / 4 / 5 / 6 / 6
+  // rows), so a plain shelf holds 6 / 9 / 10 / 12 / 12 sets (was 4 / 6 / 9 / 12 / 12) and a run 12 / 16 / 18 / 22 / 20 sets (was 8 / 12 / 18 / 22 / 20); goods stand hidden
+  // behind a cubby from the second tier on (depth 0 / 1 / 1 / 1 / 2, was 0 / 0 / 0 / 1 / 2). The clock and hints are unchanged.
   assert(
     TIERS.map((t) => t.from).join() === "6,19,31,44,74" &&
-      TIERS.map((t) => t.cubbies).join() === "6,8,10,12,12" &&
-      TIERS.map((t) => t.maxSets).join() === "4,6,9,12,12" &&
+      TIERS.map((t) => t.cubbies).join() === "8,10,12,12,12" &&
+      TIERS.map((t) => t.maxSets).join() === "6,9,10,12,12" &&
       // RULE CHANGE (developer 2026-12-10: "let the sorted items bring the unsorted items from behind"): a run holds up to twice the filled cubbies
-      TIERS.map((t) => t.runSets).join() === "8,12,18,22,20" &&
+      TIERS.map((t) => t.runSets).join() === "12,16,18,22,20" &&
       TIERS.map((t) => t.timeFactor).join() === "2,1.6,1.3,1,0.9" &&
       TIERS.map((t) => t.hint).join() === "always,always,after-miss,never,never",
-    "A4: five tiers: a cabinet of 6 / 8 / 10 / 12 / 12 cubbies holding 4 / 6 / 9 / 12 / 12 sets, clock x2 / 1.6 / 1.3 / 1 / 0.9, hints fade out",
+    "A4: five tiers: a cabinet of 8 / 10 / 12 / 12 / 12 cubbies holding 6 / 9 / 10 / 12 / 12 sets, clock x2 / 1.6 / 1.3 / 1 / 0.9, hints fade out",
   );
   assert(
     TIERS.every(
@@ -118,10 +122,10 @@ console.log("A. When it opens");
         // every filled cubby can hide one row behind its front one: a run is twice the filled cubbies, never fewer than the plain shelf
         t.runSets === 2 * (t.cubbies - t.spare - t.locks) &&
         t.runSets >= t.maxSets &&
-        // a phone shows two across: its rows grow 3 / 4 / 5 / 6 / 6
-        Math.ceil(t.cubbies / 2) === [3, 4, 5, 6, 6][i],
+        // a phone shows two across: its rows are 4 / 5 / 6 / 6 / 6 (RULE CHANGE 2026-12-15, was 3 / 4 / 5 / 6 / 6)
+        Math.ceil(t.cubbies / 2) === [4, 5, 6, 6, 6][i],
     ) && TIERS[0]!.cubbies < TIERS[4]!.cubbies,
-    "A4b: the cabinet never shrinks as the tiers rise; a plain shelf = cubbies - free - locked + hidden rows, a run (runSets) = twice the filled cubbies; a phone's rows grow 3 / 4 / 5 / 6 / 6",
+    "A4b: the cabinet never shrinks as the tiers rise; a plain shelf = cubbies - free - locked + hidden rows, a run (runSets) = twice the filled cubbies; a phone's rows are 4 / 5 / 6 / 6 / 6",
   );
   assert(
     wideColumnChoices(6).join() === "3,2" &&
@@ -148,12 +152,15 @@ console.log("A. When it opens");
   assert(
     // Changed 2026-11-13 (developer: "add more shelves as the levels pass"): one deep cubby at Level 44 (was two), so its 10 products stand on
     // 10 shelves instead of 9; the last tier keeps two.
+    // RULE CHANGE (developer 2026-12-15): hidden rows from the SECOND tier (Level 19; they were from Level 44), so a player sees the goods come forward early
     TIERS[3]!.depth === 1 &&
       TIERS[4]!.depth === 2 &&
-      TIERS[2]!.depth === 0 &&
+      TIERS[2]!.depth === 1 &&
+      TIERS[1]!.depth === 1 &&
+      TIERS[0]!.depth === 0 &&
       TIERS[4]!.locks === 1 &&
       TIERS[4]!.mystery === 2,
-    "A6: hidden rows from Level 44, locks and wrapped parcels from Level 74",
+    "A6: hidden rows from Level 19, locks and wrapped parcels from Level 74",
   );
 }
 
@@ -266,16 +273,17 @@ console.log("B. The crate");
   // RULE CHANGE (developer 2026-11-29: "sort them together in a single level, and only if it exceeds the rows add multiple sections"); since 2026-12-10 the
   // cabinet is as big as the tier says (4 / 6 / 9 / 12 sets), so the same delivery is more boards early and fewer late
   // (a fresh save is on its FIRST board ever, which is a plain shelf of `maxSets`; the refill runs below are for a player who has played one)
+  // RULE CHANGE (developer 2026-12-15, a bigger shelf): Level 20's cabinet holds 9 sets, not 6, so 7 sets are one board there (were 2), 13 sets two (were 3), 26 sets three (were 5)
   assert(
-    boardsLeft(six, 20) === 2 &&
+    boardsLeft(six, 20) === 1 &&
       boardsLeft(six, 80) === 1 &&
-      boardsLeft(bigDelivery(1, 20), 20) === 3 &&
+      boardsLeft(bigDelivery(1, 20), 20) === 2 &&
       boardsLeft(bigDelivery(1, 20), 80) === 2 &&
-      boardsLeft(bigDelivery(2, 20), 20) === 5 &&
+      boardsLeft(bigDelivery(2, 20), 20) === 3 &&
       boardsLeft(bigDelivery(2, 20), 80) === 3 &&
       boardsLeft(fresh(), 20) === 0 &&
       boardsLeft(six, 1) === 0,
-    "B10: a delivery that fits the cabinet is one board (7 sets: 2 at Level 20, whose cabinet holds 6, 1 at Level 80, whose holds 12); 13 sets: 3 and 2; 26 sets: 5 and 3",
+    "B10: a delivery that fits the cabinet is one board (7 sets: 1 at Level 20, whose cabinet holds 9, and 1 at Level 80, whose holds 12); 13 sets: 2 and 2; 26 sets: 3 and 3",
     [boardsLeft(six, 20), boardsLeft(bigDelivery(1, 20), 20), boardsLeft(bigDelivery(2, 20), 20)],
   );
   // RULE CHANGE (developer 2026-12-10: "instead of completing multiple shelves when more ingredients are purchased let the sorted items bring the unsorted
@@ -284,16 +292,17 @@ console.log("B. The crate");
     ...sv,
     business: { ...sv.business, stockroomSort: { ...stockroomSortOf(sv), rounds: 3 } },
   });
+  // RULE CHANGE (developer 2026-12-15): a run at Level 20 now holds 16 sets (was 12), so 13 sets are one run there (were 2) and 26 sets two (were 3)
   assert(
     boardsLeft(played(six), 20) === 1 &&
       boardsLeft(played(six), 80) === 1 &&
-      boardsLeft(played(bigDelivery(1, 20)), 20) === 2 &&
+      boardsLeft(played(bigDelivery(1, 20)), 20) === 1 &&
       boardsLeft(played(bigDelivery(1, 20)), 80) === 1 &&
-      boardsLeft(played(bigDelivery(2, 20)), 20) === 3 &&
+      boardsLeft(played(bigDelivery(2, 20)), 20) === 2 &&
       boardsLeft(played(bigDelivery(2, 20)), 80) === 2 &&
       boardsFor(played(six), 20, [{ id: "mixing-bowls", packs: 1 }]) === 1 &&
-      boardsFor(played(bigDelivery(1, 20)), 20, [{ id: "toilet-paper", packs: 2 }]) === 2,
-    "B10b: after the first board a delivery is one RUN of up to 12 / 20 sets (Level 20 / 80): 7 sets are 1 run, 13 sets are 2 and 1, 26 sets are 3 and 2 (they were 2 / 1, 3 / 2, 5 / 3 boards)",
+      boardsFor(played(bigDelivery(1, 20)), 20, [{ id: "toilet-paper", packs: 2 }]) === 1,
+    "B10b: after the first board a delivery is one RUN of up to 16 / 20 sets (Level 20 / 80): 7 and 13 sets are 1 run, 26 sets are 2 runs (Level 20 was 12 sets a run: 1 / 2 / 3 runs)",
     [
       boardsLeft(played(six), 20),
       boardsLeft(played(bigDelivery(1, 20)), 20),
@@ -305,19 +314,19 @@ console.log("B. The crate");
       boardsFor(six, 20, [
         { id: "mixing-bowls", packs: 1 },
         { id: "tamper-labels", packs: 1 },
-      ]) === 2 &&
+      ]) === 1 &&
       boardsFor(six, 80, [
         { id: "mixing-bowls", packs: 1 },
         { id: "tamper-labels", packs: 1 },
       ]) === 1 &&
-      boardsFor(bigDelivery(1, 20), 20, [{ id: "toilet-paper", packs: 2 }]) === 3 &&
+      boardsFor(bigDelivery(1, 20), 20, [{ id: "toilet-paper", packs: 2 }]) === 2 &&
       boardsFor(fresh(), 1, [{ id: "tongs", packs: 1 }]) === 0,
-    "B11: boardsFor counts what a purchase would add: 9 sets are 2 boards at Level 20 (cabinet of 6 sets) and 1 at Level 80 (12 sets), 15 sets are 3",
+    "B11: boardsFor counts what a purchase would add: 9 sets are 1 board at Level 20 (cabinet of 9 sets, was 2 boards of 6) and 1 at Level 80 (12 sets), 15 sets are 2 (was 3)",
   );
   const r = roundFor(s, 20)!;
   const waiting = stockroomSortOf(s).crate!.flatMap((l) => Array(l.sets).fill(l.id) as string[]);
   const filled = r?.sets.slice(waiting.length) ?? [];
-  // RULE CHANGE (developer 2026-11-29, 2026-12-10): the board is the tier's whole cabinet (8 cubbies at Level 20); what the delivery does not fill comes from the kitchen's own shelves
+  // RULE CHANGE (developer 2026-11-29, 2026-12-10): the board is the tier's whole cabinet (10 cubbies at Level 20 since 2026-12-15, was 8); what the delivery does not fill comes from the kitchen's own shelves
   assert(
     !!r &&
       r.queued === 0 &&
@@ -325,10 +334,10 @@ console.log("B. The crate");
       waiting.length === 3 &&
       r.sets.slice(0, 3).join() === waiting.join() &&
       r.board.cubbies.length === tierAt(20).cubbies &&
-      tierAt(20).cubbies === 8 &&
+      tierAt(20).cubbies === 10 &&
       filled.every((id) => !waiting.includes(id)) &&
       JSON.stringify(stockroomSortOf(s).crate) === JSON.stringify(stockroomSortOf(s).crate),
-    "B12: roundFor: the whole delivery on one board of the tier's cabinet (8 cubbies, 6 sets at Level 20), filled with other goods that are not part of it",
+    "B12: roundFor: the whole delivery on one board of the tier's cabinet (10 cubbies, 9 sets at Level 20; was 8 and 6 until 2026-12-15), filled with other goods that are not part of it",
     r?.sets,
   );
   const stockedAll = finishRound(s, { stars: 3, score: 900, stocked: r.sets }).save;
@@ -576,9 +585,11 @@ console.log("E. The clock, points and stars");
   });
   assert(
     perMove.every((v, i) => i === 0 || v < perMove[i - 1]!) &&
-      perMove[4]! <= perMove[0]! / 3 &&
+      // RULE CHANGE (developer 2026-12-15, a bigger shelf): the first tier's shelf is 6 sets, not 4, so its fixed 12 s start-up is shared by more moves and its seconds a move
+      // are lower than before (5.9 s); the top (2.1 s) is now 0.36 of it, not under a third. Nothing at the top moved: the clock factors are unchanged.
+      perMove[4]! <= perMove[0]! * 0.4 &&
       timeLimitMs(0, 91) >= 20_000,
-    "E1c: the seconds given per move of the proven solution fall at every tier (to under a third of the first tier's by Level 74)",
+    "E1c: the seconds given per move of the proven solution fall at every tier (to under 0.4 of the first tier's by Level 74; it was a third until 2026-12-15)",
     perMove.map((v) => Math.round(v * 10) / 10),
   );
   assert(timeLimitMs(0, 80) >= 20_000, "E2: never under 20 s");
@@ -699,14 +710,15 @@ console.log("F. Finishing a board");
     last = out.effects;
     n++;
   }
-  // RULE CHANGE (developer 2026-12-10, goods slide forward from behind): the first board is the plain shelf of 4 sets, then runs of up to 8: 4 + 8 + 8 + 6 = 26 sets, 4 runs
+  // RULE CHANGE (developer 2026-12-10, goods slide forward from behind): the first board is the plain shelf, then runs; RULE CHANGE (developer 2026-12-15, a bigger shelf):
+  // the shelf is 6 sets and a run 12, so 6 + 12 + 8 = 26 sets, 3 runs (4 + 8 + 8 + 6 = 4 runs until then)
   assert(
-    n === 4 &&
+    n === 3 &&
       last.bigHype === 20 &&
-      last.boards === 4 &&
+      last.boards === 3 &&
       stockroomSortOf(cur).crate === undefined &&
       stockroomSortOf(cur).chain === undefined,
-    "F7: a 4-run delivery (26 sets at Level 6: the plain first shelf of 4, then runs of 8; it was 7 boards of 4 until 2026-12-10) with a star each pays the big-delivery bonus (+20 Hype) when the last board empties the crate",
+    "F7: a 3-run delivery (26 sets at Level 6: the plain first shelf of 6, then runs of 12; it was 4 runs until 2026-12-15 and 7 boards of 4 until 2026-12-10) with a star each pays the big-delivery bonus (+20 Hype) when the last board empties the crate",
     [n, last],
   );
   const broke = finishRound(sB, { stars: 0, score: 50, stocked: roundFor(sB, 19)!.sets });

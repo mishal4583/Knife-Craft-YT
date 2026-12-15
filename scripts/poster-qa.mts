@@ -9,6 +9,8 @@
  *   K  one champion moment: no second celebration on the festival result (the memento's card already is the one);
  *   L  the unlock poster: the Festival only, derived from the level and the festival record, never nags;
  *   M  the integration wiring: ONE host in App, the bus is the only thing that shows a poster, placement in the analytics, pushes wait for calm, no storage;
+ *   N  the gameplay window (2026-12-14): every festival and mini-game poster shows a REAL screenshot (a 2:1 webp from tools/e2e/posterShots.mjs), nothing drawn or invented,
+ *      only when the picture exists, the streak poster honestly has none;
  *   E  wiring: its own lazy chunk, Esc through useEscapeClose (never preventDefault), a button AND an X, scoped classes, stable analytics names,
  *      no storage of its own, and the festival list is where it appears.
  *
@@ -804,6 +806,166 @@ console.log("M. Integration wiring");
     placements.length >= 4 && placements.every((x) => allowed.includes(x)),
     "M9: every poster has one of the four placements",
     placements,
+  );
+}
+
+console.log("N. The gameplay window");
+{
+  const poster = read("src/components/kc/poster/Poster.tsx");
+  const css = read("src/components/kc/poster/poster.css");
+  const shots = read("tools/e2e/posterShots.mjs");
+  const maker = read("scripts/make-poster-shots.py");
+  const have = new Set<string>(POSTER_FILES);
+  const save = structuredClone(DEFAULT_SAVE);
+  const festivalShots = FESTIVAL_EVENTS.map((e) => festivalPoster(save, e).shot?.file);
+  assert(
+    FESTIVAL_EVENTS.length === 15 &&
+      festivalShots.every((f, i) => f === `shot-fest-${FESTIVAL_EVENTS[i]!.id}` && have.has(f)),
+    "N1: all 15 festival posters name their own gameplay picture and it is in the manifest",
+    festivalShots.filter((f) => !f || !have.has(f)),
+  );
+  const miniShots = MINI_GAMES.map((g) => miniGamePoster(save, g.id, 12).shot?.file);
+  assert(
+    MINI_GAMES.length === 8 &&
+      miniShots.every((f, i) => f === `shot-mg-${MINI_GAMES[i]!.id}` && have.has(f)),
+    "N2: all 8 mini-game posters name their own gameplay picture and it is in the manifest",
+    miniShots.filter((f) => !f || !have.has(f)),
+  );
+  const unlock = unlockPoster(save, FESTIVAL_FIRST_LEVEL - 1 + UNLOCK_POSTER_LEVELS);
+  assert(
+    !!unlock?.shot && have.has(unlock.shot.file),
+    "N3: the Festival-opens poster shows a real festival board",
+  );
+  assert(
+    quickCutPoster({ best: 0, dailyBest: 0, streak: 1, playedToday: false, seed: 1 } as QuickInfo, {
+      score: 1,
+    }).shot === undefined,
+    "N4: the streak poster has no window (the cutting board is plain; it keeps its painted flame): no picture is ever faked",
+  );
+  // every shot is a 2:1 lossy webp (the window's shape) under the 90 KB piece limit; read from the file header
+  const bad: string[] = [];
+  for (const name of POSTER_FILES.filter((n) => n.startsWith("shot-"))) {
+    const b = fs.readFileSync(path.join(root, "public", "poster", `${name}.webp`));
+    const lossy = b.toString("ascii", 12, 16) === "VP8 ";
+    const w = b.readUInt16LE(26) & 0x3fff;
+    const h = b.readUInt16LE(28) & 0x3fff;
+    if (!lossy || w !== 2 * h || b.length > 90 * 1024) bad.push(`${name} ${w}x${h} ${b.length}`);
+  }
+  assert(
+    bad.length === 0 && POSTER_FILES.filter((n) => n.startsWith("shot-")).length >= 23,
+    "N5: every gameplay picture is a 2:1 webp of at most 90 KB",
+    bad,
+  );
+  assert(
+    /posterArt\(data\.shot\.file\.replace\(\/\^shot-\/, "key-"\)\) \?\? posterArt\(data\.shot\.file\)/.test(
+      poster.replace(/\s+/g, " "),
+    ) && /data-shot=\{shot \? "" : undefined\}/.test(poster),
+    "N6: the window shows the painted key art when it is built, else the real screenshot, else no window at all (a missing one makes no request)",
+  );
+  assert(
+    /\?festival=\$\{n\}&stage=3/.test(shots) &&
+      /\?carPark|\?dessertRun|\?kitchenDispatch/.test(shots) &&
+      !/createCanvas|fillText|drawImage/.test(shots + maker),
+    "N7: the real screenshots (the fallback window and Codex's reference frames) are taken from the running game (the preview links), never drawn or composed in code",
+  );
+  assert(
+    /FESTIVAL_BAR/.test(maker) && /crop/.test(maker),
+    "N8: a festival frame loses its score bar (it names the third stage's rival, the poster names the first)",
+  );
+  assert(
+    /\.kc-poster-shot,\s*\n\s*\.kc-poster-shot img/.test(
+      css.slice(css.indexOf("prefers-reduced-motion")),
+    ),
+    "N9: the window's entrance and slow pan stop under reduced motion",
+  );
+  // N10 (2026-12-14): the corner awning and the eight medallion heroes arrived; the code-drawn stand-in ring is gone
+  const manifest = read("src/components/kc/poster/posterManifest.ts");
+  assert(
+    /"decor-corner"/.test(manifest) &&
+      fs.existsSync(path.join(root, "public/poster/decor-corner.webp")),
+    "N10: the corner awning piece is built and listed",
+  );
+  assert(
+    !/data-bare/.test(read("src/components/kc/poster/Poster.tsx")) && !/data-bare/.test(css),
+    "N10: no code-drawn ring round a mini-game hero (the painted medallions carry their own)",
+  );
+  const heroesInManifest = MINI_GAMES.filter((g) => !new RegExp(`"mg-${g.id}"`).test(manifest));
+  assert(
+    heroesInManifest.length === 0,
+    "N10: every mini-game has its painted medallion hero",
+    heroesInManifest.map((g) => g.id),
+  );
+  // N11 (developer 2026-12-14, "some screenshots do not look good ... give it to Codex"): the real screenshots are now the FALLBACK and the references; each poster
+  // prefers a painted key picture `key-<same name>` (V5 prompt, K01-K23). RULE CHANGE for N7's old wording "never drawn": the key art IS painted, by Codex from the
+  // reference frame, never composed in code; a poster still never mixes two pictures.
+  const assets = read("scripts/make-poster-assets.py");
+  const v5 = read("docs/planning/POSTERS-CODEX-PROMPT-V5-GAMEPLAY-ART-2026-12-14.md");
+  const listOf = (name: string): string[] => {
+    const m = new RegExp(`${name} = \\[([^\\]]*)\\]`).exec(assets);
+    return m ? [...m[1]!.matchAll(/"([\w-]+)"/g)].map((x) => x[1]!) : [];
+  };
+  const festIds = listOf("FESTIVAL_IDS");
+  const miniIds = listOf("MINI_IDS");
+  assert(
+    festIds.length === 15 &&
+      FESTIVAL_EVENTS.every((e) => festIds.includes(e.id)) &&
+      miniIds.length === 8 &&
+      MINI_GAMES.every((g) => miniIds.includes(g.id)),
+    "N11: the build script names exactly the 15 festivals and 8 mini-games the posters announce",
+    { festIds, miniIds },
+  );
+  const wrongName = [...festIds, ...miniIds].filter(
+    (id, i) => !v5.includes(`K${String(i + 1).padStart(2, "0")}-${id}.png`),
+  );
+  assert(
+    wrongName.length === 0,
+    "N11: the Codex prompt names every file exactly as the build script reads it (a wrong name would put the wrong game on a poster)",
+    wrongName,
+  );
+  const keyFiles = POSTER_FILES.filter((n) => n.startsWith("key-"));
+  const keyBad: string[] = [];
+  for (const name of keyFiles) {
+    const id = name.replace(/^key-(fest|mg)-/, "");
+    const known = name.startsWith("key-fest-") ? festIds.includes(id) : miniIds.includes(id);
+    const b = fs.readFileSync(path.join(root, "public", "poster", `${name}.webp`));
+    const lossy = b.toString("ascii", 12, 16) === "VP8 ";
+    const w = b.readUInt16LE(26) & 0x3fff;
+    const h = b.readUInt16LE(28) & 0x3fff;
+    if (!known || !lossy || w !== 2 * h || w < 600 || b.length > 90 * 1024) {
+      keyBad.push(`${name} ${w}x${h} ${b.length}`);
+    }
+  }
+  assert(
+    keyBad.length === 0,
+    `N11: every built key picture (${keyFiles.length} of 23) is a known game's 2:1 webp, 600 px wide or more, at most 90 KB`,
+    keyBad,
+  );
+}
+
+// O (developer 2026-12-15, "is it also added for landscape layout?"): a wide window keeps the gameplay picture and lays the card out in TWO COLUMNS
+{
+  const css = read("src/components/kc/poster/poster.css");
+  const wide = css.indexOf("@media (min-aspect-ratio: 13/10) {");
+  const wideCss = wide >= 0 ? css.slice(wide) : "";
+  assert(
+    wide >= 0 &&
+      /\.kc-poster-card\[data-shot\]\s*\{[^}]*display:\s*grid[^}]*grid-template-areas:\s*"shot stage"/.test(
+        wideCss,
+      ),
+    "O1: from aspect 1.3 a poster with a gameplay picture is a two-column grid (picture left, medallion, title and button right)",
+  );
+  // the picture is never hidden in any wide window: no rule inside a min-aspect-ratio media block may display:none the shot
+  const hidesShot = [
+    ...css.matchAll(/@media[^{]*min-aspect-ratio[^{]*\{((?:[^{}]|\{[^{}]*\})*)\}/g),
+  ].some((m) => /\.kc-poster-shot\s*(?:,[^{]*)?\{[^}]*display:\s*none/.test(m[1]!));
+  assert(
+    !hidesShot,
+    "O2: no wide-window rule hides the gameplay picture (a phone on its side keeps it)",
+  );
+  assert(
+    /@media \(min-aspect-ratio: 13\/10\) and \(max-height: 560px\)/.test(css) &&
+      /@media \(min-aspect-ratio: 13\/10\) and \(max-height: 420px\)/.test(css),
+    "O3: a short wide window (560 px) and a very short one (420 px) have their own tightening, so the button stays on screen",
   );
 }
 

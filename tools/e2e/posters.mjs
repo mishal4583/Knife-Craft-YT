@@ -11,6 +11,8 @@
 //   P10 Esc closes only the poster (the sheet stays) without preventDefault; tapping the game again opens it straight away (once a visit)
 //   P11 the poster's button opens the game, and nothing was written to the save
 //   P12 a mini-game already played shows no poster
+//   P18 the gameplay window: a REAL screenshot in a gold frame under the hero, loaded, 2:1, inside the panel, the facts one strip of cells (2026-12-14)
+//   P19 the wide poster (2026-12-15): from aspect 1.3 up the card is two columns, the gameplay picture left, the title, facts, line and button right, all on screen without scrolling (1280x720 down to 568x320)
 //   P13 no emoji and no four-point sparkle star on a poster (a painted hero image; the texture layers are bokeh, dust, grain and a sheen)
 //   P14 the attention animations run (hero pop, sheen, tag, button shine) and stop under prefers-reduced-motion
 //   P15 the Festival-opens poster (a pushed one): on a calm Kitchen at Level 6 with no festival entered it appears by itself, a moment after arriving, with the real
@@ -127,6 +129,7 @@ const fest = (await has("poster"))
       };
     })
   : null;
+await sleep(1800); // let the poster finish its entrance, so the saved picture is the finished one
 await shot(page, "posters-festival");
 check(
   "P1 a festival shows its poster over the list: name, the rival's real face, the goal in real money, the New tag, a painted hero and a painted panel, no emoji; the start card has not opened",
@@ -196,6 +199,7 @@ const mini = (await has("poster"))
       heroTag: document.querySelector('[data-testid="poster-hero"]')?.tagName,
     }))
   : null;
+await sleep(1800);
 await shot(page, "posters-minigame");
 check(
   "P9 a mini-game never played shows its poster over the sheet: name, its one line, its Mastery fact, the tag New, a painted hero image; the game itself has not opened",
@@ -298,6 +302,10 @@ for (const [w, h] of sizes) {
       const mid = card.left + card.width / 2;
       const cx = (r) => r.left + r.width / 2;
       const wide = card.width > 520;
+      // RULE CHANGE (developer 2026-12-15, the two-column wide poster): a wide card with a gameplay picture has the picture in its left column, so the header
+      // and the button are centred on the RIGHT column (the text column), not on the card's middle line. A card with no picture keeps the old rule.
+      const twoCol = wide && document.querySelector(".kc-poster-card")?.hasAttribute("data-shot");
+      const colMid = twoCol ? cx(R(".kc-poster-text")) : mid;
       const off = {
         kicker: Math.abs(cx(R(".kc-poster-kicker")) - mid),
         title: Math.abs(cx(R(".kc-poster-title")) - mid),
@@ -308,7 +316,10 @@ for (const [w, h] of sizes) {
       // sideways the ribbon and the title sit side by side, so it is the pair as a whole that must be on the middle line
       const kb = R(".kc-poster-kicker");
       const tb = R(".kc-poster-title");
-      off.group = Math.abs((Math.min(kb.left, tb.left) + Math.max(kb.right, tb.right)) / 2 - mid);
+      const kLeft = kb.width ? kb.left : tb.left; // the very short wide layout hides the little ribbon
+      const kRight = kb.width ? kb.right : tb.right;
+      off.group = Math.abs((Math.min(kLeft, tb.left) + Math.max(kRight, tb.right)) / 2 - colMid);
+      off.goCol = Math.abs(cx(R(".kc-poster-go")) - colMid);
       const stage = R(".kc-poster-stage");
       const hero = R(".kc-poster-hero");
       const heroY = Math.abs(hero.top + hero.height / 2 - (stage.top + stage.height / 2));
@@ -336,7 +347,7 @@ for (const [w, h] of sizes) {
 const badGeo = geo.filter((g) => {
   // the upright poster keeps every part on the panel's middle line; the sideways one puts the hero in its own left column, so only the header and button are checked there
   const centred = g.wide
-    ? g.off.group < 3
+    ? g.off.group < 3 && g.off.goCol < 3
     : [g.off.kicker, g.off.title, g.off.hero, g.off.button, g.off.line].every((o) => o < 3) &&
       g.heroY < 3;
   return !(
@@ -354,6 +365,127 @@ check(
   "P2 the poster fits at 320x568 to 1280x720 (no sideways scroll, 48 px targets, the button reachable) and its parts are centred: ribbon, title, hero, line and button within 3 px of the panel's middle line, the hero in the middle of its stage",
   badGeo.length === 0,
   badGeo,
+);
+// P18 the gameplay window: a REAL screenshot of the game in a gold frame under the hero, the facts as one strip of cells, all inside the panel
+const winGeo = [];
+for (const [w, h] of [
+  [390, 844],
+  [320, 568],
+  [430, 900],
+]) {
+  await page.setViewport({ width: w, height: h, deviceScaleFactor: 1 });
+  await sleep(900);
+  winGeo.push({
+    size: `${w}x${h}`,
+    ...(await page.evaluate(() => {
+      const root = document.querySelector('[data-testid="poster"]');
+      root.scrollTop = 0;
+      const win = document.querySelector('[data-testid="poster-shot"]');
+      const img = win?.querySelector("img");
+      const card = document.querySelector(".kc-poster-card").getBoundingClientRect();
+      const r = win?.getBoundingClientRect();
+      const hero = document.querySelector('[data-testid="poster-hero"]').getBoundingClientRect();
+      const cells = [...document.querySelectorAll('[data-testid="poster-facts"] li')].map((l) =>
+        Math.round(l.getBoundingClientRect().top),
+      );
+      return {
+        present: !!win,
+        loaded: !!img && img.complete && img.naturalWidth >= 600,
+        ratio: r ? Math.round((r.width / r.height) * 100) / 100 : 0,
+        inside: !!r && r.left >= card.left - 6 && r.right <= card.right + 6,
+        overlap: r ? Math.round(hero.bottom - r.top) : 0,
+        oneRow: cells.length > 0 && Math.max(...cells) - Math.min(...cells) <= 4,
+        shown: !!r && r.top >= 0 && r.bottom <= innerHeight + 400,
+      };
+    })),
+  });
+}
+await shot(page, "posters-window");
+const badWin = winGeo.filter(
+  (g) =>
+    !g.present ||
+    !g.loaded ||
+    g.ratio < 1.8 ||
+    g.ratio > 2.3 ||
+    !g.inside ||
+    g.overlap < 0 ||
+    g.overlap > 44 ||
+    !g.oneRow ||
+    !g.shown,
+);
+check(
+  "P18 the poster shows a real gameplay picture in a gold-framed 2:1 window under the hero (loaded, inside the panel, the hero overlaps it by no more than 44 px) and the facts are one strip of cells, at 320x568, 390x844 and 430x900",
+  badWin.length === 0,
+  badWin.length ? badWin : winGeo,
+);
+// P19 the wide poster (developer 2026-12-15, "is it also added for landscape layout?"): from aspect 1.3 up the gameplay picture stays and the card is TWO COLUMNS, the
+// painted 2:1 picture on the left, the title, facts, line and button on the right, all on screen with no scrolling, from a phone on its side to a big monitor
+const wideGeo = [];
+for (const [w, h] of [
+  [1280, 720],
+  [844, 390],
+  [568, 320],
+  [1024, 600],
+  [1920, 1080],
+  [915, 412],
+]) {
+  await page.setViewport({ width: w, height: h, deviceScaleFactor: 1 });
+  await sleep(900);
+  wideGeo.push({
+    size: `${w}x${h}`,
+    ...(await page.evaluate(() => {
+      const root = document.querySelector('[data-testid="poster"]');
+      root.scrollTop = 0;
+      const R = (sel) => document.querySelector(sel).getBoundingClientRect();
+      const win = document.querySelector('[data-testid="poster-shot"]');
+      const img = win?.querySelector("img");
+      const wr = win?.getBoundingClientRect();
+      const card = R(".kc-poster-card");
+      const text = R(".kc-poster-text");
+      const go = R(".kc-poster-go");
+      const close = R(".kc-poster-close");
+      const cx = (r) => r.left + r.width / 2;
+      return {
+        shown: !!win && getComputedStyle(win).display !== "none" && !!wr && wr.width > 100,
+        loaded: !!img && img.complete && img.naturalWidth >= 600,
+        ratio: wr ? Math.round((wr.width / wr.height) * 100) / 100 : 0,
+        leftOfText: !!wr && wr.right <= text.left + 2,
+        titleCol: Math.round(Math.abs(cx(R(".kc-poster-title")) - cx(text))),
+        goCol: Math.round(Math.abs(cx(go) - cx(text))),
+        goInView: go.top >= 0 && go.bottom <= innerHeight && go.left >= 0 && go.right <= innerWidth,
+        closeInView: close.left >= 0 && close.right <= innerWidth && close.top >= 0,
+        goH: Math.round(go.height),
+        closeW: Math.round(close.width),
+        cardInside:
+          card.left >= 0 && card.right <= innerWidth && card.top >= 0 && card.bottom <= innerHeight,
+        sideways:
+          root.scrollWidth > root.clientWidth + 1 ||
+          document.documentElement.scrollWidth > innerWidth + 1,
+      };
+    })),
+  });
+  await shot(page, `posters-wide-${w}x${h}`);
+}
+const badWide = wideGeo.filter(
+  (g) =>
+    !g.shown ||
+    !g.loaded ||
+    g.ratio < 1.8 ||
+    g.ratio > 2.3 ||
+    !g.leftOfText ||
+    g.titleCol > 3 ||
+    g.goCol > 3 ||
+    !g.goInView ||
+    !g.closeInView ||
+    g.goH < 48 ||
+    g.closeW < 48 ||
+    !g.cardInside ||
+    g.sideways,
+);
+check(
+  "P19 the wide poster is two columns: the gameplay picture (2:1, loaded) on the left, the title and the button centred on the right column, the button and the close in view with no scrolling, no sideways scroll, at 1280x720, 844x390, 568x320, 1024x600, 1920x1080 and 915x412",
+  badWide.length === 0,
+  badWide.length ? badWide : wideGeo,
 );
 await page.setViewport({ width: 390, height: 844, deviceScaleFactor: 1 });
 await sleep(500);

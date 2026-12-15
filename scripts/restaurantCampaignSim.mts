@@ -142,6 +142,7 @@ import { kitchenGuestSeats } from "../src/game/restaurant/restaurantInvestments.
 import { restaurantLevelOf } from "../src/game/restaurant/restaurantMenu.ts";
 import { coverWithCredit } from "../src/game/restaurant/serviceCover.ts";
 import { buyRequiredUpgrade } from "../src/game/restaurant/requiredUpgrades.ts";
+import { buyRequiredTool } from "../src/game/restaurant/requiredTools.ts";
 import { repayFromEarnings, supplierCreditOf } from "../src/game/restaurant/supplierCredit.ts";
 import { HALF_WAGES_FROM, closingPay, halfPay } from "../src/game/restaurant/staffRequirements.ts";
 import { withDishOrdered } from "../src/game/restaurant/dishHeat.ts";
@@ -419,6 +420,27 @@ function playLevel(save: SaveData, n: number, opts: SimOptions, stats: Stats): S
     );
     // The kitchen's own achievements pay on collecting; the broke player spends that elsewhere too (their wallet is empty before every service).
     if (profile === "broke") s = drain(s);
+    replan();
+  }
+
+  // A required knife or board (requiredTools.ts, developer 2026-12-15): asked only of a player whose wallet is far above the price, so it is just a purchase.
+  if (opts.requiredUpgrades && plan.toolNeed) {
+    const need = plan.toolNeed;
+    const bought = buyRequiredTool(s, n, need.todayCost, !!plan.upgradeNeed);
+    if (!bought.ok) {
+      stats.blocked.push(`${where}: required tool ${need.id} (${bought.reason})`);
+      return s;
+    }
+    s = persist(
+      appendLedgerEntry(
+        bought.save,
+        need.kind === "knife" ? "knife-purchase" : "board-purchase",
+        -bought.spent,
+        need.id,
+      ),
+      stats,
+      `${where} required tool ${need.id}`,
+    );
     replan();
   }
 

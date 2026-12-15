@@ -6,7 +6,8 @@
 .kc-coach {
   position: fixed;
   inset: 0;
-  z-index: 80;
+  /* above every game screen (the sort games and the Sauce Station sit at z-index 100) */
+  z-index: 130;
   overflow: hidden;
   animation: kc-coach-in 220ms ease-out both;
   font-family: var(--font-display);
@@ -62,6 +63,10 @@
   border-radius: 12px;
   background: rgb(10 3 20 / 0.78);
   box-shadow: 0 0 0 2px rgb(255 212 45 / 0.8);
+}
+.kc-coach-continue[data-top] {
+  top: max(14px, calc(env(safe-area-inset-top) + 8px));
+  bottom: auto;
 }
 .kc-coach-continue {
   position: absolute;

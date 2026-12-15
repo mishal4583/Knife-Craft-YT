@@ -39,6 +39,8 @@ import {
 import { useLandscape } from "@/components/kc/game/layoutMode";
 import { usePaused } from "@/components/kc/story/usePausableTimeout";
 import { landscapeGameArt } from "@/game/landscapeArt";
+import { tourDue } from "@/game/poster/tourData";
+import { useGameTour } from "../poster/tourBus";
 
 /**
  * FRIDGE SORT — the screen of the "Fridge Sort" mini-game (rules: business/fridgeSort.ts, plan: docs/planning/FRIDGE-SORT-MINIGAME-PLAN-2026-11-03.md).
@@ -200,6 +202,7 @@ export function FridgeSortGame({
   const [wrongId, setWrongId] = useState<number | null>(null);
   /** The how-to card: shown by itself the first time (no finished crate yet), and from the "?" button any time. */
   const [guide, setGuide] = useState<boolean>(() => (fridgeSortOf(save).rounds ?? 0) === 0);
+  useGameTour("fridge-sort", !guide, tourDue(save, "fridge-sort"));
   /** The line under the star bar: what to do now, what the held piece is, and how the last drop went. */
   const [note, setNote] = useState<{ text: string; tone: "good" | "bad" } | null>(null);
   const noteTimer = useRef<number | null>(null);

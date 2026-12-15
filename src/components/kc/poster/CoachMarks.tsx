@@ -16,6 +16,10 @@ export type CoachMark = {
   target: string;
   /** A few words, 40 characters at most. */
   label: string;
+  /** Only this part of the element is lit: x, y, width, height as fractions (0 to 1) of its box (a canvas is one element with several things drawn in it). */
+  part?: readonly [number, number, number, number];
+  /** The same, for a wide window (aspect 1.3 up), where the game lays itself out differently. */
+  partWide?: readonly [number, number, number, number];
 };
 export const COACH_LABEL_MAX = 40;
 export const COACH_MARKS_MAX = 3;
@@ -45,13 +49,17 @@ function sideFor(
         r.y + r.h < o.y - PAD ||
         r.y > o.y + o.h + PAD,
     );
-  if (vh - (box.y + box.h) >= 150 && free({ x: cx - 130, y: box.y + box.h, w: 260, h: 130 }))
-    return "below";
-  if (box.y >= 150 && free({ x: cx - 130, y: box.y - 130, w: 260, h: 130 })) return "above";
-  if (box.x >= 230 && free({ x: box.x - 300, y: cy - 30, w: 300, h: 100 })) return "left";
-  if (vw - (box.x + box.w) >= 230 && free({ x: box.x + box.w, y: cy - 30, w: 300, h: 100 }))
+  // the bottom 100 px belong to "Tap to Continue": a label below an element stops above it
+  const below = vh - 100 - (box.y + box.h) >= 130;
+  const above = box.y >= 150;
+  if (below && free({ x: cx - 130, y: box.y + box.h, w: 260, h: 130 })) return "below";
+  if (above && free({ x: cx - 130, y: box.y - 130, w: 260, h: 130 })) return "above";
+  if (box.x >= 340 && free({ x: box.x - 340, y: cy - 30, w: 340, h: 100 })) return "left";
+  if (vw - (box.x + box.w) >= 340 && free({ x: box.x + box.w, y: cy - 30, w: 340, h: 100 }))
     return "right";
-  return "inside";
+  // a tall element has room inside it for its label; a short one (a clock, a row of hearts) must never be written over, so it takes the roomier side
+  if (box.h >= 150) return "inside";
+  return vh - 100 - (box.y + box.h) >= box.y ? "below" : "above";
 }
 
 /**
@@ -67,10 +75,17 @@ function place(root: HTMLElement, marks: readonly CoachMark[]): Placed[] {
     if (!el) continue;
     const r = el.getBoundingClientRect();
     if (r.width < 2 || r.height < 2) continue;
-    out.push({
-      mark,
-      box: { x: (r.left - rr.left) / k, y: (r.top - rr.top) / k, w: r.width / k, h: r.height / k },
-    });
+    const wide = root.offsetHeight > 0 && root.offsetWidth / root.offsetHeight >= 1.3;
+    const [fx, fy, fw, fh] = (wide ? mark.partWide : undefined) ?? mark.part ?? [0, 0, 1, 1];
+    // only the part that is on screen is lit (a scrolling list can be taller than the window)
+    const W = root.offsetWidth;
+    const H = root.offsetHeight;
+    const x0 = Math.max(0, (r.left - rr.left + r.width * fx) / k);
+    const y0 = Math.max(0, (r.top - rr.top + r.height * fy) / k);
+    const x1 = Math.min(W, (r.left - rr.left + r.width * (fx + fw)) / k);
+    const y1 = Math.min(H, (r.top - rr.top + r.height * (fy + fh)) / k);
+    if (x1 - x0 < 2 || y1 - y0 < 2) continue;
+    out.push({ mark, box: { x: x0, y: y0, w: x1 - x0, h: y1 - y0 } });
   }
   return out;
 }
@@ -130,6 +145,10 @@ export function CoachMarks({
   }, [empty, onDone]);
 
   const { w: vw, h: vh } = win;
+  // "Tap to Continue" is at the bottom, unless a lit element reaches into the bottom 100 px: then it moves to the top (if that is free)
+  const reaches = (y0: number, y1: number) =>
+    placed.some(({ box }) => box.y - PAD < y1 && box.y + box.h + PAD > y0);
+  const continueTop = reaches(vh - 100, vh) && !reaches(0, 80);
   return (
     <div
       ref={rootRef}
@@ -167,7 +186,8 @@ export function CoachMarks({
           vh,
           placed.filter((_, j) => j !== i).map((p) => p.box),
         );
-        const cx = Math.min(Math.max(box.x + box.w / 2, 120), vw - 120);
+        // a label is up to 260 px wide and centred here, so the centre keeps 135 px from both edges
+        const cx = Math.min(Math.max(box.x + box.w / 2, 135), vw - 135);
         const cy = box.y + box.h / 2;
         const flip = box.x + box.w / 2 > vw / 2;
         // the arrow sits between the label and the real element and points at it
@@ -257,7 +277,7 @@ export function CoachMarks({
         );
       })}
 
-      <p className="kc-coach-continue" aria-hidden="true">
+      <p className="kc-coach-continue" aria-hidden="true" data-top={continueTop ? "" : undefined}>
         Tap to Continue
       </p>
       <button

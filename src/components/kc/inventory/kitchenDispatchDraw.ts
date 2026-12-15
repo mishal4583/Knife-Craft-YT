@@ -9,6 +9,7 @@ import {
   type Wall,
 } from "@/game/business/crateDispatch";
 import { SKIN_SIZE, SKIN_SLICE, itemPicture, type KdArt } from "./kitchenDispatchArt";
+import { hexToHsl, tintDoorPixel } from "./doorTint";
 
 /** Kitchen Dispatch is drawn on a 540 x 960 stage, like every other screen. */
 export const KD_STAGE = { w: 540, h: 960 } as const;
@@ -533,6 +534,41 @@ function drawBrick(
 /** The door pill's picture is 720 x 180: two round ends of 90 px and a middle that stretches. */
 const PILL = { w: 720, h: 180, cap: 90 } as const;
 
+/** The door pill recoloured to each crate colour, drawn once and kept (a board has at most eight colours). */
+const pillTints = new Map<string, HTMLCanvasElement>();
+/**
+ * The painted violet pill recoloured to the colour of the crates that fit the door (developer 2026-12-15: a green crate beside a violet way-out confused players).
+ * Only the violet body changes (doorTint.ts); the gold rim, the gloss and the chevrons are the painted ones. Falls back to the plain picture if a canvas cannot be made.
+ */
+function tintedPill(img: HTMLImageElement, color: string): CanvasImageSource {
+  const key = `${img.src}|${color}`;
+  const hit = pillTints.get(key);
+  if (hit) return hit;
+  const canvas = document.createElement("canvas");
+  canvas.width = PILL.w;
+  canvas.height = PILL.h;
+  const c = canvas.getContext("2d", { willReadFrequently: true });
+  if (!c) return img;
+  c.drawImage(img, 0, 0, PILL.w, PILL.h);
+  try {
+    const data = c.getImageData(0, 0, PILL.w, PILL.h);
+    const px = data.data;
+    const target = hexToHsl(color);
+    for (let i = 0; i < px.length; i += 4) {
+      if (px[i + 3]! === 0) continue;
+      const [r, g, b] = tintDoorPixel(px[i]!, px[i + 1]!, px[i + 2]!, target);
+      px[i] = r;
+      px[i + 1] = g;
+      px[i + 2] = b;
+    }
+    c.putImageData(data, 0, 0);
+  } catch {
+    return img; // a blocked pixel read: the plain pill
+  }
+  pillTints.set(key, canvas);
+  return canvas;
+}
+
 /** One door pill laid along x, `len` long and `thick` tall, centred on the origin (ends keep their shape, the middle stretches). */
 function drawPill(
   ctx: CanvasRenderingContext2D,
@@ -557,8 +593,9 @@ function drawPill(
 }
 
 /**
- * A door in the van (developer 2026-12-05, the mock-ups): a gold-rimmed PILL in the wood beside the board (purple on the left and right, brown on the top and bottom), a round
- * medallion with the cargo in the middle and double chevrons pointing out of the board either side of it. The colour of the crate that fits it is a thin ring inside the medallion.
+ * A door in the van (developer 2026-12-05, the mock-ups): a gold-rimmed PILL in the wood beside the board, a round medallion with the cargo in the middle and double chevrons
+ * pointing out of the board either side of it. RULE CHANGE (developer 2026-12-15): the pill is in the COLOUR OF THE CRATES that fit it (it was violet on the left and right and
+ * brown on the top and bottom whatever the crates were, and a green crate beside a violet door confused players); the thin ring inside the medallion keeps that colour too.
  */
 function drawGate(
   ctx: CanvasRenderingContext2D,
@@ -586,7 +623,9 @@ function drawGate(
           ? { x: L.grid.x - out, y: L.grid.y + along }
           : { x: L.grid.x + L.grid.w + out, y: L.grid.y + along };
   const base = doorColor(board, g.color);
-  const pill = art?.images[horizontalSide ? "gate-capsule-purple" : "gate-capsule-wood"] ?? null;
+  // every side takes the same violet pill, recoloured to its crates' colour (the wood pill is no longer drawn)
+  const pillImg = art?.images["gate-capsule-purple"] ?? null;
+  const pill = pillImg ? tintedPill(pillImg, base) : null;
   ctx.save();
   ctx.translate(pos.x, pos.y);
   // the hint: a pulsing white ring round the door the glowing crate goes to

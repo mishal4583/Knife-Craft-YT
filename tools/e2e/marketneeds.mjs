@@ -170,6 +170,12 @@ const order = await page.$$eval("[data-supply]", (cs) =>
 const firstPlain = order.indexOf("");
 const neededFirst =
   firstPlain === -1 || order.slice(firstPlain).every((n) => n === "" || n === "soon");
+// 4b (developer 2026-12-15): the two gallon bottles, Dish soap and Cleaning liquid, say "Needed" like every other supply and are bought by "Buy everything needed"
+const bottleNeeded = await page.$$eval(
+  '[data-supply="dish-soap"], [data-supply="cleaning-liquid"]',
+  (cs) =>
+    cs.map((c) => ({ id: c.getAttribute("data-supply"), needed: c.getAttribute("data-needed") })),
+);
 const before = await readSave(page);
 const bought = await page.evaluate((sec) => {
   const b = document.querySelector(`[data-testid="market-buy-needed-${sec}"] button`);
@@ -184,6 +190,21 @@ check(
   "4 the section lists needed items first; 'Buy everything needed' buys them (one ledger entry each) and nothing is left needed there",
   neededFirst && bought && entries > 0 && after.credits < before.credits && !left,
   { section, order: order.slice(0, 8), entries, left: !!left },
+);
+
+const stockOf = (sv, id) => sv.business?.supplies?.stock?.[id]?.units ?? 0;
+check(
+  "4b Dish soap and Cleaning liquid (empty) are marked needed, and 'Buy everything needed' buys both",
+  bottleNeeded.length === 2 &&
+    bottleNeeded.every(
+      (b) => b.needed === "today" || b.needed === "tonight" || b.needed === "soon",
+    ) &&
+    stockOf(after, "dish-soap") > stockOf(before, "dish-soap") &&
+    stockOf(after, "cleaning-liquid") > stockOf(before, "cleaning-liquid"),
+  {
+    bottleNeeded,
+    stock: ["dish-soap", "cleaning-liquid"].map((id) => [stockOf(before, id), stockOf(after, id)]),
+  },
 );
 
 const fits = {};

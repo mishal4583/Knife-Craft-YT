@@ -58,11 +58,11 @@ const nextDay = (s: SaveData): SaveData => ({
 console.log("C. The collection");
 {
   assert(
-    COLLECTION_ITEMS.length === 34,
-    "C1: thirty-four collectibles (5 splashes, 4 belts, 4 blade trails, 3 cut sounds, 18 cards) (RULE CHANGE 2026-12-07: twelve more guests, was twenty-two)",
+    COLLECTION_ITEMS.length === 46,
+    "C1: forty-six collectibles (5 splashes, 4 belts, 4 blade trails, 3 cut sounds, 30 cards) (RULE CHANGE 2026-12-15, wave 3: twelve more guests, was thirty-four; before that twelve more on 2026-12-07, was twenty-two)",
   );
   assert(
-    new Set(COLLECTION_ITEMS.map((i) => i.id)).size === 34,
+    new Set(COLLECTION_ITEMS.map((i) => i.id)).size === 46,
     "C2: every collectible has its own id",
   );
   const s0 = fresh();
@@ -225,15 +225,18 @@ console.log("S. Save");
 console.log("K. The cast");
 {
   assert(
-    CAST.length === 18 && new Set(CAST.map((c) => c.id)).size === 18,
-    "K1: eighteen characters (RULE CHANGE 2026-12-07: was six)",
+    CAST.length === 30 && new Set(CAST.map((c) => c.id)).size === 30,
+    "K1: thirty characters (RULE CHANGE 2026-12-15, wave 3: twelve more, was eighteen; was six until 2026-12-07)",
   );
   assert(
     CAST.slice(0, 6).every((c) => c.arrives === 1) &&
-      CAST.slice(6)
+      CAST.slice(6, 18)
         .map((c) => c.arrives)
-        .join() === "4,7,10,14,18,23,28,34,41,49,58,68",
-    "K6: the first six are there from Level 1; the twelve arrive at their planned levels",
+        .join() === "4,7,10,14,18,23,28,34,41,49,58,68" &&
+      CAST.slice(18)
+        .map((c) => c.arrives)
+        .join() === "2,3,5,6,8,12,16,21,26,31,38,45",
+    "K6: the first six are there from Level 1; the second twelve arrive at their planned levels; RULE CHANGE 2026-12-15 (wave 3): twelve more, appended, arrive from Level 2 to Level 45",
   );
   {
     // every chest a Level 1 player could ever open, then the same player at the last level
@@ -250,8 +253,8 @@ console.log("K. The cast");
       return collectionOf(s).owned.filter((id) => id.startsWith("card-")).length;
     };
     assert(
-      everything(1) === 6 && everything(10) === 9 && everything(91) === 18,
-      "K7: a chest never gives a guest who has not arrived (6 at Level 1, 9 at Level 10, 18 at the end)",
+      everything(1) === 6 && everything(10) === 14 && everything(91) === 30,
+      "K7: a chest never gives a guest who has not arrived (6 at Level 1, 14 at Level 10, 30 at the end; RULE CHANGE 2026-12-15, wave 3: was 6 / 9 / 18)",
       [everything(1), everything(10), everything(91)],
     );
   }
@@ -300,12 +303,13 @@ console.log("O. Chests that can be opened");
     "O1: only a chest with something inside is offered; the rest stay saved",
     [openableChests(stuck), openableChests(after), collectionOf(after).chests],
   );
+  // RULE CHANGE (developer 2026-12-15, wave 3): the next guest to arrive is now Noodle Ninja at Level 2 (it was Sensei Garlic at Level 4, but Noodle Ninja and Super Pepper now arrive first)
   const later = {
     ...after,
-    levelProgress: { ...after.levelProgress, highestUnlockedLevelId: "level-4" },
+    levelProgress: { ...after.levelProgress, highestUnlockedLevelId: "level-2" },
   };
   assert(
-    openableChests(later) === 1 && withChestOpened(later).item?.id === "card-sensei-garlic",
+    openableChests(later) === 1 && withChestOpened(later).item?.id === "card-noodle-ninja",
     "O2: when the next guest arrives, a saved chest can be opened and gives their card",
   );
   const ui = [
@@ -361,8 +365,8 @@ console.log("A. The art");
   );
   const total = [...have].reduce((n, f) => n + fs.statSync(path.join(dir, f)).size, 0);
   assert(
-    total < 4 * 1024 * 1024,
-    "A3: the whole collection art stays under 4 MB (RULE CHANGE 2026-12-07: was 2.5 MB; twelve more guests add 2.1 MB, fetched three heads a dish and cards only in the book)",
+    total < 7 * 1024 * 1024,
+    "A3: the whole collection art stays under 7 MB (RULE CHANGE 2026-12-15, wave 3: was 4 MB; twelve more guests add 2.1 MB, fetched three heads a dish and cards only in the book; before that 2.5 MB until 2026-12-07)",
     Math.round(total / 1024),
   );
   assert(

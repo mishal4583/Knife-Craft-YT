@@ -84,8 +84,8 @@ const book = await page.evaluate(() => ({
   items: document.querySelectorAll('[data-testid^="collection-item-"]').length,
 }));
 check(
-  "L2a the book counts what was found and lists all 34 (22 until the twelve more guests of 2026-12-07)",
-  /^1 of 34/.test(book.count ?? "") && book.owned.length === 1 && book.items === 34,
+  "L2a the book counts what was found and lists all 46 (RULE CHANGE 2026-12-15, wave 3: was 34; 22 until the twelve more guests of 2026-12-07)",
+  /^1 of 46/.test(book.count ?? "") && book.owned.length === 1 && book.items === 46,
   book,
 );
 await shot(page, "collection-book");

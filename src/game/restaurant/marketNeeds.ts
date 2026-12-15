@@ -125,6 +125,22 @@ export function marketNeeds(save: SaveData, levelId?: string | null): MarketNeed
       });
     }
   }
+  // The two gallon bottles (developer 2026-12-15: Inventory said "Empty, buy another bottle", but the Market showed no "Needed" label and "Buy everything needed" left
+  // them out): an EMPTY bottle is needed today (dirty settings wait for soap, nothing is cleaned without liquid), a LOW one soon. The same verdict the Inventory shows
+  // (`bottleView`), so the two screens can never disagree.
+  if (plan.supplies.applies) {
+    for (const b of [plan.supplies.soap, plan.supplies.cleaner]) {
+      if (b.status === "ok") continue;
+      const name = (getSupplyItem(b.id)?.name ?? b.id).split("·")[0]!.trim().toLowerCase();
+      put(out.supplies, b.id, {
+        when: b.status === "empty" ? "today" : "soon",
+        why: b.status === "empty" ? `${name} is empty` : `${name} is running low`,
+        need: 1,
+        have: b.spare,
+        buy: 1,
+      });
+    }
+  }
   if (plan.tools.applies) {
     for (const row of plan.tools.rows) {
       if (!(row.missing > 0)) continue;

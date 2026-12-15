@@ -574,6 +574,31 @@ await sleep(300);
 await page.click('[data-testid="kd-levels"]');
 await sleep(300);
 const kdFromCard = !!(await page.$('[data-testid="kd-picker"]'));
+// K17 (developer 2026-12-15, "it does not properly show which level is played and which are unlocked"): the sheet says where you are, tags the level being played and the newest open one
+const kdMarks = await page.evaluate(() => {
+  const q = (s) => document.querySelector(s);
+  const tag = (id) => q(`[data-testid="kd-picker-tag-${id}"]`)?.textContent?.trim() ?? null;
+  return {
+    now: q('[data-testid="kd-picker-now"]')?.textContent ?? "",
+    playing22: tag(22),
+    newest40: tag(40),
+    locked: q('[data-testid="kd-picker-tile-41"]')?.textContent ?? "",
+    lockedTag: tag(41),
+  };
+});
+await shot(page, "kitchendispatch-picker-marks");
+check(
+  "K17 the level sheet says 'You are on Level N', tags the playing level and the newest open one, and a locked level says what opens it",
+  /You are on Level 22/.test(kdMarks.now) &&
+    /playing/i.test(kdMarks.now) &&
+    kdMarks.playing22 === "Playing" &&
+    kdMarks.newest40 === "Newest" &&
+    kdMarks.lockedTag === null &&
+    /🔒/.test(kdMarks.locked) &&
+    /\d+.*\S/.test(kdMarks.locked) &&
+    !/crates/.test(kdMarks.locked),
+  kdMarks,
+);
 await page.click('[data-testid="kd-picker-close"]');
 check(
   // RULE CHANGE (developer 2026-11-28, "van at 15"): the van opens at Level 15 (it was 18), so the picker is levels 15-91 and a Level 40 player has 26.
@@ -626,6 +651,8 @@ for (const [w, h] of [
 // K14: a trapped board, won with real drags
 {
   await open(45);
+  // read before the slow proof below: after 9 s of no move the game's idle hint (HINT_IDLE_MS) replaces this line, and `npx tsx` can take longer than that
+  const notice = (await text("kd-notice")).trim();
   const day = saveAt(45).business.calendar?.businessDay ?? 1;
   const proof = JSON.parse(
     execSync(`npx tsx tools/e2e/van-proof.mts 45 ${45 * 1000003 + day * 9176}`, {
@@ -635,7 +662,6 @@ for (const [w, h] of [
       .split("\n")
       .pop(),
   );
-  const notice = (await text("kd-notice")).trim();
   const start = await board();
   // no crate order can clear a trapped board without moving one aside: sending out whatever can leave stops short
   let probe = { ...start, bricks: [...start.bricks] };

@@ -37,8 +37,9 @@ export type Tier = {
   /** From this level. */
   from: number;
   /**
-   * How many cubbies (compartments) the cabinet has (developer 2026-12-10: "as the game progresses increase the number of rows and columns"): a phone
-   * shows them two across, so 3 / 4 / 5 / 6 rows; a wide window also grows the columns (`wideColumnChoices`).
+   * How many cubbies (compartments) the cabinet has (developer 2026-12-10: "as the game progresses increase the number of rows and columns"; RULE CHANGE
+   * developer 2026-12-15, bug document "Stock the shelves": a BIGGER shelf with more ROWS, never more columns): a phone shows them two across, so 4 / 5 / 6 /
+   * 6 / 6 rows; a wide window also grows the columns (`wideColumnChoices`).
    */
   cubbies: number;
   /** The most SETS a SHELF holds with nothing behind (the cubbies less the free and locked ones, plus the tier's own hidden rows). A smaller delivery is filled out to it. */
@@ -68,9 +69,9 @@ const FIRST_TIER_FROM = 6;
 export const TIERS: readonly Tier[] = [
   {
     from: FIRST_TIER_FROM,
-    cubbies: 6,
-    maxSets: 4,
-    runSets: 8,
+    cubbies: 8,
+    maxSets: 6,
+    runSets: 12,
     spare: 2,
     depth: 0,
     locks: 0,
@@ -80,11 +81,11 @@ export const TIERS: readonly Tier[] = [
   },
   {
     from: 19,
-    cubbies: 8,
-    maxSets: 6,
-    runSets: 12,
+    cubbies: 10,
+    maxSets: 9,
+    runSets: 16,
     spare: 2,
-    depth: 0,
+    depth: 1,
     locks: 0,
     mystery: 0,
     timeFactor: 1.6,
@@ -92,11 +93,11 @@ export const TIERS: readonly Tier[] = [
   },
   {
     from: 31,
-    cubbies: 10,
-    maxSets: 9,
+    cubbies: 12,
+    maxSets: 10,
     runSets: 18,
-    spare: 1,
-    depth: 0,
+    spare: 3,
+    depth: 1,
     locks: 0,
     mystery: 0,
     timeFactor: 1.3,
@@ -157,6 +158,11 @@ export const SLOTS = 3;
  * `cubbies` (6 / 8 / 10 / 12 / 12) and so holds 4 / 6 / 9 / 12 / 12 sets (the cubbies less the free ones, plus the hidden rows); a phone grows
  * 3 / 4 / 5 / 6 / 6 rows, a wide window grows its columns as well (`wideColumnChoices`). A delivery of fewer sets is dealt together with other
  * goods from the kitchen's own shelves (`fillShelf`).
+ *
+ * BIGGER SHELF, MORE ROWS (RULE CHANGE, developer 2026-12-15, bug document "Stock the shelves ... make the shelf big, extra items hidden behind and coming
+ * forward"; answer "don't add columns, add rows"): the tiers are now 8 / 10 / 12 / 12 / 12 cubbies (4 / 5 / 6 / 6 / 6 rows on a phone; it was 6 / 8 / 10 / 12 / 12, so
+ * the first levels stood a three-row shelf on an empty wall), they hold 6 / 9 / 10 / 12 / 12 sets, and goods stand hidden behind a cubby from the second tier
+ * (`depth` 0 / 1 / 1 / 1 / 2; it was only from Level 44), so the player sees the hidden goods come forward early. Columns stay two on a phone.
  *
  * THE SHELF REFILLS (RULE CHANGE, developer 2026-12-10: "instead of completing multiple shelves when more ingredients are purchased, let the
  * sorted items bring the unsorted items from behind"): a delivery longer than the shelf is NOT another board. The extra sets stand HIDDEN behind

@@ -37,6 +37,8 @@ import { useLandscape } from "@/components/kc/game/layoutMode";
 import { usePaused } from "@/components/kc/story/usePausableTimeout";
 import { useWindowSize } from "@/components/kc/game/useWindowSize";
 import { landscapeGameArt } from "@/game/landscapeArt";
+import { tourDue } from "@/game/poster/tourData";
+import { useGameTour } from "../poster/tourBus";
 
 /**
  * THE CABINET STANDS ON THE FLOOR (developer 2026-12-09, their picture of a wooden "Restaurant Inventory" cabinet). Where its feet go in each
@@ -199,6 +201,7 @@ export function StockroomSortGame({
   const [revealed, setRevealed] = useState<ReadonlySet<number>>(new Set());
   /** The how-to card: shown by itself the first time (no finished board yet), and from the "?" button any time. */
   const [guide, setGuide] = useState<boolean>(() => (stockroomSortOf(save).rounds ?? 0) === 0);
+  useGameTour("stockroom", !guide, tourDue(save, "stockroom"));
   const [note, setNote] = useState<{ text: string; tone: "good" | "bad" } | null>(null);
   const noteTimer = useRef<number | null>(null);
   const [hint, setHint] = useState<Move | null>(null);

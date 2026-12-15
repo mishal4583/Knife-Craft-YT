@@ -90,6 +90,8 @@ import {
 } from "./SauceParts";
 import { useLandscape } from "@/components/kc/game/layoutMode";
 import { landscapeGameArt } from "@/game/landscapeArt";
+import { tourDue } from "@/game/poster/tourData";
+import { useGameTour } from "../poster/tourBus";
 
 /**
  * SAUCE STATION — the screen (rules: business/sauceStation.ts, plan: docs/planning/SAUCE-STATION-MINIGAME-PLAN-2026-11-08.md).
@@ -254,6 +256,7 @@ function Round({
   const [tab, setTab] = useState<ShelfTab>("all");
   const [pausedFrom, setPausedFrom] = useState<"mix" | "bottle">("mix");
   const [guide, setGuide] = useState(!howtoSeen(save));
+  useGameTour("sauce", phase === "mix" && !guide, tourDue(save, "sauce"));
   const [scoops, setScoops] = useState<Scoops>({});
   const [log, setLog] = useState<string[]>([]);
   const [blend, setBlend] = useState(0);

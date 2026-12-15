@@ -150,6 +150,9 @@ const strip = (s) => {
   // badge tier, and the first save settles the badges. Neither moves money or stock (credits, supplies, inventory and the ledger are still compared).
   delete c.business.reputation;
   delete c.business.badges;
+  // RULE CHANGE (developer 2026-12-11, retention Batch 4; the test was written before it): finishing a round can GIVE a Collection memento (the mastery badge's
+  // tier, `collection/mementos.ts`). A memento is a cosmetic: no money, no stock, no ledger entry (credits, supplies, inventory and the ledger are still compared).
+  delete c.business.collection;
   return JSON.stringify(c);
 };
 const quantities = (s) =>

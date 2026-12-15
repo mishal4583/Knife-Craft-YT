@@ -2,6 +2,8 @@
 //   W1 a player who never pinned anything sees their three best badges hanging
 //   W2 pinning a fourth from Achievements swaps out the least fine one, and the wall keeps that choice after a reload
 //   W3 no console errors
+//   W4 (developer 2026-12-15, "pin the badges properly in the board and make it centred and arranged") the badges hang as a centred, evenly spaced row on the
+//      middle of the board, clear of its edges, each held by a brass pin; at 390x844, 320x568 and 430x900
 // Screenshots: out/badgewall-auto.png, out/badgewall-chosen.png. Run from the repo root: KC_YOUTUBE_STANDIN=1 node tools/e2e/badgewall.mjs
 import {
   MOVED_IN_BUSINESS,
@@ -82,6 +84,67 @@ check(
     auto.includes("prep-pro") &&
     auto.includes("kitchen-optimizer"),
   auto,
+);
+
+// W4: how the badges are arranged on the board
+const arranged = () =>
+  page.evaluate(() => {
+    const board = document.querySelector('[data-testid="badge-wall"] img')?.getBoundingClientRect();
+    const rects = [...document.querySelectorAll("[data-wall-badge]")]
+      .map((e) => e.getBoundingClientRect())
+      .sort((a, b) => a.left - b.left);
+    if (!board || rects.length === 0) return null;
+    const groupMid = (rects[0].left + rects.at(-1).right) / 2;
+    const gaps = rects.slice(1).map((r, i) => r.left - rects[i].right);
+    const midY = rects.reduce((t, r) => t + (r.top + r.bottom) / 2, 0) / rects.length;
+    return {
+      n: rects.length,
+      pins: document.querySelectorAll("[data-wall-pin]").length,
+      offCentrePx: Math.round(Math.abs(groupMid - (board.left + board.right) / 2)),
+      gapSpreadPx: gaps.length ? Math.round(Math.max(...gaps) - Math.min(...gaps)) : 0,
+      vertOffPct: Math.round(
+        (Math.abs(midY - (board.top + board.bottom) / 2) / board.height) * 100,
+      ),
+      bottomRoomPct: Math.round(
+        ((board.bottom - Math.max(...rects.map((r) => r.bottom))) / board.height) * 100,
+      ),
+      topRoomPct: Math.round(
+        ((Math.min(...rects.map((r) => r.top)) - board.top) / board.height) * 100,
+      ),
+      inside: rects[0].left >= board.left && rects.at(-1).right <= board.right,
+    };
+  });
+const sizes = [
+  [390, 844],
+  [320, 568],
+  [430, 900],
+];
+const layouts = [];
+for (const [w, h] of sizes) {
+  await page.setViewport({ width: w, height: h, deviceScaleFactor: 1, hasTouch: true });
+  await sleep(700);
+  await page.evaluate(() =>
+    document.querySelector('[data-testid="badge-wall"]')?.scrollIntoView({ block: "center" }),
+  );
+  await sleep(500);
+  layouts.push({ size: `${w}x${h}`, ...(await arranged()) });
+  if (w === 390) await shot(page, "badgewall-arranged");
+}
+await page.setViewport({ width: 390, height: 844, deviceScaleFactor: 1, hasTouch: true });
+check(
+  "W4 the badges are a centred, evenly spaced row on the middle of the board, each with its pin, clear of the board's edges",
+  layouts.every(
+    (l) =>
+      l.n === 3 &&
+      l.pins === 3 &&
+      l.offCentrePx <= 3 &&
+      l.gapSpreadPx <= 3 &&
+      l.vertOffPct <= 4 &&
+      l.bottomRoomPct >= 6 &&
+      l.topRoomPct >= 6 &&
+      l.inside,
+  ),
+  layouts,
 );
 
 await click('[data-testid="badge-wall"] button');

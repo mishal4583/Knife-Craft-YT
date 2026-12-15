@@ -63,6 +63,8 @@ import { kdUrl, loadKdArt, type KdArt } from "./kitchenDispatchArt";
 import { PortraitOnly } from "@/components/kc/game/PortraitOnly";
 import { useLandscape } from "@/components/kc/game/layoutMode";
 import { landscapeGameArt } from "@/game/landscapeArt";
+import { tourDue } from "@/game/poster/tourData";
+import { useGameTour } from "../poster/tourBus";
 
 type Phase = "play" | "won" | "lost";
 /** A quiet spell (ms) after which one crate that can leave right now glows, with its door. */
@@ -168,6 +170,7 @@ export function KitchenDispatchGame({
    * level over and over). The clock waits while it is open. The (i) beside the slip keeps the same words.
    */
   const [guide, setGuide] = useState(required);
+  useGameTour("kitchen-dispatch", !guide, tourDue(save, "kitchen-dispatch"));
   /** This win was the one the restaurant was waiting for: the card says what comes next. */
   const [firstWin, setFirstWin] = useState(false);
   /** The idle hint: after a quiet spell one crate that can leave right now glows with its door. Free, and never a wrong move: every board is built so. */
@@ -999,6 +1002,9 @@ export function KitchenDispatchGame({
                       : "Time is up"
                     : "Paused"}
               </h2>
+              <p className="text-xs font-bold text-[#8a5a2c]" data-testid="kd-card-level">
+                Level {playLevel} · {vanLevelLine(playLevel)}
+              </p>
               {phase === "won" ? (
                 <p className="mt-1 text-sm font-bold" data-testid="kd-result">
                   <span aria-label={`${stars} stars`}>{"⭐".repeat(stars)}</span>
@@ -1174,6 +1180,7 @@ export function KitchenDispatchGame({
         <LevelPicker
           testId="kd-picker"
           title="Choose a level"
+          now={`You are on Level ${playLevel} · ${vanLevelLine(playLevel)}`}
           line={
             openUpTo >= VAN_LEVELS[VAN_LEVELS.length - 1]!
               ? "Every level open"
@@ -1186,6 +1193,8 @@ export function KitchenDispatchGame({
             // the tile's number is the van's level, as on its badge; a locked one says what opens it
             title: `${k}`,
             sub: k <= openUpTo ? vanLevelLine(k) : unlock.when(k),
+            // where the player is, and the newest level the restaurant has opened for them
+            tag: k === playLevel ? "Playing" : k === openUpTo ? "Newest" : undefined,
           }))}
           onPick={(k) => {
             setPlayLevel(k);

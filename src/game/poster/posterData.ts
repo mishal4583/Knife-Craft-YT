@@ -57,6 +57,11 @@ export type PosterData = {
   line: string;
   /** The hero: a painted file under public/poster/ (no extension). NEVER an emoji (developer 2026-12-14): a poster whose hero is not drawn yet is not shown (`posterHeroReady`). */
   hero: { file: string };
+  /**
+   * The GAMEPLAY WINDOW (developer 2026-12-14): a real screenshot of the game this poster announces, framed in gold under the hero. Public/poster/shot-<name>.webp, taken from
+   * the running game by tools/e2e/posterShots.mjs, so it can only show what the player will really play. Optional: with no file in the manifest the poster is drawn without a window.
+   */
+  shot?: { file: string };
   /** A small gold tag on the panel's corner. Every poster is due only while its subject is new to the player, so it is honestly "New". */
   badge: string;
   /** Up to POSTER_FACTS_MAX. */
@@ -121,6 +126,7 @@ export function festivalPoster(save: SaveData, event: FestivalEvent): PosterData
         ? `Win ${left === FESTIVAL_STAGES ? "all " : ""}${left} stage${left > 1 ? "s" : ""}: ${formatUsd(toWin)} in prizes.`
         : "Three rivals. Beat them one by one.",
     hero: { file: `fest-${event.id}` },
+    shot: { file: `shot-fest-${event.id}` },
     badge: "New",
     facts: facts.slice(0, POSTER_FACTS_MAX),
     cta: "Let's go!",
@@ -183,6 +189,7 @@ export function miniGamePoster(save: SaveData, id: MiniGameId, level: number): P
     title: entry.name,
     line: MINI_GAME_LINES[id],
     hero: { file: `mg-${id}` },
+    shot: { file: `shot-mg-${id}` },
     badge: "New",
     facts: facts.slice(0, POSTER_FACTS_MAX),
     cta: "Let's play!",
@@ -209,7 +216,14 @@ export function miniGamePosterDue(save: SaveData, id: MiniGameId, level: number)
 }
 
 /** One thing the tutorial overlay points at: a real element's selector and a few words (CoachMarks.tsx owns the look). */
-export type CoachMarkData = { target: string; label: string };
+export type CoachMarkData = {
+  target: string;
+  label: string;
+  /** Only this part of the element is lit (fractions x, y, w, h of its box). */
+  part?: readonly [number, number, number, number];
+  /** The same, for a wide window (aspect 1.3 up). */
+  partWide?: readonly [number, number, number, number];
+};
 
 /**
  * The Mini-games sheet's tutorial overlay (developer 2026-12-14): due until the player has played "Stock the shelves", the first required mini-game, so it is
@@ -297,6 +311,7 @@ export function unlockPoster(save: SaveData, level: number): PosterData | null {
       title: "Festivals are open",
       line: `Beat rivals. The first purse is ${formatUsd(festivalPurse(1))}.`,
       hero: { file: "ev-unlock" },
+      shot: { file: "shot-fest-burger" },
       badge: "New",
       facts: [
         { id: "count", text: `${FESTIVAL_EVENTS.length} festivals to win` },

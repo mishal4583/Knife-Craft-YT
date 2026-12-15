@@ -49,6 +49,8 @@ import { inspUrl, useArt, useMarkers } from "./inspection/inspectionArt";
 import { useLandscape } from "@/components/kc/game/layoutMode";
 import { usePaused } from "@/components/kc/story/usePausableTimeout";
 import { landscapeGameArt } from "@/game/landscapeArt";
+import { tourDue } from "@/game/poster/tourData";
+import { useGameTour } from "../poster/tourBus";
 
 /**
  * DELIVERY INSPECTION — the screen (rules: business/deliveryInspection.ts, plan: docs/planning/DELIVERY-INSPECTION-MINIGAME-PLAN-2026-11-08.md).
@@ -176,6 +178,7 @@ function Round({
   const [note, setNote] = useState<Note | null>(null);
   const [phase, setPhase] = useState<Phase>("ready");
   const [guide, setGuide] = useState(howtoDue(save, crate.tier));
+  useGameTour("inspection", phase === "playing" && !guide, tourDue(save, "inspection"));
   const [msLeft, setMsLeft] = useState(crate.timeMs);
   const [wrongs, setWrongs] = useState(0);
   const [live, setLive] = useState(0);

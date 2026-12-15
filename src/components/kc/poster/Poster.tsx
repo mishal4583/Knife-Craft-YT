@@ -8,7 +8,7 @@ import { assetUrl, iconUrl, plateOf, posterArt } from "./posterArt";
 import "./poster.css";
 
 /**
- * THE POSTER (developer 2026-12-13; plan docs/planning/POSTERS-PLAN-2026-12-13.md): a tinted burst of light, a name plate, ONE hero in a round medal, up to three
+ * THE POSTER (developer 2026-12-13; 2026-12-14: a real GAMEPLAY WINDOW under the hero, a premium wine-and-gold look; plan docs/planning/POSTERS-PLAN-2026-12-13.md): a tinted burst of light, a name plate, ONE hero in a round medal, up to three
  * real facts, ONE big button and a way out. It reads a `PosterData` and nothing else: no save, no money, no rule. The button goes on, the X (and Esc, through
  * `useEscapeClose`, never preventDefault) steps back; both always work. Painted pieces are used where they exist and a plain CSS look is drawn where they do
  * not (posterArt.ts), so the poster is complete with none. Motion is CSS transform/opacity only and stops under prefers-reduced-motion.
@@ -39,6 +39,13 @@ export function Poster({
     return url ? { backgroundImage: `url(${url})` } : undefined;
   };
   const hero = posterArt(data.hero.file);
+  // the gameplay window: the painted key art of the announced game (`key-...`, Codex V5) when it is built, else the real screenshot (`shot-...`), else no window
+  // (the plain poster). Never a mix: one picture, chosen by the manifest.
+  const shot = data.shot
+    ? (posterArt(data.shot.file.replace(/^shot-/, "key-")) ?? posterArt(data.shot.file))
+    : null;
+  // the two bottom corners (a striped awning, string lights, leaves): ONE painted piece, mirrored; drawn only once the art exists
+  const cornerArt = posterArt("decor-corner");
   const heading = `${data.kicker}: ${data.title}`;
 
   return (
@@ -51,7 +58,7 @@ export function Poster({
       aria-modal="true"
       aria-label={heading}
     >
-      <section className="kc-poster-card">
+      <section className="kc-poster-card" data-shot={shot ? "" : undefined}>
         <div
           className="kc-poster-surface"
           aria-hidden="true"
@@ -64,6 +71,22 @@ export function Poster({
           <div className="kc-poster-grain" />
           <div className="kc-poster-sheen" />
         </div>
+        {cornerArt ? (
+          <>
+            <i
+              className="kc-poster-corner"
+              data-side="l"
+              aria-hidden="true"
+              style={{ backgroundImage: `url(${cornerArt})` }}
+            />
+            <i
+              className="kc-poster-corner"
+              data-side="r"
+              aria-hidden="true"
+              style={{ backgroundImage: `url(${cornerArt})` }}
+            />
+          </>
+        ) : null}
         <span className="kc-poster-badge" data-testid="poster-badge">
           {data.badge}
         </span>
@@ -98,6 +121,14 @@ export function Poster({
             {hero ? <img src={hero} alt="" draggable={false} data-testid="poster-hero" /> : null}
           </div>
         </div>
+
+        {shot ? (
+          <figure className="kc-poster-shot" data-testid="poster-shot">
+            <div className="kc-poster-shot-in">
+              <img src={shot} alt="" draggable={false} />
+            </div>
+          </figure>
+        ) : null}
 
         <div className="kc-poster-text">
           <ul className="kc-poster-facts" data-testid="poster-facts">

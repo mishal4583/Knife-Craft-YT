@@ -19,6 +19,8 @@ import {
   FEEL_DEFAULT,
   CUT_JUICE,
   CUT_WORDS,
+  GOLDEN_WORDS,
+  PERFECT_WORDS,
   ESCALATION_AT,
   anticipatedTier,
   faceAllowed,
@@ -49,13 +51,16 @@ import {
 } from "../src/game/config/cutThemes.ts";
 import { INGREDIENTS } from "../src/game/definitions.ts";
 import {
+  CAST_MORE_LINES,
   CAST_REACTIONS,
+  castLine,
   castArrived,
   castTrio,
   CAST_VOICE_RATE,
 } from "../src/game/collection/castReactions.ts";
 import { FEEL_AUDIO_FILES } from "../src/game/audio/feelAudioFiles.ts";
 import { feelCut, feelFrame, feelReport } from "../src/game/feelLab.ts";
+import { CUT_SPRITES, JUICE_SETS, juiceSetFor } from "../src/game/config/cutSpriteList.ts";
 
 let failures = 0;
 function assert(cond: unknown, msg: string, detail?: unknown) {
@@ -260,6 +265,25 @@ console.log("G. Step 2: the ladder");
     !words.some((w) => /PLATE|DISH|ORDER|SERVE|MONEY|PAY|CASH|CLEAN\b|WASH|HIRE/i.test(w)),
     "G4: no word reads as a dish, an order, money or a chore (the to-do rule)",
   );
+  // RULE CHANGE (developer 2026-12-15, "add more different words ... to make cutting less boring"): 12 / 12 / 14 ladder words (were 4 / 4 / 4), and the PERFECT and GOLDEN words are lists
+  // (they were the single words PERFECT! and GOLDEN CUT!, which are still the first of each); every one follows G3 / G4.
+  assert(
+    CUT_WORDS.slice(1).every((l) => l.length >= 12) &&
+      PERFECT_WORDS[0] === "PERFECT!" &&
+      GOLDEN_WORDS[0] === "GOLDEN CUT!" &&
+      PERFECT_WORDS.length >= 5 &&
+      GOLDEN_WORDS.length >= 4 &&
+      [...PERFECT_WORDS, ...GOLDEN_WORDS].every(
+        (w) =>
+          /^[A-Z !'.]+$/.test(w) &&
+          w.length <= 16 &&
+          !/PLATE|DISH|ORDER|SERVE|MONEY|PAY|CASH|CLEAN\b|WASH|HIRE/i.test(w) &&
+          !words.includes(w),
+      ) &&
+      new Set([...PERFECT_WORDS, ...GOLDEN_WORDS]).size ===
+        PERFECT_WORDS.length + GOLDEN_WORDS.length,
+    "G4b: twelve or more words a ladder tier, and several words for a perfect and for a golden cut, all plain capital English with no repeats",
+  );
   assert(
     CUT_JUICE.GLOW[0] === 0 &&
       CUT_JUICE.GLOW[1] === 0 &&
@@ -326,6 +350,20 @@ console.log("H. Step 3: the cast reacts");
     "H3: no word that reads as another feature, money, a brand or anything scary (the same rule as the cast's own lines)",
     lines.filter((t) => banned.test(t)),
   );
+  // RULE CHANGE (developer 2026-12-15, "make cutting less boring"): every mood of every character has two more lines (`CAST_MORE_LINES`) under the same rules, and the scene picks one of
+  // the three by the cut count, so the same run says the same things
+  const more = CAST.flatMap((c) => moods.flatMap((m) => CAST_MORE_LINES[c.id]?.[m] ?? []));
+  assert(
+    more.length === CAST.length * moods.length * 2 &&
+      more.every((t) => t.length <= 26 && /^[A-Za-z !'.,-]+$/.test(t) && !banned.test(t)) &&
+      new Set([...lines, ...more]).size === lines.length + more.length &&
+      castLine("sir-slice", "hype", 0) === CAST_REACTIONS["sir-slice"]!.hype &&
+      new Set([0, 1, 2].map((n) => castLine("toasty", "wow", n))).size === 3 &&
+      castLine("toasty", "wow", 3) === castLine("toasty", "wow", 0) &&
+      castLine("nobody", "wow", 1) === undefined,
+    "H3b: two more lines for every mood of all 30 characters (RULE CHANGE 2026-12-15, wave 3: was 18) (plain English, 26 characters at most, nothing that reads as another feature, no repeats) and a line picked by the cut count",
+    more.filter((t) => t.length > 26 || banned.test(t)),
+  );
   const a = castTrio("tomato,cucumber", 20);
   assert(
     JSON.stringify(a) === JSON.stringify(castTrio("tomato,cucumber", 20)) &&
@@ -348,7 +386,7 @@ console.log("H. Step 3: the cast reacts");
     i0 > 0 &&
       /this\.juice\("CAST", 0\)/.test(body) &&
       /castHeadArt\(trio\[m\], m\)/.test(body) &&
-      !/CAST\.flatMap/.test(body) && // only this dish's three guests are fetched (RULE CHANGE 2026-12-07, 18 characters)
+      !/CAST\.flatMap/.test(body) && // only this dish's three guests are fetched (RULE CHANGE 2026-12-07, 18 characters; 30 since 2026-12-15)
       /faceArt\(n\)/.test(body) &&
       !/this\.save|credits|ledger|commitCut|Math\.random|setInteractive/.test(body),
     "H6: the cast reads the level through juice(), fetches the character's own close-up heads and the ingredient faces (RULE CHANGE 2026-12-06: the Codex art now exists, was the guest card), takes no input and touches no save, money, ledger, cut or random",
@@ -634,6 +672,62 @@ console.log("M. 2026-12-07: the dressed board's colours (plan CUTTING-STAGE-THEM
         ),
     ),
     "M6: looks only: no save, money, random, network or input",
+  );
+}
+
+console.log(
+  'N. 2026-12-15: the painted effect sprites (developer: "add more effects if possible")',
+);
+{
+  const dir = "public/cut-fx";
+  const files = fs.existsSync(dir) ? fs.readdirSync(dir) : [];
+  const need = Object.entries(CUT_SPRITES).flatMap(([set, n]) =>
+    Array.from({ length: n }, (_, i) => `${set}-${i + 1}.webp`),
+  );
+  assert(
+    need.length === 57 && need.every((f) => files.includes(f)) && files.length === need.length,
+    "N1: all 57 frames of the 18 effects are in public/cut-fx, and nothing else (the list in cutSprites.ts and the folder agree)",
+    need.filter((f) => !files.includes(f)).concat(files.filter((f) => !need.includes(f))),
+  );
+  const bytes = files.map((f) => fs.statSync(`${dir}/${f}`).size);
+  assert(
+    bytes.every((b) => b < 60 * 1024) && bytes.reduce((a, b) => a + b, 0) < 1024 * 1024,
+    "N2: every frame is a WebP under 60 KB and the whole pack under 1 MB (fetched in the background, a set at a time, only where the effects are on)",
+    Math.round(bytes.reduce((a, b) => a + b, 0) / 1024),
+  );
+  assert(
+    JUICE_SETS.length === 6 &&
+      juiceSetFor(0xd8232a) === "juice-splat-red" &&
+      juiceSetFor(0x77c040) === "juice-splat-green" &&
+      juiceSetFor(0xf6f0e0) === "juice-splat-white" &&
+      JUICE_SETS.every((j) => j.set in CUT_SPRITES),
+    "N3: a food's own juice colour picks the nearest of the six splash colours",
+  );
+  assert(
+    CUT_JUICE.SPRITES[0] === 0 &&
+      CUT_JUICE.SPRITES[1] === 0 &&
+      CUT_JUICE.SPRITES[2] === 1 &&
+      CUT_JUICE.SPRITES[3] === 1,
+    "N4: the effects are off at calm and juicy and on at spicy and unhinged (the same levels as the words)",
+  );
+  const scene = read("src/game/scenes/PreparationScene.ts");
+  const at = scene.indexOf("private cutFx()");
+  const gate = scene.slice(at, at + 400);
+  assert(
+    at > 0 &&
+      /this\.escOff \|\| this\.reducedMotion\(\) \|\| !this\.juice\("SPRITES", 0\)/.test(gate) &&
+      (scene.match(/this\.cutFx\(\)/g) ?? []).length >= 6 &&
+      !/\.play\(/.test(scene.replace(/(?:fx|peekFx)\.play\(/g, "")),
+    "N5: every effect goes through cutFx(), which is off for calm, Reduced motion, a plated dish and the juicy level",
+  );
+  const code = read("src/game/scenes/cutSprites.ts")
+    .replace(/\/\*[\s\S]*?\*\//g, "")
+    .replace(/\/\/.*$/gm, "");
+  assert(
+    !/localStorage|SaveManager|economyLedger|credits|wallet|Math\.random|Phaser\.Math\.(Between|FloatBetween)|setInteractive|fetch\(/.test(
+      code,
+    ) && /MAX_LIVE/.test(code),
+    "N6: looks only (no save, money, random, input or network) and a hard ceiling on how many show at once",
   );
 }
 

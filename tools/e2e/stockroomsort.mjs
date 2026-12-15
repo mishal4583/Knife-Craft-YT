@@ -141,6 +141,9 @@ const strip = (s) => {
   // badge tier, and the first save settles the badges. Neither moves money or stock (credits, supplies, inventory and the ledger are still compared).
   delete c.business.reputation;
   delete c.business.badges;
+  // RULE CHANGE (developer 2026-12-11, Collection Book mementos; the test was stale since then and failed on its own): a skill-badge tier now also gives a memento in
+  // `business.collection` (cosmetic, no money, no stock), so it is set aside like the badges; credits, supplies, inventory and the ledger are still compared.
+  delete c.business.collection;
   return JSON.stringify(c);
 };
 
@@ -178,12 +181,14 @@ try {
   check(
     // RULE CHANGE (developer 2026-11-29, six full rows; 2026-12-10, the cabinet grows with the level): the delivery of 3 sets is filled out to the tier's board, at
     // Level 20 a 6-set board of 8 compartments (it was 10 sets and 12 compartments at every level)
-    "T2 the game opens with the how-to card, then ready: a board of 6 sets = 18 goods on 8 compartments at Level 20, no delivery slip, and the clock waits for the first move",
+    // RULE CHANGE (developer 2026-12-15, bug document "Stock the shelves": a bigger shelf with more ROWS): Level 20 is now a 9-set board on 10 compartments (five rows), one
+    // cubby with a row of 3 hidden behind it, so 24 of the 27 goods stand in front (it was 6 sets, 18 goods, 8 compartments)
+    "T2 the game opens with the how-to card, then ready: a board of 9 sets (24 goods in front, 3 behind) on 10 compartments at Level 20, no delivery slip, and the clock waits for the first move",
     guideShown &&
       s2?.phase === "ready" &&
-      s2.sets === 6 &&
-      s2.pieces === 18 &&
-      s2.cubbies === 8 &&
+      s2.sets === 9 &&
+      s2.pieces === 24 &&
+      s2.cubbies === 10 &&
       slip === 0 &&
       s2.timer === s2b?.timer,
     { s2, s2b, slip },
@@ -210,7 +215,7 @@ try {
   }, h0?.uid);
   check(
     "T15 Undo puts the moved piece back in its cubby",
-    !!h0 && backAt !== null && movedFrom !== backAt && (await state(page))?.pieces === 18,
+    !!h0 && backAt !== null && movedFrom !== backAt && (await state(page))?.pieces === 24,
     { h0, movedFrom, backAt },
   );
 
@@ -247,6 +252,9 @@ try {
       JSON.stringify(after.business.inventory) === JSON.stringify(before.business.inventory) &&
       JSON.stringify(after.economyLedger) === JSON.stringify(before.economyLedger) &&
       strip(after) === strip(before),
+    Object.keys(after.business).filter(
+      (k) => JSON.stringify(after.business[k]) !== JSON.stringify(before.business[k]),
+    ),
   );
 
   // ---- T6: Done returns to Supplies ----
@@ -598,6 +606,7 @@ try {
   );
 
   // ---- T14: a delivery longer than a run is 2 runs, with a bonus for finishing both ----
+  // RULE CHANGE (developer 2026-12-15, a bigger shelf): a run at Level 20 now holds 16 sets (it was 12), so 17 sets make the second run (the first four lines are 2 sets each)
   // RULE CHANGE (developer 2026-12-10, "let the sorted items bring the unsorted items from behind"): a run holds up to 12 sets at Level 20 (every filled cubby hides one row
   // behind its front one), so it takes 13 sets to make a second run (it was 9 sets and two boards of 6)
   const SEVEN = [
@@ -614,7 +623,7 @@ try {
     "sponges-cloths",
     "hand-soap",
     "bin-liners",
-  ].map((id) => ({ id, sets: 1 }));
+  ].map((id, i) => ({ id, sets: i < 4 ? 2 : 1 }));
   await boot(page, saveAt(20, {}, { stockroomSort: { crate: SEVEN, seed: 5, rounds: 1 } }));
   await openSupplies(page);
   await openGame(page);
@@ -637,7 +646,7 @@ try {
   );
   const done = await readSave(page);
   check(
-    "T14 13 sets at Level 20 are 2 runs (12 + 1): the run is shown, and finishing both adds the big-delivery Hype",
+    "T14 17 sets at Level 20 are 2 runs (16 + 1): the run is shown, and finishing both adds the big-delivery Hype",
     /\+1 more shelf/.test(more ?? "") &&
       !!mid.chain &&
       mid.next &&
@@ -647,9 +656,10 @@ try {
     { more, mid, fin, hype1, hype: done.business.secondFloor?.hype },
   );
 
-  // ---- T14b: 9 sets at Level 20 are ONE run; the sets that do not fit the shelf wait behind it and come forward ----
-  // RULE CHANGE (developer 2026-12-10): it was two boards of 6 and 3 sets
-  const NINE = SEVEN.slice(0, 9);
+  // ---- T14b: 12 sets at Level 20 are ONE run; the sets that do not fit the shelf wait behind it and come forward ----
+  // RULE CHANGE (developer 2026-12-10): it was two boards of 6 and 3 sets; RULE CHANGE (developer 2026-12-15, a bigger shelf): the shelf holds 8 filled cubbies, so it takes 12 sets
+  // (was 9) to hide 12 goods behind 10 cubbies
+  const NINE = SEVEN.slice(0, 12).map((l) => ({ ...l, sets: 1 }));
   await boot(page, saveAt(20, {}, { stockroomSort: { crate: NINE, seed: 5, rounds: 1 } }));
   await openSupplies(page);
   await openGame(page);
@@ -669,13 +679,13 @@ try {
   }));
   const t15save = await readSave(page);
   check(
-    "T14b 9 sets at Level 20 are ONE run: 9 hidden goods behind 8 cubbies, no second shelf, every hidden good comes forward, the crate empties",
+    "T14b 12 sets at Level 20 are ONE run: 12 hidden goods behind 10 cubbies, no second shelf, every hidden good comes forward, the crate empties",
     !t15start.more &&
-      t15start.cubbies === 8 &&
-      t15start.sets === "9" &&
-      t15start.hidden === 9 &&
+      t15start.cubbies === 10 &&
+      t15start.sets === "12" &&
+      t15start.hidden === 12 &&
       t15end.phase === "done" &&
-      t15end.stocked === "9" &&
+      t15end.stocked === "12" &&
       t15end.hidden === 0 &&
       !t15end.next &&
       t15save.business.stockroomSort?.crate === undefined,

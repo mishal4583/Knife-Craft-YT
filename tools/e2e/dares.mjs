@@ -240,6 +240,24 @@ const aimAtNextGuide = (page) =>
     return null;
   });
 
+// the dare-won card (developer 2026-12-15, "the dare card cuts off ... as a single card"): ONE card holding the chef, the three rows, Paige's line and the button;
+// nothing clipped (no inner scrolling, the button is on screen) and no separate Paige bubble or cutout stage. Run with VIEW=390x705 too (a phone's browser window).
+const cardProbe = () =>
+  page.evaluate(() => {
+    const card = document.querySelector('[data-testid="dare-won-card"]');
+    const box = card?.parentElement;
+    const btn = card?.querySelector('[data-testid="dare-won-continue"]')?.getBoundingClientRect();
+    const paige = card?.querySelector('[data-testid="celebration-paige"]');
+    const last = document.querySelector('[data-testid="dare-won-ladder"]')?.getBoundingClientRect();
+    return {
+      single: !!card && !!paige && !!btn && !document.querySelector(".paige-speech"),
+      noScroll: !!box && box.scrollHeight <= box.clientHeight + 1,
+      onScreen: !!btn && btn.bottom <= innerHeight + 1 && !!last && last.top >= 0,
+      btnH: btn ? Math.round(btn.height) : 0,
+      paigeSays: /dare down/.test(paige?.textContent ?? ""),
+    };
+  });
+
 // ---- 5. a taken run dare on a real plate ----
 // "No Mercy Prep" at 4 of 5: the next Clean plate wins it; a weaker one breaks the run. Either way the Knife Report says so.
 // (2026-11-29: it plays Level 7. Level 6's first play used to bring a planned Vegetable Avalanche (removed 2026-12-12; it now brings the Regular), after
@@ -338,6 +356,7 @@ if (ch?.challenge?.state === "won") {
       !/\$/.test(card),
     card,
   );
+  const one = await cardProbe();
   // the card (developer 2026-12-07): the chef who gave the dare, the ribbon and three rows; Paige's bubble never covers a row (run with VIEW=320x568 and VIEW=1917x916 too)
   const fit = await page.evaluate(() => {
     const q = (s) => document.querySelector(s)?.getBoundingClientRect();
@@ -400,11 +419,25 @@ if (ch?.challenge?.state === "won") {
     };
   });
   await shot(page, "dares-won-320");
+  const smallOne = await cardProbe();
+  fit.one = one;
+  small.one = smallOne;
   const fits = [fit, small];
   check(
-    "5d the dare-won card shows the chef's portrait and the ribbon, and Paige's bubble covers no row (at this window size)",
+    "5d the dare-won card is ONE card (chef, ribbon, three rows, Paige's line and the Keep going button inside it), nothing clipped or scrolling, at this window size and at 320x568",
     fits.every(
-      (f) => f.rows && (f.chef ?? true) && (f.ribbon ?? true) && !f.covered && !f.cut && f.inside,
+      (f) =>
+        f.rows &&
+        (f.chef ?? true) &&
+        (f.ribbon ?? true) &&
+        !f.covered &&
+        !f.cut &&
+        f.inside &&
+        f.one.single &&
+        f.one.noScroll &&
+        f.one.onScreen &&
+        f.one.btnH >= 47 &&
+        f.one.paigeSays,
     ),
     fits,
   );

@@ -166,6 +166,8 @@ export const CUT_JUICE = {
   FINISH: [0, 0, 1, 1],
   /** Step 2: a milestone word pops in (1) or not (0). */
   WORDS: [0, 0, 1, 1],
+  /** The painted effect sprites (developer 2026-12-15; `scenes/cutSprites.ts`): a blade swipe, juice, impact bursts, rings, hearts, stars and bolts on the cuts that deserve them (1) or none (0). */
+  SPRITES: [0, 0, 1, 1],
   FLASH_MS: 150,
 } as const;
 
@@ -194,9 +196,70 @@ export function escalationTier(combo: number): 0 | 1 | 2 | 3 {
  */
 export const CUT_WORDS: readonly (readonly string[])[] = [
   [],
-  ["NICE CHOP!", "CRISP!", "BONK!", "SNAP!"],
-  ["SLICE OF LIFE!", "CERTIFIED CHOP", "SO SMOOTH!", "SHARP!"],
-  ["CHEF MODE!", "UNREAL!", "BLADE LEGEND!", "NO NOTES!"],
+  [
+    "NICE CHOP!",
+    "CRISP!",
+    "BONK!",
+    "SNAP!",
+    "CHOP CHOP!",
+    "TIMBER!",
+    "ZING!",
+    "WHACK!",
+    "THWACK!",
+    "CRUNCHY!",
+    "TAP TAP!",
+    "SPLIT!",
+  ],
+  [
+    "SLICE OF LIFE!",
+    "CERTIFIED CHOP",
+    "SO SMOOTH!",
+    "SHARP!",
+    "BLADE DANCER!",
+    "KNIFE SKILLS!",
+    "BUTTER SMOOTH!",
+    "ON A ROLL!",
+    "RAZOR EDGE!",
+    "FLAWLESS!",
+    "HOT STREAK!",
+    "SLICE SLICE!",
+  ],
+  [
+    "CHEF MODE!",
+    "UNREAL!",
+    "BLADE LEGEND!",
+    "NO NOTES!",
+    "KNIFE MASTER!",
+    "CUT LEGEND!",
+    "UNSTOPPABLE!",
+    "SLICE KING!",
+    "BLADE STORM!",
+    "IRON CHEF!",
+    "CHEF'S KISS!",
+    "CUT FEVER!",
+    "WORLD CLASS!",
+    "MAX SPICE!",
+  ],
+];
+
+/**
+ * The small word of a PERFECT cut and the big one of a GOLDEN cut (developer 2026-12-15, "add more different words ... to make cutting less boring"; they were the single words
+ * PERFECT! and GOLDEN CUT!). The scene picks by the cut count (no random), so the same run reads the same. The first of each is the old word.
+ */
+export const PERFECT_WORDS: readonly string[] = [
+  "PERFECT!",
+  "BULLSEYE!",
+  "DEAD CENTRE!",
+  "SPOT ON!",
+  "PIN POINT!",
+  "SURGICAL!",
+];
+export const GOLDEN_WORDS: readonly string[] = [
+  "GOLDEN CUT!",
+  "SHINY BLADE!",
+  "JACKPOT!",
+  "GOLD RUSH!",
+  "TREASURE CUT!",
 ];
 
 /**

@@ -26,6 +26,8 @@ import { artUrl, loadRunArt, type RunArt } from "./dessertRunArt";
 import { PortraitOnly } from "@/components/kc/game/PortraitOnly";
 import { useLandscape } from "@/components/kc/game/layoutMode";
 import { landscapeGameArt } from "@/game/landscapeArt";
+import { tourDue } from "@/game/poster/tourData";
+import { useGameTour } from "../poster/tourBus";
 
 /** A round button or the header pill painted by the night cafe's pictures. */
 const skin = (name: string) => ({
@@ -59,6 +61,7 @@ export function DessertRunGame({
   const wonRef = useRef(onWon);
   wonRef.current = onWon;
   const day = save.business.calendar.businessDay;
+  useGameTour("dessert-run", true, tourDue(save, "dessert-run"));
   const [round, setRound] = useState(0);
   const pick = useMemo(() => dessertRunFor(level, day, round), [level, day, round]);
   /** The dessert picker (developer 2026-11-26): every dessert up to the player's own, or the farthest "Next dessert" reached in this visit, can be chosen. The round waits behind it. */

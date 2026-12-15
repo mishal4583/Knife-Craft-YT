@@ -13,7 +13,9 @@ Names the game reads (posterData.ts, Poster.tsx): plate-<red|purple|green|blue>,
 seg-green, seg-yellow, seg-off, rays, panel-frame, dot-on, dot-off, arrow-right, arrow-down; heroes fest-<festival id>,
 mg-<mini-game id>, ev-<event>.
 
-Run: python scripts/make-poster-assets.py [--only P01,F01]
+Gameplay key art (V5): K01-K15 (festivals, in the order of FESTIVAL_IDS) and K16-K23 (mini-games, MINI_IDS) become key-fest-<id>.webp / key-mg-<id>.webp.
+
+Run: python scripts/make-poster-assets.py [--only P01,F01]   (`--only K` builds the key art)
 """
 import os
 import sys
@@ -49,6 +51,8 @@ SHARED = [
     ("P16-arrow-curve-right", "arrow-right", (256, 256), 84),
     ("P17-arrow-curve-down", "arrow-down", (256, 256), 84),
     ("P18-rays", "rays", (768, 768), 70),
+    # the bottom-corner awning with string lights (developer 2026-12-14, V4 prompt); drawn once per side, the right one mirrored in CSS
+    ("P20-decor-corner", "decor-corner", (320, 512), 84),
     # P19-sparkles is RETIRED (developer 2026-12-14: its four-point stars read as an AI logo). The file may stay in "Poster Assets/"; it is not built.
 ]
 HEROES = (
@@ -90,9 +94,16 @@ TEXTURES = [
     ("T03-panel-purple", "panel-purple", (640, 960), 74),
     ("T04-panel-blue", "panel-blue", (640, 960), 74),
 ]
-OPAQUE = {name for _, name, _, _ in TEXTURES}
+# the painted GAMEPLAY KEY ART of the gameplay window (developer 2026-12-14, V5 prompt): one 2:1 picture per festival and mini-game, OPAQUE, 800x400. A poster
+# prefers `key-<id>` and falls back to the real screenshot `shot-<id>` until its file is built.
+FESTIVAL_IDS = ["burger", "pizza", "sandwich", "breakfast", "street", "asian", "healthy", "bbq", "pasta", "seafood", "bakery", "indian", "mexican", "gourmet", "championship"]
+MINI_IDS = ["inspection", "fridge-sort", "sauce", "stockroom", "fridge-check", "car-park", "dessert-run", "kitchen-dispatch"]
+KEY_ART = [(f"K{i:02d}-{fid}", f"key-fest-{fid}", (800, 400), 82) for i, fid in enumerate(FESTIVAL_IDS, 1)] + [
+    (f"K{i:02d}-{mid}", f"key-mg-{mid}", (800, 400), 82) for i, mid in enumerate(MINI_IDS, len(FESTIVAL_IDS) + 1)
+]
+OPAQUE = {name for _, name, _, _ in TEXTURES} | {name for _, name, _, _ in KEY_ART}
 LIMIT_OPAQUE = 85 * 1024  # a painted texture is larger than a cut-out piece; the poster-qa limit (90 KB) still holds
-JOBS = SHARED + TEXTURES + [(src, name, (512, 512), 82) for src, name in HEROES]
+JOBS = SHARED + TEXTURES + KEY_ART + [(src, name, (512, 512), 82) for src, name in HEROES]
 # overlays are full-bleed and soft: they are not trimmed to their content
 FULL_BLEED = {"rays"}
 

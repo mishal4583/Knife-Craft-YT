@@ -64,6 +64,7 @@ export function ServiceCheckLayer({
   onBuyFridge,
   onBuyFridgeWithAd,
   onBuyUpgrade,
+  onBuyRequiredTool,
   onLetInspectorIn,
   cleanlinessAction,
   onCollectTableCash,
@@ -87,6 +88,7 @@ export function ServiceCheckLayer({
   onBuyFridgeWithAd?: () => Promise<CoverAdOutcome>;
   /** The required kitchen or machine (requiredUpgrades.ts): buys it on the latest save; false when nothing changed. */
   onBuyUpgrade?: (onCredit: boolean) => boolean;
+  onBuyRequiredTool?: () => boolean;
   /** The health inspector's visit (healthInspector.ts): runs it on the latest save. */
   onLetInspectorIn?: () => void;
   /** A real restaurant's day: the opening / lull checklist's actions (App.cleanlinessAction). */
@@ -201,7 +203,10 @@ export function ServiceCheckLayer({
       fridgeNeed={plan.fridgeNeed}
       upgradeNeed={plan.upgradeNeed}
       upgradeSoon={plan.upgradeSoon}
+      toolNeed={plan.toolNeed}
+      toolSoon={plan.toolSoon}
       {...(onBuyUpgrade ? { onBuyUpgrade } : {})}
+      {...(onBuyRequiredTool ? { onBuyRequiredTool } : {})}
       {...(onBuyFridge ? { onBuyFridge } : {})}
       {...(onBuyFridgeWithAd ? { onBuyFridgeWithAd } : {})}
       owed={supplierCreditOf(save).owed}

@@ -12,6 +12,8 @@ export type PickerTile = {
   sub?: string | undefined;
   /** The picture of an open tile (a locked one shows a lock). */
   picture?: string | undefined;
+  /** A small chip across the tile's top ("Playing", "Newest"): says where the player is without reading every number (developer 2026-12-15). */
+  tag?: string | undefined;
 };
 
 /**
@@ -23,9 +25,12 @@ export function LevelPicker({
   line,
   tiles,
   testId,
+  now,
   onPick,
   onClose,
 }: {
+  /** Where the player is, in one line ("You are on Level 22"); shown above the tiles with the key to the colours. */
+  now?: string | undefined;
   title: string;
   /** One short line under the title, such as how many are open. */
   line: string;
@@ -70,6 +75,18 @@ export function LevelPicker({
             ✕
           </button>
         </div>
+        {now ? (
+          <p
+            className="mx-4 mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5 rounded-xl bg-[#eaf6dc] px-3 py-1.5 text-[12.5px] font-bold text-[#2f5d22]"
+            data-testid={`${testId}-now`}
+          >
+            <span>{now}</span>
+            <span className="text-[11px] font-bold text-[#6b5a3f]">
+              <span aria-hidden="true">🟩</span> playing · <span aria-hidden="true">🔓</span> open ·{" "}
+              <span aria-hidden="true">🔒</span> locked
+            </span>
+          </p>
+        ) : null}
         <ul className="grid min-h-0 grid-cols-[repeat(auto-fill,minmax(88px,1fr))] gap-2 overflow-y-auto overscroll-contain p-3 [-webkit-overflow-scrolling:touch]">
           {tiles.map((t) => (
             <li key={t.id} className="flex">
@@ -90,6 +107,14 @@ export function LevelPicker({
                       : "cursor-default border-[#dccdb0] bg-[#efe3cb] text-[#8a7357]"
                 }`}
               >
+                {t.tag ? (
+                  <span
+                    data-testid={`${testId}-tag-${t.id}`}
+                    className={`block rounded-full px-1.5 text-[9.5px] font-black uppercase leading-[14px] tracking-wide ${t.current ? "bg-[#3f7a2e] text-white" : "bg-[#e6b34a] text-[#4a2a10]"}`}
+                  >
+                    {t.tag}
+                  </span>
+                ) : null}
                 {t.picture ? (
                   t.open ? (
                     <img

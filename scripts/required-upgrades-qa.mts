@@ -251,7 +251,8 @@ console.log("E. The screens");
   const read = (p: string) => fs.readFileSync(p, "utf8");
   const psc = read("src/components/kc/restaurant/PreServiceCheck.tsx");
   assert(
-    /!upgradeNeed &&\s+inspector/.test(psc) &&
+    // RULE CHANGE (developer 2026-12-15, required knives and boards): START also waits for a required tool, so `!toolNeed &&` may stand between the two (required-tools-qa).
+    /!upgradeNeed &&\s+(!toolNeed &&\s+)?inspector/.test(psc) &&
       /<RequiredUpgradeCard/.test(psc) &&
       /psc-upgrade-soon/.test(psc),
     "E1: START waits for it; the card and the countdown are on the check",

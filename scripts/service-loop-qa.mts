@@ -141,8 +141,10 @@ for (const p of [
   );
 
 // ── U. unlock copy everywhere ────────────────────────────────────────────
+// RULE CHANGE (developer 2026-12-15, the bug document: "Unload the Van" lets the player pick which VAN level to play): `playLevel` is that screen's own level number (a mini-game level,
+// like `{level}` in the other mini-games), never a campaign unlock, so its "Level N" label is not unlock copy. Added to this exemption; nothing else changed.
 const ITEM_LEVEL =
-  /knifeLevel|result\.level|owned\.level|\blvl\b|\$\{level\}|\{level\}|demandLevelFor|u\.live \?/;
+  /knifeLevel|result\.level|owned\.level|\blvl\b|\$\{level\}|\{level\}|\{playLevel\}|\$\{playLevel\}|demandLevelFor|u\.live \?/;
 const walk = (dir: string): string[] =>
   fs
     .readdirSync(path.join(process.cwd(), dir), { withFileTypes: true })
