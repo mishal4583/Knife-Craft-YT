@@ -38,7 +38,7 @@ export function PotTimer({ seconds }: { seconds: number }) {
       data-testid="rush-time"
     >
       <Pic name="ui-stopwatch" className="h-full w-full object-contain" />
-      <span className="absolute inset-x-0 top-[62%] -translate-y-1/2 text-center font-display text-[15px] font-black leading-none text-walnut-dark">
+      <span className="absolute left-1/2 top-[62%] -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#fbf1dc] px-1 text-center font-display text-[15px] font-black leading-none text-walnut-dark">
         {seconds}
       </span>
       <span className="sr-only"> seconds left</span>
@@ -151,14 +151,17 @@ export function PotCoach() {
       className="pointer-events-none absolute inset-x-0 bottom-[67%] z-20 flex flex-col items-center land:bottom-[76%]"
       data-testid="quick-coach"
     >
-      <span className="relative block h-[96px] w-[112px] [@media(max-height:640px)]:h-[72px] [@media(max-height:640px)]:w-[84px]">
+      <span className="relative block h-[96px] w-[112px] [@media(max-height:640px)]:h-[72px] [@media(max-height:640px)]:w-[84px] [@media(max-height:420px)]:hidden">
         <Pic name="ui-bubble" className="absolute inset-0 h-full w-full drop-shadow-md" />
         <span className="absolute inset-x-[16%] top-[17%] bottom-[28%] flex items-center justify-center text-center font-ui text-[13px] font-extrabold leading-tight text-walnut-dark [@media(max-height:640px)]:text-[10.5px]">
           Swipe through the food!
         </span>
       </span>
+      <span className="hidden rounded-full bg-ivory/95 px-3 py-1 font-ui text-[12px] font-extrabold text-walnut-dark shadow-soft [@media(max-height:420px)]:block">
+        Swipe through the food!
+      </span>
       <span
-        className="kc-coach-swipe -mt-1 block w-[60px] [@media(max-height:640px)]:w-[44px]"
+        className="kc-coach-swipe -mt-1 block w-[60px] [@media(max-height:640px)]:w-[44px] [@media(max-height:420px)]:w-[34px]"
         aria-hidden
       >
         <Pic name="ui-hand" className="w-full object-contain drop-shadow-md" />

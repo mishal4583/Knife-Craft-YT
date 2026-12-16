@@ -3,17 +3,19 @@
  * simmering soup pot under the belt (instead of a plate that was never reached), the belt's end feeds a small bucket for the foods that get
  * past, and the foods are tomato, onion, potato and carrot. Looks and the food order only: scoring, stars, chaos, pay and Reputation are exactly Quick Cut's.
  *
- * Plan: docs/planning/QUICK-CUT-POT-PLAN-2026-12-16.md. OFF by default until the developer has played it on a phone: `VITE_YT_POT=1` builds it in,
- * and `?pot` on the address previews it on any build (a test hook like `?quickCut`, never a player-facing setting). Outside Vite (tsx QA scripts) it is off.
+ * Plan: docs/planning/QUICK-CUT-POT-PLAN-2026-12-16.md. RULE CHANGE (developer 2026-12-17, on seeing the plain belt and plate on the live page: "why are the assets not
+ * integrated"): ON by default in every Vite build. `VITE_YT_POT=0` builds the old plate version, and `?pot=0` on the address shows it on any build (test hooks like
+ * `?quickCut`, never a player-facing setting). Outside Vite (tsx QA scripts) it is off unless the address asks (`?pot`).
  */
 export const YOUTUBE_POT_BUILD: boolean =
-  typeof import.meta.env !== "undefined" && import.meta.env.VITE_YT_POT === "1";
+  typeof import.meta.env !== "undefined" && import.meta.env.VITE_YT_POT !== "0";
 
-/** Whether this run of Quick Cut wears the pot: the build flag, or `?pot` (not `?pot=0`) on the address. */
+/** Whether this run of Quick Cut wears the pot: `?pot=0` turns it off, the build flag turns it on, and `?pot` asks for it where the build did not. */
 export function potOn(): boolean {
+  const q = typeof location === "undefined" ? "" : location.search;
+  if (/[?&]pot=0(?:&|$)/.test(q)) return false;
   if (YOUTUBE_POT_BUILD) return true;
-  if (typeof location === "undefined") return false;
-  return /[?&]pot(?:&|$)/.test(location.search);
+  return /[?&]pot(?:&|$)/.test(q);
 }
 
 /**

@@ -1,10 +1,10 @@
 // Quick Cut, the POT version (developer 2026-12-16; src/game/config/potMode.ts, scenes/PrepRushScene.ts). Needs KC_YOUTUBE_STANDIN=1 and the default build; the pot is
-// previewed with `?quickCut&pot` (the build flag is off by default).
+// ON by default since 2026-12-17 (developer: the live page still showed the plate); the plain version is `?quickCut&pot=0` (or a VITE_YT_POT=0 build).
 //   P1  `?quickCut&pot` opens the run, swiping the belt cuts (score goes up) and the run is not failed by missing;
 //   P2  it fits and runs at 320x568, 390x844, 430x900, 360x800, 768x1024 and the wide 890x500 and 1280x720 (no sideways scroll, no page errors);
-//   P3  the pot is painted where it should be: a copper pixel under the middle of the belt (and not on the plain `?quickCut`, which keeps the plate);
+//   P3  the pot is painted where it should be: a copper pixel under the middle of the belt (and not on the plain `?quickCut&pot=0`, which keeps the plate);
 //   P4  the whole run (30 s) ends on the "Nice cutting!" card, as before;
-//   P6  the painted pieces (public/quick-cut-pot) all arrive after the start (every file answers 200) and the plain `?quickCut` asks for none of them.
+//   P6  the painted pieces (public/quick-cut-pot) all arrive after the start (every file answers 200) and the plain `?quickCut&pot=0` asks for none of them.
 // Screenshots: out/potmode-<w>x<h>-<n>.png (look at them: the pot, the broth, the stars, the bucket, the steam).
 import fs from "node:fs";
 import { launch, boot, seedSave, sleep, shot } from "./harness.mjs";
@@ -63,18 +63,18 @@ await boot(page, save);
 const origin = new URL(page.url()).origin;
 
 // P3 first, on the plain address: the plate version has no pot
-await page.goto(`${origin}/?quickCut`, { waitUntil: "networkidle0" });
+await page.goto(`${origin}/?quickCut&pot=0`, { waitUntil: "networkidle0" });
 await page.waitForSelector('[data-testid="quick-cut"]', { timeout: 20000 });
 await sleep(1500);
 const plain = await potFlag();
 await shot(page, "potmode-plain-430x900");
 
-await page.goto(`${origin}/?quickCut&pot`, { waitUntil: "networkidle0" });
+await page.goto(`${origin}/?quickCut`, { waitUntil: "networkidle0" });
 await page.waitForSelector('[data-testid="quick-cut"]', { timeout: 20000 });
 await sleep(1500);
 const potted = await potFlag();
 check(
-  "P3 `?quickCut&pot` runs the pot version (the canvas says so) and the plain `?quickCut` keeps the plate",
+  "P3 `?quickCut` runs the pot version (the canvas says so) and `?quickCut&pot=0` keeps the plate",
   potted === "1" && plain === "0",
   { potted, plain },
 );
@@ -106,7 +106,7 @@ const sizes = [
 const bad = [];
 for (const [w, h] of sizes) {
   await page.setViewport({ width: w, height: h });
-  await page.goto(`${origin}/?quickCut&pot`, { waitUntil: "networkidle0" });
+  await page.goto(`${origin}/?quickCut`, { waitUntil: "networkidle0" });
   await page.waitForSelector('[data-testid="quick-cut"]', { timeout: 20000 });
   await sleep(1200);
   for (let i = 0; i < 10; i++) {
@@ -122,7 +122,7 @@ check("P2 it runs and fits at every size (no sideways scroll)", bad.length === 0
 
 // P4: a whole run ends on the result card
 await page.setViewport({ width: 430, height: 900 });
-await page.goto(`${origin}/?quickCut&pot`, { waitUntil: "networkidle0" });
+await page.goto(`${origin}/?quickCut`, { waitUntil: "networkidle0" });
 await page.waitForSelector('[data-testid="quick-cut"]', { timeout: 20000 });
 for (let i = 0; i < 40; i++) {
   await swipe(0.3 + (i % 5) * 0.1);
@@ -146,11 +146,11 @@ page.on("response", (r) => {
   const m = r.url().match(/quick-cut-pot\/([\w-]+)\.webp/);
   if (m) got.set(m[1], r.status());
 });
-await page.goto(`${origin}/?quickCut`, { waitUntil: "networkidle0" });
+await page.goto(`${origin}/?quickCut&pot=0`, { waitUntil: "networkidle0" });
 await page.waitForSelector('[data-testid="quick-cut"]', { timeout: 20000 });
 await sleep(2500);
 const plainAsked = got.size;
-await page.goto(`${origin}/?quickCut&pot`, { waitUntil: "networkidle0" });
+await page.goto(`${origin}/?quickCut`, { waitUntil: "networkidle0" });
 await page.waitForSelector('[data-testid="quick-cut"]', { timeout: 20000 });
 await sleep(4000);
 // 200, or 304 when the browser already holds the file from an earlier load of this run: asked for and not failed

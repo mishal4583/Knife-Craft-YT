@@ -45,6 +45,11 @@ console.log("A. The flag");
   );
   if (was) g.location = was;
   else delete g.location;
+  check(
+    "A3 ON by default in a Vite build (VITE_YT_POT !== '0': RULE CHANGE developer 2026-12-17: the plain belt and plate were still what the live page showed), and the address can still ask for the plain version with ?pot=0",
+    /import\.meta\.env\.VITE_YT_POT !== "0"/.test(read("src/game/config/potMode.ts")) &&
+      /pot=0/.test(read("src/game/config/potMode.ts")),
+  );
 }
 
 console.log("B. The plain game is untouched");
@@ -160,8 +165,8 @@ console.log("D. Looks only (source)");
     /Math\.max\(y - pw \* 0\.42, beltBottom \+ 10\)/.test(pot),
   );
   check(
-    "D9 the flag is a build flag plus a `?pot` hook, never a setting; the default is off",
-    /VITE_YT_POT === "1"/.test(cfg) && !/localStorage|SaveManager/.test(cfg),
+    "D9 the flag is a build flag plus an address hook, never a setting (the default is ON since 2026-12-17; VITE_YT_POT=0 or ?pot=0 gives the plate)",
+    /VITE_YT_POT !== "0"/.test(cfg) && !/localStorage|SaveManager/.test(cfg),
   );
   const s = scoreCut(EMPTY_STATS, true);
   check(

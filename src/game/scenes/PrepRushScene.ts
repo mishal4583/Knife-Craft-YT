@@ -143,6 +143,8 @@ export class PrepRushScene extends Phaser.Scene {
   private bubbles: (Phaser.GameObjects.Arc | Phaser.GameObjects.Image)[] = [];
   private starObjs: Phaser.GameObjects.Star[] = [];
   /** The painted pieces (public/quick-cut-pot) arrive after the first touch; until then, and if one fails, the plain shapes above are drawn. */
+  /** The scene has been shut down (the player left): late callbacks (the art finishing its download) must do nothing. */
+  private gone = false;
   private artRequested = false;
   private artReady = false;
   private beltTile: Phaser.GameObjects.TileSprite | null = null;
@@ -189,8 +191,12 @@ export class PrepRushScene extends Phaser.Scene {
         this.tweens.resumeAll();
       }
     });
-    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.unsubscribePause?.());
-    this.events.once(Phaser.Scenes.Events.DESTROY, () => this.unsubscribePause?.());
+    const gone = (): void => {
+      this.gone = true;
+      this.unsubscribePause?.();
+    };
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, gone);
+    this.events.once(Phaser.Scenes.Events.DESTROY, gone);
     this.bus.on(RUSH_CMD.START, this.start, this);
     this.bus.on(RUSH_CMD.STOP, () => this.end(false));
     this.bus.on(RUSH_CMD.EXTEND, this.extend, this);
@@ -294,7 +300,7 @@ export class PrepRushScene extends Phaser.Scene {
 
   /** (Re)paints the ingredient textures at this size and redraws the belt and bins. */
   private layout(): void {
-    if (this.w <= 1 || this.h <= 1) return;
+    if (this.gone || this.w <= 1 || this.h <= 1) return;
     for (const kind of Object.keys(PAINT) as RushKind[]) {
       const rx = this.radiusOf(kind);
       const ry = GEOMETRY[kind].RY_FRAC * this.u * PREP_RUSH.SIZE_FRAC;
@@ -417,8 +423,10 @@ export class PrepRushScene extends Phaser.Scene {
       if (!this.textures.exists(`qcp-${name}`))
         this.load.image(`qcp-${name}`, `${base}quick-cut-pot/${name}.webp`);
     this.load.once(Phaser.Loader.Events.COMPLETE, () => {
+      // the player may have left (Skip, Back) while the pieces were still arriving: nothing to repaint then
+      if (this.gone) return;
       this.artReady = true;
-      if (this.sys?.isActive() || this.scene?.isPaused()) this.layout();
+      this.layout();
     });
     if (!this.load.isLoading()) this.load.start();
   }
@@ -842,7 +850,7 @@ export class PrepRushScene extends Phaser.Scene {
             POT_SPLASH_FRAMES,
             1 + Math.floor((tween.getValue() ?? 0) * POT_SPLASH_FRAMES),
           );
-          sp.setTexture(`qcp-splash-${f}`).setScale(sk);
+          if (sp.active) sp.setTexture(`qcp-splash-${f}`).setScale(sk);
         },
         onComplete: () => sp.destroy(),
       });

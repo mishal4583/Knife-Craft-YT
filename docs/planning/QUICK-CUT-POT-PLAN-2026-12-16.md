@@ -24,7 +24,7 @@ Prep Rush and the plain Quick Cut keep the four old foods and their EXACT sequen
 | 6b | Landscape | DONE 2026-12-16: on a wide window the pot version lifts the belt (0.34 of the height) and slims it (0.2), so the pot and stove are about a fifth bigger |
 | 6c | Painted interface (sheet 6) | DONE 2026-12-16: `PotInterface.tsx` (pause, stopwatch, score and combo pills, stars pill with lit stars, Skip pill, coach bubble and hand), `ui-*.webp` in `public/quick-cut-pot/`, `POT_UI_FILES`; the plain chips stay as the fallback. NOT used: the hanging sign and the speech-bubble/pill pieces beyond these (the result card and pause card are tight at 320 x 568 and the sign would not fit without a layout change) |
 | 7 | Gates | see below |
-| 8 | Release: a flagged build on the Pages link for the developer's phone test, then the default on; `VITE_YT_POT=0` goes back | TO DO |
+| 8 | Release: a flagged build on the Pages link for the developer's phone test, then the default on; `VITE_YT_POT=0` goes back | The default went ON on 2026-12-17 (the developer saw the plate on the live page and asked why the art was not integrated); the phone test now happens on the live version. `VITE_YT_POT=0` / `?pot=0` is the way back |
 
 ## Art budget (the first touch must not get later)
 The belt is cuttable at about 4.8-5.0 s on the measured slow profile (`loadtime.mjs`; the YouTube SHOULD is 5 s). So: one backdrop at 120 KB or less (WebP) plus about 250 KB for every other layer in
