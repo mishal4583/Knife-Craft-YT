@@ -773,6 +773,10 @@ html.kc-reduced-motion [data-bar-fill] {
 .kc-fit[data-fit-scroll] {
   overflow-y: auto;
 }
+/* a card that keeps its buttons in view (flex column, its body scrolls: `min-h-0 flex-1 overflow-y-auto`): in the floor mode only the BODY scrolls, never the whole card */
+.kc-fit.kc-fit-split[data-fit-scroll] {
+  overflow-y: visible;
+}
 /* a browser without the individual `scale` property (before Chrome 104 / Safari 14.1): no shrinking, the card scrolls inside the room as it always did */
 @supports not (scale: 1) {
   .kc-fit {

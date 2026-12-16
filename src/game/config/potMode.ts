@@ -1,0 +1,75 @@
+/**
+ * POT MODE (developer 2026-12-16: "we will go with the pot version"; the carrot replaces the orange): Quick Cut's cut pieces drop into a
+ * simmering soup pot under the belt (instead of a plate that was never reached), the belt's end feeds a small bucket for the foods that get
+ * past, and the foods are tomato, onion, potato and carrot. Looks and the food order only: scoring, stars, chaos, pay and Reputation are exactly Quick Cut's.
+ *
+ * Plan: docs/planning/QUICK-CUT-POT-PLAN-2026-12-16.md. OFF by default until the developer has played it on a phone: `VITE_YT_POT=1` builds it in,
+ * and `?pot` on the address previews it on any build (a test hook like `?quickCut`, never a player-facing setting). Outside Vite (tsx QA scripts) it is off.
+ */
+export const YOUTUBE_POT_BUILD: boolean =
+  typeof import.meta.env !== "undefined" && import.meta.env.VITE_YT_POT === "1";
+
+/** Whether this run of Quick Cut wears the pot: the build flag, or `?pot` (not `?pot=0`) on the address. */
+export function potOn(): boolean {
+  if (YOUTUBE_POT_BUILD) return true;
+  if (typeof location === "undefined") return false;
+  return /[?&]pot(?:&|$)/.test(location.search);
+}
+
+/**
+ * The pot version's painted pieces (`public/quick-cut-pot/<name>.webp`, made by `scripts/make-pot-assets.py` from the artist's sheets of 2026-12-16).
+ * They are fetched in the background AFTER the first touch (the scene never waits for them) and, until they arrive or if one fails, the scene
+ * draws its own plain shapes. `pot-mode-qa` E keeps this list and the folder in step.
+ */
+export const POT_ART_FILES = [
+  "backdrop",
+  "backdrop-wide",
+  "belt",
+  "chute",
+  "bucket",
+  "stove-1",
+  "stove-2",
+  "stove-3",
+  "pot",
+  "broth",
+  "star-lit",
+  "tomato",
+  "tomato-half",
+  "onion",
+  "onion-half",
+  "potato",
+  "potato-half",
+  "carrot",
+  "carrot-half",
+  "steam-1",
+  "steam-3",
+  "splash-1",
+  "splash-2",
+  "splash-3",
+  "splash-4",
+  "splash-5",
+  "splash-6",
+  "bubble-2",
+] as const;
+export type PotArt = (typeof POT_ART_FILES)[number];
+/** The splash's frames, in order. */
+export const POT_SPLASH_FRAMES = 6;
+
+/**
+ * The pot version's painted interface pieces (`public/quick-cut-pot/ui-<name>.webp`, from sheet 6): shown by the Quick Cut screen itself (not Phaser) as the pause button, the stopwatch,
+ * the score pill, the stars pill, the Skip pill, the coach's bubble and hand. They are preloaded behind an invisible HUD; if one does not arrive within a moment the screen keeps
+ * its plain chips. Every word and number on them is drawn by the screen.
+ */
+export const POT_UI_FILES = [
+  "ui-pause",
+  "ui-stopwatch",
+  "ui-star",
+  "ui-pill",
+  "ui-stars-pill",
+  "ui-next-pill",
+  "ui-bubble",
+  "ui-hand",
+] as const;
+export type PotUi = (typeof POT_UI_FILES)[number];
+export const potUiUrl = (name: PotUi): string =>
+  `${(import.meta as unknown as { env?: { BASE_URL?: string } }).env?.BASE_URL ?? "./"}quick-cut-pot/${name}.webp`;

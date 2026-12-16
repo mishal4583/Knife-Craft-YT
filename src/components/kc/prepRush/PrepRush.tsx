@@ -22,6 +22,17 @@ import { collectionArt, itemArt } from "@/game/collection/art";
 import { CAST } from "@/game/collection/cast";
 import { CardPicture } from "../collection/CardPicture";
 import { gameReady } from "@/game/PlayablesSDK";
+import { potOn } from "@/game/config/potMode";
+import {
+  PotCoach,
+  PotCombo,
+  PotPauseButton,
+  PotScore,
+  PotStars,
+  PotTimer,
+  SkipPill,
+} from "./PotInterface";
+import { usePotUi } from "./usePotUi";
 import { LEVELS } from "@/game/levels/levelDefinitions";
 import { levelDishArts } from "@/game/dishArt";
 import { piecesToNextStar, type QuickInfo, type QuickRun } from "@/game/quickCut/progress";
@@ -31,6 +42,10 @@ import { offerPoster, warmPoster } from "../poster/posterBus";
 type Phase = "intro" | "playing" | "results";
 
 /** Quick Cut's best of this browser session (memory only, like Prep Rush's). */
+/** What shows behind the pot version until its painted kitchen arrives (and under it): the same warm wall, green panelling and wood, as one gradient, so the swap is a refinement and not a jump. */
+const POT_KITCHEN_BG =
+  "linear-gradient(180deg, #d9a766 0%, #c98c4b 44%, #6f7c37 50%, #5e6b2c 64%, #b8651d 66%, #8a4816 100%)";
+
 let quickBest = 0;
 
 /**
@@ -102,6 +117,9 @@ export function PrepRush({
   const lastStats = useRef<RushStats>(EMPTY_STATS);
   const [msLeft, setMsLeft] = useState<number>(durationOf(mode));
   const [paused, setPaused] = useState(false);
+  // The pot version's painted interface (PotInterface.tsx): "wait" while its pieces load (the HUD is invisible), "art" once they are in, "plain" if one fails.
+  const potUi = usePotUi(quick && potOn());
+  const art = potUi === "art" || potUi === "wait";
   const [result, setResult] = useState<{ stats: RushStats; best: number; isNew: boolean } | null>(
     null,
   );
@@ -260,18 +278,30 @@ export function PrepRush({
       style={
         quick && look?.bgTop && look.bgBottom
           ? { background: `linear-gradient(180deg, ${look.bgTop}, ${look.bgBottom})` }
-          : undefined
+          : quick && potOn()
+            ? { background: POT_KITCHEN_BG }
+            : undefined
       }
       data-testid={quick ? "quick-cut" : "prep-rush"}
       data-phase={phase}
     >
       <div
         ref={containerRef}
-        className="absolute inset-x-0 top-[13%] z-10 h-[80%] touch-none"
+        className={`absolute inset-x-0 z-10 touch-none ${
+          quick && potOn() ? "top-0 h-full" : "top-[13%] h-[80%]"
+        }`}
         data-testid="prep-rush-viewport"
       />
 
-      {frontDoor && phase === "playing" && !paused && stats.prepared === 0 ? (
+      {frontDoor && phase === "playing" && !paused && stats.prepared === 0 && potUi === "art" ? (
+        <PotCoach />
+      ) : null}
+      {frontDoor &&
+      phase === "playing" &&
+      !paused &&
+      stats.prepared === 0 &&
+      potUi !== "art" &&
+      potUi !== "wait" ? (
         <div
           className="pointer-events-none absolute inset-x-0 top-[38%] z-20 flex flex-col items-center"
           data-testid="quick-coach"
@@ -286,20 +316,33 @@ export function PrepRush({
       ) : null}
 
       {/* HUD: always laid out so nothing jumps when the run starts. */}
-      <div className="absolute inset-x-0 top-0 z-20 flex items-start gap-2 px-3 pt-3">
+      <div
+        className={`absolute inset-x-0 top-0 z-20 flex items-start gap-2 px-3 pt-3 ${
+          potUi === "wait" ? "opacity-0" : "transition-opacity duration-200"
+        }`}
+      >
         <div className="flex min-w-0 flex-1 flex-wrap items-center gap-1.5 font-ui text-[12.5px] font-extrabold text-walnut-dark">
-          <span
-            className="rounded-full bg-ivory/85 px-2.5 py-1 shadow-soft"
-            data-testid="rush-score"
-          >
-            ⭐ {stats.score}
-          </span>
-          <span
-            className="rounded-full bg-ivory/85 px-2.5 py-1 shadow-soft"
-            data-testid="rush-time"
-          >
-            ⏱ {seconds}s
-          </span>
+          {art ? (
+            <>
+              <PotTimer seconds={seconds} />
+              <PotScore score={stats.score} />
+            </>
+          ) : (
+            <>
+              <span
+                className="rounded-full bg-ivory/85 px-2.5 py-1 shadow-soft"
+                data-testid="rush-score"
+              >
+                ⭐ {stats.score}
+              </span>
+              <span
+                className="rounded-full bg-ivory/85 px-2.5 py-1 shadow-soft"
+                data-testid="rush-time"
+              >
+                ⏱ {seconds}s
+              </span>
+            </>
+          )}
           {quick ? null : (
             <span
               className="rounded-full bg-ivory/85 px-2.5 py-1 shadow-soft"
@@ -319,14 +362,19 @@ export function PrepRush({
             </span>
           ) : null}
           {stats.combo >= 2 ? (
-            <span
-              className="rounded-full bg-gold/90 px-2.5 py-1 text-walnut-dark shadow-soft"
-              data-testid="rush-combo"
-            >
-              ×{stats.combo}
-            </span>
+            art ? (
+              <PotCombo combo={stats.combo} />
+            ) : (
+              <span
+                className="rounded-full bg-gold/90 px-2.5 py-1 text-walnut-dark shadow-soft"
+                data-testid="rush-combo"
+              >
+                ×{stats.combo}
+              </span>
+            )
           ) : null}
-          {quick ? (
+          {quick && art ? <PotStars lit={litStars} /> : null}
+          {quick && !art ? (
             <span
               className="inline-flex items-center gap-0.5 rounded-full bg-ivory/85 px-2 py-0.5 shadow-soft"
               data-testid="quick-meter"
@@ -347,8 +395,14 @@ export function PrepRush({
             </span>
           ) : null}
         </div>
-        {phase === "playing" ? (
-          <IconButton label="Pause" tone="dark" onClick={() => PauseManager.pause()}>
+        {phase === "playing" && art ? (
+          <PotPauseButton onClick={() => PauseManager.pause()} />
+        ) : phase === "playing" ? (
+          <IconButton
+            label="Pause"
+            tone={quick && potOn() ? "cream" : "dark"}
+            onClick={() => PauseManager.pause()}
+          >
             <svg width="12" height="12" viewBox="0 0 24 24" aria-hidden>
               <rect x="6" y="4" width="4" height="16" rx="1.6" fill="currentColor" />
               <rect x="14" y="4" width="4" height="16" rx="1.6" fill="currentColor" />
@@ -356,6 +410,15 @@ export function PrepRush({
           </IconButton>
         ) : null}
       </div>
+
+      {/* The taster's Skip: after the first cut (or about 8 s), straight to the restaurant. No reward is lost: the taster pays nothing. */}
+      {frontDoor &&
+      phase === "playing" &&
+      !paused &&
+      potUi !== "wait" &&
+      (stats.prepared >= 1 || seconds <= Math.ceil(durationOf(mode) / 1000) - 8) ? (
+        <SkipPill painted={potUi === "art"} onClick={exit} />
+      ) : null}
 
       {phase === "intro" ? (
         <div className="absolute inset-0 z-30 grid place-items-center bg-walnut-dark/35 px-4 backdrop-blur-[2px]">

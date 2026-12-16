@@ -1,4 +1,5 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useFitScale } from "../common/useFitScale";
 import { cn } from "@/lib/utils";
 import { IngredientIcon } from "@/components/kc/common/IngredientIcon";
 import { INGREDIENTS } from "@/game/definitions";
@@ -283,6 +284,10 @@ export function FridgeCheckHowTo({
   }, []);
   const page = pages[i]!;
   const last = i === pages.length - 1;
+  // The card shrinks to the room, never cut off (developer 2026-12-16, a 890 x 500 sweep: pages 2 and 4 hid their last lines behind an invisible scroll); a window too
+  // short for that keeps a readable size and only the body scrolls (the buttons stay in view).
+  const cardRef = useRef<HTMLDivElement>(null);
+  useFitScale(cardRef, true, 32);
   return (
     <div
       className="absolute inset-0 z-[60] flex items-center justify-center bg-black/75 p-4"
@@ -290,7 +295,10 @@ export function FridgeCheckHowTo({
       data-page={i + 1}
       data-pages={pages.length}
     >
-      <div className="flex max-h-[92%] w-full max-w-[350px] flex-col rounded-3xl border-4 border-[#6aa5b8] bg-[#f7edd7] p-3.5 text-center">
+      <div
+        ref={cardRef}
+        className="kc-fit kc-fit-split flex w-full max-w-[350px] flex-col rounded-3xl border-4 border-[#6aa5b8] bg-[#f7edd7] p-3.5 text-center"
+      >
         <div className="min-h-0 flex-1 overflow-y-auto no-scrollbar">
           {page.art ? (
             <FcArt name={page.art} className="mx-auto h-[60px] w-auto object-contain" />

@@ -58,21 +58,28 @@ const ONE_PLATE = [4, 5, 7, 8, 9, 10];
 const MERGED = [13, 18, 19, 20, 25, 26, 27, 28, 30];
 const LEFT_PARTIES = [14, 17, 23, 24, 29];
 
-console.log("A. The optional guests start at Level 11");
+console.log(
+  "A. The optional guests start at Level 21 (RULE CHANGE, developer 2026-12-16: was 11, and the schedule is a third lighter)",
+);
 {
-  assert(OPTIONAL_GUESTS_FROM_LEVEL === 11, "A1: the start level is 11");
-  const early = [5, 6, 7, 8, 9, 10].map((n) => menuGuestsPerService(n));
+  assert(OPTIONAL_GUESTS_FROM_LEVEL === 21, "A1: the start level is 21 (was 11 until 2026-12-16)");
+  const early = [5, 6, 7, 8, 9, 10, 11, 15, 20].map((n) => menuGuestsPerService(n));
   assert(
     early.every((g) => g === 0),
-    "A2: no menu guest at Levels 5 to 10",
+    "A2: no menu guest at Levels 5 to 20",
     early,
   );
   assert(
-    menuGuestsPerService(11) >= 1 && menuGuestsPerService(11) === menuGuestsPerService(20),
-    "A3: guests are there from Level 11 and keep their old numbers",
-    [11, 20, 31, 51].map(menuGuestsPerService),
+    menuGuestsPerService(21) === 1 &&
+      menuGuestsPerService(30) === 1 &&
+      menuGuestsPerService(31) === 3 &&
+      menuGuestsPerService(55) === 3 &&
+      menuGuestsPerService(75) === 4 &&
+      menuGuestsPerService(91) === 4,
+    "A3: guests are there from Level 21 and the schedule is 1 / 3 / 3 / 4 from L21 / 31 / 55 / 75 (a third lighter than 2 / 4 / 5 / 6, developer 2026-12-16)",
+    [21, 30, 31, 55, 75, 91].map(menuGuestsPerService),
   );
-  assert(WALK_IN_RULES.fromLevel === 11, "A4: the walk-in comes from Level 11 too");
+  assert(WALK_IN_RULES.fromLevel === 21, "A4: the walk-in comes from Level 21 too");
   assert(
     BUSINESS_MENU_FIRST_LEVEL === 5,
     "A5: the menu still opens at Level 5 (only the extra customers wait)",

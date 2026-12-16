@@ -734,8 +734,10 @@ export const CLOSING_CHORES: readonly { id: string; label: string; fromLevel: nu
  * OPTIONAL GUESTS START HERE (RULE CHANGE, developer 2026-12-10: "felt too much cutting to reach level 10"): the menu guests and the walk-in come from this level.
  * Before it a service is only its own orders (they were from Level 5: four plates a level at Levels 5 to 10 instead of one or two). The menu itself still opens at
  * `BUSINESS_MENU_FIRST_LEVEL`; only the extra customers wait.
+ * RULE CHANGE (developer 2026-12-16, "remove total walk ins and menu guests from 11-20 completely and reduce the total number of it from 20-91"): they now start at Level 21 (were 11)
+ * and the schedule below is about a third lighter (menu guests per service 2 / 4 / 5 / 6 became 1 / 3 / 3 / 4; the walk-in stays one a service from Level 21).
  */
-export const OPTIONAL_GUESTS_FROM_LEVEL = 11;
+export const OPTIONAL_GUESTS_FROM_LEVEL = 21;
 
 /**
  * Menu guests per service, by level: after a level's own orders are served,
@@ -744,11 +746,9 @@ export const OPTIONAL_GUESTS_FROM_LEVEL = 11;
  */
 const SOURCE_MENU_GUESTS_SCHEDULE: readonly { fromLevel: number; guests: number }[] = [
   { fromLevel: 11, guests: 1 },
-  { fromLevel: 21, guests: 2 },
-  // +1 menu guest from L51 (economy F3, developer 2026-10-12): 3/4/5 → 4/5/6.
-  { fromLevel: 51, guests: 4 },
-  { fromLevel: 121, guests: 5 },
-  { fromLevel: 201, guests: 6 },
+  // RULE CHANGE (developer 2026-12-16): about a third fewer optional guests. Was 1 / 2 / 4 / 5 / 6 (2 / 4 / 5 / 6 once remapped to 91 levels); now 1 / 3 / 3 / 4 by level band (L21 / L31 / L55 / L75; the L55 step is a no-change step and is left out so the journey never announces "more guests" that are not more).
+  { fromLevel: 51, guests: 3 },
+  { fromLevel: 201, guests: 4 },
 ];
 
 export const MENU_GUESTS_SCHEDULE: readonly { fromLevel: number; guests: number }[] = (() => {
@@ -765,7 +765,7 @@ export const MENU_GUESTS_SCHEDULE: readonly { fromLevel: number; guests: number 
     .map(([fromLevel, guests]) => ({ fromLevel, guests }))
     .sort((a, b) => a.fromLevel - b.fromLevel);
 })();
-/** How many menu guests a service of `levelNumber` can take (0 before the optional guests start at L11). */
+/** How many menu guests a service of `levelNumber` can take (0 before the optional guests start at L21). */
 export function menuGuestsPerService(levelNumber: number): number {
   let guests = 0;
   for (const s of MENU_GUESTS_SCHEDULE) if (levelNumber >= s.fromLevel) guests = s.guests;

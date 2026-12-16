@@ -18,4 +18,5 @@ export const FEEL_AUDIO_FILES = {
   "pack-crunch-1": { file: "audio/pack-crunch-1.mp3", seconds: 0.52 },
   "pack-crunch-2": { file: "audio/pack-crunch-2.mp3", seconds: 0.48 },
   "pack-crunch-3": { file: "audio/pack-crunch-3.mp3", seconds: 0.6 },
+  "pot-splash-1": { file: "audio/pot-splash-1.mp3", seconds: 0.56 },
 } as const;

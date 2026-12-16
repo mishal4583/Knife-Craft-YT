@@ -2,16 +2,26 @@ import Phaser from "phaser";
 import { AudioManager } from "../AudioManager";
 import { buzz } from "../haptics";
 import { PauseManager } from "../PauseManager";
-import { ONION_GEOMETRY, ORANGE_GEOMETRY, POTATO_GEOMETRY, TOMATO_GEOMETRY } from "../definitions";
+import {
+  CARROT_GEOMETRY,
+  ONION_GEOMETRY,
+  ORANGE_GEOMETRY,
+  POTATO_GEOMETRY,
+  TOMATO_GEOMETRY,
+} from "../definitions";
+import { POT_ART_FILES, POT_SPLASH_FRAMES, potOn } from "../config/potMode";
 import { CHAOS_ICON_FILES } from "../collection/art";
 import type { QuickLook } from "../collection/collection";
 import { paintTomatoTexture } from "../textures/tomatoTexture";
 import { paintOnionTexture } from "../textures/onionTexture";
 import { paintOrangeTexture } from "../textures/orangeTexture";
 import { paintPotatoTexture } from "../textures/potatoTexture";
+import { paintCarrotTexture } from "../textures/carrotTexture";
 import {
   EMPTY_STATS,
   PREP_RUSH,
+  POT_KINDS,
+  starsAtFor,
   QUICK_JUICE,
   QUICK_CHAOS,
   CHAOS_KINDS,
@@ -57,6 +67,8 @@ const GEOMETRY: Record<RushKind, { RX_FRAC: number; RY_FRAC: number }> = {
   onion: ONION_GEOMETRY,
   orange: ORANGE_GEOMETRY,
   potato: POTATO_GEOMETRY,
+  // the carrot (pot version only): a long taper, so its "height" is its thick end
+  carrot: { RX_FRAC: CARROT_GEOMETRY.RX_FRAC * 1.05, RY_FRAC: CARROT_GEOMETRY.R_BIG_FRAC * 1.8 },
 };
 
 const PAINT: Record<
@@ -67,6 +79,16 @@ const PAINT: Record<
   onion: (ctx, rx, ry, m) => paintOnionTexture(ctx, rx, ry, m, false),
   orange: (ctx, rx, ry, m) => paintOrangeTexture(ctx, rx, ry, m),
   potato: (ctx, rx, ry, m) => paintPotatoTexture(ctx, rx, ry, m, false),
+  carrot: (ctx, rx, ry, m) =>
+    paintCarrotTexture(
+      ctx,
+      rx,
+      ry,
+      (CARROT_GEOMETRY.R_SMALL_FRAC / CARROT_GEOMETRY.R_BIG_FRAC) * ry * 1.4,
+      CARROT_GEOMETRY.BUTT_ROUND,
+      CARROT_GEOMETRY.TIP_ROUND,
+      m,
+    ),
 };
 
 const FONT = '"Nunito", ui-rounded, system-ui, sans-serif';
@@ -111,6 +133,27 @@ export class PrepRushScene extends Phaser.Scene {
     moved: number;
   } | null = null;
   private unsubscribePause?: () => void;
+  // ── the pot version (config/potMode.ts): a soup pot under the belt, a bucket under its end; looks only ──
+  private pot = false;
+  private potGfx!: Phaser.GameObjects.Graphics; // stove, chute, the pot's inside, the bucket's inside
+  private brothGfx!: Phaser.GameObjects.Graphics;
+  private potFrontGfx!: Phaser.GameObjects.Graphics; // pot body and rim, bucket body: pieces that dropped in hide behind them
+  private potFx: Phaser.GameObjects.GameObject[] = []; // steam, bubbles, flame, stars (rebuilt with the layout)
+  private flame: Phaser.GameObjects.Ellipse[] = [];
+  private bubbles: (Phaser.GameObjects.Arc | Phaser.GameObjects.Image)[] = [];
+  private starObjs: Phaser.GameObjects.Star[] = [];
+  /** The painted pieces (public/quick-cut-pot) arrive after the first touch; until then, and if one fails, the plain shapes above are drawn. */
+  private artRequested = false;
+  private artReady = false;
+  private beltTile: Phaser.GameObjects.TileSprite | null = null;
+  private stoveImg: Phaser.GameObjects.Image | null = null;
+  private brothImg: Phaser.GameObjects.Image | null = null;
+  private starImgs: Phaser.GameObjects.Image[] = [];
+  /** Cuts whose first half has landed in the pot, the broth level shown now (0..1), the stars lit. */
+  private landed = 0;
+  private brothShown = 0;
+  private starsLit = 0;
+  private lastSplashAt = -1000;
 
   constructor() {
     super("PrepRush");
@@ -129,6 +172,9 @@ export class PrepRushScene extends Phaser.Scene {
     this.bus = this.registry.get("rushBus") as Phaser.Events.EventEmitter;
     this.beltGfx = this.add.graphics().setDepth(1);
     this.binGfx = this.add.graphics().setDepth(2);
+    this.potGfx = this.add.graphics().setDepth(2);
+    this.brothGfx = this.add.graphics().setDepth(2.2);
+    this.potFrontGfx = this.add.graphics().setDepth(3);
     this.input.on(Phaser.Input.Events.POINTER_DOWN, this.onDown, this);
     this.input.on(Phaser.Input.Events.POINTER_MOVE, this.onMove, this);
     this.input.on(Phaser.Input.Events.POINTER_UP, this.onUp, this);
@@ -167,10 +213,18 @@ export class PrepRushScene extends Phaser.Scene {
   private get u(): number {
     return Math.min(this.w, this.h);
   }
+  /**
+   * The pot version on a wide window (aspect 1.15 and over) lifts the belt and slims it, so the pot and stove get the height the tall belt used to take;
+   * the foods keep their size (they follow the size unit, not the belt), and the swipe tests only need the belt inside the middle of the screen.
+   */
+  private wide(): boolean {
+    return this.pot && this.w >= this.h * 1.15;
+  }
   private beltY(): number {
-    return this.h * 0.42;
+    return this.h * (this.wide() ? 0.34 : 0.42);
   }
   private beltH(): number {
+    if (this.wide()) return Math.max(56, this.h * 0.2);
     return Math.max(56, this.h * 0.17, this.u * 0.24);
   }
   private beltStart(): number {
@@ -183,7 +237,56 @@ export class PrepRushScene extends Phaser.Scene {
     return { x: this.w * 0.36, y: this.h * 0.8 };
   }
   private bin(): { x: number; y: number } {
+    if (this.pot) {
+      const c = this.chuteBox();
+      return { x: c.mouthX, y: c.mouthY + this.bucketSize().h * 0.55 };
+    }
     return { x: this.w * 0.88, y: this.h * 0.7 };
+  }
+  /**
+   * The pot version's stack, all in units of the pot's width: the pot's rim top is 0.151 above its opening's centre, its base 0.585 below it, and the stove
+   * (1.05 wide, tucked 0.07 under the pot's base) ends 1.39 below the centre. The pot is as wide as the room under the belt allows.
+   */
+  private potW(): number {
+    const beltBottom = this.beltY() + this.beltH() / 2;
+    const room = (this.h * 0.97 - beltBottom - 6) / (1.39 + 0.151);
+    return Math.max(60, Math.min(this.u * 0.5, this.w * 0.8, room));
+  }
+  /** The pot's opening (its centre): between the belt and the stove's bottom, centred in what is left. */
+  private potPos(): { x: number; y: number } {
+    const pw = this.potW();
+    const lo = this.beltY() + this.beltH() / 2 + 6 + 0.151 * pw;
+    const hi = this.h * 0.97 - 1.39 * pw;
+    return { x: this.w * 0.5, y: hi > lo ? (lo + hi) / 2 : lo };
+  }
+  private potRy(): number {
+    return this.potW() * 0.14;
+  }
+  private potBodyH(): number {
+    return this.potW() * 0.585;
+  }
+  /** The belt's end chute and the bucket under its mouth, sized by the belt so they read as one machine. */
+  private chuteBox(): {
+    x: number;
+    y: number;
+    w: number;
+    h: number;
+    mouthX: number;
+    mouthY: number;
+  } {
+    const ch = this.beltH() * 0.6;
+    const cw = ch * 1.294;
+    const x = this.beltEnd() + 14 - cw * 0.3;
+    const y = this.beltY() - ch * 0.55;
+    return { x, y, w: cw, h: ch, mouthX: x + cw * 0.75, mouthY: y + ch * 0.84 };
+  }
+  private bucketSize(): { w: number; h: number } {
+    const k = this.beltH() * 0.62;
+    return { w: k, h: k };
+  }
+  /** Where a missed food vanishes: into the bucket's opening. */
+  private bucketMouthY(): number {
+    return this.bin().y - this.bucketSize().h * 0.28;
   }
   private radiusOf(kind: RushKind): number {
     return GEOMETRY[kind].RX_FRAC * this.u * PREP_RUSH.SIZE_FRAC;
@@ -192,7 +295,7 @@ export class PrepRushScene extends Phaser.Scene {
   /** (Re)paints the ingredient textures at this size and redraws the belt and bins. */
   private layout(): void {
     if (this.w <= 1 || this.h <= 1) return;
-    for (const kind of PREP_RUSH.KINDS) {
+    for (const kind of Object.keys(PAINT) as RushKind[]) {
       const rx = this.radiusOf(kind);
       const ry = GEOMETRY[kind].RY_FRAC * this.u * PREP_RUSH.SIZE_FRAC;
       const m = Math.ceil(rx * 0.12);
@@ -200,7 +303,18 @@ export class PrepRushScene extends Phaser.Scene {
       if (this.textures.exists(key)) this.textures.remove(key);
       const tex = this.textures.createCanvas(key, Math.ceil(2 * (rx + m)), Math.ceil(2 * (ry + m)));
       if (!tex) continue;
-      PAINT[kind](tex.context, rx, ry, m);
+      const art = this.pot && this.artReady ? this.artImage(kind) : null;
+      if (art) {
+        // the painted food, fitted inside the same box the plain one is drawn in (the hit size never moves)
+        const k = Math.min((2 * rx) / art.width, (2 * ry) / art.height);
+        tex.context.drawImage(
+          art,
+          rx + m - (art.width * k) / 2,
+          ry + m - (art.height * k) / 2,
+          art.width * k,
+          art.height * k,
+        );
+      } else PAINT[kind](tex.context, rx, ry, m);
       tex.refresh();
     }
     for (const it of this.items) {
@@ -215,6 +329,11 @@ export class PrepRushScene extends Phaser.Scene {
   private drawBelt(): void {
     const g = this.beltGfx;
     g.clear();
+    if (this.beltTile) {
+      // the painted belt: the same tile scrolls with the same offset the slats use
+      this.beltTile.tilePositionX = -this.slatOffset / this.beltTile.tileScaleX;
+      return;
+    }
     const y = this.beltY();
     const bh = this.beltH();
     const x0 = this.beltStart() - 14;
@@ -238,6 +357,10 @@ export class PrepRushScene extends Phaser.Scene {
     g.clear();
     for (const t of this.labels) t.destroy();
     this.labels = [];
+    // the pot version has no plate and no labels: the pot and the bucket take their place
+    this.drawPot();
+    this.drawBelt();
+    if (this.pot) return;
     const bw = this.u * 0.24;
     const bowl = this.bowl();
     g.fillStyle(0xf3ead9, 1);
@@ -267,6 +390,532 @@ export class PrepRushScene extends Phaser.Scene {
     );
   }
 
+  // ── the pot version (config/potMode.ts) ───────────────────────────────
+  private clearPotFx(): void {
+    for (const o of this.potFx) {
+      this.tweens.killTweensOf(o);
+      o.destroy();
+    }
+    this.potFx = [];
+    this.flame = [];
+    this.bubbles = [];
+    this.starObjs = [];
+    this.starImgs = [];
+    this.beltTile = null;
+    this.stoveImg = null;
+    this.brothImg = null;
+  }
+
+  // ── the painted pieces (public/quick-cut-pot) ─────────────────────────
+  /** Starts fetching the pieces once, in the background: the first touch never waits for them. */
+  private requestArt(): void {
+    if (this.artRequested) return;
+    this.artRequested = true;
+    const base = (import.meta as unknown as { env?: { BASE_URL?: string } }).env?.BASE_URL ?? "./";
+    this.load.setPath("");
+    for (const name of POT_ART_FILES)
+      if (!this.textures.exists(`qcp-${name}`))
+        this.load.image(`qcp-${name}`, `${base}quick-cut-pot/${name}.webp`);
+    this.load.once(Phaser.Loader.Events.COMPLETE, () => {
+      this.artReady = true;
+      if (this.sys?.isActive() || this.scene?.isPaused()) this.layout();
+    });
+    if (!this.load.isLoading()) this.load.start();
+  }
+
+  /** The pieces the pot version cannot look right without: if one failed to load, the plain shapes stay. */
+  private artOn(): boolean {
+    return (
+      this.pot &&
+      this.artReady &&
+      ["pot", "broth", "stove-1", "stove-2", "stove-3", "chute", "bucket", "star-lit"].every((n) =>
+        this.textures.exists(`qcp-${n}`),
+      )
+    );
+  }
+
+  private artImage(kind: RushKind): HTMLImageElement | null {
+    const key = `qcp-${kind}`;
+    return this.textures.exists(key)
+      ? (this.textures.get(key).getSourceImage() as HTMLImageElement)
+      : null;
+  }
+
+  /** Draws the pot version from the painted pieces (what drawPot draws in plain shapes). */
+  private drawPotArt(x: number, y: number, pw: number, ry: number): void {
+    const quiet = this.reduced();
+    const q = (n: string): string => `qcp-${n}`;
+    const put = <T extends Phaser.GameObjects.GameObject>(o: T): T => {
+      this.potFx.push(o);
+      return o;
+    };
+    const frameOf = (n: string): { w: number; h: number } => {
+      const f = this.textures.get(q(n)).getSourceImage() as HTMLImageElement;
+      return { w: f.width, h: f.height };
+    };
+    const beltBottom = this.beltY() + this.beltH() / 2;
+
+    // the kitchen behind everything (the wide picture on a wide window), cover-fitted
+    const bd = this.w >= this.h * 1.15 ? "backdrop-wide" : "backdrop";
+    if (this.textures.exists(q(bd))) {
+      const f = frameOf(bd);
+      put(
+        this.add
+          .image(this.w / 2, this.h / 2, q(bd))
+          .setScale(Math.max(this.w / f.w, this.h / f.h))
+          .setDepth(-10),
+      );
+    }
+    // the belt (a belt colour the player equipped keeps the plain belt, which wears it)
+    if (!this.look.belt && this.textures.exists(q("belt"))) {
+      const sc = this.beltH() / frameOf("belt").h;
+      const x0 = this.beltStart() - 14;
+      this.beltTile = put(
+        this.add
+          .tileSprite(x0, this.beltY(), this.beltEnd() + 14 - x0, this.beltH(), q("belt"))
+          .setOrigin(0, 0.5)
+          .setTileScale(sc, sc)
+          .setDepth(1),
+      );
+    }
+    // the chute at the belt's end and the bucket under its mouth
+    const c = this.chuteBox();
+    put(
+      this.add.image(c.x, c.y, q("chute")).setOrigin(0, 0).setDisplaySize(c.w, c.h).setDepth(1.5),
+    );
+    const bin = this.bin();
+    const bk = this.bucketSize();
+    put(this.add.image(bin.x, bin.y, q("bucket")).setDisplaySize(bk.w, bk.h).setDepth(2));
+
+    // the stove under the pot (its flame follows the combo), then the pot
+    const pf = frameOf("pot");
+    const k = pw / pf.w;
+    const centreFrac = 75 / pf.h; // the opening's centre, as a fraction of the picture's height
+    const potBottom = y + (1 - centreFrac) * pf.h * k;
+    const sf = frameOf("stove-1");
+    const ks = (1.05 * pw) / sf.w;
+    this.stoveImg = put(
+      this.add
+        .image(x, potBottom - 0.07 * pw, q("stove-1"))
+        .setOrigin(0.5, 0)
+        .setScale(ks)
+        .setDepth(1.9),
+    );
+    put(this.add.image(x, y, q("pot")).setOrigin(0.5, centreFrac).setScale(k).setDepth(2));
+    this.brothImg = put(this.add.image(x, y, q("broth")).setDepth(2.2));
+    // the fill gauge: a lit star over each of the three stars pressed into the pot's front (the lowest lights first)
+    const lf = frameOf("star-lit");
+    for (const dy of [0.429, 0.316, 0.196]) {
+      const sk = (0.125 * pw) / lf.w;
+      const star = put(
+        this.add
+          .image(x, y + dy * pw, q("star-lit"))
+          .setScale(sk)
+          .setDepth(3.1)
+          .setVisible(false)
+          .setData("b", sk),
+      );
+      this.starImgs.push(star);
+    }
+    this.paintStars(false);
+
+    // bubbles on the broth and steam that rises and fades before it reaches the belt
+    if (this.textures.exists(q("bubble-2"))) {
+      const bf = frameOf("bubble-2");
+      for (let i = 0; i < 3; i++) {
+        const base = (pw * 0.05) / bf.w;
+        const b = put(this.add.image(x, y, q("bubble-2")).setScale(base).setDepth(2.4));
+        this.bubbles.push(b);
+        if (!quiet)
+          this.tweens.add({
+            targets: b,
+            scale: { from: base * 0.3, to: base * 1.2 },
+            alpha: { from: 1, to: 0 },
+            duration: 900 + i * 260,
+            delay: i * 420,
+            repeat: -1,
+          });
+      }
+    }
+    if (!quiet && this.textures.exists(q("steam-1")) && this.textures.exists(q("steam-3"))) {
+      const topY = Math.max(y - pw * 0.42, beltBottom + 10);
+      for (let i = 0; i < 4; i++) {
+        const name = i % 2 ? "steam-3" : "steam-1";
+        const base = (pw * 0.2) / frameOf(name).w;
+        const puff = put(
+          this.add
+            .image(x + (i - 1.5) * pw * 0.14, y, q(name))
+            .setScale(base)
+            .setAlpha(0)
+            .setDepth(2.3),
+        );
+        this.tweens.add({
+          targets: puff,
+          y: { from: y - ry * 0.4, to: topY },
+          alpha: { from: 0.5, to: 0 },
+          scale: { from: base * 0.6, to: base * 1.5 },
+          duration: 2300,
+          delay: i * 560,
+          repeat: -1,
+        });
+      }
+    }
+    this.paintBroth(this.brothShown);
+    this.setFlame(this.stats.combo);
+  }
+
+  /** Paints the pot version (stove, chute, bucket, pot, steam, bubbles, flame, stars) at the current size; with the version off it only clears it. */
+  private drawPot(): void {
+    const g = this.potGfx;
+    const f = this.potFrontGfx;
+    g.clear();
+    f.clear();
+    this.clearPotFx();
+    if (!this.pot) {
+      this.brothGfx.clear();
+      return;
+    }
+    const { x, y } = this.potPos();
+    const pw = this.potW();
+    const rx = pw / 2;
+    const ry = this.potRy();
+    const bh = this.potBodyH();
+    const quiet = this.reduced();
+    if (this.artOn()) {
+      this.drawPotArt(x, y, pw, ry);
+      return;
+    }
+
+    // stove, with its gold knob
+    g.fillStyle(0x3b3935, 1);
+    g.fillRoundedRect(x - pw * 0.66, y + bh * 0.92, pw * 1.32, pw * 0.2, 10);
+    g.fillStyle(0x5a5650, 1);
+    g.fillRoundedRect(x - pw * 0.66, y + bh * 0.92, pw * 1.32, pw * 0.05, 8);
+    g.fillStyle(0xd9a441, 1);
+    g.fillCircle(x, y + bh * 0.92 + pw * 0.125, pw * 0.05);
+
+    // the belt's end chute (a copper ramp) and the bucket under it: what gets past falls in here
+    const bin = this.bin();
+    const bk = this.bucketSize();
+    const beltBottom = this.beltY() + this.beltH() / 2;
+    const x1 = this.beltEnd() + 14;
+    const mouthY = bin.y - bk.h / 2 - 6;
+    g.fillStyle(0xc4772e, 1);
+    g.fillPoints(
+      [
+        { x: x1 - this.beltH() * 0.5, y: beltBottom - 6 },
+        { x: x1 + this.beltH() * 0.05, y: beltBottom - 6 },
+        { x: bin.x + bk.w * 0.22, y: mouthY },
+        { x: bin.x - bk.w * 0.22, y: mouthY },
+      ],
+      true,
+    );
+    g.fillStyle(0xe0954a, 0.9);
+    g.fillPoints(
+      [
+        { x: x1 - this.beltH() * 0.5, y: beltBottom - 6 },
+        { x: x1 - this.beltH() * 0.38, y: beltBottom - 6 },
+        { x: bin.x - bk.w * 0.1, y: mouthY },
+        { x: bin.x - bk.w * 0.22, y: mouthY },
+      ],
+      true,
+    );
+    g.fillStyle(0x3a2616, 1);
+    g.fillEllipse(bin.x, bin.y - bk.h / 2, bk.w, bk.w * 0.24);
+    f.fillStyle(0xa8743d, 1);
+    f.fillPoints(
+      [
+        { x: bin.x - bk.w / 2, y: bin.y - bk.h / 2 },
+        { x: bin.x + bk.w / 2, y: bin.y - bk.h / 2 },
+        { x: bin.x + bk.w * 0.41, y: bin.y + bk.h / 2 },
+        { x: bin.x - bk.w * 0.41, y: bin.y + bk.h / 2 },
+      ],
+      true,
+    );
+    f.lineStyle(3, 0x6e4a26, 1);
+    for (const t of [0.12, 0.78]) {
+      const yy = bin.y - bk.h / 2 + bk.h * t;
+      const half = bk.w * (0.5 - 0.09 * t);
+      f.lineBetween(bin.x - half, yy, bin.x + half, yy);
+    }
+    f.fillStyle(0x6fb04e, 1);
+    const lr = bk.w * 0.2;
+    f.fillPoints(
+      [
+        { x: bin.x, y: bin.y - lr + bk.h * 0.05 },
+        { x: bin.x + lr * 0.75, y: bin.y + bk.h * 0.05 },
+        { x: bin.x, y: bin.y + lr + bk.h * 0.05 },
+        { x: bin.x - lr * 0.75, y: bin.y + bk.h * 0.05 },
+      ],
+      true,
+    );
+
+    // the pot: its inside (dark), then the broth (brothGfx), then the front body and rim over the pieces that drop in
+    g.fillStyle(0x4a2a17, 1);
+    g.fillEllipse(x, y, pw, ry * 2);
+    const body: { x: number; y: number }[] = [{ x: x - rx, y }];
+    const cr = pw * 0.12;
+    for (let i = 0; i <= 6; i++) {
+      const a = (i / 6) * (Math.PI / 2);
+      body.push({ x: x - rx + cr - Math.cos(a) * cr, y: y + bh - cr + Math.sin(a) * cr });
+    }
+    for (let i = 0; i <= 6; i++) {
+      const a = (i / 6) * (Math.PI / 2);
+      body.push({ x: x + rx - cr + Math.sin(a) * cr, y: y + bh - cr + Math.cos(a) * cr });
+    }
+    body.push({ x: x + rx, y });
+    for (let i = 0; i <= 24; i++) {
+      const a = (i / 24) * Math.PI; // the lower half of the opening, right to left
+      body.push({ x: x + Math.cos(a) * rx, y: y + Math.sin(a) * ry });
+    }
+    f.fillStyle(0xc4772e, 1);
+    f.fillPoints(body, true);
+    f.fillStyle(0xe0954a, 0.85);
+    f.fillRoundedRect(x - rx * 0.84, y + ry * 0.9, rx * 0.14, (bh - ry) * 0.62, 5);
+    f.lineStyle(Math.max(3, pw * 0.03), 0xd7dadf, 1);
+    f.strokeEllipse(x, y, pw, ry * 2);
+    f.lineStyle(Math.max(4, pw * 0.035), 0xe3b04a, 1);
+    f.strokeEllipse(x - rx - pw * 0.04, y + bh * 0.22, pw * 0.12, pw * 0.1);
+    f.strokeEllipse(x + rx + pw * 0.04, y + bh * 0.22, pw * 0.12, pw * 0.1);
+
+    // the fill gauge: three stars on the pot's front (the first lights at the first piece, the others at the star counts)
+    const span = bh - ry;
+    for (const t of [0.78, 0.5, 0.22]) {
+      const star = this.add
+        .star(x, y + ry + span * t, 5, pw * 0.017, pw * 0.04, 0xffd24a, 1)
+        .setDepth(3.1);
+      this.potFx.push(star);
+      this.starObjs.push(star);
+    }
+    this.paintStars(false);
+
+    // the flame under the pot (it grows with the combo)
+    for (let i = 0; i < 5; i++) {
+      const fl = this.add
+        .ellipse(x + (i - 2) * pw * 0.11, y + bh + 4, pw * 0.07, pw * 0.1, 0x4aa8ff, 0.95)
+        .setDepth(2.6);
+      this.potFx.push(fl);
+      this.flame.push(fl);
+      if (!quiet)
+        this.tweens.add({
+          targets: fl,
+          alpha: 0.6,
+          duration: 180 + i * 40,
+          yoyo: true,
+          repeat: -1,
+        });
+    }
+    // bubbles on the broth, and steam that rises and fades before it reaches the belt
+    for (let i = 0; i < 3; i++) {
+      const b = this.add.circle(x, y, Math.max(2, pw * 0.02), 0xffffff, 0).setDepth(2.4);
+      b.setStrokeStyle(1.5, 0xffffff, 0.75);
+      this.potFx.push(b);
+      this.bubbles.push(b);
+      if (!quiet)
+        this.tweens.add({
+          targets: b,
+          scale: { from: 0.3, to: 1.2 },
+          alpha: { from: 1, to: 0 },
+          duration: 900 + i * 260,
+          delay: i * 420,
+          repeat: -1,
+        });
+    }
+    if (!quiet) {
+      const topY = Math.max(y - pw * 0.42, beltBottom + 10);
+      for (let i = 0; i < 4; i++) {
+        const puff = this.add
+          .circle(x + (i - 1.5) * pw * 0.12, y, pw * 0.055, 0xffffff, 0)
+          .setDepth(2.3);
+        this.potFx.push(puff);
+        this.tweens.add({
+          targets: puff,
+          y: { from: y - ry * 0.4, to: topY },
+          alpha: { from: 0.3, to: 0 },
+          scale: { from: 0.6, to: 1.6 },
+          duration: 2300,
+          delay: i * 560,
+          repeat: -1,
+        });
+      }
+    }
+    this.paintBroth(this.brothShown);
+  }
+
+  /** The broth: a warm ellipse that fills the pot's opening as pieces land (`level` 0..1), with herb flecks and the bubbles riding on it. */
+  private paintBroth(level: number): void {
+    const g = this.brothGfx;
+    g.clear();
+    if (!this.pot) return;
+    const { x, y } = this.potPos();
+    const pw = this.potW();
+    const ry = this.potRy();
+    if (this.brothImg) {
+      // the painted broth: squashed to the pot's opening, it swells and rises as pieces land
+      const kk = 0.62 + 0.38 * level;
+      this.brothImg
+        .setPosition(x, y + pw * 0.012 + pw * 0.045 * (1 - level))
+        .setDisplaySize(pw * 0.74 * kk, pw * 0.17 * kk);
+      this.bubbles.forEach((b, i) =>
+        b.setPosition(x + (i - 1) * pw * 0.18 * kk, y + pw * 0.03 + (i % 2 ? 0.02 : -0.01) * pw),
+      );
+      return;
+    }
+    const k = 0.5 + 0.47 * level;
+    const cy = y + ry * (1 - level) * 0.55;
+    g.fillStyle(0xe59a2f, 1);
+    g.fillEllipse(x, cy, pw * k, ry * 2 * k);
+    g.fillStyle(0xf2b24a, 0.9);
+    g.fillEllipse(x, cy - ry * 0.1 * k, pw * k * 0.8, ry * 2 * k * 0.6);
+    g.fillStyle(0x6fa84a, 1);
+    for (const [dx, dy] of [
+      [-0.18, 0],
+      [0.12, -0.06],
+      [0.2, 0.08],
+      [-0.05, 0.1],
+    ] as const)
+      g.fillCircle(x + dx * pw * k, cy + dy * ry * 2 * k, Math.max(1.5, pw * 0.008));
+    this.bubbles.forEach((b, i) =>
+      b.setPosition(x + (i - 1) * pw * 0.2 * k, cy + (i % 2 ? 0.2 : -0.1) * ry * k),
+    );
+  }
+
+  /** Lights the gauge stars for the pieces that have landed; `pop` makes a newly lit star swell once. */
+  private paintStars(pop: boolean): void {
+    const [two, three] = starsAtFor(this.assist);
+    const lit = this.landed >= three ? 3 : this.landed >= two ? 2 : this.landed >= 1 ? 1 : 0;
+    this.starImgs.forEach((s, i) => {
+      const on = i < lit;
+      s.setVisible(on);
+      const b = (s.getData("b") as number | undefined) ?? s.scale;
+      if (pop && on && i >= this.starsLit && !this.reduced()) {
+        s.setScale(b * 1.9);
+        this.tweens.add({ targets: s, scale: b, duration: 320, ease: Phaser.Math.Easing.Back.Out });
+      }
+    });
+    this.starObjs.forEach((s, i) => {
+      const on = i < lit;
+      s.setFillStyle(on ? 0xffd24a : 0x000000, on ? 1 : 0);
+      s.setStrokeStyle(on ? 2 : 1.5, on ? 0xfff0b0 : 0xf5c96a, on ? 1 : 0.7);
+      if (pop && on && i >= this.starsLit && !this.reduced()) {
+        s.setScale(1.9);
+        this.tweens.add({ targets: s, scale: 1, duration: 320, ease: Phaser.Math.Easing.Back.Out });
+      }
+    });
+    this.starsLit = lit;
+  }
+
+  /** The flame grows with the combo (0 = low, 10 in a row = full); looks only. */
+  private setFlame(combo: number): void {
+    const k = 0.8 + 0.6 * Math.min(1, combo / 10);
+    for (const fl of this.flame) fl.setScale(1, k);
+    // the painted stove: a low flame, a middle one from 3 in a row, a full one from 7
+    this.stoveImg?.setTexture(`qcp-stove-${combo >= 7 ? 3 : combo >= 3 ? 2 : 1}`);
+  }
+
+  /** A piece has landed in the pot: the broth and the stars move on (once per cut: `first` is the first half) and a small splash rises. */
+  private potLanded(tx: number, ty: number, first: boolean): void {
+    if (first) {
+      this.landed++;
+      this.paintStars(true);
+      // one splash a cut (the first half to land), never closer than 90 ms to the last (a fast swipe must not stack them)
+      if (this.time.now - this.lastSplashAt > 90) {
+        this.lastSplashAt = this.time.now;
+        AudioManager.playPotSplash(this.stats.combo);
+      }
+    }
+    if (this.reduced()) return;
+    if (this.artOn() && this.textures.exists(`qcp-splash-${POT_SPLASH_FRAMES}`)) {
+      // the painted splash: six frames from the surface, rising from the broth
+      const sp = this.add
+        .image(tx, ty + this.potRy() * 0.35, "qcp-splash-1")
+        .setOrigin(0.5, 1)
+        .setDepth(2.6);
+      const sk = (this.potW() * 0.3) / 200;
+      const ms = 420;
+      this.tweens.addCounter({
+        from: 0,
+        to: 1,
+        duration: ms,
+        onUpdate: (tween) => {
+          const f = Math.min(
+            POT_SPLASH_FRAMES,
+            1 + Math.floor((tween.getValue() ?? 0) * POT_SPLASH_FRAMES),
+          );
+          sp.setTexture(`qcp-splash-${f}`).setScale(sk);
+        },
+        onComplete: () => sp.destroy(),
+      });
+      return;
+    }
+    for (let i = 0; i < 4; i++) {
+      const dot = this.add.circle(tx, ty, 3, 0xf2b24a, 1).setDepth(2.5);
+      const a = -Math.PI / 2 + (i - 1.5) * 0.5;
+      this.tweens.add({
+        targets: dot,
+        x: tx + Math.cos(a) * this.potW() * 0.14,
+        y: ty + Math.sin(a) * this.potW() * 0.14,
+        alpha: 0,
+        duration: 340,
+        onComplete: () => dot.destroy(),
+      });
+    }
+    const ring = this.add
+      .ellipse(tx, ty, this.potW() * 0.1, this.potRy() * 0.5)
+      .setStrokeStyle(2, 0xfff0b0, 0.9)
+      .setDepth(2.5);
+    this.tweens.add({
+      targets: ring,
+      scaleX: 2.4,
+      scaleY: 2.4,
+      alpha: 0,
+      duration: 380,
+      onComplete: () => ring.destroy(),
+    });
+  }
+
+  /** A cut half arcs up and over into the pot, drops behind its front rim and splashes. */
+  private dropIntoPot(
+    half: Phaser.GameObjects.Image,
+    it: Item,
+    dir: number,
+    nx: number,
+    ny: number,
+    rot: number,
+  ): void {
+    const pos = this.potPos();
+    const x0 = it.x + nx * dir * 6;
+    const y0 = this.beltY() + ny * dir * 6;
+    const tx = pos.x + dir * this.potW() * 0.07;
+    const ty = pos.y + this.potRy() * 0.1;
+    const hop = it.r * 1.1;
+    const s0 = (it.scale ?? 1) * ((half.getData("k") as number | undefined) ?? 1);
+    half.setPosition(x0, y0);
+    this.tweens.addCounter({
+      from: 0,
+      to: 1,
+      duration: 520,
+      ease: Phaser.Math.Easing.Sine.InOut,
+      onUpdate: (tween) => {
+        const p = tween.getValue() ?? 0;
+        half.setPosition(x0 + (tx - x0) * p, y0 + (ty - y0) * p - 4 * hop * p * (1 - p));
+        half.setRotation(rot + dir * 2.2 * p);
+        half.setScale(s0 * (1 - 0.45 * p));
+      },
+      onComplete: () => {
+        half.setDepth(2.5);
+        this.potLanded(tx, ty, dir === -1);
+        this.tweens.add({
+          targets: half,
+          y: ty + this.potRy() * 0.6,
+          alpha: 0,
+          duration: 200,
+          onComplete: () => half.destroy(),
+        });
+      },
+    });
+  }
+
   // ── run lifecycle ─────────────────────────────────────────────────────
   /** A fresh run (also Replay): every item, half and number back to the start. */
   private start(cfg?: {
@@ -280,6 +929,12 @@ export class PrepRushScene extends Phaser.Scene {
     this.assist = this.mode === "quick" && cfg?.assist === true;
     // Collection cosmetics (collection/collection.ts): only Quick Cut wears them.
     this.look = this.mode === "quick" ? (cfg?.look ?? {}) : {};
+    // The pot version (config/potMode.ts): only Quick Cut, only when it is switched on.
+    this.pot = this.mode === "quick" && potOn();
+    this.game.canvas.dataset["pot"] = this.pot ? "1" : "0"; // test state (tools/e2e/potmode.mjs), like the screens' data-phase
+    this.landed = 0;
+    this.brothShown = 0;
+    this.starsLit = 0;
     for (const it of this.items) {
       this.tweens.killTweensOf(it.img);
       it.img.destroy();
@@ -298,9 +953,14 @@ export class PrepRushScene extends Phaser.Scene {
     this.sinceSpawn = intervalAt(0, this.mode) * 0.6;
     this.sinceStats = 0;
     // Quick Cut's daily challenge brings its own seed; every other run uses the fixed one.
-    this.next = rushSequence(this.mode === "quick" && cfg?.seed ? cfg.seed : undefined);
+    this.next = rushSequence(
+      this.mode === "quick" && cfg?.seed ? cfg.seed : undefined,
+      this.pot ? POT_KINDS : undefined,
+    );
     this.swipe = null;
     this.running = true;
+    if (this.pot) this.requestArt();
+    this.drawBins(); // the pot or the plate, for this run
     this.emitStats();
   }
 
@@ -353,6 +1013,14 @@ export class PrepRushScene extends Phaser.Scene {
     const step = (speedPx * dt) / 1000;
     this.slatOffset += step;
     this.drawBelt();
+    if (this.pot) {
+      // the broth rises smoothly to the level the landed pieces give (three-star count = a full pot)
+      const target = Math.min(1, this.landed / starsAtFor(this.assist)[1]);
+      if (Math.abs(target - this.brothShown) > 0.002) {
+        this.brothShown += (target - this.brothShown) * Math.min(1, dt / 220);
+        this.paintBroth(this.brothShown);
+      }
+    }
     for (const it of this.items) {
       if (it.state !== "belt") {
         it.spark?.setVisible(false);
@@ -411,7 +1079,9 @@ export class PrepRushScene extends Phaser.Scene {
         fontFamily: "Fraunces, serif",
         fontSize: `${size}px`,
         fontStyle: "900",
-        color: "#7a3f12",
+        // on the painted kitchen the dark brown vanishes: cream with a dark outline reads on any picture
+        color: this.artOn() ? "#fff4d6" : "#7a3f12",
+        ...(this.artOn() ? { stroke: "#4a2a10", strokeThickness: Math.round(size * 0.16) } : {}),
       })
       .setOrigin(0.5);
     const parts: Phaser.GameObjects.GameObject[] = [label];
@@ -508,6 +1178,7 @@ export class PrepRushScene extends Phaser.Scene {
       if (this.mode === "quick") this.milestoneBeat();
     }
     this.splitIntoBowl(it, angle, clean);
+    if (this.pot) this.setFlame(this.stats.combo);
     this.emitStats();
   }
 
@@ -542,10 +1213,15 @@ export class PrepRushScene extends Phaser.Scene {
     this.stats = scoreMiss(this.stats);
     AudioManager.playSfx("plate");
     const bin = this.bin();
+    if (this.pot) {
+      // into the bucket: it drops behind the bucket's front (the bucket body is drawn over it)
+      this.setFlame(0);
+      it.img.setDepth(2.5);
+    }
     this.tweens.add({
       targets: it.img,
       x: bin.x,
-      y: bin.y,
+      y: this.pot ? this.bucketMouthY() : bin.y,
       alpha: 0.2,
       scale: 0.6,
       duration: this.reduced() ? 120 : 420,
@@ -561,26 +1237,47 @@ export class PrepRushScene extends Phaser.Scene {
     const src = this.textures.get(key).getSourceImage() as HTMLCanvasElement;
     const tw = src.width;
     const th = src.height;
-    const rot = angle - Math.PI / 2;
+    // the pot version with its art: each half is the painted cut half (the cut face showing), the second mirrored
+    const halfKey =
+      this.artOn() && this.textures.exists(`qcp-${it.kind}-half`) ? `qcp-${it.kind}-half` : null;
+    const halfK = halfKey
+      ? Math.min(
+          (2 * this.radiusOf(it.kind) * 0.95) /
+            (this.textures.get(halfKey).getSourceImage().width as number),
+          (2 * GEOMETRY[it.kind].RY_FRAC * this.u * PREP_RUSH.SIZE_FRAC * 0.95) /
+            (this.textures.get(halfKey).getSourceImage().height as number),
+        )
+      : 1;
+    // a carrot is cut ACROSS (never turned to the swipe, which would stand it on its end)
+    const rot = it.kind === "carrot" ? 0 : angle - Math.PI / 2;
     const bowl = this.bowl();
     const nx = Math.cos(rot);
     const ny = Math.sin(rot);
     [0, 1].forEach((side) => {
       const half = this.add
-        .image(it.x, this.beltY(), key)
+        .image(it.x, this.beltY(), halfKey ?? key)
         .setDepth(6)
         .setRotation(rot)
-        .setScale(it.scale ?? 1);
+        .setScale((it.scale ?? 1) * halfK);
       if (it.golden) half.setTint(0xffd24a);
-      half.setCrop(side === 0 ? 0 : tw / 2, 0, tw / 2, th);
+      if (halfKey) half.setFlipX(side === 1).setData("k", halfK);
+      else half.setCrop(side === 0 ? 0 : tw / 2, 0, tw / 2, th);
       const dir = side === 0 ? -1 : 1;
       if (this.reduced()) {
         this.tweens.add({
           targets: half,
           alpha: 0,
           duration: 200,
-          onComplete: () => half.destroy(),
+          onComplete: () => {
+            half.destroy();
+            // the pot version still fills (no flight, no splash): the piece "lands" as it fades
+            if (this.pot && side === 0) this.potLanded(this.potPos().x, this.potPos().y, true);
+          },
         });
+        return;
+      }
+      if (this.pot) {
+        this.dropIntoPot(half, it, dir, nx, ny, rot);
         return;
       }
       if (this.mode === "quick") {
@@ -684,7 +1381,7 @@ export class PrepRushScene extends Phaser.Scene {
   private release(it: Item): void {
     it.state = "free";
     this.tweens.killTweensOf(it.img);
-    it.img.setVisible(false);
+    it.img.setDepth(5).setVisible(false);
     it.spark?.setVisible(false);
   }
 

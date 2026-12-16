@@ -22,6 +22,7 @@ import { useLandscape } from "@/components/kc/game/layoutMode";
 import { landscapeGameArt } from "@/game/landscapeArt";
 import { tourDue } from "@/game/poster/tourData";
 import { useGameTour } from "../poster/tourBus";
+import { fitCard } from "../common/useFitScale";
 
 type Phase = "playing" | "paused" | "failed" | "won";
 const art = (name: string) => `${import.meta.env.BASE_URL}business/carpark/${name}.webp`;
@@ -595,8 +596,11 @@ function Overlay({
   children: ReactNode;
 }) {
   return (
-    <div className="absolute inset-0 z-30 flex overflow-y-auto overscroll-contain bg-[#21160f]/60 p-5 backdrop-blur-sm land:p-2">
-      <div className="m-auto w-full max-w-sm rounded-[28px] border-2 border-[#dfbd78] bg-[#fff2d7] p-5 text-center shadow-2xl">
+    <div className="absolute inset-0 z-30 flex items-center justify-center overflow-hidden bg-[#21160f]/60 p-5 backdrop-blur-sm land:p-2">
+      <div
+        ref={fitCard}
+        className="kc-fit m-auto w-full max-w-sm rounded-[28px] border-2 border-[#dfbd78] bg-[#fff2d7] p-5 text-center shadow-2xl"
+      >
         {picture ? (
           <img src={picture} alt="" draggable={false} className="mx-auto h-20 w-20 rounded-full" />
         ) : (

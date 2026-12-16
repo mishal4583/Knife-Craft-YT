@@ -226,16 +226,17 @@ console.log("W. Wages unchanged");
 
 console.log("C. Capacity");
 {
-  const chef = saveAt(16);
+  // Moved from L16 to L24 (RULE CHANGE, developer 2026-12-16: the optional guests and walk-ins start at L21; at L24 two guests fill the chef's two seats).
+  const chef = saveAt(24);
   // Rule changed (developer 2026-10-31): he is hired from level 30; the seat he adds is the same at any level.
   const hired = hireRestaurantStaff(chef, "prep-cook", 30);
   assert(
     hired.ok &&
       menuGuestCapacity(chef) === 2 &&
       menuGuestCapacity(hired.save) === 3 &&
-      walkInsFor(chef, 16) === 0 &&
-      walkInsFor(hired.save, 16) === 1,
-    "C1: a Prep Cook adds a seat — at L16 it makes room for the walk-in",
+      walkInsFor(chef, 24) === 0 &&
+      walkInsFor(hired.save, 24) === 1,
+    "C1: a Prep Cook adds a seat — at L24 it makes room for the walk-in",
   );
 }
 

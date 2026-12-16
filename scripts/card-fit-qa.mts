@@ -53,6 +53,37 @@ for (const f of cards) {
     `D ${f}: no own max-h + overflow-y-auto pair`,
   );
 }
+// F the mini-games' dark overlays (how-to, pause, result cards): the centred card fits through `ref={fitCard}`, and no overlay is left as a scrolling host around an `m-auto` card
+// (that card sat at the top and ran off the bottom of a short window, and the hidden bar hid that there was more)
+const games = [
+  "inventory/CarParkGame.tsx",
+  "inventory/DeliveryInspectionGame.tsx",
+  "inventory/FridgeSortGame.tsx",
+  "inventory/KitchenDispatchGame.tsx",
+  "inventory/StockroomSortGame.tsx",
+  "restaurant/FridgeCheckGame.tsx",
+  "sauce/SauceStationGame.tsx",
+];
+for (const f of games) {
+  const t = read(K + f);
+  const old = t
+    .split("\n")
+    .some(
+      (l, i, a) =>
+        /flex overflow-y-auto overscroll-contain/.test(l) &&
+        /absolute inset-0/.test(l) &&
+        a.slice(i + 1, i + 9).some((x) => /<div className="(relative )?m-auto /.test(x)),
+    );
+  assert(
+    /ref=\{fitCard\}/.test(t) && /from "\.\.\/common\/useFitScale"/.test(t) && !old,
+    `F ${f}: its overlay cards fit (fitCard), none left as a scrolling host`,
+  );
+}
+const fc = read(K + "restaurant/FridgeCheckHowTo.tsx");
+assert(
+  /kc-fit kc-fit-split/.test(fc) && /useFitScale\(cardRef/.test(fc) && !/max-h-\[92%\]/.test(fc),
+  "F FridgeCheckHowTo: the card fits and only its body scrolls in the floor mode",
+);
 const served = read(K + "game/servedCard.css");
 const wrap = served.slice(served.indexOf('[data-orient="landscape"] .sv-wrap {'));
 const wrapBody = wrap.slice(0, wrap.indexOf("}"));

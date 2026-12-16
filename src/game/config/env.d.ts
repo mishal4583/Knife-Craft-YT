@@ -5,4 +5,5 @@ interface ImportMetaEnv {
   /** "0" builds the longer opening (intro, Market first, hires in the service); see youtubeOpening.ts. */
   readonly VITE_YT_OPENING?: string;
   readonly VITE_YT_FRONTDOOR?: string;
+  readonly VITE_YT_POT?: string;
 }

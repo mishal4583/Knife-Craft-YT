@@ -75,13 +75,20 @@ console.log("A. Overlays that fit a short screen");
     for (const id of ids) {
       const at = s.indexOf(`data-testid="${id}"`);
       const win = at < 0 ? "" : s.slice(Math.max(0, at - 260), at + 360);
-      if (!/flex overflow-y-auto overscroll-contain/.test(win) || !/\bm-auto\b/.test(win))
+      // RULE CHANGE (developer 2026-12-16, "optimize all the cards ... according to the screen size and do not show the scroll bar"): these cards no longer scroll inside a scrolling overlay (the
+      // card sat at the top and ran off a short window): the overlay centres and clips, and the card shrinks to its room (`kc-fit`, `ref={fitCard}`; card-fit-qa F guards it).
+      if (
+        !/flex items-center justify-center overflow-hidden/.test(win) ||
+        !/ref=\{fitCard\}/.test(win) ||
+        !/kc-fit/.test(win) ||
+        !/\bm-auto\b/.test(win)
+      )
         notScrolling.push(`${f}:${id}`);
     }
   }
   assert(
     notScrolling.length === 0,
-    "A2: each plain guide, pause and result card scrolls with its overlay and centres with m-auto",
+    "A2: each plain guide, pause and result card is centred by its overlay and fits its window (kc-fit), with no scrolling host",
     notScrolling,
   );
 

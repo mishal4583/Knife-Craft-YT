@@ -49,7 +49,14 @@ export const PREP_RUSH = {
   POINTS: { PREPARED: 10, CLEAN: 5, COMBO_EVERY: 5, COMBO_BONUS: 10 },
 } as const;
 
-export type RushKind = (typeof PREP_RUSH.KINDS)[number];
+/** Every food the belt can carry: the four of Prep Rush, and the carrot that only the pot version of Quick Cut brings (config/potMode.ts). */
+export type RushKind = (typeof PREP_RUSH.KINDS)[number] | "carrot";
+
+/**
+ * The pot version's foods (developer 2026-12-16: "carrot"): soup foods, tomato, onion, potato and carrot, so an orange never falls into the soup.
+ * Prep Rush and the plain Quick Cut keep `PREP_RUSH.KINDS` and their exact sequences.
+ */
+export const POT_KINDS: readonly RushKind[] = ["tomato", "onion", "potato", "carrot"];
 
 export type RushStats = {
   score: number;
@@ -196,7 +203,10 @@ export function intervalAt(ms: number, mode: RushMode = "rush"): number {
  * kind three times running (a little variety, never a pattern that can't
  * be read). The same seed always gives the same sequence.
  */
-export function rushSequence(seed: number = PREP_RUSH.SEED): () => RushKind {
+export function rushSequence(
+  seed: number = PREP_RUSH.SEED,
+  kinds: readonly RushKind[] = PREP_RUSH.KINDS,
+): () => RushKind {
   let a = seed >>> 0;
   const rand = () => {
     a = (a + 0x6d2b79f5) >>> 0;
@@ -207,9 +217,9 @@ export function rushSequence(seed: number = PREP_RUSH.SEED): () => RushKind {
   };
   const last: RushKind[] = [];
   return () => {
-    let k = PREP_RUSH.KINDS[Math.floor(rand() * PREP_RUSH.KINDS.length)]!;
+    let k = kinds[Math.floor(rand() * kinds.length)]!;
     if (last.length === 2 && last[0] === k && last[1] === k)
-      k = PREP_RUSH.KINDS[(PREP_RUSH.KINDS.indexOf(k) + 1) % PREP_RUSH.KINDS.length]!;
+      k = kinds[(kinds.indexOf(k) + 1) % kinds.length]!;
     last.push(k);
     if (last.length > 2) last.shift();
     return k;

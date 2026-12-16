@@ -495,8 +495,9 @@ console.log("K. Step 5b: the cast's voices and the cut-sound packs (CC0 recordin
     ...fetchPy.matchAll(/previews\/\d+\/(\d+)_\d+-hq\.mp3", "[^"]*\(Freesound, CC0\)"/g),
   ];
   assert(
-    ids.length >= 15 && (fetchPy.match(/"feel", "\d+\.mp3"/g) ?? []).length === 15,
-    "K5: all fifteen sources are listed as Freesound CC0 in the fetch script, each with its licence page",
+    // RULE CHANGE (developer 2026-12-16, Quick Cut pot version): a sixteenth recording, the splash of a piece landing in the soup (pot-splash-1, AardsReal, CC0).
+    ids.length >= 16 && (fetchPy.match(/"feel", "\d+\.mp3"/g) ?? []).length === 16,
+    "K5: all sixteen sources are listed as Freesound CC0 in the fetch script, each with its licence page",
   );
   const audio = read("src/game/AudioManager.ts");
   assert(

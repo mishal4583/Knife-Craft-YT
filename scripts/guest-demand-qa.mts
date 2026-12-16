@@ -211,7 +211,8 @@ const oldTotal = (s: SaveData, n: number) => {
 }
 {
   // Rush hours: a day opened at `start` has Lunch/Dinner/…; the pull reads the meal of each service.
-  const start = DINE_IN + 4;
+  // RULE CHANGE (developer 2026-12-16): the pull only exists where guests do (from L21), so the day opens at L31 (was DINE_IN + 4).
+  const start = 31;
   const opened = openDay(saveAt(start, { roles: 4 }), start);
   const names = P.servicesForDayAt(start);
   const rows = names.map((name, i) => ({
@@ -231,7 +232,8 @@ const oldTotal = (s: SaveData, n: number) => {
 }
 {
   const bad: string[] = [];
-  for (const n of [DINE_IN, DINE_IN + 10, 55, 75, 91])
+  for (const n of [23, 33, 55, 75, 91])
+    // were [DINE_IN, DINE_IN + 10, ...]: no guests (so no demand arithmetic) before L21, 2026-12-16
     for (const sh of shapes) {
       const s = saveAt(n, sh);
       const d = G.guestDemandFor(s, n, M.menuGuestCapacity(s));

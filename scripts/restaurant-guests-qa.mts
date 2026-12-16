@@ -98,19 +98,21 @@ assert(
   menuGuestsPerService(4) === 0 &&
     menuGuestsPerService(5) === 0 &&
     menuGuestsPerService(10) === 0 &&
-    // 91-level campaign (2026-11-07): old L21 / 51 / 121 / 201 → L11 / 31 / 55 / 75.
-    menuGuestsPerService(11) === 2 &&
-    // +1 from old L51 (economy F3, developer 2026-10-12).
-    menuGuestsPerService(30) === 2 &&
-    menuGuestsPerService(31) === 4 &&
-    menuGuestsPerService(55) === 5 &&
-    menuGuestsPerService(75) === 6 &&
-    menuGuestsPerService(91) === 6 &&
+    // RULE CHANGE (developer 2026-12-16): the optional guests start at L21 and the schedule is a third lighter: 1 / 3 / 3 / 4 from L21 / 31 / 55 / 75 (was 2 / 4 / 5 / 6 from L11 / 31 / 55 / 75).
+    menuGuestsPerService(11) === 0 &&
+    menuGuestsPerService(20) === 0 &&
+    menuGuestsPerService(21) === 1 &&
+    menuGuestsPerService(30) === 1 &&
+    menuGuestsPerService(31) === 3 &&
+    menuGuestsPerService(55) === 3 &&
+    menuGuestsPerService(75) === 4 &&
+    menuGuestsPerService(91) === 4 &&
     menuGuestQueue(saveAt(4), lv(4)).length === 0 &&
-    // RULE CHANGE (developer 2026-12-10: the optional guests start at Level 11): none at L5-10 although the menu is open.
+    // RULE CHANGE (developer 2026-12-16: the optional guests start at Level 21): none at L5-20 although the menu is open; L23 is the first non-batch level (two guests: the schedule's one and the pull's).
     menuGuestQueue(saveAt(5), lv(5)).length === 0 &&
-    menuGuestQueue(saveAt(11), lv(11)).length === 2,
-  "G1: no guests before L11 (the menu opens at L5, the guests wait); 2 / 4 / 5 / 6 from L11 / 31 / 55 / 75",
+    menuGuestQueue(saveAt(11), lv(11)).length === 0 &&
+    menuGuestQueue(saveAt(23), lv(23)).length === 2,
+  "G1: no guests before L21 (the menu opens at L5, the guests wait); 1 / 3 / 3 / 4 from L21 / 31 / 55 / 75",
 );
 
 console.log("M. Menu control");
@@ -156,8 +158,8 @@ console.log("M. Menu control");
         .join() && menuGuestQueue(saveAt(41), lv(41)).length === 2,
     "M3: the same level brings the same guests (deterministic)",
   );
-  // RULE CHANGE (developer 2026-12-10: guests start at L11, the menu choice is far later): checked at L11.
-  const early = menuGuestQueue(saveAt(11, ["biz-garden-salad"]), lv(11));
+  // RULE CHANGE (developer 2026-12-16: guests start at L21, the menu choice is far later): checked at L23, the first non-batch level with guests.
+  const early = menuGuestQueue(saveAt(23, ["biz-garden-salad"]), lv(23));
   assert(
     early.length === 2,
     "M4: before the menu-choice level the menu runs itself (a saved switch is ignored)",
@@ -206,10 +208,10 @@ console.log("N. The next guest");
   // since 2026-10-25), so every guest needs the dish's stock (the old L11–14 stock-free menu is gone).
   assert(
     serviceUsesStock(BUSINESS_MENU_FIRST_LEVEL) &&
-      // RULE CHANGE (developer 2026-12-10): the first guest is at L11 now (there is none at L10).
-      nextMenuGuest(saveAt(11), lv(11))!.inStock === false &&
+      // RULE CHANGE (developer 2026-12-16): the first guest is at L23 now (L21 and L22 are batch tables with none, and none before L21).
+      nextMenuGuest(saveAt(23), lv(23))!.inStock === false &&
       nextMenuGuest(saveAt(41), lv(41))!.inStock === false,
-    "N4: stock is live before the menu opens (L3), so from the first guest (L11) a guest needs the dish's stock",
+    "N4: stock is live before the menu opens (L3), so from the first guest (L23) a guest needs the dish's stock",
   );
 }
 

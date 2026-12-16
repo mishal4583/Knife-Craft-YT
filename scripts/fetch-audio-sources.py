@@ -71,6 +71,9 @@ FILES = [
     ("fx", "753538.mp3", "https://cdn.freesound.org/previews/753/753538_12863902-hq.mp3", "Frying Bacon, Seamless Loop, HECKFRICKER (Freesound, CC0)", "https://freesound.org/people/HECKFRICKER/sounds/753538/"),
     ("fx", "462362.mp3", "https://cdn.freesound.org/previews/462/462362_9159316-hq.mp3", "Small applause, Breviceps (Freesound, CC0)", "https://freesound.org/people/Breviceps/sounds/462362/"),
     ("feel", "862074.mp3", "https://cdn.freesound.org/previews/862/862074_15375955-hq.mp3", "260710- Celery Stalk Snap 2, Valerie-Vivegnis (Freesound, CC0)", "https://freesound.org/people/Valerie-Vivegnis/sounds/862074/"),
+    # Quick Cut pot version (developer 2026-12-16): the splash of a piece dropping into the soup. Freesound CC0 upload, the site's high-quality preview; the page was read for its CC0 licence
+    # (Creative Commons 0 link) and its author on 2026-12-16.
+    ("feel", "829677.mp3", "https://cdn.freesound.org/previews/829/829677_13307919-hq.mp3", "Landing in Water (a glass ball into a small pot of water), AardsReal (Freesound, CC0)", "https://freesound.org/people/AardsReal/sounds/829677/"),
 ]
 ZIPS = [
     ("rpg", "rpg_sound_pack.zip", OGA + "rpg_sound_pack.zip", "RPG Sound Pack, artisticdude", "https://opengameart.org/content/rpg-sound-pack"),

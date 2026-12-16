@@ -1,6 +1,6 @@
 """
 Builds the cut-feel sounds (developer 2026-12-06, plan docs/planning/CUTTING-FEEL-BRAINROT-PLAN-2026-12-06.md) from RECORDED, CC0 sources: the cast's voices
-(voice-<mood>-<n>) and the three cut-sound packs (pack-<bonk|pop|crunch>-<n>). Nothing is made in code. The sources are Freesound CC0 uploads fetched by
+(voice-<mood>-<n>), the three cut-sound packs (pack-<bonk|pop|crunch>-<n>) and the pot version's splash (pot-splash-1). Nothing is made in code. The sources are Freesound CC0 uploads fetched by
 scripts/fetch-audio-sources.py into scripts/.audio-src/feel/ (credits and licence pages: docs/AUDIO-CREDITS.md).
 
     python scripts/fetch-audio-sources.py
@@ -38,6 +38,8 @@ SOUNDS = {
     "pack-crunch-1": (106392, 0.6, 0.7),
     "pack-crunch-2": (388020, 0.6, 0.7),
     "pack-crunch-3": (862074, 0.6, 0.7),
+    # Quick Cut pot version (2026-12-16): a piece landing in the soup
+    "pot-splash-1": (829677, 1.0, 0.7),
 }
 
 

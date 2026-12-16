@@ -72,9 +72,10 @@ console.log("A. The rules");
       DINNER_RUSH.hype === 30,
     "A1: from Level 18, the Dinner service, at least two guests, 30 Hype",
   );
-  const n = 18;
+  // Level 23, not 18 (RULE CHANGE, developer 2026-12-16: the optional guests start at L21, so a rush of two guests needs L23, the first non-batch level where the pull brings a second guest).
+  const n = 23;
   const di = dinnerIndex(n);
-  assert(di >= 0, "A2: some service of a day at Level 18 is the Dinner", di);
+  assert(di >= 0, "A2: some service of a day at Level 23 is the Dinner", di);
   const dinner = saveAt(n, di);
   const rush = dinnerRushFor(dinner, n, true);
   assert(

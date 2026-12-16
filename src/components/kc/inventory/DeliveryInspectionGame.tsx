@@ -51,6 +51,7 @@ import { usePaused } from "@/components/kc/story/usePausableTimeout";
 import { landscapeGameArt } from "@/game/landscapeArt";
 import { tourDue } from "@/game/poster/tourData";
 import { useGameTour } from "../poster/tourBus";
+import { fitCard } from "../common/useFitScale";
 
 /**
  * DELIVERY INSPECTION — the screen (rules: business/deliveryInspection.ts, plan: docs/planning/DELIVERY-INSPECTION-MINIGAME-PLAN-2026-11-08.md).
@@ -896,10 +897,13 @@ function Round({
       {/* pause */}
       {phase === "paused" ? (
         <div
-          className="absolute inset-0 z-40 flex overflow-y-auto overscroll-contain bg-black/70 p-6"
+          className="absolute inset-0 z-40 flex items-center justify-center overflow-hidden bg-black/70 p-6"
           data-testid="insp-paused"
         >
-          <div className="m-auto w-full max-w-[300px] rounded-3xl bg-[#f7edd7] p-4 text-center">
+          <div
+            ref={fitCard}
+            className="kc-fit m-auto w-full max-w-[300px] rounded-3xl bg-[#f7edd7] p-4 text-center"
+          >
             <p className="font-display text-[22px] font-extrabold text-walnut-dark">Paused</p>
             <div className="mt-3 grid gap-2">
               <SortButton onClick={resume} testId="insp-resume">
@@ -926,11 +930,14 @@ function Round({
       {/* the result */}
       {phase === "done" && result ? (
         <div
-          className="absolute inset-0 z-40 flex overflow-y-auto overscroll-contain bg-black/70 p-5"
+          className="absolute inset-0 z-40 flex items-center justify-center overflow-hidden bg-black/70 p-5"
           data-testid="insp-result"
           data-stars={result.stars}
         >
-          <div className="relative m-auto w-full max-w-[340px] px-[22px] pb-[50px] pt-[96px] text-center land:pb-[40px] land:pt-[80px]">
+          <div
+            ref={fitCard}
+            className="kc-fit relative m-auto w-full max-w-[340px] px-[22px] pb-[50px] pt-[96px] text-center land:pb-[40px] land:pt-[80px]"
+          >
             <span
               aria-hidden
               className="pointer-events-none absolute inset-0"

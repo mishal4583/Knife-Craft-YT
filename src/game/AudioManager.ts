@@ -864,6 +864,19 @@ class AudioManagerImpl {
     });
   }
 
+  /**
+   * Quick Cut, pot version (developer 2026-12-16): a piece landing in the soup, one recorded splash (a glass ball into a small pot of water, CC0). It leans a little higher as the
+   * combo climbs and stays quiet under the knife's own sound. Recorded file only.
+   */
+  playPotSplash(combo = 0): void {
+    if (!this.enabled) return;
+    if (!this.ensureContext()) return;
+    this.play("pot-splash-1", {
+      gain: 0.5,
+      rate: 0.95 + Math.min(1, Math.max(0, combo) / 12) * 0.2,
+    });
+  }
+
   /** Quick Cut: the deeper thunk of a perfect (clean) cut: a real knife-on-board recording, slowed to a lower pitch offline. */
   playPerfectThunk(gain = 0.5): void {
     if (!this.enabled) return;

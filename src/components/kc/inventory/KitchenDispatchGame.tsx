@@ -66,6 +66,7 @@ import { useLandscape } from "@/components/kc/game/layoutMode";
 import { landscapeGameArt } from "@/game/landscapeArt";
 import { tourDue } from "@/game/poster/tourData";
 import { useGameTour } from "../poster/tourBus";
+import { fitCard } from "../common/useFitScale";
 
 type Phase = "play" | "won" | "lost";
 /** A quiet spell (ms) after which one crate that can leave right now glows, with its door. */
@@ -1155,10 +1156,13 @@ export function KitchenDispatchGame({
       </div>
       {guide ? (
         <div
-          className="absolute inset-0 z-[60] flex overflow-y-auto overscroll-contain bg-black/75 p-5"
+          className="absolute inset-0 z-[60] flex items-center justify-center overflow-hidden bg-black/75 p-5"
           data-testid="kd-guide"
         >
-          <div className="m-auto w-full max-w-[340px] rounded-3xl border-4 border-[#b8873f] bg-[#f7edd7] p-4 text-center text-[#492b19] land:max-w-[640px] land:p-3">
+          <div
+            ref={fitCard}
+            className="kc-fit m-auto w-full max-w-[340px] rounded-3xl border-4 border-[#b8873f] bg-[#f7edd7] p-4 text-center text-[#492b19] land:max-w-[640px] land:p-3"
+          >
             <p className="text-[40px]" aria-hidden="true">
               🚚
             </p>

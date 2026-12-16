@@ -39,6 +39,7 @@ import { useWindowSize } from "@/components/kc/game/useWindowSize";
 import { landscapeGameArt } from "@/game/landscapeArt";
 import { tourDue } from "@/game/poster/tourData";
 import { useGameTour } from "../poster/tourBus";
+import { fitCard } from "../common/useFitScale";
 
 /**
  * THE CABINET STANDS ON THE FLOOR (developer 2026-12-09, their picture of a wooden "Restaurant Inventory" cabinet). Where its feet go in each
@@ -1052,11 +1053,14 @@ export function StockroomSortGame({
       {/* how to play: shown by itself the first time, and from the ? button */}
       {guide ? (
         <div
-          className="absolute inset-0 z-[60] flex overflow-y-auto overscroll-contain bg-black/75 p-5"
+          className="absolute inset-0 z-[60] flex items-center justify-center overflow-hidden bg-black/75 p-5"
           data-testid="stock-guide"
         >
-          <div className="m-auto w-full max-w-[330px] rounded-3xl border-4 border-[#b8873f] bg-[#f7edd7] p-4 text-center land:max-w-[640px] land:p-3">
-            <SrArt name="truck" className="mx-auto h-[72px] w-auto" />
+          <div
+            ref={fitCard}
+            className="kc-fit m-auto w-full max-w-[330px] rounded-3xl border-4 border-[#b8873f] bg-[#f7edd7] p-4 text-center land:max-w-[640px] land:p-3"
+          >
+            <SrArt name="truck" className="mx-auto h-[72px] w-auto land:h-[44px]" />
             <p className="font-display text-[22px] font-extrabold text-walnut-dark">
               Stock the shelves
             </p>
@@ -1094,10 +1098,13 @@ export function StockroomSortGame({
       {/* pause */}
       {phase === "paused" ? (
         <div
-          className="absolute inset-0 z-40 flex overflow-y-auto overscroll-contain bg-black/70 p-6"
+          className="absolute inset-0 z-40 flex items-center justify-center overflow-hidden bg-black/70 p-6"
           data-testid="stock-paused"
         >
-          <div className="m-auto w-full max-w-[300px] rounded-3xl bg-[#f7edd7] p-4 text-center">
+          <div
+            ref={fitCard}
+            className="kc-fit m-auto w-full max-w-[300px] rounded-3xl bg-[#f7edd7] p-4 text-center"
+          >
             <p className="font-display text-[22px] font-extrabold text-walnut-dark">Paused</p>
             <div className="mt-3 grid gap-2">
               <SortButton onClick={resume} testId="stock-resume">
@@ -1124,11 +1131,14 @@ export function StockroomSortGame({
       {/* the result */}
       {phase === "done" && result ? (
         <div
-          className="absolute inset-0 z-40 flex overflow-y-auto overscroll-contain bg-black/70 p-5"
+          className="absolute inset-0 z-40 flex items-center justify-center overflow-hidden bg-black/70 p-5"
           data-testid="stock-result"
           data-stars={result.stars}
         >
-          <div className="relative m-auto w-full max-w-[340px] px-[22px] pb-[50px] pt-[96px] text-center land:pb-[40px] land:pt-[80px]">
+          <div
+            ref={fitCard}
+            className="kc-fit relative m-auto w-full max-w-[340px] px-[22px] pb-[50px] pt-[96px] text-center land:pb-[40px] land:pt-[80px]"
+          >
             <span
               aria-hidden
               className="pointer-events-none absolute inset-0"

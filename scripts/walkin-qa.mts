@@ -107,18 +107,18 @@ const ids = (rs: readonly RecipeDefinition[]) => rs.map((r) => r.id).join();
 
 console.log("S. Schedule and capacity");
 {
-  const staffed = saveAt(14, { staff: { hiredRoles: ["prep-cook"] as never } });
+  const staffed = saveAt(24, { staff: { hiredRoles: ["prep-cook"] as never } });
   assert(
-    WALK_IN_RULES.fromLevel === 11 &&
+    WALK_IN_RULES.fromLevel === 21 &&
       WALK_IN_RULES.perService === 1 &&
-      [4, 5, 8, 10].every((n) => walkInsFor(stf(n), n) === 0) &&
-      walkInsFor(saveAt(11), 11) === 0 &&
-      walkInsFor(stf(11), 11) === 1,
-    "S1: none before L11 (even with staff); 1 walk-in per service from L11 once the seats have room (the chef's 2 seats go to the 2 guests; one hire makes room)",
+      [4, 5, 8, 10, 11, 15, 20].every((n) => walkInsFor(stf(n), n) === 0) &&
+      walkInsFor(saveAt(21), 21) === 1 &&
+      walkInsFor(stf(21), 21) === 1,
+    "S1: none before L21 (even with staff; RULE CHANGE 2026-12-16, was L11); 1 walk-in per service from L21 once the seats have room (L21 has ONE guest, so the chef's 2 seats take guest + walk-in with no hire; from L23 two guests fill them and one hire makes room, S2)",
   );
   assert(
-    walkInsFor(saveAt(14), 14) === 0 && walkInsFor(staffed, 14) === 1,
-    "S2: within the team's capacity: at L14 (2 guests) the chef alone has no room; one hire makes room",
+    walkInsFor(saveAt(24), 24) === 0 && walkInsFor(staffed, 24) === 1,
+    "S2: within the team's capacity: at L24 (2 guests) the chef alone has no room; one hire makes room",
   );
   let over = 0;
   for (let n = 1; n <= 148; n++) {
@@ -138,9 +138,9 @@ console.log("S. Schedule and capacity");
 
 console.log("L. Lifecycle");
 {
-  const q = customerQueue(stf(15), lv(15));
-  const g0 = nextMenuGuest(stf(15), lv(15));
-  const w = nextMenuGuest(stf(15, { "level-15": 2 }), lv(15));
+  const q = customerQueue(stf(24), lv(24));
+  const g0 = nextMenuGuest(stf(24), lv(24));
+  const w = nextMenuGuest(stf(24, { "level-24": 2 }), lv(24));
   assert(
     q.map((c) => c.kind).join() === "guest,guest,walk-in" &&
       g0?.kind === "guest" &&
@@ -149,63 +149,63 @@ console.log("L. Lifecycle");
       w?.kind === "walk-in" &&
       w.number === 1 &&
       w.total === 1 &&
-      nextMenuGuest(stf(15, { "level-15": 3 }), lv(15)) === null,
-    "L1: L15 — the menu guests (1/2), then the walk-in (1/1), then nobody",
+      nextMenuGuest(stf(24, { "level-24": 3 }), lv(24)) === null,
+    "L1: L24 — the menu guests (1/2), then the walk-in (1/1), then nobody",
     { q: q.map((c) => c.kind), g0: g0?.kind, w: w?.kind },
   );
-  const done = completeLevel("level-15", progressAt(15, { "level-15": 2 }));
-  const after = { ...stf(15), levelProgress: done.progress };
+  const done = completeLevel("level-24", progressAt(24, { "level-24": 2 }));
+  const after = { ...stf(24), levelProgress: done.progress };
   assert(
-    done.progress.menuGuests?.["level-15"] === undefined &&
-      nextMenuGuest(after, lv(15)) === null &&
-      remainingWalkIns(after, lv(15)).length === 0,
+    done.progress.menuGuests?.["level-24"] === undefined &&
+      nextMenuGuest(after, lv(24)) === null &&
+      remainingWalkIns(after, lv(24)).length === 0,
     "L2: finishing the level drops the count and the walk-in: a finished level never offers one (no retroactive pay)",
   );
   assert(
-    nextMenuGuest(stf(10), lv(10)) === null && walkInQueue(stf(10), lv(10)).length === 0,
-    "L3: none at L10 (before the guests start at L11)",
+    nextMenuGuest(stf(20), lv(20)) === null && walkInQueue(stf(20), lv(20)).length === 0,
+    "L3: none at L20 (before the guests start at L21)",
   );
 }
 
 console.log("R. The reserve for the next level's own orders");
 {
-  // L15 → L16 (RULE CHANGE 2026-12-10: the walk-in starts at L11): the walk-in orders a Mushroom Bruschetta (mushroom, …); L16's order,
-  // the Steak Slice, also uses mushroom. Stock exactly L14's own order + its guests + one walk-in, nothing for L15.
-  const base = stf(15);
-  const own = servicePlanFor(base, lv(15))!.tickets;
-  const guest = menuGuestQueue(base, lv(15));
-  const walkIn = walkInQueue(base, lv(15));
-  const next = reservedTicketsFor(base, lv(15));
-  let s = stocked(base, [...own, ...guest, ...walkIn], 0, 15);
+  // L24 → L25 (RULE CHANGE 2026-12-16: the walk-ins start at L21, were L11): the walk-in orders a Garlic Bread (bread, garlic); L25's order,
+  // the mushroom garlic sauté prep, also uses garlic. Stock exactly L24's own order + its guests + one walk-in, nothing for L25.
+  const base = stf(24);
+  const own = servicePlanFor(base, lv(24))!.tickets;
+  const guest = menuGuestQueue(base, lv(24));
+  const walkIn = walkInQueue(base, lv(24));
+  const next = reservedTicketsFor(base, lv(24));
+  let s = stocked(base, [...own, ...guest, ...walkIn], 0, 24);
   // The level's own order and its guest are served first (their stock taken, as in the game).
   for (const r of [...own, ...guest]) {
-    const c = consumeCampaignOrderStock(s, 15, r, true);
+    const c = consumeCampaignOrderStock(s, 24, r, true);
     if (c.ok) s = c.save;
   }
-  s = { ...s, levelProgress: { ...s.levelProgress, menuGuests: { "level-15": guest.length } } };
-  const tight = nextMenuGuest(s, lv(15));
+  s = { ...s, levelProgress: { ...s.levelProgress, menuGuests: { "level-24": guest.length } } };
+  const tight = nextMenuGuest(s, lv(24));
   const shared = next.flatMap((r) =>
-    orderRequirements(s, r, "factor", 16).map((q) => q.ingredientId),
+    orderRequirements(s, r, "factor", 25).map((q) => q.ingredientId),
   );
   assert(
     walkIn.length === 1 &&
-      ids(walkIn) === "camp-zucchini-fennel-julienne" &&
+      ids(walkIn) === "camp-garlic-bread" &&
       next.length > 0 &&
-      shared.includes("lemon") &&
+      shared.includes("garlic") &&
       tight?.kind === "walk-in" &&
       tight.inStock === false &&
-      tight.short.some((x) => x.ingredientId === "lemon") &&
-      tight.short.every((x) => x.ingredientId === "lemon"),
-    "R1: with only the walk-in's own stock, it is refused — the lemon is kept for L16's order (nothing else is short)",
+      tight.short.some((x) => x.ingredientId === "garlic") &&
+      tight.short.every((x) => x.ingredientId === "garlic"),
+    "R1: with only the walk-in's own stock, it is refused — the garlic is kept for L25's order (nothing else is short)",
     { walkIn: ids(walkIn), next: ids(next), short: tight?.short },
   );
-  const roomy = stocked(s, next, 0, 16);
-  const ok = nextMenuGuest(roomy, lv(15));
-  const served = consumeCampaignOrderStock(roomy, 15, walkIn[0]!, true);
-  const left = served.ok ? serviceStockCheck(served.save, 16, next) : null;
+  const roomy = stocked(s, next, 0, 25);
+  const ok = nextMenuGuest(roomy, lv(24));
+  const served = consumeCampaignOrderStock(roomy, 24, walkIn[0]!, true);
+  const left = served.ok ? serviceStockCheck(served.save, 25, next) : null;
   assert(
     ok?.inStock === true && served.ok && !!left && left.applies && left.ready,
-    "R2: with L16's order stocked too, the walk-in is served — and L16's order is still fully in stock after it",
+    "R2: with L25's order stocked too, the walk-in is served — and L25's order is still fully in stock after it",
   );
   const last = saveAt(91);
   assert(
@@ -217,27 +217,27 @@ console.log("R. The reserve for the next level's own orders");
 
 console.log("I. Insufficient stock");
 {
-  const empty = { ...stf(15), levelProgress: progressAt(15, { "level-15": 2 }) };
-  const w = nextMenuGuest(empty, lv(15));
+  const empty = { ...stf(24), levelProgress: progressAt(24, { "level-24": 2 }) };
+  const w = nextMenuGuest(empty, lv(24));
   assert(
     w?.kind === "walk-in" &&
       w.inStock === false &&
       w.short
         .map((x) => x.ingredientId)
         .sort()
-        .join() === "fennel,lemon,zucchini" &&
+        .join() === "bread,garlic" &&
       w.short.every((x) => x.buyUnits > 0 && x.name.length > 0),
-    "I1: an empty fridge: the walk-in (L15: a Zucchini & Fennel with Lemon; RULE CHANGE 2026-12-10, walk-ins start at L11) is refused and says what to buy (zucchini, fennel, lemon), nothing is taken",
+    "I1: an empty fridge: the walk-in (L24: a Garlic Bread; RULE CHANGE 2026-12-16, walk-ins start at L21) is refused and says what to buy (bread, garlic), nothing is taken",
     w?.short,
   );
   // The Pre-Service Check lists the walk-in and its optional rows; buying them makes it servable.
-  let s = stf(15);
-  const plan = servicePlanFor(s, lv(15))!;
-  // Market units are whole (one unit covers L14's order, its guests, the walk-in and L15's
+  let s = stf(24);
+  const plan = servicePlanFor(s, lv(24))!;
+  // Market units are whole (one unit covers L24's order, its guests, the walk-in and L25's
   // reserve), so an empty fridge may need no extra row: I3 checks that buying is enough.
   assert(
-    plan.guests.dishes.includes("🚶 Zucchini & Fennel with Lemon"),
-    "I2: the check lists the walk-in (🚶 Zucchini & Fennel with Lemon) among the optional customers",
+    plan.guests.dishes.includes("🚶 Garlic Bread"),
+    "I2: the check lists the walk-in (🚶 Garlic Bread) among the optional customers",
     plan.guests,
   );
   for (const r of [...(plan.check.applies ? plan.check.missingRows : []), ...plan.guests.rows]) {
@@ -253,22 +253,22 @@ console.log("I. Insufficient stock");
     );
     if (b.ok) s = b.save;
   }
-  for (const r of [...plan.tickets, ...menuGuestQueue(s, lv(15))]) {
-    const c = consumeCampaignOrderStock(s, 15, r, true);
+  for (const r of [...plan.tickets, ...menuGuestQueue(s, lv(24))]) {
+    const c = consumeCampaignOrderStock(s, 24, r, true);
     if (c.ok) s = c.save;
   }
-  s = { ...s, levelProgress: { ...s.levelProgress, menuGuests: { "level-15": 2 } } };
+  s = { ...s, levelProgress: { ...s.levelProgress, menuGuests: { "level-24": 2 } } };
   assert(
-    nextMenuGuest(s, lv(15))?.inStock === true,
+    nextMenuGuest(s, lv(24))?.inStock === true,
     "I3: after buying the check's rows (through the Market), the walk-in can be served, the reserve intact",
   );
   // Optional: the own orders' check (which decides START) never includes the walk-in.
-  const bare = stocked(stf(15), servicePlanFor(stf(15), lv(15))!.tickets, 0, 15);
-  const barePlan = servicePlanFor(bare, lv(15))!;
+  const bare = stocked(stf(24), servicePlanFor(stf(24), lv(24))!.tickets, 0, 24);
+  const barePlan = servicePlanFor(bare, lv(24))!;
   assert(
     barePlan.check.applies &&
       barePlan.check.ready &&
-      barePlan.guests.dishes.includes("🚶 Zucchini & Fennel with Lemon") &&
+      barePlan.guests.dishes.includes("🚶 Garlic Bread") &&
       barePlan.guests.rows.length > 0,
     "I4: with only the own order stocked the check is ready (START allowed); the walk-in's rows stay optional",
   );
@@ -277,25 +277,25 @@ console.log("I. Insufficient stock");
 console.log("P. Paid once");
 {
   let s = stocked(
-    stf(15),
+    stf(24),
     [
-      ...customerQueue(stf(15), lv(15)).map((c) => c.recipe),
-      ...reservedTicketsFor(stf(15), lv(15)),
+      ...customerQueue(stf(24), lv(24)).map((c) => c.recipe),
+      ...reservedTicketsFor(stf(24), lv(24)),
     ],
     1,
-    15,
+    24,
   );
-  s = { ...s, levelProgress: progressAt(15, { "level-15": 2 }) };
-  const w = nextMenuGuest(s, lv(15))!;
+  s = { ...s, levelProgress: progressAt(24, { "level-24": 2 }) };
+  const w = nextMenuGuest(s, lv(24))!;
   const before = s.economyLedger.length;
   // The serve's one save (as App.serveMenuGuestOrder): stock, the pay, the count, one entry.
-  const c = consumeCampaignOrderStock(s, 15, w.recipe, true, "guest");
+  const c = consumeCampaignOrderStock(s, 24, w.recipe, true, "guest");
   const paid = c.ok
     ? appendLedgerEntry(
         {
           ...c.save,
           credits: c.save.credits + w.pays,
-          levelProgress: withMenuGuestServed(c.save.levelProgress, "level-15"),
+          levelProgress: withMenuGuestServed(c.save.levelProgress, "level-24"),
         },
         "business-revenue",
         w.pays,
@@ -308,8 +308,8 @@ console.log("P. Paid once");
     w.kind === "walk-in" &&
       paid.economyLedger.length === before + 1 &&
       paid.credits - s.credits === w.pays &&
-      back.levelProgress.menuGuests?.["level-15"] === 3 &&
-      nextMenuGuest(back, lv(15)) === null,
+      back.levelProgress.menuGuests?.["level-24"] === 3 &&
+      nextMenuGuest(back, lv(24)) === null,
     "P1: serving the walk-in pays its price with ONE entry; the count (2) is saved with it, so after a reload nothing is offered again",
     {
       kind: w.kind,
@@ -317,8 +317,8 @@ console.log("P. Paid once");
       count: back.levelProgress.menuGuests,
     },
   );
-  const done = completeLevel("level-15", back.levelProgress);
-  const again = completeLevel("level-15", done.progress);
+  const done = completeLevel("level-24", back.levelProgress);
+  const again = completeLevel("level-24", done.progress);
   assert(
     done.isFirstCompletion && !again.isFirstCompletion && again.rewardCoins === 0,
     "P2: finishing pays the level once (the walk-in adds no completion reward)",
@@ -339,8 +339,8 @@ console.log("O. Old saves and players past Level 5");
     { guests, walkIns: walkInsFor(old, 40), next: next?.kind },
   );
   assert(
-    [11, 12, 13, 14].every((n) => nextMenuGuest({ ...stf(15) }, lv(n)) === null),
-    "O2: levels already finished (L11–14 for a player at L15) get no walk-ins",
+    [21, 22, 23, 24].every((n) => nextMenuGuest({ ...stf(25) }, lv(n)) === null),
+    "O2: levels already finished (L21–24 for a player at L25) get no walk-ins",
   );
 }
 

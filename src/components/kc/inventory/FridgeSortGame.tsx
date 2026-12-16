@@ -41,6 +41,7 @@ import { usePaused } from "@/components/kc/story/usePausableTimeout";
 import { landscapeGameArt } from "@/game/landscapeArt";
 import { tourDue } from "@/game/poster/tourData";
 import { useGameTour } from "../poster/tourBus";
+import { fitCard } from "../common/useFitScale";
 
 /**
  * FRIDGE SORT — the screen of the "Fridge Sort" mini-game (rules: business/fridgeSort.ts, plan: docs/planning/FRIDGE-SORT-MINIGAME-PLAN-2026-11-03.md).
@@ -1120,10 +1121,13 @@ export function FridgeSortGame({
       {/* how to play: shown by itself the first time, and from the ? button */}
       {guide ? (
         <div
-          className="absolute inset-0 z-[60] flex overflow-y-auto overscroll-contain bg-black/75 p-5"
+          className="absolute inset-0 z-[60] flex items-center justify-center overflow-hidden bg-black/75 p-5"
           data-testid="sort-guide"
         >
-          <div className="m-auto w-full max-w-[330px] rounded-3xl border-4 border-[#b8873f] bg-[#f7edd7] p-4 text-center land:max-w-[640px] land:p-3">
+          <div
+            ref={fitCard}
+            className="kc-fit m-auto w-full max-w-[330px] rounded-3xl border-4 border-[#b8873f] bg-[#f7edd7] p-4 text-center land:max-w-[640px] land:p-3"
+          >
             <p className="font-display text-[22px] font-extrabold text-walnut-dark">Fridge Sort</p>
             <ol className="mt-3 grid gap-2 text-left font-ui text-[14px] font-bold text-walnut-dark land:mt-2 land:grid-cols-2 land:gap-1.5">
               <li className="flex items-center gap-2.5 rounded-xl bg-white/50 p-2">
@@ -1170,10 +1174,13 @@ export function FridgeSortGame({
       {/* pause */}
       {phase === "paused" ? (
         <div
-          className="absolute inset-0 z-40 flex overflow-y-auto overscroll-contain bg-black/70 p-6"
+          className="absolute inset-0 z-40 flex items-center justify-center overflow-hidden bg-black/70 p-6"
           data-testid="sort-paused"
         >
-          <div className="m-auto w-full max-w-[300px] rounded-3xl bg-[#f7edd7] p-4 text-center">
+          <div
+            ref={fitCard}
+            className="kc-fit m-auto w-full max-w-[300px] rounded-3xl bg-[#f7edd7] p-4 text-center"
+          >
             <p className="font-display text-[22px] font-extrabold text-walnut-dark">Paused</p>
             <div className="mt-3 grid gap-2">
               <SortButton onClick={resume} testId="sort-resume">
@@ -1200,11 +1207,14 @@ export function FridgeSortGame({
       {/* the result */}
       {phase === "done" && result ? (
         <div
-          className="absolute inset-0 z-40 flex overflow-y-auto overscroll-contain bg-black/70 p-5"
+          className="absolute inset-0 z-40 flex items-center justify-center overflow-hidden bg-black/70 p-5"
           data-testid="sort-result"
           data-stars={result.stars}
         >
-          <div className="relative m-auto w-full max-w-[340px] px-[22px] pb-[50px] pt-[96px] text-center land:pb-[40px] land:pt-[80px]">
+          <div
+            ref={fitCard}
+            className="kc-fit relative m-auto w-full max-w-[340px] px-[22px] pb-[50px] pt-[96px] text-center land:pb-[40px] land:pt-[80px]"
+          >
             <span
               aria-hidden
               className="pointer-events-none absolute inset-0"

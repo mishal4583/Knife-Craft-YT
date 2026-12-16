@@ -250,9 +250,9 @@ console.log("R. Rules");
       menuGuestsFor({ ...crew, ownedKitchenUpgradeIds: tiers }, 50) ===
         Math.min(menuGuestsPerService(50) + 2, 4) &&
       // Rule changed (developer 2026-10-25, early game phase 2): the menu opens at L5 (was L11).
-      // RULE CHANGE (developer 2026-12-10): the optional guests start at L11 (the menu still opens at L5).
-      menuGuestsFor(crew, 10) === 0 &&
-      menuGuestsFor(crew, 11) === 2,
+      // RULE CHANGE (developer 2026-12-16): the optional guests start at L21 (was L11; the menu still opens at L5), one a service there.
+      menuGuestsFor(crew, 20) === 0 &&
+      menuGuestsFor(crew, 21) === 1,
     "R6: menu guests = min(schedule + the kitchen's seats, the team's capacity); none before the menu",
   );
   assert(

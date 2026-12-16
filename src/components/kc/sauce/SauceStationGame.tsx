@@ -92,6 +92,7 @@ import { useLandscape } from "@/components/kc/game/layoutMode";
 import { landscapeGameArt } from "@/game/landscapeArt";
 import { tourDue } from "@/game/poster/tourData";
 import { useGameTour } from "../poster/tourBus";
+import { fitCard } from "../common/useFitScale";
 
 /**
  * SAUCE STATION — the screen (rules: business/sauceStation.ts, plan: docs/planning/SAUCE-STATION-MINIGAME-PLAN-2026-11-08.md).
@@ -1481,10 +1482,13 @@ function Round({
 
       {phase === "paused" ? (
         <div
-          className="absolute inset-0 z-40 flex overflow-y-auto overscroll-contain bg-black/70 p-6"
+          className="absolute inset-0 z-40 flex items-center justify-center overflow-hidden bg-black/70 p-6"
           data-testid="sauce-paused"
         >
-          <div className="m-auto w-full max-w-[300px] rounded-3xl bg-[#f7edd7] p-4 text-center">
+          <div
+            ref={fitCard}
+            className="kc-fit m-auto w-full max-w-[300px] rounded-3xl bg-[#f7edd7] p-4 text-center"
+          >
             <p className="font-display text-[22px] font-extrabold text-walnut-dark">Paused</p>
             <div className="mt-3 grid gap-2">
               <SortButton onClick={resume} testId="sauce-resume">
@@ -2104,11 +2108,14 @@ function ResultPanel({
   const e = result.effects;
   return (
     <div
-      className="absolute inset-0 z-40 flex overflow-y-auto overscroll-contain bg-black/70 p-5"
+      className="absolute inset-0 z-40 flex items-center justify-center overflow-hidden bg-black/70 p-5"
       data-testid="sauce-result"
       data-stars={result.stars}
     >
-      <div className="relative m-auto w-full max-w-[340px] px-[22px] pb-[50px] pt-[96px] text-center land:pb-[40px] land:pt-[80px]">
+      <div
+        ref={fitCard}
+        className="kc-fit relative m-auto w-full max-w-[340px] px-[22px] pb-[50px] pt-[96px] text-center land:pb-[40px] land:pt-[80px]"
+      >
         <span
           aria-hidden
           className="pointer-events-none absolute inset-0"
@@ -2249,13 +2256,16 @@ function SauceMadeCard({
   return (
     // The station's own painting behind the card (the same picture the mixing table uses).
     <div
-      className="absolute inset-0 z-[100] flex overflow-y-auto overscroll-contain bg-[#3a2417] bg-cover bg-center p-5"
+      className="absolute inset-0 z-[100] flex items-center justify-center overflow-hidden bg-[#3a2417] bg-cover bg-center p-5"
       style={{
         backgroundImage: `url(${wide ? landscapeGameArt("sauce-mix") : sauceUrl("mix-backdrop")})`,
       }}
       data-testid="sauce-made"
     >
-      <div className="relative m-auto w-full max-w-[340px] px-[22px] pb-[50px] pt-[96px] text-center land:pb-[40px] land:pt-[80px]">
+      <div
+        ref={fitCard}
+        className="kc-fit relative m-auto w-full max-w-[340px] px-[22px] pb-[50px] pt-[96px] text-center land:pb-[40px] land:pt-[80px]"
+      >
         <span
           aria-hidden
           className="pointer-events-none absolute inset-0"
@@ -2355,10 +2365,13 @@ function HowTo({ tool, onDone }: { tool: string; onDone: () => void }) {
   ];
   return (
     <div
-      className="absolute inset-0 z-50 flex overflow-y-auto overscroll-contain bg-black/75 p-4"
+      className="absolute inset-0 z-50 flex items-center justify-center overflow-hidden bg-black/75 p-4"
       data-testid="sauce-guide"
     >
-      <div className="m-auto w-full max-w-[340px] rounded-3xl border-2 border-[#e6b866] bg-[#f7edd7] p-4 land:max-w-[560px] land:p-3">
+      <div
+        ref={fitCard}
+        className="kc-fit m-auto w-full max-w-[340px] rounded-3xl border-2 border-[#e6b866] bg-[#f7edd7] p-4 land:max-w-[560px] land:p-3"
+      >
         <p className="text-center font-display text-[20px] font-extrabold text-walnut-dark">
           Sauce Station
         </p>
