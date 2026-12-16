@@ -68,7 +68,14 @@ import { getCafeProgress } from "@/game/cafe/CafeProgressionManager";
 import { CAFE_MILESTONES } from "@/game/cafe/cafeDefinitions";
 import { cityRanking } from "@/game/restaurant/cityRanking";
 import { reputationBar } from "@/game/restaurant/reputationBar";
-import { RankUpChip, ReputationBar, ReputationWaysTip } from "./common/ReputationBar";
+import {
+  PlateHeading,
+  RankUpChip,
+  ReputationBar,
+  ReputationWaysTip,
+  RivalPill,
+} from "./common/ReputationBar";
+import { Art } from "./progress/ProgressKit";
 import { RANKING_NEWS_FROM_LEVEL } from "@/game/config/earlyLevels";
 import { chefCallName, rivalChefOf } from "@/game/restaurant/rivalChefs";
 import { CHEF_TITLES_FROM_LEVEL, leadingTitle } from "@/game/progression/chefTitles";
@@ -377,7 +384,7 @@ export function Kitchen({
         data-testid="kitchen-rank"
         // One line each, never wider than the room the wallet and Settings leave
         // (audit 2026-10-08: at 320 px it wrapped into the Kitchen Upgrade sign).
-        className="press block min-w-0 flex-1 rounded-2xl border-2 border-[#e0a63a] bg-walnut-dark/45 px-3 py-2 text-left [@media(max-height:699px)]:py-1.5 backdrop-blur-sm landx:bg-walnut-dark/70 landx:px-3.5 landx:py-2.5"
+        className="press kc-rank-plate relative block min-w-0 flex-1 rounded-2xl border-2 px-3 py-2 text-left [@media(max-height:699px)]:py-1.5 landx:px-3.5 landx:py-2.5"
       >
         {RESTAURANT_MODE ? (
           <CityRankBadge save={save} />
@@ -1953,19 +1960,35 @@ function CityRankBadge({ save }: { save: SaveData }) {
     <>
       {/* On a short screen (under 700 px high) the small heading goes and the chip shrinks to "+44" beside the place; the rival's name line goes too: the
           card must stay as short as it was (kitchenfit). */}
-      <p className="truncate whitespace-nowrap font-ui text-[10px] font-extrabold uppercase tracking-[0.14em] text-gold [@media(max-height:699px)]:hidden">
-        City ranking
-      </p>
+      {/* The plate (developer 2026-12-16, "make it more aesthetic"): a chef's toque on the top edge and the heading between two gold rules, on a tall window only. */}
+      <Art
+        name="icons-a/toque"
+        className="pointer-events-none absolute -top-[13px] left-1/2 z-10 h-[22px] w-[30px] -translate-x-1/2 [@media(max-height:699px)]:hidden"
+      />
+      <PlateHeading className="[@media(max-height:699px)]:hidden" />
       <div className="flex items-center justify-between gap-1.5">
-        <p className="min-w-0 truncate whitespace-nowrap font-display text-[15.5px] font-black leading-tight text-ivory [@media(max-height:699px)]:text-[14px]">
-          🏆 #{c.rank} <span className="text-ivory/70">of {c.total}</span>
+        <p className="flex min-w-0 items-center whitespace-nowrap font-display text-[15.5px] font-black leading-tight text-ivory [@media(max-height:699px)]:text-[14px]">
+          <Art
+            name="pieces/trophy"
+            fallback={<span aria-hidden>🏆</span>}
+            className="mr-1 h-[22px] w-[22px] shrink-0 [@media(max-height:699px)]:h-[18px] [@media(max-height:699px)]:w-[18px]"
+          />
+          <span className="min-w-0 truncate">
+            #{c.rank} <span className="text-ivory/70">of {c.total}</span>
+          </span>
           {lead ? (
-            <span
-              data-testid="kitchen-chef-title"
-              className="ml-2 hidden font-hand text-[14px] font-normal text-gold [@media(min-height:600px)]:inline"
-            >
-              {lead.title}
-            </span>
+            <>
+              <span
+                aria-hidden
+                className="mx-2 hidden h-4 w-px shrink-0 bg-[#e9b54a]/50 [@media(min-height:600px)]:inline-block"
+              />
+              <span
+                data-testid="kitchen-chef-title"
+                className="hidden min-w-0 truncate font-hand text-[15px] font-normal text-[#f3c65a] [@media(min-height:600px)]:inline"
+              >
+                {lead.title}
+              </span>
+            </>
           ) : null}
         </p>
         <RankUpChip bar={bar} short className="hidden [@media(max-height:699px)]:inline-flex" />
@@ -1974,18 +1997,28 @@ function CityRankBadge({ save }: { save: SaveData }) {
       <div className="mt-1.5 min-w-[140px] [@media(max-height:699px)]:mt-1">
         <ReputationBar bar={bar} size="sm" />
       </div>
-      <p className="mt-1.5 flex items-center gap-1.5 font-ui text-[10px] font-bold leading-none text-ivory/75 [@media(max-height:699px)]:hidden">
-        <RankUpChip bar={bar} />
-        <span className="min-w-0 truncate whitespace-nowrap" data-testid="kitchen-rank-line">
+      <div className="mt-1.5 flex items-center gap-x-1.5 gap-y-1 [@media(min-width:480px)]:flex-wrap [@media(max-height:699px)]:hidden">
+        <RankUpChip bar={bar} trim />
+        <RivalPill crown={bar.state === "top"} testid="kitchen-rank-line" className="max-w-full">
           {bar.state === "chase" || bar.state === "close" ? bar.nextName : bar.line}
-        </span>
-      </p>
+        </RivalPill>
+      </div>
       {chef ? (
         <p
           data-testid="kitchen-rival-chef"
-          className="mt-0.5 hidden truncate whitespace-nowrap font-hand text-[12.5px] leading-none text-gold/90 [@media(min-height:700px)]:block"
+          className="mt-1 hidden items-center gap-1.5 font-hand text-[12.5px] leading-none text-[#f3c65a]/90 [@media(min-height:700px)]:flex"
         >
-          {chefCallName(chef)}: “{chef.dare}”
+          <span
+            aria-hidden
+            className="h-px w-3 shrink-0 bg-gradient-to-r from-transparent to-[#e9b54a]/60"
+          />
+          <span className="min-w-0 truncate whitespace-nowrap">
+            {chefCallName(chef)}: “{chef.dare}”
+          </span>
+          <span
+            aria-hidden
+            className="h-px min-w-0 flex-1 bg-gradient-to-l from-transparent to-[#e9b54a]/60"
+          />
         </p>
       ) : null}
     </>

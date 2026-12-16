@@ -266,7 +266,8 @@ console.log("F. Wiring");
   const kit = code("src/components/kc/Kitchen.tsx");
   assert(
     /data-testid="kitchen-rival-chef"/.test(kit) &&
-      /\[@media\(min-height:700px\)\]:block/.test(kit) &&
+      // 2026-12-16 ("make it more aesthetic"): the line is now a flex row (gold rules either side of the quote), so it shows with `:flex`; the rule is the same, tall window only.
+      /\[@media\(min-height:700px\)\]:(block|flex)/.test(kit) &&
       /hidden/.test(
         kit.slice(kit.indexOf("kitchen-rival-chef") - 200, kit.indexOf("kitchen-rival-chef") + 300),
       ),

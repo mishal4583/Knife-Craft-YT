@@ -470,6 +470,16 @@ html.kc-reduced-motion .kc-fever-vignette {
 .kc-rep-close {
   animation: kc-rep-close 1.4s ease-in-out infinite;
 }
+/* The Kitchen's City Ranking plate (Kitchen.tsx; developer 2026-12-16, "make it more aesthetic"): dark walnut, a gold rim with a fine inner line. */
+.kc-rank-plate {
+  border-color: #e9b54a;
+  background:
+    radial-gradient(120% 90% at 50% 0%, rgba(255, 200, 120, 0.16), transparent 60%),
+    linear-gradient(180deg, #6a3d20 0%, #4a2913 100%);
+  box-shadow:
+    inset 0 0 0 1.5px rgba(255, 219, 130, 0.35),
+    0 4px 10px rgba(30, 12, 2, 0.4);
+}
 html.kc-reduced-motion .kc-rep-close,
 html.kc-reduced-motion [data-bar-fill] {
   animation: none;

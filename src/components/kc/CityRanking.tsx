@@ -19,7 +19,7 @@ import type { SaveData } from "@/game/SaveManager";
 import { restaurantNameOf } from "@/game/restaurant/restaurantName";
 import { cityRanking, type CityRanking } from "@/game/restaurant/cityRanking";
 import { reputationBar } from "@/game/restaurant/reputationBar";
-import { RankUpChip, ReputationBar, ReputationWaysTip } from "./common/ReputationBar";
+import { RankUpChip, ReputationBar, ReputationWaysTip, RivalPill } from "./common/ReputationBar";
 import { LAST_CAMPAIGN_LEVEL } from "@/game/restaurant/restaurantProgression";
 import { RANKING_NEWS_FROM_LEVEL } from "@/game/config/earlyLevels";
 import { PRESTIGE_FROM_LEVEL, restaurantPrestige } from "@/game/restaurant/restaurantPrestige";
@@ -97,22 +97,19 @@ export function CityRankHero({ save }: { save: SaveData }) {
       </div>
       <div className="relative">
         {/* The reputation bar (developer 2026-12-16): the same bar as the Kitchen card (reputationBar.ts), larger, the chip to its right. */}
-        <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1.5">
-          <div className="min-w-[200px] flex-1">
-            <ReputationBar bar={bar} size="lg" />
-          </div>
-          <RankUpChip bar={bar} className="px-3 py-1 text-[12.5px]" />
+        <div className="mt-3">
+          <ReputationBar bar={bar} size="lg" />
         </div>
         {c.next ? (
           <div>
-            <div className="flex items-center gap-1">
-              <p
-                className="mt-1.5 min-w-0 flex-1 font-ui text-[12.5px] font-bold text-ivory/80"
-                data-testid="rank-next"
-              >
+            {/* The chip and the next rival's pill side by side, split by a gold hairline, like the Kitchen plate. */}
+            <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1.5">
+              <RankUpChip bar={bar} className="px-3 py-1 text-[12.5px]" />
+              {bar.chip ? <span aria-hidden className="h-6 w-px shrink-0 bg-[#e9b54a]/35" /> : null}
+              <RivalPill testid="rank-next" className="text-[12.5px]">
                 Next: pass {c.next.emoji} {c.next.name}
                 {bar.state === "campaign" ? ` · finish all ${LAST_CAMPAIGN_LEVEL} levels` : ""}
-              </p>
+              </RivalPill>
               <ReputationWaysTip needsCampaign={c.needsCampaign} />
             </div>
             {chef ? (

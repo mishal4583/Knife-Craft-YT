@@ -1,6 +1,6 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { cn } from "@/lib/utils";
-import { GlossBar } from "../progress/ProgressKit";
+import { Art, GlossBar } from "../progress/ProgressKit";
 import { InfoTip } from "./InfoTip";
 import { REPUTATION_WAYS } from "@/game/restaurant/reputation";
 import { LAST_CAMPAIGN_LEVEL } from "@/game/restaurant/restaurantProgression";
@@ -86,14 +86,32 @@ export function ReputationBar({
   );
 }
 
+const NARROW_HIDE = "[@media(max-width:479px)]:hidden";
+
+/** "Only +5 to rank up!" -> "+5" on a narrow window (the words are only hidden, so the text stays whole). */
+function TrimmedChip({ text }: { text: string }) {
+  const m = /^(Only )?(\+[\d,]+)( to rank up!?)?$/.exec(text);
+  if (!m) return <>{text}</>;
+  return (
+    <>
+      {m[1] ? <span className={NARROW_HIDE}>{m[1]}</span> : null}
+      {m[2]}
+      {m[3] ? <span className={NARROW_HIDE}>{m[3]}</span> : null}
+    </>
+  );
+}
+
 /** "↑ +5 to rank up" (or just "↑ +5"): nothing when there is no number to chase. */
 export function RankUpChip({
   bar,
   className,
   short,
+  trim,
 }: {
   bar: Bar;
   className?: string;
+  /** On a narrow window (under 480 px wide) say only "+44": the Kitchen card is about 165 px wide there and the chip must share a row with the rival's pill. */
+  trim?: boolean;
   /** Just "+44" (no arrow): for a short window, where the card has no room for the words. */
   short?: boolean;
 }) {
@@ -108,9 +126,77 @@ export function RankUpChip({
         className,
       )}
     >
-      {short ? null : <span aria-hidden>↑</span>}
-      {short ? bar.chipShort : bar.chip}
+      {short ? null : (
+        <span aria-hidden className={cn(trim && NARROW_HIDE)}>
+          ↑
+        </span>
+      )}
+      {short ? bar.chipShort : trim ? <TrimmedChip text={bar.chip} /> : bar.chip}
     </span>
+  );
+}
+
+/**
+ * The next rival as a dark pill with the silver cloche in front ("The Copper Pan"); the crown when there is nobody left to chase. The words keep their own
+ * test id on an inner span (`testid`). Developer 2026-12-16, "make it more aesthetic": the pictures are the game's existing painted ones, no new art.
+ */
+export function RivalPill({
+  children,
+  crown,
+  testid,
+  className,
+}: {
+  children: ReactNode;
+  crown?: boolean;
+  testid?: string;
+  className?: string;
+}) {
+  return (
+    <span
+      className={cn(
+        "inline-flex min-w-0 items-center gap-1 rounded-full bg-black/25 py-[3px] pl-1 pr-2 font-ui text-[11px] font-bold leading-none text-ivory ring-1 ring-[#e9b54a]/25",
+        className,
+      )}
+    >
+      <Art
+        name={crown ? "icons-a/crown" : "icons-c/cloche"}
+        className="h-[18px] w-[18px] shrink-0"
+      />
+      <span
+        className="min-w-0 truncate whitespace-nowrap"
+        {...(testid ? { "data-testid": testid } : {})}
+      >
+        {children}
+      </span>
+    </span>
+  );
+}
+
+/** "◆ City ranking ◆" between two fading gold rules, like the reference plate. */
+export function PlateHeading({ className }: { className?: string }) {
+  return (
+    <p
+      className={cn(
+        "flex items-center justify-center gap-1.5 font-ui text-[10px] font-extrabold uppercase tracking-[0.18em] text-[#f3c65a]",
+        className,
+      )}
+    >
+      <span
+        aria-hidden
+        className="h-px min-w-2 flex-1 bg-gradient-to-r from-transparent to-[#e9b54a]/70"
+      />
+      <span aria-hidden className="text-[7px]">
+        ◆
+      </span>
+      <span className="whitespace-nowrap">City ranking</span>
+      <span aria-hidden className="text-[7px]">
+        ◆
+      </span>
+      <span
+        aria-hidden
+        className="h-px min-w-2 flex-1 bg-gradient-to-l from-transparent to-[#e9b54a]/70"
+      />
+    </p>
   );
 }
 
