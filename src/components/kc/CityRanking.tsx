@@ -17,8 +17,9 @@ import { prestigeEmblemPath } from "@/game/chefArt";
 import { cn } from "@/lib/utils";
 import type { SaveData } from "@/game/SaveManager";
 import { restaurantNameOf } from "@/game/restaurant/restaurantName";
-import { cityRanking, toPass, type CityRanking } from "@/game/restaurant/cityRanking";
-import { REPUTATION_WAYS } from "@/game/restaurant/reputation";
+import { cityRanking, type CityRanking } from "@/game/restaurant/cityRanking";
+import { reputationBar } from "@/game/restaurant/reputationBar";
+import { RankUpChip, ReputationBar, ReputationWaysTip } from "./common/ReputationBar";
 import { LAST_CAMPAIGN_LEVEL } from "@/game/restaurant/restaurantProgression";
 import { RANKING_NEWS_FROM_LEVEL } from "@/game/config/earlyLevels";
 import { PRESTIGE_FROM_LEVEL, restaurantPrestige } from "@/game/restaurant/restaurantPrestige";
@@ -57,6 +58,7 @@ const pts = (n: number) => `${n.toLocaleString("en-US")} pts`;
  */
 export function CityRankHero({ save }: { save: SaveData }) {
   const c = cityRanking(save);
+  const bar = reputationBar(c);
   // Chef Pride (Phase 2): from the ranking news, the next rival's chef says something (rivalChefs.ts).
   const chef =
     c.next && restaurantLevelOf(save.levelProgress) >= RANKING_NEWS_FROM_LEVEL
@@ -94,29 +96,24 @@ export function CityRankHero({ save }: { save: SaveData }) {
         </div>
       </div>
       <div className="relative">
+        {/* The reputation bar (developer 2026-12-16): the same bar as the Kitchen card (reputationBar.ts), larger, the chip to its right. */}
+        <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1.5">
+          <div className="min-w-[200px] flex-1">
+            <ReputationBar bar={bar} size="lg" />
+          </div>
+          <RankUpChip bar={bar} className="px-3 py-1 text-[12.5px]" />
+        </div>
         {c.next ? (
-          <div className="mt-3">
-            <GlossBar fraction={c.fraction} label="Progress to the next rival" />
+          <div>
             <div className="flex items-center gap-1">
               <p
                 className="mt-1.5 min-w-0 flex-1 font-ui text-[12.5px] font-bold text-ivory/80"
                 data-testid="rank-next"
               >
-                Next: pass {c.next.emoji} {c.next.name} ·{" "}
-                {c.needsCampaign && toPass(c) === 0
-                  ? `finish all ${LAST_CAMPAIGN_LEVEL} levels`
-                  : `${c.reputation.toLocaleString("en-US")} / ${(c.next.reputation + 1).toLocaleString("en-US")} reputation`}
+                Next: pass {c.next.emoji} {c.next.name}
+                {bar.state === "campaign" ? ` · finish all ${LAST_CAMPAIGN_LEVEL} levels` : ""}
               </p>
-              <InfoTip label="Ways to earn reputation" tone="light">
-                <ul className="space-y-0.5">
-                  {REPUTATION_WAYS.map((way) => (
-                    <li key={way}>{way}</li>
-                  ))}
-                  {c.needsCampaign ? (
-                    <li>#1 also needs all {LAST_CAMPAIGN_LEVEL} levels finished</li>
-                  ) : null}
-                </ul>
-              </InfoTip>
+              <ReputationWaysTip needsCampaign={c.needsCampaign} />
             </div>
             {chef ? (
               <p

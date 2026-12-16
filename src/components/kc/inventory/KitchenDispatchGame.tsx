@@ -45,6 +45,7 @@ import {
   type CrateRound,
 } from "@/game/business/crateDispatch";
 import { VAN_LEVELS, vanLevelLine } from "@/game/business/miniGameLevels";
+import { VAN_MAX_CLEARS, vanClearsOf } from "@/game/business/vanClears";
 import { LevelPicker } from "./LevelPicker";
 import { DeliverySlip } from "./DeliverySlip";
 import { cargoName } from "@/game/business/crateCargo";
@@ -157,8 +158,8 @@ export function KitchenDispatchGame({
   required?: boolean;
   /** A van was emptied (business/requiredPlays.ts). */
   onPlayed?: () => void;
-  /** A board cleared by the player, with its stars (never an ad's pass). */
-  onWon?: (stars: number, msLeft: number) => void;
+  /** A board cleared by the player, with its stars and the level (never an ad's pass): the level counts one clear (business/vanClears.ts). */
+  onWon?: (stars: number, msLeft: number, level: number) => void;
   onExit: () => void;
 }) {
   const lostRef = useRef(0);
@@ -197,6 +198,23 @@ export function KitchenDispatchGame({
   const [playLevel, setPlayLevel] = useState(level);
   const [picking, setPicking] = useState(false);
   const openUpTo = Math.max(level, CRATE_FIRST_LEVEL);
+  const levelRef = useRef(playLevel);
+  levelRef.current = playLevel;
+  /**
+   * A level can be cleared twice (developer 2026-12-15, business/vanClears.ts), then it is finished until a bigger one opens: no new board of it, and the card says what opens the next.
+   * Read from the save, which the win has already moved on by the time the card shows.
+   */
+  const clears = vanClearsOf(save, playLevel);
+  const finished = clears >= VAN_MAX_CLEARS;
+  const lastLevel = VAN_LEVELS[VAN_LEVELS.length - 1]!;
+  /** What the finished level asks next (the card's own title already says the level is finished). */
+  const nextLine =
+    playLevel < openUpTo
+      ? "Choose a level you have not finished yet."
+      : openUpTo < lastLevel
+        ? `Finish your next service to unlock Level ${openUpTo + 1}.`
+        : "That was the last van level!";
+  const finishedNote = `Level ${playLevel} is finished. ${nextLine}`;
   /** What opens a locked tile, in the game's own words (services in the restaurant game, developer 2026-10-30). */
   const unlock = useUnlockText();
   const seed = playLevel * 1000003 + day * 9176 + boardNo;
@@ -216,6 +234,8 @@ export function KitchenDispatchGame({
   const [slipOpen, setSlipOpen] = useState(false);
   const [round, setRound] = useState<CrateRound>(initial);
   const [phase, setPhase] = useState<Phase>("play");
+  /** The level is finished (cleared twice) and no board of it is to be played: the card stands in front and the clock waits. */
+  const blocked = finished && phase === "play";
   const [paused, setPaused] = useState(false);
   /** On a phone on its side the 9:16 stage is a thin strip: a card asks for the phone upright and the clock waits behind it. The landscape board needs no card. */
   const turn = useTurnUpright();
@@ -310,8 +330,8 @@ export function KitchenDispatchGame({
   const away = usePaused();
   useEffect(() => {
     heldRef.current = held;
-    pausedRef.current = paused || held || picking || slipOpen || away || guide;
-  }, [paused, held, picking, slipOpen, away, guide]);
+    pausedRef.current = paused || held || picking || slipOpen || away || guide || blocked;
+  }, [paused, held, picking, slipOpen, away, guide, blocked]);
   // the hint's quiet spell starts when the how-to card is put away
   useEffect(() => {
     lastActRef.current = performance.now();
@@ -460,6 +480,7 @@ export function KitchenDispatchGame({
           wonRef.current?.(
             crateStars(Math.ceil(timeRef.current), Math.max(1, roundRef.current.seconds)),
             Math.round(timeRef.current * 1000),
+            levelRef.current,
           );
         }
       }, WIN_DELAY_MS),
@@ -551,7 +572,7 @@ export function KitchenDispatchGame({
     if (d.moved) setRoundBoth(finishDrag(roundRef.current, d.from, { moved: true, out: false }));
   };
 
-  const playing = phase === "play" && !paused && !held;
+  const playing = phase === "play" && !paused && !held && !blocked;
   const arm = (kind: "rocket" | "hammer") => {
     if (!playing) return;
     AudioManager.playSfx("tap");
@@ -1026,9 +1047,14 @@ export function KitchenDispatchGame({
                   That counts! Level {level} is ready: leave the van, then open the Kitchen and tap
                   &quot;Open for service&quot;.
                 </p>
-              ) : phase === "won" &&
-                playLevel === openUpTo &&
-                openUpTo < VAN_LEVELS[VAN_LEVELS.length - 1]! ? (
+              ) : phase === "won" && finished ? (
+                <p
+                  className="mt-2 rounded-xl bg-[#e3efd0] p-2 text-sm font-bold text-[#3b5a2c]"
+                  data-testid="kd-finished"
+                >
+                  {finishedNote}
+                </p>
+              ) : phase === "won" && playLevel === openUpTo && openUpTo < lastLevel ? (
                 <p className="mt-2 text-xs font-bold text-[#7a5a3a]" data-testid="kd-more-levels">
                   More van levels open as you finish restaurant levels in the Kitchen.
                 </p>
@@ -1082,7 +1108,7 @@ export function KitchenDispatchGame({
                     Done: leave the van
                   </button>
                 ) : null}
-                {phase === "won" ? (
+                {phase === "won" && !finished ? (
                   <button
                     type="button"
                     onClick={() => {
@@ -1097,7 +1123,7 @@ export function KitchenDispatchGame({
                 ) : null}
                 <button
                   type="button"
-                  hidden={passed}
+                  hidden={passed || (phase === "won" && finished)}
                   onClick={() => setAttempt((a) => a + 1)}
                   data-testid="kd-restart"
                   className={`min-h-12 rounded-2xl p-3 font-bold ${phase === "lost" ? "bg-[#557b47] text-white" : "border border-[#cfb58a]"}`}
@@ -1176,6 +1202,43 @@ export function KitchenDispatchGame({
           onClose={() => setSlipOpen(false)}
         />
       ) : null}
+      {blocked && !picking ? (
+        <div
+          className="absolute inset-0 z-[25] grid place-items-center bg-[#2b1a10]/70 p-5"
+          data-testid="kd-level-finished"
+        >
+          <div className="w-full max-w-[min(88%,420px)] rounded-[28px] border-2 border-[#e6c579] bg-[#fff4dc] p-4 text-center shadow-2xl">
+            <p className="text-3xl" aria-hidden="true">
+              ✅
+            </p>
+            <h2 className="mt-1 text-2xl font-black">Level {playLevel} finished</h2>
+            <p
+              className="mt-2 text-sm font-bold text-[#6a4a2a]"
+              data-testid="kd-level-finished-note"
+            >
+              {nextLine}
+            </p>
+            <div className="mt-3 grid gap-2">
+              <button
+                type="button"
+                onClick={() => setPicking(true)}
+                data-testid="kd-finished-choose"
+                className="min-h-12 rounded-2xl bg-[#557b47] p-3 font-bold text-white"
+              >
+                Choose a level
+              </button>
+              <button
+                type="button"
+                onClick={onExit}
+                data-testid="kd-finished-leave"
+                className="min-h-12 rounded-2xl border border-[#cfb58a] p-3 font-bold"
+              >
+                Leave the van
+              </button>
+            </div>
+          </div>
+        </div>
+      ) : null}
       {picking ? (
         <LevelPicker
           testId="kd-picker"
@@ -1192,9 +1255,21 @@ export function KitchenDispatchGame({
             current: k === playLevel,
             // the tile's number is the van's level, as on its badge; a locked one says what opens it
             title: `${k}`,
-            sub: k <= openUpTo ? vanLevelLine(k) : unlock.when(k),
+            sub:
+              k <= openUpTo
+                ? vanClearsOf(save, k) >= VAN_MAX_CLEARS
+                  ? "Finished"
+                  : vanLevelLine(k)
+                : unlock.when(k),
             // where the player is, and the newest level the restaurant has opened for them
-            tag: k === playLevel ? "Playing" : k === openUpTo ? "Newest" : undefined,
+            tag:
+              k === playLevel
+                ? "Playing"
+                : k <= openUpTo && vanClearsOf(save, k) >= VAN_MAX_CLEARS
+                  ? "Done ✓"
+                  : k === openUpTo
+                    ? "Newest"
+                    : undefined,
           }))}
           onPick={(k) => {
             setPlayLevel(k);

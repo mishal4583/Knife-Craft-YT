@@ -457,6 +457,29 @@ html.kc-reduced-motion .kc-fever-vignette {
 .kc-pop-in {
   animation: kc-pop-in 0.14s ease-out both;
 }
+/* The reputation bar (ReputationBar.tsx): when a rank-up is close the medal and the chip breathe (transform only). */
+@keyframes kc-rep-close {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.1);
+  }
+}
+.kc-rep-close {
+  animation: kc-rep-close 1.4s ease-in-out infinite;
+}
+html.kc-reduced-motion .kc-rep-close,
+html.kc-reduced-motion [data-bar-fill] {
+  animation: none;
+  transition: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .kc-rep-close {
+    animation: none;
+  }
+}
 @keyframes kc-breathe {
   0%,
   100% {

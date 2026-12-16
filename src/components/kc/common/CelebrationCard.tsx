@@ -13,6 +13,7 @@ import { prestigeEmblemPath, rivalPortraitPath } from "@/game/chefArt";
 import { PaigeCutout, PaigeNameplate, PaigePiece } from "../assistant/PaigeArt";
 import { CelebrationFx } from "./CelebrationFx";
 import { DareWonCard } from "./DareWonCard";
+import { FitInBox } from "./FitInBox";
 import "../assistant/assistant.css";
 
 /**
@@ -49,126 +50,131 @@ export function CelebrationCard({
       data-celebration={celebration.kind}
       className={cn(
         "absolute inset-0 z-[75] flex flex-col items-center bg-walnut-dark/55 px-3 pt-3 backdrop-blur-[3px]",
+        // a short window (a phone on its side) puts Paige on the left and the card on the right instead of one above the other: there is no height to stack them
+        "[@media(max-height:520px)]:flex-row-reverse [@media(max-height:520px)]:items-stretch [@media(max-height:520px)]:gap-2",
         // a dare won is ONE card with Paige's line and the button inside it (developer 2026-12-15), so it takes the whole height and is centred
         dareVariant && "justify-center pb-3",
       )}
       onClick={onClose}
     >
-      <div
-        className={cn(
-          "flex min-h-0 w-full items-center justify-center",
-          dareVariant ? "max-h-full" : "flex-1",
-        )}
+      {/* One frame, never scrollable or cut off (developer 2026-12-15): the card is scaled down to the room above Paige, and drops its picture first when it would shrink a lot. */}
+      <FitInBox
+        maxWidth={dareVariant ? 380 : 340}
+        testId="celebration-fit"
+        className="[@media(max-height:520px)]:w-auto [@media(max-height:520px)]:pb-2"
       >
-        <div
-          className={
-            dareVariant
-              ? "paige-in no-scrollbar relative max-h-full w-full max-w-[380px] overflow-y-auto overflow-x-hidden px-2 pb-2"
-              : "paige-in no-scrollbar relative max-h-full w-full max-w-[340px] overflow-y-auto overflow-x-hidden rounded-[26px] border-[3px] border-olive/70 bg-[radial-gradient(120%_90%_at_50%_0%,#fffdf6,#f6ecce)] px-4 py-4 text-center shadow-lift"
-          }
-          onClick={(e) => e.stopPropagation()}
-        >
-          <CelebrationFx />
-          {dareVariant ? (
-            <DareWonCard celebration={celebration} onClose={onClose} />
-          ) : (
-            <>
-              <PaigePiece
-                name="ui-sparkle"
-                className="paige-sparkle absolute left-3 top-3 h-7 w-7 opacity-80"
-              />
-              <PaigePiece
-                name="ui-sparkle"
-                className="paige-sparkle absolute right-3 top-6 h-6 w-6 opacity-80"
-              />
-              {badge && picture?.kind === "badge" ? (
-                <div className="flex justify-center" data-testid="celebration-badge">
-                  <BadgeArt
-                    badge={badge}
-                    tier={picture.tier}
-                    className="w-[92px] [@media(max-height:700px)]:w-[64px] [@media(max-height:460px)]:hidden"
-                  />
-                </div>
-              ) : picture?.kind === "memento" ? (
-                <div className="flex justify-center" data-testid="celebration-memento">
-                  <img
-                    src={mementoArt(picture.id)}
-                    alt=""
+        {(compact) => (
+          <div
+            data-testid="celebration-card"
+            className={
+              dareVariant
+                ? "paige-in relative w-full overflow-hidden px-2 pb-2"
+                : "paige-in relative w-full overflow-hidden rounded-[26px] border-[3px] border-olive/70 bg-[radial-gradient(120%_90%_at_50%_0%,#fffdf6,#f6ecce)] px-4 py-4 text-center shadow-lift"
+            }
+            onClick={(e) => e.stopPropagation()}
+          >
+            <CelebrationFx />
+            {dareVariant ? (
+              <DareWonCard celebration={celebration} onClose={onClose} />
+            ) : (
+              <>
+                <PaigePiece
+                  name="ui-sparkle"
+                  className="paige-sparkle absolute left-3 top-3 h-7 w-7 opacity-80"
+                />
+                <PaigePiece
+                  name="ui-sparkle"
+                  className="paige-sparkle absolute right-3 top-6 h-6 w-6 opacity-80"
+                />
+                {compact ? null : badge && picture?.kind === "badge" ? (
+                  <div className="flex justify-center" data-testid="celebration-badge">
+                    <BadgeArt
+                      badge={badge}
+                      tier={picture.tier}
+                      className="w-[92px] [@media(max-height:700px)]:w-[64px] [@media(max-height:460px)]:hidden"
+                    />
+                  </div>
+                ) : picture?.kind === "memento" ? (
+                  <div className="flex justify-center" data-testid="celebration-memento">
+                    <img
+                      src={mementoArt(picture.id)}
+                      alt=""
+                      aria-hidden
+                      width={256}
+                      height={256}
+                      className="h-[96px] w-[96px] object-contain drop-shadow-[0_4px_8px_rgba(168,116,47,0.45)] [@media(max-height:700px)]:h-[72px] [@media(max-height:700px)]:w-[72px] [@media(max-height:460px)]:hidden"
+                    />
+                  </div>
+                ) : portraitPath ? (
+                  <div className="flex justify-center" data-testid="celebration-portrait">
+                    <PaintedPortrait
+                      path={portraitPath}
+                      width={celebration.portrait?.kind === "rival" ? 88 : 96}
+                      round={celebration.portrait?.kind === "rival"}
+                      className={
+                        celebration.portrait?.kind === "rival"
+                          ? "border-2 border-gold bg-ivory/60 shadow-lift"
+                          : "drop-shadow-[0_4px_8px_rgba(168,116,47,0.45)]"
+                      }
+                      fallback={
+                        <p
+                          className="text-[46px] leading-none drop-shadow-[0_4px_8px_rgba(168,116,47,0.45)]"
+                          aria-hidden
+                        >
+                          {celebration.emoji}
+                        </p>
+                      }
+                    />
+                  </div>
+                ) : (
+                  <p
+                    className="text-[46px] leading-none drop-shadow-[0_4px_8px_rgba(168,116,47,0.45)]"
                     aria-hidden
-                    width={256}
-                    height={256}
-                    className="h-[96px] w-[96px] object-contain drop-shadow-[0_4px_8px_rgba(168,116,47,0.45)] [@media(max-height:700px)]:h-[72px] [@media(max-height:700px)]:w-[72px] [@media(max-height:460px)]:hidden"
-                  />
-                </div>
-              ) : portraitPath ? (
-                <div className="flex justify-center" data-testid="celebration-portrait">
-                  <PaintedPortrait
-                    path={portraitPath}
-                    width={celebration.portrait?.kind === "rival" ? 88 : 96}
-                    round={celebration.portrait?.kind === "rival"}
-                    className={
-                      celebration.portrait?.kind === "rival"
-                        ? "border-2 border-gold bg-ivory/60 shadow-lift"
-                        : "drop-shadow-[0_4px_8px_rgba(168,116,47,0.45)]"
-                    }
-                    fallback={
-                      <p
-                        className="text-[46px] leading-none drop-shadow-[0_4px_8px_rgba(168,116,47,0.45)]"
-                        aria-hidden
-                      >
-                        {celebration.emoji}
-                      </p>
-                    }
-                  />
-                </div>
-              ) : (
-                <p
-                  className="text-[46px] leading-none drop-shadow-[0_4px_8px_rgba(168,116,47,0.45)]"
-                  aria-hidden
-                >
-                  {celebration.emoji}
-                </p>
-              )}
-              <p className="mt-1 font-ui text-[11px] font-extrabold uppercase tracking-[0.16em] text-olive">
-                Congratulations
-              </p>
-              <h2 className="font-display text-[26px] font-black leading-tight text-walnut-dark">
-                {celebration.title}
-              </h2>
-              <ul className="mt-1.5 space-y-0.5" data-testid="celebration-lines">
-                {celebration.lines.map((l) => (
-                  <li
-                    key={l}
-                    className={
-                      // Chef Pride (Phase 2): a rival chef's reply is in the chef's own hand.
-                      /^Chef \S+: /.test(l)
-                        ? "pt-0.5 font-hand text-[17px] leading-snug text-copper"
-                        : "font-ui text-[15px] font-bold text-walnut-dark"
-                    }
-                    {...(/^Chef \S+: /.test(l) ? { "data-testid": "celebration-rival" } : {})}
                   >
-                    {l}
-                  </li>
-                ))}
-              </ul>
-              {shares.length ? (
-                <button
-                  type="button"
-                  data-testid="celebration-share"
-                  onClick={() => setPreview(true)}
-                  className="press mt-2.5 min-h-12 rounded-full border-2 border-olive/50 bg-ivory/70 px-5 font-ui text-[14px] font-extrabold text-walnut-dark"
-                >
-                  📸 Share this
-                </button>
-              ) : null}
-            </>
-          )}
-        </div>
-      </div>
+                    {celebration.emoji}
+                  </p>
+                )}
+                <p className="mt-1 font-ui text-[11px] font-extrabold uppercase tracking-[0.16em] text-olive">
+                  Congratulations
+                </p>
+                <h2 className="font-display text-[26px] font-black leading-tight text-walnut-dark">
+                  {celebration.title}
+                </h2>
+                <ul className="mt-1.5 space-y-0.5" data-testid="celebration-lines">
+                  {celebration.lines.map((l) => (
+                    <li
+                      key={l}
+                      className={
+                        // Chef Pride (Phase 2): a rival chef's reply is in the chef's own hand.
+                        /^Chef \S+: /.test(l)
+                          ? "pt-0.5 font-hand text-[17px] leading-snug text-copper"
+                          : "font-ui text-[15px] font-bold text-walnut-dark"
+                      }
+                      {...(/^Chef \S+: /.test(l) ? { "data-testid": "celebration-rival" } : {})}
+                    >
+                      {l}
+                    </li>
+                  ))}
+                </ul>
+                {shares.length ? (
+                  <button
+                    type="button"
+                    data-testid="celebration-share"
+                    onClick={() => setPreview(true)}
+                    className="press mt-2.5 min-h-12 rounded-full border-2 border-olive/50 bg-ivory/70 px-5 font-ui text-[14px] font-extrabold text-walnut-dark"
+                  >
+                    📸 Share this
+                  </button>
+                ) : null}
+              </>
+            )}
+          </div>
+        )}
+      </FitInBox>
       {dareVariant ? null : (
         <div
           data-edge="bottom"
-          className="paige-stage paige-in pointer-events-none relative w-full max-w-[520px]"
+          className="paige-stage celebration-paige paige-in pointer-events-none relative w-full max-w-[520px] [@media(max-height:520px)]:max-w-none [@media(max-height:520px)]:flex-none [@media(max-height:520px)]:self-end [@media(max-height:520px)]:basis-[54%] [@media(max-height:520px)]:w-[54%]"
           data-tone="success"
           data-testid="celebration-paige"
         >

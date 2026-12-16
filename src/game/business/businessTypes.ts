@@ -233,6 +233,8 @@ export type BusinessState = {
   sauceStation?: SauceStationState;
   /** Car Park's daily patience-puzzle progress (business/carPark.ts). */
   carPark?: CarParkState;
+  /** Unload the Van: how many times each level was cleared, the level as text -> 1 or 2 (business/vanClears.ts; a level can be cleared twice). Absent = none. No money. */
+  vanClears?: Record<string, number>;
   /** The Festival Fast Food Competition (developer 2026-11-27): each festival's record and the after-campaign counts (game/festival/state.ts). Optional; absent = none played. No money. */
   festivals?: import("../festival/state").FestivalsState;
   /**

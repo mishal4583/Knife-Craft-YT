@@ -412,7 +412,12 @@ export function ScreensRouter({
     stage: number;
   }) => FestivalReward;
   /** Dessert Run or Unload the Van won, with its stars. */
-  freePlayWon: (game: "dessert-run" | "kitchen-dispatch", stars: number, msLeft?: number) => void;
+  freePlayWon: (
+    game: "dessert-run" | "kitchen-dispatch",
+    stars: number,
+    msLeft?: number,
+    level?: number,
+  ) => void;
   onSetMusicVolume: (percent: number) => void;
   /** Absent in the classic build: no skill badges there. */
   onToggleBadgePin?: ((id: string) => void) | undefined;
@@ -718,7 +723,9 @@ export function ScreensRouter({
                         "kitchen-dispatch",
                       )}
                       onPlayed={() => requiredGamePlayed("kitchen-dispatch")}
-                      onWon={(stars, msLeft) => freePlayWon("kitchen-dispatch", stars, msLeft)}
+                      onWon={(stars, msLeft, level) =>
+                        freePlayWon("kitchen-dispatch", stars, msLeft, level)
+                      }
                       ads={gameAds}
                       onExit={() => leaveTo("restaurant-map")}
                     />

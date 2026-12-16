@@ -257,6 +257,8 @@ export function GlossBar({
   height = 14,
   label,
   className,
+  animated,
+  children,
 }: {
   fraction: number;
   tone?: keyof typeof BAR_FILL;
@@ -264,6 +266,10 @@ export function GlossBar({
   /** What the bar measures, for screen readers. */
   label?: string;
   className?: string;
+  /** The fill slides to a new value (width only; not under reduced motion). */
+  animated?: boolean;
+  /** Written in the middle of the bar (a number): dark on the cream track and the fill. */
+  children?: ReactNode;
 }) {
   const f = Math.max(0, Math.min(1, Number.isFinite(fraction) ? fraction : 0));
   return (
@@ -280,11 +286,20 @@ export function GlossBar({
       style={{ height }}
     >
       <span
-        className="absolute inset-y-0 left-0 rounded-full"
+        className={cn(
+          "absolute inset-y-0 left-0 rounded-full",
+          animated && "transition-[width] duration-700 ease-out motion-reduce:transition-none",
+        )}
         style={{ width: `${f * 100}%`, background: BAR_FILL[tone], minWidth: f > 0 ? height : 0 }}
+        data-bar-fill
       >
         <span className="absolute inset-x-1 top-[2px] h-[35%] rounded-full bg-white/40" />
       </span>
+      {children ? (
+        <span className="absolute inset-0 grid place-items-center whitespace-nowrap px-2 font-ui text-[12px] font-black leading-none text-[#2f1a07] [text-shadow:0_1px_0_rgba(255,255,255,0.55)]">
+          {children}
+        </span>
+      ) : null}
     </span>
   );
 }

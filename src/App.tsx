@@ -293,6 +293,7 @@ import { dailyPayroll } from "@/game/business/businessStaff";
 import { featuresOpeningAt } from "@/game/config/featureUnlocks";
 import { chestAt, chestCelebration } from "@/game/restaurant/milestoneChests";
 import { CelebrationCard } from "@/components/kc/common/CelebrationCard";
+import { withVanClear } from "@/game/business/vanClears";
 import { recordEndlessDayStars, starsForDay } from "@/game/restaurant/restaurantStanding";
 import { RESTAURANT_MODE } from "@/game/config/restaurantMode";
 import { YOUTUBE_FRONT_DOOR, YOUTUBE_OPENING } from "@/game/config/youtubeOpening";
@@ -1404,10 +1405,13 @@ export function App() {
   }
 
   /** Dessert Run or Unload the Van won: Hype once a game day each, and three stars count for Reputation (restaurant/playHype.ts). */
-  function freePlayWon(game: FreePlayGame, stars: number, msLeft?: number) {
+  function freePlayWon(game: FreePlayGame, stars: number, msLeft?: number, level?: number) {
     const current = saveRef.current;
     if (!RESTAURANT_MODE || !current) return;
-    const paid = withFreePlayWin(current, game, stars);
+    // a van level can be cleared twice (business/vanClears.ts): the clear is counted here, with the win
+    const counted =
+      game === "kitchen-dispatch" && level !== undefined ? withVanClear(current, level) : current;
+    const paid = withFreePlayWin(counted, game, stars);
     const next = msLeft === undefined ? paid : withBadgeEvent(paid, { kind: "timed-win", msLeft });
     if (next !== current) persist(next);
   }

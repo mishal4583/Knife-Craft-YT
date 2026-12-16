@@ -66,7 +66,9 @@ import {
 } from "@/game/levels/levelMastery";
 import { getCafeProgress } from "@/game/cafe/CafeProgressionManager";
 import { CAFE_MILESTONES } from "@/game/cafe/cafeDefinitions";
-import { cityRanking, toPass } from "@/game/restaurant/cityRanking";
+import { cityRanking } from "@/game/restaurant/cityRanking";
+import { reputationBar } from "@/game/restaurant/reputationBar";
+import { RankUpChip, ReputationBar, ReputationWaysTip } from "./common/ReputationBar";
 import { RANKING_NEWS_FROM_LEVEL } from "@/game/config/earlyLevels";
 import { chefCallName, rivalChefOf } from "@/game/restaurant/rivalChefs";
 import { CHEF_TITLES_FROM_LEVEL, leadingTitle } from "@/game/progression/chefTitles";
@@ -360,56 +362,70 @@ export function Kitchen({
     window.addEventListener("resize", measure);
     return () => window.removeEventListener("resize", measure);
   }, [orderCardExpanded, detailsKey, landscape, stacked]);
+  // The (i) with the ways to earn reputation sits BESIDE the card's button, in a 48 px column of its own (a button inside a button is not allowed, and two
+  // buttons must not overlap: kitchenhud H2); developer 2026-12-16, reputation bar. Under 700 px of height, or 380 px of width (fullscreen F2: the card must stay 150 px wide), the column goes (the card keeps the width it had, so the
+  // Daily Gift still sits beside it; kitchenfit) and the (i) is on the Progress card.
   const rankButton = (
-    <button
-      type="button"
-      onClick={() => {
-        // Money waiting: straight to Achievements, where it's collected (developer 2026-10-18).
-        if (closedUntil("rack") === null) go(collectableTotal(save) > 0 ? "achievements" : "rack");
-      }}
-      data-testid="kitchen-rank"
-      // One line each, never wider than the room the wallet and Settings leave
-      // (audit 2026-10-08: at 320 px it wrapped into the Kitchen Upgrade sign).
-      className="press min-w-0 max-w-full shrink rounded-2xl border-2 border-[#e0a63a] bg-walnut-dark/45 px-3 py-2 text-left backdrop-blur-sm landx:min-w-[236px] landx:bg-walnut-dark/70 landx:px-3.5 landx:py-2.5"
-    >
-      {RESTAURANT_MODE ? (
-        <CityRankBadge save={save} />
-      ) : (
-        <>
-          {/* The restaurant's rank (developer 2026-10-08): which of the ranks it
+    <div className="flex min-w-0 max-w-full shrink items-start landx:min-w-[250px]">
+      <button
+        type="button"
+        onClick={() => {
+          // Money waiting: straight to Achievements, where it's collected (developer 2026-10-18).
+          if (closedUntil("rack") === null)
+            go(collectableTotal(save) > 0 ? "achievements" : "rack");
+        }}
+        data-testid="kitchen-rank"
+        // One line each, never wider than the room the wallet and Settings leave
+        // (audit 2026-10-08: at 320 px it wrapped into the Kitchen Upgrade sign).
+        className="press block min-w-0 flex-1 rounded-2xl border-2 border-[#e0a63a] bg-walnut-dark/45 px-3 py-2 text-left [@media(max-height:699px)]:py-1.5 backdrop-blur-sm landx:bg-walnut-dark/70 landx:px-3.5 landx:py-2.5"
+      >
+        {RESTAURANT_MODE ? (
+          <CityRankBadge save={save} />
+        ) : (
+          <>
+            {/* The restaurant's rank (developer 2026-10-08): which of the ranks it
                   holds, its name, the bar to the next one and when that comes. */}
-          <p className="truncate whitespace-nowrap font-ui text-[10px] font-extrabold uppercase tracking-[0.14em] text-gold">
-            <span className="hidden min-[380px]:inline">Restaurant </span>rank · {rankNumber}/
-            {CAFE_MILESTONES.length}
-          </p>
-          <p className="truncate whitespace-nowrap font-display text-[15.5px] font-black leading-tight text-ivory">
-            🏆 {cafeMilestoneTitle}
-          </p>
-          <span className="mt-1.5 block h-[4px] w-24 overflow-hidden rounded-full bg-ivory/25">
-            <span
-              className="block h-full rounded-full"
-              style={{
-                width: `${Math.round(cafeProgress.progressFraction * 100)}%`,
-                background: "linear-gradient(90deg,var(--color-gold),var(--color-copper))",
-              }}
-            />
+            <p className="truncate whitespace-nowrap font-ui text-[10px] font-extrabold uppercase tracking-[0.14em] text-gold">
+              <span className="hidden min-[380px]:inline">Restaurant </span>rank · {rankNumber}/
+              {CAFE_MILESTONES.length}
+            </p>
+            <p className="truncate whitespace-nowrap font-display text-[15.5px] font-black leading-tight text-ivory">
+              🏆 {cafeMilestoneTitle}
+            </p>
+            <span className="mt-1.5 block h-[4px] w-24 overflow-hidden rounded-full bg-ivory/25">
+              <span
+                className="block h-full rounded-full"
+                style={{
+                  width: `${Math.round(cafeProgress.progressFraction * 100)}%`,
+                  background: "linear-gradient(90deg,var(--color-gold),var(--color-copper))",
+                }}
+              />
+            </span>
+            <p className="mt-1 truncate whitespace-nowrap font-ui text-[10px] font-bold leading-none text-ivory/70">
+              {nextRank
+                ? `Next: ${nextRank.title} · ${u.lv(nextRank.levelRequired)}`
+                : "Highest rank reached"}
+            </p>
+          </>
+        )}
+        {collectableTotal(save) > 0 ? (
+          <span
+            data-testid="kitchen-achievements-waiting"
+            className="mt-1.5 block truncate whitespace-nowrap rounded-full bg-gold/90 px-2 py-0.5 font-ui text-[11px] font-extrabold text-walnut-dark"
+          >
+            💰 {formatUsd(collectableTotal(save))} to collect
           </span>
-          <p className="mt-1 truncate whitespace-nowrap font-ui text-[10px] font-bold leading-none text-ivory/70">
-            {nextRank
-              ? `Next: ${nextRank.title} · ${u.lv(nextRank.levelRequired)}`
-              : "Highest rank reached"}
-          </p>
-        </>
-      )}
-      {collectableTotal(save) > 0 ? (
+        ) : null}
+      </button>
+      {RESTAURANT_MODE ? (
         <span
-          data-testid="kitchen-achievements-waiting"
-          className="mt-1.5 block truncate whitespace-nowrap rounded-full bg-gold/90 px-2 py-0.5 font-ui text-[11px] font-extrabold text-walnut-dark"
+          data-testid="kitchen-rank-info"
+          className="grid h-12 w-12 shrink-0 place-items-center [@media(max-height:699px)]:hidden [@media(max-width:379px)]:hidden"
         >
-          💰 {formatUsd(collectableTotal(save))} to collect
+          <ReputationWaysTip needsCampaign={cityRanking(save).needsCampaign} className="m-0" />
         </span>
       ) : null}
-    </button>
+    </div>
   );
   const settingsButton = (
     <button
@@ -1924,6 +1940,7 @@ function DareRow({
 function CityRankBadge({ save }: { save: SaveData }) {
   const u = useUnlockText();
   const c = cityRanking(save);
+  const bar = reputationBar(c);
   // Chef Pride (Phase 3a): the title the player wears, next to the rank, on a tall window only.
   const lead =
     restaurantLevelOf(save.levelProgress) >= CHEF_TITLES_FROM_LEVEL ? leadingTitle(save) : null;
@@ -1934,36 +1951,34 @@ function CityRankBadge({ save }: { save: SaveData }) {
       : undefined;
   return (
     <>
-      <p className="truncate whitespace-nowrap font-ui text-[10px] font-extrabold uppercase tracking-[0.14em] text-gold">
+      {/* On a short screen (under 700 px high) the small heading goes and the chip shrinks to "+44" beside the place; the rival's name line goes too: the
+          card must stay as short as it was (kitchenfit). */}
+      <p className="truncate whitespace-nowrap font-ui text-[10px] font-extrabold uppercase tracking-[0.14em] text-gold [@media(max-height:699px)]:hidden">
         City ranking
       </p>
-      <p className="truncate whitespace-nowrap font-display text-[15.5px] font-black leading-tight text-ivory">
-        🏆 #{c.rank} <span className="text-ivory/70">of {c.total}</span>
-        {lead ? (
-          <span
-            data-testid="kitchen-chef-title"
-            className="ml-2 hidden font-hand text-[14px] font-normal text-gold [@media(min-height:600px)]:inline"
-          >
-            {lead.title}
-          </span>
-        ) : null}
-      </p>
-      {/* On a short screen (320 x 568) the decorative bar goes, so the three cards fit above the order card. */}
-      <span className="mt-1.5 block h-[4px] w-24 overflow-hidden rounded-full bg-ivory/25 [@media(max-height:600px)]:hidden">
-        <span
-          className="block h-full rounded-full"
-          style={{
-            width: `${Math.round(c.fraction * 100)}%`,
-            background: "linear-gradient(90deg,var(--color-gold),var(--color-copper))",
-          }}
-        />
-      </span>
-      <p className="mt-1 truncate whitespace-nowrap font-ui text-[10px] font-bold leading-none text-ivory/70">
-        {c.next
-          ? c.needsCampaign && toPass(c) === 0
-            ? `Finish every level to pass ${c.next.name}`
-            : `${toPass(c).toLocaleString("en-US")} to pass ${c.next.name}`
-          : "The city's best restaurant"}
+      <div className="flex items-center justify-between gap-1.5">
+        <p className="min-w-0 truncate whitespace-nowrap font-display text-[15.5px] font-black leading-tight text-ivory [@media(max-height:699px)]:text-[14px]">
+          🏆 #{c.rank} <span className="text-ivory/70">of {c.total}</span>
+          {lead ? (
+            <span
+              data-testid="kitchen-chef-title"
+              className="ml-2 hidden font-hand text-[14px] font-normal text-gold [@media(min-height:600px)]:inline"
+            >
+              {lead.title}
+            </span>
+          ) : null}
+        </p>
+        <RankUpChip bar={bar} short className="hidden [@media(max-height:699px)]:inline-flex" />
+      </div>
+      {/* The reputation bar (developer 2026-12-16): the points that beat the next rival, the number in the bar; never hidden, even on a short screen. */}
+      <div className="mt-1.5 min-w-[140px] [@media(max-height:699px)]:mt-1">
+        <ReputationBar bar={bar} size="sm" />
+      </div>
+      <p className="mt-1.5 flex items-center gap-1.5 font-ui text-[10px] font-bold leading-none text-ivory/75 [@media(max-height:699px)]:hidden">
+        <RankUpChip bar={bar} />
+        <span className="min-w-0 truncate whitespace-nowrap" data-testid="kitchen-rank-line">
+          {bar.state === "chase" || bar.state === "close" ? bar.nextName : bar.line}
+        </span>
       </p>
       {chef ? (
         <p

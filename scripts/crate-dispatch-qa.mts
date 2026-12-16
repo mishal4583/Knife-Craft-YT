@@ -1167,7 +1167,8 @@ try {
           game.includes('data-testid="kd-guide"') && game.includes('data-testid="kd-guide-ok"'),
         );
         assert.ok(
-          /pausedRef\.current = [^;]*\|\| guide;/.test(game),
+          // (2026-12-15: a finished level's card holds the clock the same way, so `|| blocked` now follows `|| guide`: business/vanClears.ts)
+          /pausedRef\.current = [^;]*\|\| guide\b/.test(game),
           "the clock waits while the card is open",
         );
         assert.ok(

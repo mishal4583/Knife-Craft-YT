@@ -62,3 +62,14 @@
     display: none;
   }
 }
+
+/* Paige on the Congratulations card is less tall than at her other places, so the card above her has the room (developer 2026-12-15: the card was cut off and scrolled).
+   In a short window (a phone on its side) she stands beside the card, as tall as the room allows. */
+.paige-stage.celebration-paige[data-edge="bottom"] {
+  --paige-h: clamp(260px, 38vh, 360px);
+}
+@media (max-height: 520px) {
+  .paige-stage.celebration-paige[data-edge="bottom"] {
+    --paige-h: min(94vh, 320px);
+  }
+}
