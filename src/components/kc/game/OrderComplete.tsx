@@ -2,7 +2,8 @@ import { KButton, Panel } from "../common/primitives";
 import { formatUsdChange } from "@/game/money";
 import { CurrencyPill } from "../common/Indicators";
 import type { QualityLabel } from "@/types/game";
-import type { ReactNode } from "react";
+import { useRef, type ReactNode } from "react";
+import { useFitScale } from "../common/useFitScale";
 
 /**
  * Design doc Law 4 ("the plate is the score" — no stars, no visible
@@ -50,11 +51,14 @@ export function OrderComplete({
   bookNote?: ReactNode;
 }) {
   const isBest = score > previousBest;
+  const cardRef = useRef<HTMLDivElement>(null);
+  useFitScale(cardRef, true, 24);
   return (
     <div className="absolute inset-0 z-50 grid place-items-center bg-walnut-dark/55 backdrop-blur-[3px]">
       <Panel
         tone="cream"
-        className="anim-pop w-[82%] p-6 text-center land:max-h-[calc(100%-12px)] land:max-w-[560px] land:overflow-y-auto"
+        ref={cardRef}
+        className="kc-fit anim-pop w-[82%] p-6 text-center land:max-w-[560px]"
       >
         <p className="font-ui text-[11px] font-extrabold uppercase tracking-[0.24em] text-copper">
           Order Complete

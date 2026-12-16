@@ -401,7 +401,8 @@ console.log("G. Every clock waits for the platform's pause (deep check 2026-11-2
     [
       "inventory/KitchenDispatchGame.tsx",
       // RULE CHANGE (developer 2026-12-03): the van's how-to card also stops the clock (`guide`); the platform's pause (`away`) still does.
-      [/pausedRef\.current = paused \|\| held \|\| picking \|\| slipOpen \|\| away \|\| guide;/],
+      // RULE CHANGE (developer 2026-12-15, the two-clears limit): a finished level also holds the clock (`blocked`); the platform's pause (`away`) and the how-to (`guide`) still do. Same rule as crate-dispatch-qa Y2.
+      [/pausedRef\.current = [^;]*\|\| away\b[^;]*\|\| guide\b/],
     ],
     [
       "inventory/DessertRunGame.tsx",

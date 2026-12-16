@@ -18,6 +18,8 @@ import { Hat, Sprig, Laurel } from "./OrderArrivalCard";
 import "./orderCard.css";
 import "./servedCard.css";
 import { CurrencyPill } from "../common/Indicators";
+import { useFitScale } from "../common/useFitScale";
+import { useLandscape } from "./layoutMode";
 import { BusinessPaymentLines } from "../business/BusinessPaymentLines";
 import type {
   BusinessCustomerPayment,
@@ -352,6 +354,10 @@ export function ServiceOrderComplete({
   const stage = (ms: number) => (reduced ? undefined : ({ animationDelay: `${ms}ms` } as const));
 
   const sheet = !!(served && room);
+  // A wide window: the card is scaled to the room, never scrolled (servedCard.css reads --fit).
+  const wrapRef = useRef<HTMLDivElement>(null);
+  const wide = useLandscape();
+  useFitScale(wrapRef, sheet && wide);
   const dishArt = served ? dishArtUrl(recipe.id) : null;
   const panel = (
     <Panel
@@ -674,7 +680,7 @@ export function ServiceOrderComplete({
         <div className="relative min-h-0 flex-[0_0_37%] land:absolute land:inset-0">{room}</div>
       ) : null}
       {sheet ? (
-        <div className="sv-wrap">
+        <div className="sv-wrap" ref={wrapRef}>
           <Hat />
           <Sprig />
           <Sprig flip />

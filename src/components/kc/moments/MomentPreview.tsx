@@ -1,5 +1,6 @@
 import { useEscapeClose } from "../common/useEscapeClose";
 import { useEffect, useRef, useState } from "react";
+import { useFitScale } from "../common/useFitScale";
 import { sendAnalyticsEvent, sharingAllowed } from "@/game/PlayablesSDK";
 import { CHEF_MOMENT_KINDS, MOMENT_KIND_LABEL, type KitchenMoment } from "@/game/kitchenMoments";
 import { cardBlob, cardFileName, drawMomentCard } from "./momentCard";
@@ -113,6 +114,8 @@ export function MomentPreview({
     }
   }
 
+  const cardRef = useRef<HTMLDivElement>(null);
+  useFitScale(cardRef, true, 24);
   return (
     <div
       className="absolute inset-0 z-[70] flex items-center justify-center bg-walnut-dark/75 px-3 backdrop-blur-[3px]"
@@ -121,7 +124,10 @@ export function MomentPreview({
       role="dialog"
       aria-label={`${CHEF_MOMENT_KINDS.includes(m.kind) ? "Chef achievement" : "Kitchen Moment"}: ${MOMENT_KIND_LABEL[m.kind].title}`}
     >
-      <div className="anim-pop flex max-h-[calc(100%-16px)] w-full max-w-[380px] flex-col overflow-y-auto rounded-[24px] border border-gold/40 bg-[linear-gradient(170deg,var(--color-ivory),var(--color-cream))] p-3 text-center shadow-lift">
+      <div
+        ref={cardRef}
+        className="kc-fit anim-pop flex w-full max-w-[380px] flex-col rounded-[24px] border border-gold/40 bg-[linear-gradient(170deg,var(--color-ivory),var(--color-cream))] p-3 text-center shadow-lift"
+      >
         <p className="font-ui text-[11px] font-extrabold uppercase tracking-[0.2em] text-copper">
           {CHEF_MOMENT_KINDS.includes(m.kind) ? "🏅 Chef achievement" : "📸 Kitchen Moment"}
           {moments.length > 1 ? ` · ${index + 1} of ${moments.length}` : ""}

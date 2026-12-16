@@ -1,4 +1,5 @@
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
+import { useFitScale } from "../common/useFitScale";
 import { KButton, Divider } from "../common/primitives";
 import { ENCOURAGEMENT } from "@/game/qualityCopy";
 import { StatRow } from "../common/Indicators";
@@ -61,9 +62,15 @@ export function KnifeReport({
     // eslint-disable-next-line react-hooks/exhaustive-deps -- one accent per report, on mount
   }, []);
 
+  const cardRef = useRef<HTMLDivElement>(null);
+  useFitScale(cardRef, true, 32);
   return (
     <div className="@container absolute inset-0 z-40 flex items-end bg-walnut-dark/45 backdrop-blur-[3px] land:items-center land:justify-center">
-      <div className="anim-up paper m-3 w-[calc(100%-24px)] rounded-[26px] border border-walnut/20 p-4 shadow-lift @min-[390px]:p-5 land:max-h-[calc(100%-16px)] land:max-w-[620px] land:overflow-y-auto">
+      <div
+        ref={cardRef}
+        // bottom of the window in portrait (it grows upward from there), centred in landscape: the card shrinks toward the edge it sits on
+        className="kc-fit anim-up paper [transform-origin:50%_100%] land:[transform-origin:50%_50%] m-3 w-[calc(100%-24px)] rounded-[26px] border border-walnut/20 p-4 shadow-lift @min-[390px]:p-5 land:max-w-[620px]"
+      >
         <p className="text-center font-ui text-[11px] font-extrabold uppercase tracking-[0.22em] text-copper">
           Knife Report
         </p>

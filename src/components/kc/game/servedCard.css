@@ -41,9 +41,11 @@
   display: flex;
   flex-direction: column;
   width: min(34rem, 44%);
-  max-height: calc(100% - 5.2rem);
+  /* The card keeps its natural size and useFitScale shrinks it to the room (--fit), so it does not scroll. --fit-max is set only when the window is too short to shrink it
+     any further: the card then keeps a tappable size and scrolls inside the room, with no bar drawn. */
+  max-height: var(--fit-max, none);
   min-width: 300px;
-  transform: translate(-50%, -48%);
+  transform: translate(-50%, -48%) scale(var(--fit, 1));
   font-size: 16px;
 }
 [data-orient="landscape"] .sv-wrap > .oc-hat {
@@ -83,6 +85,8 @@
   cursor: pointer;
 }
 [data-orient="landscape"] .sv-card {
+  overflow: visible;
+  min-height: 0;
   border: 0.22em solid #e2b45a;
   background:
     radial-gradient(ellipse at 50% 30%, rgba(255, 255, 255, 0.75), rgba(255, 255, 255, 0) 62%),
@@ -167,9 +171,6 @@
 }
 /* a short window (a laptop's browser area is about 650 px): a smaller dish and tighter lines, so both buttons stay in view */
 @media (max-height: 700px) {
-  [data-orient="landscape"] .sv-wrap {
-    max-height: calc(100% - 3.6rem);
-  }
   [data-orient="landscape"] .sv-card {
     padding-top: 1.3rem;
     padding-bottom: 0.9rem;
@@ -190,9 +191,6 @@
   }
 }
 @media (max-height: 580px) {
-  [data-orient="landscape"] .sv-wrap {
-    max-height: calc(100% - 2.2rem);
-  }
   [data-orient="landscape"] .sv-card {
     padding-top: 1rem;
     padding-bottom: 0.6rem;
@@ -212,6 +210,16 @@
   [data-orient="landscape"] .sv-img {
     width: 7rem;
   }
+}
+
+/* a very short window (a phone on its side): no dish picture, so the card is as short as it can be before it scrolls */
+@media (max-height: 440px) {
+  [data-orient="landscape"] .sv-dish {
+    display: none;
+  }
+}
+[data-orient="landscape"] .sv-wrap[data-fit-scroll] .sv-card {
+  overflow-y: auto;
 }
 
 /* the wallet between two gold laurels */

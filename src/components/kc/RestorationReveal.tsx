@@ -11,6 +11,7 @@ import {
 } from "@/game/kitchen/restoration";
 import { KITCHEN_SKIN_SRC } from "./KitchenBackground";
 import { KButton } from "./common/primitives";
+import { useFitScale } from "./common/useFitScale";
 import { cn } from "@/lib/utils";
 
 /**
@@ -85,6 +86,8 @@ export function RestorationReveal({
   const stage = RESTORATION_STAGES[stageOf(to)];
   const lines = tierChangeLines(to);
   const wiping = phase !== "before";
+  const cardRef = useRef<HTMLDivElement>(null);
+  useFitScale(cardRef, true, 24);
 
   return (
     <div
@@ -95,7 +98,10 @@ export function RestorationReveal({
       data-from={from}
       data-to={to}
     >
-      <div className="anim-pop flex max-h-[calc(100%-16px)] w-full max-w-[400px] flex-col overflow-y-auto rounded-[26px] border border-gold/40 bg-[linear-gradient(170deg,var(--color-ivory),var(--color-cream))] p-4 text-center shadow-lift">
+      <div
+        ref={cardRef}
+        className="kc-fit anim-pop flex w-full max-w-[400px] flex-col rounded-[26px] border border-gold/40 bg-[linear-gradient(170deg,var(--color-ivory),var(--color-cream))] p-4 text-center shadow-lift"
+      >
         <p className="font-ui text-[11px] font-extrabold uppercase tracking-[0.22em] text-copper">
           {major ? "The restaurant comes back to life" : "A little more of the restaurant"}
         </p>

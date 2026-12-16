@@ -119,7 +119,8 @@ const clone = (s: SaveData): SaveData => JSON.parse(JSON.stringify(s)) as SaveDa
     "V4: a finished level blocks the board (the clock waits)",
   );
   assert(
-    /Finish your next service to unlock Level \$\{openUpTo \+ 1\}/.test(game),
+    // 2026-12-16: the copy no longer names a number (service-loop-qa U1: "no unlock copy names a level"; the restaurant build counts services), so the check reads the new words.
+    /Finish your next service to unlock the next level\./.test(game),
     "V4: the finished card says what opens the next level",
   );
   assert(

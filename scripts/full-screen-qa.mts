@@ -61,9 +61,10 @@ function check(id: string, ok: unknown) {
       /\{stacked \? null : settingsButton\}/.test(kitchen) &&
       /\{stacked \? null : <AskPaigeButton \/>\}/.test(kitchen) &&
       /max-w-\[calc\(100%-84px\)\]/.test(kitchen) &&
-      /h-\[4px\] w-24 overflow-hidden rounded-full bg-ivory\/25 \[@media\(max-height:600px\)\]:hidden/.test(
-        kitchen,
-      ) &&
+      // RULE CHANGE (developer 2026-12-16, the reputation bar): the ranking card's 4 px decorative bar is gone; the REPUTATION BAR takes its place and is never hidden on a
+      // short screen (it is the points toward the next rank; the card only shrinks to its compact form under 700 px: kitchenfit). The streak dots still go on a short screen.
+      /<ReputationBar bar=\{bar\} size="sm" \/>/.test(kitchen) &&
+      !/<ReputationBar[^>]*max-height:600px/.test(kitchen) &&
       /gap-\[3px\] \[@media\(max-height:600px\)\]:hidden/.test(gift) &&
       !/next-kitchen-strip[\s\S]{0,400}max-height:600px\)\]:hidden/.test(kitchen),
   );

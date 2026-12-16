@@ -1,6 +1,7 @@
 import { AudioManager } from "@/game/AudioManager";
 import { formatUsd } from "@/game/money";
-import type { HTMLAttributes, ReactNode } from "react";
+import { useRef, type HTMLAttributes, type ReactNode, type Ref } from "react";
+import { useFitScale } from "./useFitScale";
 import { cn } from "@/lib/utils";
 import { CashStackIcon } from "./CashStackIcon";
 
@@ -84,6 +85,7 @@ export function Panel({
   children: ReactNode;
   className?: string;
   tone?: "paper" | "cream" | "dark";
+  ref?: Ref<HTMLDivElement>;
 } & Omit<HTMLAttributes<HTMLDivElement>, "children" | "className">) {
   const tones = {
     paper: "paper border-walnut/15",
@@ -244,6 +246,8 @@ export function Modal({
   onClose: () => void;
   children: ReactNode;
 }) {
+  const cardRef = useRef<HTMLDivElement>(null);
+  useFitScale(cardRef, open, 28);
   if (!open) return null;
   return (
     <div className="absolute inset-0 z-40 flex items-end justify-center">
@@ -253,7 +257,11 @@ export function Modal({
         onClick={onClose}
         className="absolute inset-0 bg-walnut-dark/45 backdrop-blur-[2px]"
       />
-      <div className="anim-up relative m-3 w-[calc(100%-24px)] rounded-[26px] border border-walnut/20 bg-[linear-gradient(170deg,var(--color-ivory),var(--color-cream))] p-5 shadow-lift land:max-h-[calc(100%-24px)] land:max-w-[620px] land:overflow-y-auto">
+      <div
+        ref={cardRef}
+        style={{ transformOrigin: "50% 100%" }}
+        className="kc-fit anim-up relative m-3 w-[calc(100%-24px)] rounded-[26px] border border-walnut/20 bg-[linear-gradient(170deg,var(--color-ivory),var(--color-cream))] p-5 shadow-lift land:max-w-[620px]"
+      >
         <span className="mx-auto mb-4 block h-1 w-10 rounded-full bg-walnut/20" />
         {children}
       </div>

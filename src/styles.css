@@ -764,6 +764,31 @@ html.kc-reduced-motion [data-bar-fill] {
   }
 }
 
+/* A centred card that fits its window (useFitScale.ts, developer 2026-12-16): scaled to the room (individual `scale`, so it composes with the pop-in's transform); a window too short
+   for the card at 75 % keeps that size and scrolls inside the room (--fit-max), no bar drawn. */
+.kc-fit {
+  scale: var(--fit, 1);
+  max-height: var(--fit-max, none);
+}
+.kc-fit[data-fit-scroll] {
+  overflow-y: auto;
+}
+/* a browser without the individual `scale` property (before Chrome 104 / Safari 14.1): no shrinking, the card scrolls inside the room as it always did */
+@supports not (scale: 1) {
+  .kc-fit {
+    max-height: calc(100% - 16px);
+    overflow-y: auto;
+  }
+}
+
+/* NO SCROLLBAR ANYWHERE (developer 2026-12-16, a test-suite screenshot with a bar on the Served card): every list and card still scrolls by touch, wheel and keys, but no bar is drawn. */
+* {
+  scrollbar-width: none;
+}
+*::-webkit-scrollbar {
+  display: none;
+}
+
 @utility no-scrollbar {
   scrollbar-width: none;
   &::-webkit-scrollbar {

@@ -212,7 +212,7 @@ export function KitchenDispatchGame({
     playLevel < openUpTo
       ? "Choose a level you have not finished yet."
       : openUpTo < lastLevel
-        ? `Finish your next service to unlock Level ${openUpTo + 1}.`
+        ? "Finish your next service to unlock the next level."
         : "That was the last van level!";
   const finishedNote = `Level ${playLevel} is finished. ${nextLine}`;
   /** What opens a locked tile, in the game's own words (services in the restaurant game, developer 2026-10-30). */

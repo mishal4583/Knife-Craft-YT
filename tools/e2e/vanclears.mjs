@@ -1,7 +1,7 @@
 // UNLOAD THE VAN: A LEVEL CAN BE CLEARED TWICE (developer 2026-12-15: "dont let players repeat levels more than twice ... let them know that this level is finished and in
 // order to play next level complete the next service"). business/vanClears.ts, `business.vanClears` (level as text -> clears), components/kc/inventory/KitchenDispatchGame.tsx.
 //   V1 a first clear of a level counts one and still offers "Next dispatch" (one more clear is allowed)
-//   V2 the SECOND clear counts two, saves it, and the win card says the level is finished and what opens the next ("Finish your next service to unlock Level N+1"):
+//   V2 the SECOND clear counts two, saves it, and the win card says the level is finished and what opens the next ("Finish your next service to unlock the next level"; reworded 2026-12-16: unlock copy never names a level, service-loop-qa U1):
 //      no "Next dispatch", no "Play it again"; the wallet and the ledger do not move
 //   V3 opening a finished level shows the Level-N-finished card in front of the board, the clock waits, and "Choose a level" works from it
 //   V4 the picker marks a finished level "Done" and still opens an unfinished one, whose board plays (the limit is per level)
@@ -188,8 +188,7 @@ check(
   "V2 the second clear counts two, is saved, and the card says the level is finished and what opens the next; no Next dispatch, no Play it again; no money moves",
   won2 &&
     s2.business.vanClears?.[String(LEVEL)] === 2 &&
-    note2 ===
-      `Level ${LEVEL} is finished. Finish your next service to unlock Level ${LEVEL + 1}.` &&
+    note2 === `Level ${LEVEL} is finished. Finish your next service to unlock the next level.` &&
     !(await has("kd-next")) &&
     restartHidden &&
     s2.credits === credits0 &&
@@ -207,7 +206,7 @@ await sleep(2600);
 const c2 = await clock();
 check(
   "V3 opening a finished level shows the Level-N-finished card in front, saying what opens the next, and the clock waits",
-  card === `Finish your next service to unlock Level ${LEVEL + 1}.` && c1 !== null && c1 === c2,
+  card === "Finish your next service to unlock the next level." && c1 !== null && c1 === c2,
   { card, c1, c2 },
 );
 
