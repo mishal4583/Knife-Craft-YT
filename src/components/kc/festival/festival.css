@@ -379,10 +379,6 @@ img.fest-inline,
   font-size: 14px;
   padding: 1px 9px 2px;
 }
-.fest-wide .fest-bubble.fest-order {
-  padding-top: 18px;
-  padding-bottom: 4px;
-}
 .fest-wide .fest-place {
   top: -6px;
   min-width: 26px;
@@ -393,15 +389,18 @@ img.fest-inline,
 .kc-reduced-motion .fest-bubble.fest-order {
   transition: none;
 }
+/* THE ORDER CARD (developer 2026-12-17, "the ingredients required are hard to identify and are too small": the dish on top, then an "Ingredients Required" panel with each
+   ingredient's picture, its name and its count, then the hearts). The panel's width reaches the CSS as --pw and how many cells stand in a row as --cols. */
+.fest-bubble.fest-order {
+  padding: 16px 5px 4px;
+}
 .fest-wants {
-  flex: 1;
-  min-height: 0;
+  flex: none;
   display: flex;
-  flex-wrap: wrap;
-  align-content: center;
-  align-items: center;
+  align-items: flex-end;
   justify-content: center;
-  gap: 1px 4px;
+  gap: 4px;
+  height: 46px;
 }
 .fest-want {
   display: flex;
@@ -409,51 +408,128 @@ img.fest-inline,
   align-items: center;
   position: relative;
 }
-.fest-want-dish {
-  width: 100%;
+.fest-want,
+.fest-want-burger,
+.fest-want-pic {
+  flex: none;
 }
 .fest-want-burger {
-  width: 86px;
-  height: 58px;
+  width: 78px;
+  height: 46px;
 }
-.fest-chips {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 1px;
-  min-height: 30px;
+/* with a side or a drink the dish steps aside, so both stay full size */
+.fest-wants-1 .fest-want-burger,
+.fest-wants-2 .fest-want-burger {
+  width: 66px;
+  height: 40px;
 }
-.fest-chip {
-  position: relative;
-  width: 30px;
-  height: 30px;
-  display: grid;
-  place-items: center;
-  filter: drop-shadow(0 1px 1px rgba(60, 30, 8, 0.55));
+.fest-wants-1 .fest-want-pic {
+  width: 34px;
+  height: 34px;
 }
-.fest-chip-count {
-  position: absolute;
-  right: -3px;
-  bottom: -2px;
-  min-width: 15px;
-  height: 15px;
-  border-radius: 8px;
-  background: #4a2410;
-  color: #fff;
-  font: 900 11px/15px var(--font-ui, sans-serif);
-  text-align: center;
+.fest-wants-2 .fest-want-burger {
+  width: 50px;
+  height: 34px;
 }
-.fest-chip img,
-.fest-chip svg {
-  max-width: 30px;
-  max-height: 30px;
-  object-fit: contain;
+.fest-wants-2 .fest-want-pic {
+  width: 28px;
+  height: 28px;
 }
 .fest-want-pic {
-  width: 44px;
-  height: 40px;
+  width: 40px;
+  height: 38px;
   object-fit: contain;
 }
+.fest-need {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin-top: 6px;
+  padding: 0 2px 2px;
+  border-radius: 10px;
+  border: 1px solid rgba(190, 150, 80, 0.45);
+  background: rgba(236, 216, 176, 0.55);
+}
+.fest-need-title {
+  flex: none;
+  margin-top: -7px;
+  padding: 0 8px 1px;
+  border-radius: 8px;
+  background: #f1d9a4;
+  color: #6e4818;
+  font: 900 10px/12px var(--font-ui, sans-serif);
+  white-space: nowrap;
+}
+.fest-need-grid {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  align-content: center;
+  justify-content: center;
+  gap: 2px 0;
+}
+.fest-need-cell {
+  position: relative;
+  flex: none;
+  width: min(56px, calc(var(--pw, 110) * 1px / var(--cols, 3)));
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.fest-need-pic {
+  width: 32px;
+  height: 28px;
+  object-fit: contain;
+  filter: drop-shadow(0 1px 1px rgba(60, 30, 8, 0.45));
+}
+.fest-need-name {
+  max-width: 100%;
+  font: 900 10px/1.1 var(--font-ui, sans-serif);
+  color: #3d2210;
+  text-align: center;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.fest-need-n {
+  margin-top: 1px;
+  min-width: 26px;
+  padding: 0 5px;
+  border-radius: 8px;
+  background: #5a3318;
+  color: #fff6df;
+  font: 900 12px/15px var(--font-ui, sans-serif);
+  text-align: center;
+}
+.fest-done .fest-need-n {
+  background: #5a3318;
+}
+/* two rows (or a landscape card): the count rides on the picture's top corner, so the cell is only a picture and a name */
+.fest-need-grid:not([data-rows="1"]) .fest-need-pic,
+.fest-wide .fest-need-pic {
+  width: 27px;
+  height: 24px;
+}
+.fest-need-grid:not([data-rows="1"]) .fest-need-n,
+.fest-wide .fest-need-n {
+  position: absolute;
+  right: 0;
+  top: 0;
+  margin: 0;
+  min-width: 17px;
+  padding: 0 3px;
+  font-size: 11px;
+  line-height: 15px;
+  box-shadow: 0 0 0 1.5px #fff3d6;
+}
+.fest-need-grid:not([data-rows="1"]) .fest-need-name {
+  font-size: 9.5px;
+}
+
 .fest-done {
   opacity: 0.28;
 }
@@ -529,101 +605,179 @@ img.fest-inline,
   color: #ffd2c4;
 }
 
-/* an order with sides has more rows: its pictures are a little smaller, so they all stay inside the upright bubble */
-/* FIX (developer 2026-12-12, hearts on the pictures): with sides the burger stood above a side's picture and the pair was taller than the room above the hearts. The sides now stand
-   to the RIGHT of the burger (as on the landscape card), so the card holds one row of pictures and the hearts have their own row. */
-.fest-tall .fest-multi .fest-wants {
-  display: grid;
-  grid-template-columns: auto auto;
-  justify-content: center;
-  align-content: center;
-  column-gap: 4px;
+/* UPRIGHT: a short card (a tablet-ish phone) draws its two rows tightly and shrinks the dish; a roomy one (a tall phone) draws everything full size */
+.fest-tall .fest-bubble.fest-order:not([data-rows="1"]) .fest-wants {
+  height: 34px;
 }
-.fest-tall .fest-multi .fest-want-dish {
-  grid-row: span 2;
-  width: auto;
+.fest-tall .fest-bubble.fest-order:not([data-rows="1"]) .fest-want-burger {
+  width: 58px;
+  height: 34px;
 }
-.fest-tall .fest-multi .fest-want-side {
-  grid-column: 2;
+.fest-tall .fest-bubble.fest-order:not([data-rows="1"]) .fest-want-pic {
+  width: 30px;
+  height: 28px;
 }
-.fest-tall .fest-multi .fest-want-burger {
-  width: 68px;
-  height: 38px;
+.fest-tall .fest-bubble.fest-order:not([data-rows="1"]) .fest-wants-2 .fest-want-burger {
+  width: 50px;
 }
-.fest-tall .fest-multi .fest-chips {
-  min-height: 22px;
+.fest-tall .fest-bubble.fest-order:not([data-rows="1"]) .fest-wants-2 .fest-want-pic {
+  width: 27px;
+  height: 27px;
 }
-.fest-tall .fest-multi .fest-chip,
-.fest-tall .fest-multi .fest-chip img,
-.fest-tall .fest-multi .fest-chip svg {
-  width: 22px;
-  height: 22px;
+.fest-tall .fest-bubble.fest-order[data-roomy] .fest-wants {
+  height: 56px;
 }
-.fest-tall .fest-multi .fest-want-pic {
+.fest-tall .fest-bubble.fest-order[data-roomy] .fest-want-burger {
+  width: 92px;
+  height: 56px;
+}
+.fest-tall .fest-bubble.fest-order[data-roomy] .fest-want-pic {
+  width: 46px;
+  height: 44px;
+}
+.fest-tall .fest-bubble.fest-order[data-roomy] .fest-wants-1 .fest-want-burger {
+  width: 74px;
+  height: 46px;
+}
+.fest-tall .fest-bubble.fest-order[data-roomy] .fest-wants-1 .fest-want-pic {
+  width: 40px;
+  height: 40px;
+}
+.fest-tall .fest-bubble.fest-order[data-roomy] .fest-wants-2 .fest-want-burger {
+  width: 50px;
+  height: 36px;
+}
+.fest-tall .fest-bubble.fest-order[data-roomy] .fest-wants-2 .fest-want-pic {
+  width: 29px;
+  height: 29px;
+}
+.fest-tall .fest-bubble.fest-order[data-roomy] .fest-need-pic {
+  width: 38px;
+  height: 33px;
+}
+.fest-tall .fest-bubble.fest-order[data-roomy] .fest-need-grid[data-rows="2"] .fest-need-pic {
   width: 34px;
   height: 30px;
 }
-
-/* the landscape bubbles are low and wide, so the faces under them show: the burger on the left, its sides stacked on the right */
-.fest-wide .fest-wants {
-  display: grid;
-  grid-template-columns: auto auto;
-  justify-content: center;
-  align-content: center;
-  column-gap: 4px;
+.fest-tall .fest-bubble.fest-order[data-roomy] .fest-need-name {
+  font-size: 10.5px;
 }
-/* FIX (developer 2026-12-12, "the ingredients are not properly visible due to the hearts"): the low landscape card has 48 units under its name, and the burger (36) with the
-   toppings UNDER it (20) and the hearts (16) wanted 72, so the toppings sat on the hearts. The toppings now stand BESIDE the burger and the hearts get their own row beneath. */
-.fest-wide .fest-want-dish {
-  grid-row: span 2;
-  width: auto;
-  flex-direction: row;
-  justify-content: center;
-  gap: 3px;
+.fest-tall .fest-bubble.fest-order[data-roomy] .fest-need-grid[data-rows="2"] .fest-need-name {
+  font-size: 10px;
 }
-.fest-wide .fest-want-burger {
-  width: 64px;
-  height: 32px;
-  flex: none;
+/* three compact rows (a card over 220 tall): the dish shrinks, the cells are a picture and a name with the count on its corner */
+.fest-tall .fest-bubble.fest-order[data-rows="3"] .fest-wants {
+  height: 38px;
 }
-.fest-wide .fest-want-side {
-  grid-column: 2;
+.fest-tall .fest-bubble.fest-order[data-rows="3"] .fest-want-burger {
+  width: 60px;
+  height: 38px;
 }
-.fest-wide .fest-want-pic {
-  width: 30px;
-  height: 32px;
-}
-.fest-wide .fest-chips {
-  min-height: 20px;
-  flex: 0 1 auto;
-  min-width: 0;
-}
-/* with sides the card holds three columns' worth, so the burger and its toppings stand in one column (toppings under the burger) and the sides stack on the right */
-.fest-wide .fest-multi .fest-want-dish {
-  flex-direction: column;
-  gap: 0;
-}
-.fest-wide .fest-multi .fest-want-burger {
-  width: 56px;
-  height: 28px;
-}
-.fest-wide .fest-multi .fest-chips {
-  min-height: 18px;
-  flex-wrap: nowrap;
-}
-.fest-wide .fest-multi .fest-chip,
-.fest-wide .fest-multi .fest-chip img {
-  width: 18px;
-  height: 18px;
-}
-.fest-wide .fest-multi .fest-want-pic {
-  width: 28px;
+.fest-tall .fest-bubble.fest-order[data-rows="3"] .fest-need-pic,
+.fest-tall .fest-bubble.fest-order[data-roomy] .fest-need-grid[data-rows="3"] .fest-need-pic {
+  width: 25px;
   height: 22px;
 }
-.fest-wide .fest-chip,
-.fest-wide .fest-chip img {
-  width: 20px;
-  height: 20px;
+.fest-tall .fest-bubble.fest-order[data-rows="3"] .fest-need-name {
+  font-size: 9.5px;
+}
+
+/* LANDSCAPE: the cards are low and wide: the dish (and any side) stand in a column on the left and the ingredients in ONE row beside it; with more than three ingredients the dish
+   picture gives way and the ingredients take the whole card */
+.fest-wide .fest-bubble.fest-order {
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-content: flex-start;
+  padding: 19px 4px 3px;
+  column-gap: 3px;
+}
+.fest-wide .fest-wants {
+  flex: none;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 46px;
+  height: 56px;
+  gap: 0;
+}
+.fest-wide .fest-want-burger {
+  width: 46px;
+  height: 32px;
+}
+.fest-wide .fest-want-pic {
+  width: 28px;
+  height: 26px;
+}
+.fest-wide .fest-bubble.fest-order[data-dense] .fest-wants,
+.fest-wide .fest-bubble.fest-order[data-dense] .fest-need-title {
+  display: none;
+}
+.fest-wide .fest-bubble.fest-order[data-dense] .fest-need {
+  flex: 1 1 100%;
+  height: 72px;
+  margin-top: 2px;
+  padding-top: 1px;
+}
+.fest-wide .fest-bubble.fest-order[data-dense] .fest-need-pic {
+  width: 25px;
+  height: 22px;
+}
+.fest-wide .fest-bubble.fest-order[data-dense] .fest-need-name {
+  font-size: 9.5px;
+}
+.fest-wide .fest-bubble.fest-order[data-dense] .fest-need-n {
+  right: 1px;
+  top: -1px;
+  font-size: 10.5px;
+  min-width: 15px;
+  line-height: 14px;
+}
+.fest-wide .fest-need {
+  flex: 1;
+  min-width: 0;
+  height: 56px;
+  margin-top: 7px;
+}
+.fest-wide .fest-hearts {
+  flex: 0 0 100%;
+  justify-content: center;
+}
+.fest-wide .fest-need-title {
+  font-size: 9.5px;
+  line-height: 11px;
+  margin-top: -7px;
+}
+.fest-wide .fest-need-pic {
+  width: 32px;
+  height: 28px;
+}
+.fest-wide .fest-need-name {
+  font-size: 10px;
+}
+.fest-wide .fest-need-cell {
+  width: min(52px, calc(var(--pw, 110) * 1px / var(--cols, 3)));
+}
+.fest-wide .fest-bubble.fest-order[data-dense] .fest-need-grid {
+  gap: 1px 0;
+}
+
+/* a landscape card that gives its whole face to the ingredients uses every unit of its width */
+.fest-wide .fest-bubble.fest-order[data-dense] {
+  padding-left: 2px;
+  padding-right: 2px;
+}
+.fest-wide .fest-bubble.fest-order[data-dense] .fest-need {
+  padding-left: 1px;
+  padding-right: 1px;
+}
+/* a crowded card (some name will not fit whole in an equal cell): smaller pictures, so a name that wraps onto two lines still stays above the hearts */
+.fest-bubble.fest-order[data-tight] .fest-need-pic,
+.fest-wide .fest-bubble.fest-order[data-tight] .fest-need-pic {
+  width: 18px;
+  height: 16px;
+}
+.fest-bubble.fest-order[data-tight] .fest-need-name {
+  line-height: 1;
 }
 
 /* the stations */
@@ -1043,12 +1197,12 @@ img.fest-inline,
   overflow: visible;
 }
 .fest-want-pic,
-.fest-chip svg {
+.fest-need-pic {
   overflow: visible;
 }
 /* a drawn piece is wider than it is tall: in its square it is drawn larger, so the order reads as easily as a painted one */
-.fest-chip svg {
-  transform: scale(1.32);
+svg.fest-need-pic {
+  transform: scale(1.3);
 }
 svg.fest-want-pic {
   transform: scale(1.18);

@@ -21,6 +21,8 @@ export type Rect = readonly [x: number, y: number, w: number, h: number];
 
 export const PORTRAIT = { w: 540, h: 960, maxH: 1200 } as const;
 export const WIDE = { w: 960, h: 540, maxW: 1136 } as const;
+/** An order card's size: the tallest and the widest it may be, upright and landscape (the card shows the dish and each ingredient's picture, name and count). */
+export const ORDER_CARD = { tallH: 164, tallMaxW: 172, wideH: 110, wideMaxW: 184 } as const;
 /** The smallest scale each stage is shown at (a 320 x 568 phone; a 740 x 360 phone on its side). */
 export const SMALLEST_SCALE = { portrait: 320 / 540, wide: 360 / 540 } as const;
 
@@ -235,12 +237,23 @@ export function portraitLayout(counts: Counts, height: number = PORTRAIT.h): Fes
   const up = (y: number) => y + lift - extra;
   const grow = Math.round(extra * 0.55);
 
-  const seatW = 130;
-  const gap = counts.atOnce >= 4 ? 4 : 22;
-  const seats = row(counts.atOnce, 0, PORTRAIT.w, up(134), seatW, 126, gap).map(([x, y, w, h]) => ({
-    bubble: [x, y, w, h] as const,
-    person: [x - 5, up(250), w + 10, 124] as const,
-  }));
+  // (developer 2026-12-17, "the ingredients required are hard to identify and too small": the order card is a real card now, the dish on top and an
+  // "Ingredients Required" panel under it with each ingredient's picture, name and count, so it is wider when fewer guests stand in line and taller
+  // always; the faces stand lower to make room, and the counter still hides their shoulders)
+  const gap = counts.atOnce >= 4 ? 4 : counts.atOnce === 3 ? 8 : 14;
+  const seatW = Math.min(
+    ORDER_CARD.tallMaxW,
+    Math.floor((PORTRAIT.w - 8 - (counts.atOnce - 1) * gap) / counts.atOnce),
+  );
+  // a tall phone has room between the top bar and the cards (where the sign stands): the cards grow up into it, up to 60 units, and the sign takes what is left
+  const growCard = Math.max(0, Math.min(60, lift - extra - 74));
+  const cardH = ORDER_CARD.tallH + growCard;
+  const seats = row(counts.atOnce, 0, PORTRAIT.w, up(134) - growCard, seatW, cardH, gap).map(
+    ([x, y, w, h]) => ({
+      bubble: [x, y, w, h] as const,
+      person: [x - 5, y + h - 8, w + 10, 124] as const,
+    }),
+  );
 
   // the drink machines, the two fryer baskets and the bin in one row, the groups apart: wider while there are fewer of them
   const inner = 4;
@@ -288,7 +301,7 @@ export function portraitLayout(counts: Counts, height: number = PORTRAIT.h): Fes
         );
 
   // room for the sign only on a tall phone, between the top bar and the order bubbles
-  const signH = Math.min(112, lift - extra - 10);
+  const signH = Math.min(112, lift - extra - growCard - 10);
   return {
     w: PORTRAIT.w,
     h: height,
@@ -384,9 +397,9 @@ export function wideLayout(counts: Counts, width: number = WIDE.w): FestivalLayo
   // the customers stand between the sign and the chalkboard, the middle one just right of the grill
   const from = mx(378);
   const to = mx(1482);
-  const gap = counts.atOnce >= 4 ? 4 : 24;
+  const gap = counts.atOnce >= 4 ? 4 : 14;
   const seatW = Math.min(
-    counts.atOnce >= 4 ? 139 : 168,
+    ORDER_CARD.wideMaxW,
     Math.floor((to - from - (counts.atOnce - 1) * gap) / counts.atOnce),
   );
   const span = counts.atOnce * seatW + (counts.atOnce - 1) * gap;
@@ -395,10 +408,13 @@ export function wideLayout(counts: Counts, width: number = WIDE.w): FestivalLayo
   // buttons' lower edge (found by festival.mjs F16, 2026-11-29). The cards end 3 lower than before, still above the faces.
   // (developer 2026-12-12, "the ingredients are not properly visible due to the hearts": the card is 12 taller, 90, so a burger, its toppings, a side or two AND the hearts each have a row;
   // the faces move 4 down, so the card still covers under a quarter of a face (festival.mjs F16 allows 25 %), and a face is no more cut by the counter than before)
-  const seats = row(counts.atOnce, start, span, 77, seatW, 90, gap).map(([x, y, w, h]) => ({
-    bubble: [x, y, w, h] as const,
-    person: [x + (w - 124) / 2, 146, 124, 88] as const,
-  }));
+  // (developer 2026-12-17: the card is 110 tall, with the ingredient list in it; the faces stand 20 lower and the counter hides a little more of them)
+  const seats = row(counts.atOnce, start, span, 77, seatW, ORDER_CARD.wideH, gap).map(
+    ([x, y, w, h]) => ({
+      bubble: [x, y, w, h] as const,
+      person: [x + (w - 124) / 2, y + h - 17, 124, 88] as const,
+    }),
+  );
 
   // the drinks keep their own places, left to right; one not on this stage's menu waits there, locked
   const column = [76, 224, 372] as const;

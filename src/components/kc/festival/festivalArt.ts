@@ -148,7 +148,7 @@ export const TRAY_ART: Readonly<Record<string, string>> = lend({
   fries: "burger/tray-fries",
 });
 
-/** The little pictures under the burger in an order bubble: the meat and each topping. */
+/** The little pictures of an order card's ingredient list: the base, the meat and each topping. */
 export const CHIP_ART: Readonly<Record<string, string>> = lend({
   ...painted(PAINTED_CHIPS, "chip"),
   patty: "burger/chip-patty",
@@ -161,6 +161,8 @@ export const CHIP_ART: Readonly<Record<string, string>> = lend({
   pickles: "burger/chip-pickles",
   ketchup: "burger/chip-ketchup",
   mustard: "burger/chip-mustard",
+  // (developer 2026-12-17: the ingredient list shows the base too, and the burger's bun had no small picture: its layer is used)
+  bun: "burger/layer-bun",
 });
 
 /** The meats the Burger kit painted in every state. */

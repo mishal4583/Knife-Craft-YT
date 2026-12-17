@@ -4,7 +4,15 @@ import type { FestivalReward } from "@/game/festival/rewards";
 import { GameAdButton } from "@/components/kc/ads/GameAdButton";
 import { NO_GAME_ADS, keepGoingDue, PASS_AFTER_TRIES, type GameAdsApi } from "@/game/ads/gameAds";
 import { REQUIRED_FESTIVAL } from "@/game/business/requiredPlays";
-import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type CSSProperties,
+} from "react";
 import { AudioManager } from "@/game/AudioManager";
 import { PauseManager } from "@/game/PauseManager";
 import { InfoTip } from "@/components/kc/common/InfoTip";
@@ -43,6 +51,7 @@ import type {
   CookerId,
   Customer,
   FoodId,
+  OrderItem,
   GameEvent,
   Pace,
   PowerId,
@@ -716,6 +725,12 @@ export function FestivalGame({
             const seat = layout.seats[place];
             if (!seat) return null;
             const left = customer.patience / customer.max;
+            const shape = needShape(
+              needsOf(customer.wants).map((c) => FOOD_NAMES[c.item]!),
+              seat.bubble[2],
+              seat.bubble[3],
+              layout.wide,
+            );
             return (
               <div key={`customer-${customer.id}`}>
                 <img
@@ -751,7 +766,17 @@ export function FestivalGame({
                     )
                     .join(" and ")}`}
                   role="img"
-                  style={at(seat.bubble)}
+                  data-rows={shape.rows}
+                  data-dense={shape.dense || undefined}
+                  data-roomy={shape.roomy || undefined}
+                  data-tight={shape.tight || undefined}
+                  style={
+                    {
+                      ...at(seat.bubble),
+                      "--pw": Math.round(shape.panel),
+                      "--cols": shape.cols,
+                    } as CSSProperties
+                  }
                 >
                   {/* the place in line, and the main in words (the same word as on its pan) */}
                   <b className="fest-place" data-testid="fest-place" aria-hidden="true">
@@ -770,7 +795,10 @@ export function FestivalGame({
                       </span>
                     ) : null;
                   })}
-                  <div className="fest-wants">
+                  {/* the dish (and any side) as the pictures they are, then what to put in it: each ingredient's picture, name and count */}
+                  <div
+                    className={`fest-wants fest-wants-${customer.wants.filter((w) => w.item.kind === "side").length}`}
+                  >
                     {customer.wants.map((w, k) =>
                       w.item.kind === "dish" ? (
                         <div
@@ -778,15 +806,6 @@ export function FestivalGame({
                           className={`fest-want fest-want-dish ${w.done ? "fest-done" : ""}`}
                         >
                           <DishStack parts={w.item.parts} lid className="fest-want-burger" />
-                          {/* the toppings again as little pictures, so a small screen still says exactly what to add (a double is one picture with a 2) */}
-                          <span className="fest-chips" data-testid="fest-chips">
-                            {countParts(withoutMain(menu, w.item.parts.slice(1))).map(([p, n]) => (
-                              <span key={p} className="fest-chip">
-                                <FoodPicture item={p} />
-                                {n > 1 ? <b className="fest-chip-count">{n}</b> : null}
-                              </span>
-                            ))}
-                          </span>
                         </div>
                       ) : (
                         <div
@@ -797,6 +816,28 @@ export function FestivalGame({
                         </div>
                       ),
                     )}
+                  </div>
+                  <div className="fest-need" data-testid="fest-need">
+                    <span className="fest-need-title">Ingredients Required</span>
+                    <div className="fest-need-grid" data-rows={shape.rows}>
+                      {needsOf(customer.wants).map((need, cellIndex) => (
+                        <span
+                          key={need.key}
+                          className={`fest-need-cell ${need.done ? "fest-done" : ""}`}
+                          data-testid="fest-need-cell"
+                          data-item={need.item}
+                          style={
+                            shape.widths
+                              ? { width: Math.floor(shape.widths[cellIndex]!) }
+                              : undefined
+                          }
+                        >
+                          <FoodPicture item={need.item} className="fest-need-pic" />
+                          <FitName name={FOOD_NAMES[need.item]!} />
+                          <b className="fest-need-n">×{need.n}</b>
+                        </span>
+                      ))}
+                    </div>
                   </div>
                   <Hearts left={left} />
                   {view.frozenMs > 0 ? (
@@ -1420,14 +1461,6 @@ function LockedPlace({
   );
 }
 
-/** Each part with how many times it is wanted, in the order first listed. */
-/** The toppings an order still shows as pictures: the main (patty, chicken ...) is already in words on the tag and in the big picture, so it is not drawn a third time as a tiny chip
- * (developer 2026-12-07: "sometimes the ingredients required are not visible properly and easily getting confused"). */
-const withoutMain = (menu: FestivalMenu, parts: readonly FoodId[]): FoodId[] => {
-  const main = mainOf(menu, parts);
-  return main ? parts.filter((p) => p !== main.id) : [...parts];
-};
-
 /** The stations that sizzle by name; an oven, a pot, a smoker and a drink machine do not. */
 const SIZZLES = ["Grill", "Griddle", "Wok", "Tawa", "Pan", "Fryer"];
 /** How many things are sizzling right now (a pizza in an oven carries a `dish` and never counts). */
@@ -1444,6 +1477,149 @@ const sizzlingOn = (menu: FestivalMenu, state: RoundState): number =>
         ? (state.cookers[id] ?? []).filter((slot) => slot && !slot.dish).length
         : 0),
     0,
+  );
+
+/**
+ * How an order's ingredient cells stand on a card: how many in a row, how many rows, how wide the panel is, and whether the dish's own picture is left out to give them room.
+ * Upright cards stack their rows (a roomy card draws two rows fully, a short one draws them compactly); landscape cards are low, so a card with up to three ingredients keeps the
+ * dish picture and the title and shows one row, and any other card gives its whole face to the ingredients, in one or two rows.
+ */
+const needShape = (
+  names: readonly string[],
+  width: number,
+  height: number,
+  wide: boolean,
+): {
+  cols: number;
+  rows: number;
+  panel: number;
+  dense: boolean;
+  roomy: boolean;
+  widths?: number[];
+  /** Not every name fits whole: the pictures give up a little height so a wrapped name stays above the hearts. */
+  tight?: boolean;
+} => {
+  const n = names.length;
+  /** The widest word at 10 px (a two-word name counts by its widest word: it may wrap). */
+  const longest = Math.max(...names.flatMap((name) => name.split(" ").map(wordWidth)));
+  // 1) equal cells: the fewest rows in which the longest name still fits whole, if need be drawn at 8.5 px, within the rows the card has room for
+  // 2) otherwise cells as wide as their own names (short names give room to long ones), packed row after row, if that fits in those rows
+  const fit = (panel: number, most: number, maxRows: number) => {
+    for (let rows = Math.ceil(n / most); rows <= maxRows; rows++) {
+      const cols = Math.ceil(n / rows);
+      if (panel / cols >= longest * 0.85 + 3) return { cols, rows };
+    }
+    // (a two-word name may wrap, so it is as wide as its widest word)
+    const widths = names.map((name) =>
+      Math.min(
+        58,
+        Math.max(n >= 5 ? 27 : 30, Math.max(...name.split(" ").map(wordWidth)) * 0.88 + 6),
+      ),
+    );
+    const wraps = names.some((name) => name.includes(" "));
+    let rows = 1;
+    let x = 0;
+    for (const w of widths) {
+      if (x + w > panel + 0.5) {
+        rows += 1;
+        x = 0;
+      }
+      x += w;
+    }
+    if (rows <= maxRows)
+      return { cols: Math.ceil(n / rows), rows, widths, ...(wraps ? { tight: true } : {}) };
+    const rowsEqual = Math.ceil(n / most);
+    return { cols: Math.ceil(n / rowsEqual), rows: rowsEqual, tight: true };
+  };
+  if (wide) {
+    // room for the dish's picture and the title only on a wide card with up to three ingredients; otherwise the ingredients get the whole card, in one or two rows
+    const dense = n > 3 || width < 170;
+    if (!dense) return { cols: n, rows: 1, panel: width - 70, dense, roomy: false };
+    const panel = width - 14;
+    return {
+      ...fit(panel, Math.max(1, Math.min(n, Math.floor(panel / 30))), 2),
+      panel,
+      dense,
+      roomy: false,
+    };
+  }
+  const panel = width - 24;
+  const roomy = height >= 190;
+  return {
+    // (a card 220 or more tall, on a tall phone, has room for three compact rows)
+    ...fit(panel, Math.max(1, Math.min(n, Math.floor(panel / 34), 4)), height >= 220 ? 3 : 2),
+    panel,
+    dense: false,
+    roomy,
+  };
+};
+
+let measurer: CanvasRenderingContext2D | null | undefined;
+const measured = new Map<string, number>();
+/** How wide a word is at the cards' name size (10 px, as the stylesheet draws it), in stage units: measured with the page's own font, estimated where there is no canvas. */
+const wordWidth = (word: string): number => {
+  const known = measured.get(word);
+  if (known !== undefined) return known;
+  if (measurer === undefined && typeof document !== "undefined") {
+    measurer = document.createElement("canvas").getContext("2d");
+    if (measurer)
+      measurer.font = `900 10px ${getComputedStyle(document.documentElement).getPropertyValue("--font-ui").trim() || "sans-serif"}`;
+  }
+  const width = measurer ? measurer.measureText(word).width : word.length * 5.6;
+  // (the font may still be loading the first time: only a measured width is kept)
+  if (measurer && document.fonts?.status === "loaded") measured.set(word, width);
+  return width;
+};
+/**
+ * An ingredient's name, drawn at the stylesheet's size and, if its cell is too narrow for it, a half pixel smaller at a time down to 8.5 px; a two-word name that still does not fit wraps onto two
+ * lines. It measures itself in the page (the real font, the real cell), again whenever its cell changes width or the fonts finish loading.
+ */
+function FitName({ name }: { name: string }) {
+  const ref = useRef<HTMLSpanElement>(null);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const fit = () => {
+      el.style.fontSize = "";
+      el.style.whiteSpace = "";
+      el.style.lineHeight = "";
+      let px = parseFloat(getComputedStyle(el).fontSize);
+      while (el.scrollWidth > el.clientWidth + 0.5 && px > 8.5) {
+        px = Math.max(8.5, px - 0.5);
+        el.style.fontSize = `${px}px`;
+      }
+      if (el.scrollWidth > el.clientWidth + 0.5 && name.includes(" ")) {
+        el.style.whiteSpace = "normal";
+        el.style.lineHeight = "1";
+      }
+    };
+    fit();
+    const watch = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(fit);
+    // (the cell's width is what can change: watching the name itself would answer its own font changes)
+    if (el.parentElement) watch?.observe(el.parentElement);
+    void document.fonts?.ready.then(fit);
+    return () => watch?.disconnect();
+  }, [name]);
+  return (
+    <span ref={ref} className="fest-need-name">
+      {name}
+    </span>
+  );
+}
+
+/** What an order needs, one cell per ingredient with its count: the dish's parts (the base and the main too, as the pans are), then each side or drink. A cell is done with its own item. */
+const needsOf = (
+  wants: readonly { item: OrderItem; done: boolean }[],
+): { key: string; item: FoodId; n: number; done: boolean }[] =>
+  wants.flatMap((w, k) =>
+    w.item.kind === "dish"
+      ? countParts(w.item.parts).map(([item, n]) => ({
+          key: `${k}-${item}`,
+          item,
+          n,
+          done: w.done,
+        }))
+      : [{ key: `${k}-${w.item.item}`, item: w.item.item, n: 1, done: w.done }],
   );
 
 const countParts = (parts: readonly FoodId[]): [FoodId, number][] => [

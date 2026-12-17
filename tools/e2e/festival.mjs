@@ -644,8 +644,10 @@ const layoutCheck = () =>
       .map((n) => n.textContent);
     const wantsOut = [...document.querySelectorAll('[data-testid="fest-bubble"]')].filter((b) => {
       const box = b.getBoundingClientRect();
-      return [...b.querySelectorAll(".fest-want, .fest-chip")].some((w) => {
+      // (RULE CHANGE developer 2026-12-17, the order card is the dish plus an ingredient panel: the cells are `.fest-need-cell`; a landscape card with many ingredients hides the dish's own picture, and a hidden one has no box)
+      return [...b.querySelectorAll(".fest-want, .fest-need-cell")].some((w) => {
         const r = w.getBoundingClientRect();
+        if (r.width === 0) return false;
         return (
           r.left < box.left - 1 ||
           r.right > box.right + 1 ||
