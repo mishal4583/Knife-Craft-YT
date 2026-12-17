@@ -770,6 +770,7 @@ export function FestivalGame({
               seat.bubble[2],
               seat.bubble[3],
               layout.wide,
+              customer.wants.filter((w) => w.item.kind === "side").length,
             );
             return (
               <div key={`customer-${customer.id}`}>
@@ -810,11 +811,23 @@ export function FestivalGame({
                   data-dense={shape.dense || undefined}
                   data-roomy={shape.roomy || undefined}
                   data-tight={shape.tight || undefined}
+                  data-narrow={shape.big?.narrow || undefined}
                   style={
                     {
                       ...at(seat.bubble),
                       "--pw": Math.round(shape.panel),
                       "--cols": shape.cols,
+                      ...(shape.big
+                        ? {
+                            "--pic": `${shape.big.pic}px`,
+                            "--pich": `${shape.big.picH}px`,
+                            "--nf": `${shape.big.nameFont}px`,
+                            "--cf": `${shape.big.countFont}px`,
+                            "--dh": `${shape.big.dishH}px`,
+                            "--dw": `${shape.big.dishW}px`,
+                            "--sw": `${shape.big.sideW}px`,
+                          }
+                        : {}),
                     } as CSSProperties
                   }
                 >
@@ -1550,6 +1563,7 @@ const needShape = (
   width: number,
   height: number,
   wide: boolean,
+  sides = 0,
 ): {
   cols: number;
   rows: number;
@@ -1559,6 +1573,8 @@ const needShape = (
   widths?: number[];
   /** Not every name fits whole: the pictures give up a little height so a wrapped name stays above the hearts. */
   tight?: boolean;
+  /** An upright card's sizes (developer 2026-12-17): the biggest pictures its width and height allow. */
+  big?: TallPlan;
 } => {
   const n = names.length;
   /** The widest word at 10 px (a two-word name counts by its widest word: it may wrap). */
@@ -1604,16 +1620,130 @@ const needShape = (
       roomy: false,
     };
   }
-  const panel = width - 24;
-  const roomy = height >= 190;
+  const big = tallPlan(names, width, height, sides);
   return {
-    // (a card 220 or more tall, on a tall phone, has room for three compact rows)
-    ...fit(panel, Math.max(1, Math.min(n, Math.floor(panel / 34), 4)), height >= 220 ? 3 : 2),
-    panel,
+    cols: big.cols,
+    rows: big.rows,
+    panel: width - 24,
     dense: false,
-    roomy,
+    roomy: true,
+    widths: big.widths,
+    big,
   };
 };
+
+/** What an upright card's parts measure, in stage units (set on the card as style variables; the stylesheet draws them). */
+type TallPlan = {
+  cols: number;
+  rows: number;
+  /** each cell's width (a cell is as wide as its own name needs, and never narrower than its picture), packed row after row */
+  widths: number[];
+  /** a cell's picture width and height, the name's and the count's font size */
+  pic: number;
+  picH: number;
+  nameFont: number;
+  countFont: number;
+  /** the dish picture's height and width, and a side's (a drink or a side dish standing beside it) */
+  dishH: number;
+  dishW: number;
+  sideW: number;
+  /** a card under 150 wide: thinner border and padding */
+  narrow: boolean;
+};
+
+/**
+ * THE UPRIGHT CARD, BIG (developer 2026-12-17, "the ingredients required are not properly visible and hard to see even in big phones"): the pictures and names are as large as the card's own width and
+ * height allow. The dish takes about a fifth of the card; the rest is the panel. For every name size (13.5 down to 9) and picture size (60 down to 16) it packs the cells, each as wide as its own name
+ * (a two-word name may wrap, so it counts by its widest word) and never narrower than its picture, row after row, and keeps the pair whose rows fit the panel's height; the pair with the biggest
+ * picture and name wins (picture up to 44 twice + the name's size twice). `FitName` still keeps its 8.5 floor and wraps a name that does not fit.
+ */
+function tallPlan(names: readonly string[], width: number, height: number, sides = 0): TallPlan {
+  const n = Math.max(1, names.length);
+  // (a narrow card, four guests across, uses thinner borders and padding: `data-narrow`, so its cells are wider)
+  const narrow = width < 150;
+  const inner = width - (narrow ? 16 : 24);
+  // the dish: a fifth of the card, never under 38 or over 62; with sides it shrinks to leave them room; it may shrink further (down to 30) when the ingredients need the height
+  const dishMax = Math.max(
+    30,
+    Math.min(
+      Math.max(38, Math.min(62, Math.round(height * 0.21))),
+      Math.floor((inner - 4 * sides) / (1.65 + 0.85 * sides)),
+    ),
+  );
+  const words = names.map((name) => name.split(" ").map(wordWidth));
+  let best: {
+    value: number;
+    pic: number;
+    font: number;
+    widths: number[];
+    rows: number;
+    cols: number;
+    dishH: number;
+  } | null = null;
+  for (let dishH = dishMax; dishH >= Math.min(30, dishMax); dishH -= 4) {
+    // card = border 3 + 16 top padding ... 5 bottom padding + border 3; hearts 20 + 4; the panel has its margin (6) and the title's half (6)
+    const panelH = height - 27 - dishH - 24 - 6 - 6 - 4;
+    for (let font = 13.5; font >= 9; font -= 0.5) {
+      for (let pic = 60; pic >= 16; pic -= 2) {
+        const widths = words.map((w) =>
+          Math.min(inner, Math.max(Math.max(...w) * (font / 10) + 3, pic + 6)),
+        );
+        let rows = 1;
+        let x = 0;
+        let perRow = 0;
+        let cols = 0;
+        for (const w of widths) {
+          if (x + w > inner + 0.5) {
+            rows += 1;
+            x = 0;
+            perRow = 0;
+          }
+          x += w;
+          perRow += 1;
+          cols = Math.max(cols, perRow);
+        }
+        // a name wider than its cell wraps onto two lines
+        const lines = names.some(
+          (name, i) =>
+            name.includes(" ") &&
+            words[i]!.reduce((a, c) => a + c, 0) * (font / 10) + 3 > widths[i]!,
+        )
+          ? 2
+          : 1;
+        const rowH = pic * 0.88 + font * 1.1 * lines + 3;
+        if (rows * rowH <= panelH) {
+          // the picture (up to 44, counted twice) and the name's size count most; the dish picture counts for half a unit per unit of height up to 50
+          const value = Math.min(pic, 44) * 2 + font * 2 + 0.5 * Math.min(dishH, 50);
+          if (!best || value > best.value || (value === best.value && rows < best.rows))
+            best = { value, pic, font, widths, rows, cols, dishH };
+          break;
+        }
+      }
+    }
+  }
+  const b = best ?? {
+    dishH: Math.min(30, dishMax),
+    value: 0,
+    pic: 16,
+    font: 9,
+    widths: names.map(() => Math.floor(inner / Math.min(n, 4))),
+    rows: Math.ceil(n / Math.min(n, 4)),
+    cols: Math.min(n, 4),
+  };
+  return {
+    cols: b.cols,
+    rows: b.rows,
+    widths: b.widths.map((w) => Math.floor(w)),
+    pic: b.pic,
+    picH: Math.round(b.pic * 0.88),
+    nameFont: Math.round(b.font * 2) / 2,
+    countFont: Math.max(11, Math.min(15, Math.round(b.pic * 0.27))),
+    dishH: b.dishH,
+    dishW: Math.round(b.dishH * 1.65),
+    sideW: Math.round(b.dishH * 0.85),
+    narrow,
+  };
+}
 
 let measurer: CanvasRenderingContext2D | null | undefined;
 const measured = new Map<string, number>();
@@ -1644,6 +1774,11 @@ function FitName({ name }: { name: string }) {
       el.style.fontSize = "";
       el.style.whiteSpace = "";
       el.style.lineHeight = "";
+      // an upright card has the height for a second line (tallPlan counts it): a two-word name wraps first and only a word that still does not fit is drawn smaller
+      if (name.includes(" ") && el.closest(".fest-tall")) {
+        el.style.whiteSpace = "normal";
+        el.style.lineHeight = "1.05";
+      }
       let px = parseFloat(getComputedStyle(el).fontSize);
       while (el.scrollWidth > el.clientWidth + 0.5 && px > 8.5) {
         px = Math.max(8.5, px - 0.5);

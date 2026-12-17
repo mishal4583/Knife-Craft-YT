@@ -35,8 +35,10 @@ assert(
   !/^import \{[^}]*\b(BusinessDashboard|BusinessService|InventoryScreen)\b[^}]*\} from/m.test(
     router.replace(/import type[^;]+;/g, ""),
   ) &&
-    /const loadRestaurantScreens = \(\) => import\("@\/components\/kc\/restaurantScreens"\)/.test(
-      router,
+    // (2026-12-17, the loading rework: the one lazy import lives in restaurantChunk.ts so App can also warm it while idle; the router still gets every screen through it)
+    /import \{ loadRestaurantScreens \} from "@\/components\/kc\/restaurantChunk"/.test(router) &&
+    /export const loadRestaurantScreens = \(\) => import\("@\/components\/kc\/restaurantScreens"\)/.test(
+      read("src/components/kc/restaurantChunk.ts"),
     ) &&
     // Four since the restaurant map (developer 2026-10-15), five with the second
     // floor (2026-10-16): both maps live in the lazy restaurant chunk. Six with Fridge Sort (developer

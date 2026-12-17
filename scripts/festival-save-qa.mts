@@ -725,7 +725,11 @@ console.log("E. Wiring");
     read("src/components/kc/data.ts").includes('| "festival"') &&
       /screen === "festival" \? \(/.test(router) &&
       /<FestivalScreen/.test(router) &&
-      /import\("@\/components\/kc\/restaurantScreens"\)/.test(router),
+      // (2026-12-17: the lazy import moved to restaurantChunk.ts; the router reaches the festival screen only through it)
+      /import \{ loadRestaurantScreens \} from "@\/components\/kc\/restaurantChunk"/.test(router) &&
+      /import\("@\/components\/kc\/restaurantScreens"\)/.test(
+        read("src/components/kc/restaurantChunk.ts"),
+      ),
     "E1: its own screen, in the lazy restaurant chunk",
   );
   assert(

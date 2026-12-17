@@ -22,7 +22,21 @@ export type Rect = readonly [x: number, y: number, w: number, h: number];
 export const PORTRAIT = { w: 540, h: 960, maxH: 1200 } as const;
 export const WIDE = { w: 960, h: 540, maxW: 1136 } as const;
 /** An order card's size: the tallest and the widest it may be, upright and landscape (the card shows the dish and each ingredient's picture, name and count). */
-export const ORDER_CARD = { tallH: 164, tallMaxW: 172, wideH: 110, wideMaxW: 184 } as const;
+/**
+ * RULE CHANGE (developer 2026-12-17, a phone screenshot: "the ingredients required are not properly visible and hard to see even in big phones ... make it big like this"): the upright card is
+ * 224 tall on the shortest stage (960 units, was 164) and, as the phone gets taller, up to 310 (the first 26 units of extra height go to the card, then the room between the top bar and the
+ * cards), and up to 238 wide with two guests (was 172), so the dish and every ingredient's picture, name and count are drawn big; the workstation below gives up the height
+ * (`CARD_GAIN`): shorter drink row and grill/board, the same counter, pans and power-ups.
+ */
+export const ORDER_CARD = {
+  tallH: 224,
+  tallMaxW: 238,
+  tallMaxGrow: 86,
+  wideH: 110,
+  wideMaxW: 184,
+} as const;
+/** How much taller the shortest upright card is than the first design (164): everything under the cards stands this far lower. */
+export const CARD_GAIN = ORDER_CARD.tallH - 164;
 /** The smallest scale each stage is shown at (a 320 x 568 phone; a 740 x 360 phone on its side). */
 export const SMALLEST_SCALE = { portrait: 320 / 540, wide: 360 / 540 } as const;
 
@@ -116,7 +130,7 @@ const RINGS: readonly (readonly [number, number])[] = [
 const MEAT_W = 0.31;
 const MEAT_ASPECT = 1.33;
 /** Where the grill's tap boxes split between the back rings and the front ones. */
-const RING_SPLIT = 0.42;
+const RING_SPLIT = 0.47;
 
 /**
  * The painted oven's four shelves (the middle of each, as parts of its picture), in the grill's order. The picture stands on the foot of the
@@ -136,7 +150,7 @@ function ovenOn([x, y, w, h]: Rect, rise: number) {
     art: [x, y + h - h * rise, w, h * rise] as Rect,
     rings,
     // the taps split between the back shelves and the front ones, leaving the front ones a finger's height on the smallest phone
-    split: Math.min((rings[0]![1] + rings[2]![1]) / 2, 0.58),
+    split: Math.min((rings[0]![1] + rings[2]![1]) / 2, 0.545),
   };
 }
 
@@ -230,11 +244,14 @@ export const portraitHeight = (width: number, height: number): number =>
     : PORTRAIT.h;
 
 export function portraitLayout(counts: Counts, height: number = PORTRAIT.h): FestivalLayout {
-  // a tall phone's extra height goes between the top bar and the customers, and part of it to a roomier workstation
+  // a taller phone's extra height goes first to the order cards (up to `tallMaxGrow` more than the shortest stage's), then between the top bar and the customers, and part of it to a roomier workstation
   const lift = height - PORTRAIT.h;
-  const extra = Math.min(70, Math.floor(lift * 0.35));
+  const cardLift = Math.min(ORDER_CARD.tallMaxGrow - CARD_GAIN, lift);
+  const gain = CARD_GAIN + cardLift;
+  const spare = lift - cardLift;
+  const extra = Math.min(70, Math.floor(spare * 0.35));
   const down = (y: number) => y + lift;
-  const up = (y: number) => y + lift - extra;
+  const up = (y: number) => y + spare - extra;
   const grow = Math.round(extra * 0.55);
 
   // (developer 2026-12-17, "the ingredients required are hard to identify and too small": the order card is a real card now, the dish on top and an
@@ -245,15 +262,17 @@ export function portraitLayout(counts: Counts, height: number = PORTRAIT.h): Fes
     ORDER_CARD.tallMaxW,
     Math.floor((PORTRAIT.w - 8 - (counts.atOnce - 1) * gap) / counts.atOnce),
   );
-  // a tall phone has room between the top bar and the cards (where the sign stands): the cards grow up into it, up to 60 units, and the sign takes what is left
-  const growCard = Math.max(0, Math.min(60, lift - extra - 74));
-  const cardH = ORDER_CARD.tallH + growCard;
+  // the room between the top bar and the cards: the cards grow up into it, up to 60 units, and the sign takes what is left
+  const growCard = Math.max(0, Math.min(60, spare - extra));
+  const cardH = 164 + gain + growCard;
   const seats = row(counts.atOnce, 0, PORTRAIT.w, up(134) - growCard, seatW, cardH, gap).map(
     ([x, y, w, h]) => ({
       bubble: [x, y, w, h] as const,
       person: [x - 5, y + h - 8, w + 10, 124] as const,
     }),
   );
+  // where the counter stands: the cards' bottom edge (up(134) + 164 + gain) and 66 units under it (faces and shoulders show between)
+  const cardBottom = up(134) + 164 + gain;
 
   // the drink machines, the two fryer baskets and the bin in one row, the groups apart: wider while there are fewer of them
   const inner = 4;
@@ -262,15 +281,16 @@ export function portraitLayout(counts: Counts, height: number = PORTRAIT.h): Fes
   const fryerW = 2 * box + inner;
   const apart = Math.min(24, (532 - drinksW - fryerW - box) / 2);
   const left = (PORTRAIT.w - drinksW - fryerW - box - 2 * apart) / 2;
-  const rowY = up(374);
-  const inRow = (x: number): Rect => [x, rowY, box, 104];
+  const rowH = 82;
+  const rowY = cardBottom + 66;
+  const inRow = (x: number): Rect => [x, rowY, box, rowH];
   const drink = Array.from({ length: counts.drinks }, (_, i) => inRow(left + i * (box + inner)));
   const fryerX = left + drinksW + apart;
   const fryer = [inRow(fryerX), inRow(fryerX + box + inner)];
   const bin = inRow(fryerX + fryerW + apart);
 
-  const kitchenY = up(482);
-  const kitchenH = 202 + grow;
+  const kitchenY = rowY + rowH + 4;
+  const kitchenH = 180 + grow;
   const grillArt: Rect = [6, kitchenY, 250, kitchenH];
   const board: Rect = [260, kitchenY, 276, kitchenH];
   // (upright the drinks stand right above, so the oven keeps inside its box)
@@ -301,7 +321,7 @@ export function portraitLayout(counts: Counts, height: number = PORTRAIT.h): Fes
         );
 
   // room for the sign only on a tall phone, between the top bar and the order bubbles
-  const signH = Math.min(112, lift - extra - growCard - 10);
+  const signH = Math.min(112, spare - extra - growCard - 10);
   return {
     w: PORTRAIT.w,
     h: height,
@@ -321,8 +341,8 @@ export function portraitLayout(counts: Counts, height: number = PORTRAIT.h): Fes
           ]
         : [],
     seats,
-    counter: up(370),
-    ledges: [[0, rowY + 86, 540, 18]],
+    counter: cardBottom + 62,
+    ledges: [[0, rowY + rowH - 18, 540, 18]],
     shelf: [0, trayTop - 4, 540, trayBottom - trayTop + 8],
     pantry: null,
     sauces: null,
@@ -331,7 +351,7 @@ export function portraitLayout(counts: Counts, height: number = PORTRAIT.h): Fes
     plateStand: null,
     props: [],
     // (above the counter's edge, clear of every station)
-    hint: [60, up(336), 420, 34],
+    hint: [60, cardBottom + 28, 420, 34],
     drink,
     fryer,
     bin,

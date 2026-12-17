@@ -153,9 +153,11 @@ console.log("D. Looks only (source)");
   check(
     "D6 Reduced motion: no steam, bubbles or flame flicker, and the pot still fills (a piece 'lands' at once)",
     /const quiet = this\.reduced\(\)/.test(scene) &&
-      // (RULE CHANGE developer 2026-12-17, the slicing: the pieces are `Piece`s now, so the reduced path destroys the piece and lands the first one)
-      /if \(i === 0\) this\.potLanded\(/.test(scene) &&
-      /this\.destroyPiece\(pc\);\s*if \(i === 0\)/.test(scene),
+      // (RULE CHANGE developer 2026-12-17, the slicing: the pieces are `Piece`s now, so the reduced path destroys the piece and lands the food ONCE, from whichever piece fades first)
+      /let landedOnce = false;/.test(scene) &&
+      /this\.destroyPiece\(pc\);\s*if \(!landedOnce\) \{\s*landedOnce = true;\s*this\.potLanded\(/.test(
+        scene,
+      ),
   );
   check(
     "D7 the broth and the stars read the landed pieces and the SAME star counts as Quick Cut (starsAtFor)",

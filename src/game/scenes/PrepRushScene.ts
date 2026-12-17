@@ -1140,6 +1140,11 @@ export class PrepRushScene extends Phaser.Scene {
     const d = this.game.canvas.dataset;
     d["pieces"] = String(this.pieces.length);
     d["reslices"] = String(this.reslices);
+    d["landed"] = String(this.landed);
+    d["prepared"] = String(this.stats.prepared);
+    d["piecetex"] = String(
+      this.textures.getTextureKeys().filter((k) => k.startsWith("qcp-piece-")).length,
+    );
   }
 
   /**
@@ -1192,9 +1197,14 @@ export class PrepRushScene extends Phaser.Scene {
     const kids =
       this.sliceGeometry(parent, useAt, d) ??
       this.sliceGeometry(parent, { x: parent.x, y: parent.y }, d);
-    if (!kids) return;
+    if (!kids) {
+      // (cannot happen for a centred cut, but a food that was scored must still fill the pot)
+      this.potLanded(this.potPos().x, this.potPos().y, true);
+      return;
+    }
     const reduced = this.reduced();
-    kids.forEach((k, i) => {
+    let landedOnce = false;
+    kids.forEach((k) => {
       const pc = this.makePiece(it.kind, k.poly, {
         x: k.x,
         y: k.y,
@@ -1208,7 +1218,13 @@ export class PrepRushScene extends Phaser.Scene {
         group,
         T: FLIGHT_MS,
       });
-      if (!pc) return;
+      if (!pc) {
+        if (!landedOnce && !reduced) {
+          landedOnce = true;
+          this.potLanded(this.potPos().x, this.potPos().y, true);
+        }
+        return;
+      }
       if (reduced) {
         // Reduced motion: no flight, the piece fades where it was cut and the pot still fills
         this.tweens.add({
@@ -1217,7 +1233,10 @@ export class PrepRushScene extends Phaser.Scene {
           duration: 200,
           onComplete: () => {
             this.destroyPiece(pc);
-            if (i === 0) this.potLanded(this.potPos().x, this.potPos().y, true);
+            if (!landedOnce) {
+              landedOnce = true;
+              this.potLanded(this.potPos().x, this.potPos().y, true);
+            }
           },
         });
         pc.landing = true;
@@ -1232,10 +1251,22 @@ export class PrepRushScene extends Phaser.Scene {
     const bb = boundsOf(pc.poly);
     const reach = Math.hypot(bb.maxX - bb.minX, bb.maxY - bb.minY) * 0.5 * pc.s;
     if (!segmentNear(a, b, pc.x, pc.y, reach)) return false;
-    const len = Math.hypot(b.x - start.x, b.y - start.y);
-    const dir: Pt =
-      len > 1e-6 ? { x: (b.x - start.x) / len, y: (b.y - start.y) / len } : { x: 1, y: 0 };
-    const kids = this.sliceGeometry(pc, b, dir);
+    // the line of the segment that crosses the piece (a curved swipe is cut where it really crosses), through the point nearest the piece's middle
+    const sx = b.x - a.x;
+    const sy = b.y - a.y;
+    const slen = Math.hypot(sx, sy);
+    let dir: Pt;
+    let at: Pt;
+    if (slen > 1.5) {
+      dir = { x: sx / slen, y: sy / slen };
+      const t = Math.max(0, Math.min(1, ((pc.x - a.x) * sx + (pc.y - a.y) * sy) / (slen * slen)));
+      at = { x: a.x + sx * t, y: a.y + sy * t };
+    } else {
+      const len = Math.hypot(b.x - start.x, b.y - start.y);
+      dir = len > 1e-6 ? { x: (b.x - start.x) / len, y: (b.y - start.y) / len } : { x: 1, y: 0 };
+      at = b;
+    }
+    const kids = this.sliceGeometry(pc, at, dir);
     if (!kids) return false;
     const left = Math.max(320, pc.T - pc.t);
     const group = pc.group;
@@ -1258,17 +1289,21 @@ export class PrepRushScene extends Phaser.Scene {
     this.destroyPiece(pc);
     this.reslices++;
     this.noteTest();
+    if (made.every((m) => !m) && !group.landed) {
+      group.landed = true;
+      this.potLanded(pc.tx, pc.ty, true);
+    }
     if (made.some((m) => !m)) return true;
     AudioManager.playIngredientSlice(pc.kind, 0.45, 70);
     buzz(6);
     if (!this.reduced()) {
       for (let i = 0; i < 4; i++) {
         const ang = (i / 4) * Math.PI * 2 + 0.4;
-        const dot = this.add.circle(b.x, b.y, 2.6, this.look.dot ?? 0xd8a03d, 1).setDepth(7);
+        const dot = this.add.circle(at.x, at.y, 2.6, this.look.dot ?? 0xd8a03d, 1).setDepth(7);
         this.tweens.add({
           targets: dot,
-          x: b.x + Math.cos(ang) * 22,
-          y: b.y + Math.sin(ang) * 22,
+          x: at.x + Math.cos(ang) * 22,
+          y: at.y + Math.sin(ang) * 22,
           alpha: 0,
           duration: 300,
           onComplete: () => dot.destroy(),
@@ -1376,7 +1411,17 @@ export class PrepRushScene extends Phaser.Scene {
       it.spark?.destroy();
     }
     this.items = [];
+    // foods whose pieces were still in the air when the run ended count as in the pot (the gauge follows what the player cut)
+    if (this.pot) {
+      const open = new Set(this.pieces.filter((q) => !q.group.landed).map((q) => q.group));
+      for (const g of open) {
+        g.landed = true;
+        this.landed++;
+      }
+      if (open.size) this.paintStars(false);
+    }
     this.clearPieces();
+    this.noteTest();
     if (natural) {
       AudioManager.playChime();
       this.bus.emit(RUSH_EVT.ENDED, {

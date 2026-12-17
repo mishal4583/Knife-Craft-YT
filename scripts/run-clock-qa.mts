@@ -285,7 +285,11 @@ console.log("I. Wiring and purity");
     "I3: the clock stops at the last cut (the plating) and again, harmlessly, at the result",
   );
   assert(
-    /function restart\(\) \{[\s\S]{0,200}runClock\.current = newClock\(\)/.test(prep),
+    // (2026-12-17: restart() delegates to restartRun(guide), which the cut-guide ad also uses; the new clock is made there)
+    /function restart\(\) \{\s*restartRun\(false\);/.test(prep) &&
+      /function restartRun\(guide: boolean\) \{[\s\S]{0,300}runClock\.current = newClock\(\)/.test(
+        prep,
+      ),
     "I4: a retry starts a new clock",
   );
   assert(
