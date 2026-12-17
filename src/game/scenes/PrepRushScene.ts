@@ -91,6 +91,9 @@ const PAINT: Record<
     ),
 };
 
+/** The painted stove (1.1 pot-widths wide, 467 x 388): the pot's bottom edge lands this far down its height, on the grate over the burner. */
+const STOVE_UNDER_POT = 0.32;
+const STOVE_ASPECT = 388 / 467;
 const FONT = '"Nunito", ui-rounded, system-ui, sans-serif';
 
 /**
@@ -243,6 +246,11 @@ export class PrepRushScene extends Phaser.Scene {
     return { x: this.w * 0.36, y: this.h * 0.8 };
   }
   private bin(): { x: number; y: number } {
+    if (this.pot && this.artOn()) {
+      // the painted bucket stands on the counter, on the stove's line, under the chute's mouth (never in the air)
+      const c = this.chuteBox();
+      return { x: c.mouthX, y: this.standY() - this.bucketSize().h / 2 };
+    }
     if (this.pot) {
       const c = this.chuteBox();
       return { x: c.mouthX, y: c.mouthY + this.bucketSize().h * 0.55 };
@@ -250,20 +258,25 @@ export class PrepRushScene extends Phaser.Scene {
     return { x: this.w * 0.88, y: this.h * 0.7 };
   }
   /**
-   * The pot version's stack, all in units of the pot's width: the pot's rim top is 0.151 above its opening's centre, its base 0.585 below it, and the stove
-   * (1.05 wide, tucked 0.07 under the pot's base) ends 1.39 below the centre. The pot is as wide as the room under the belt allows.
+   * The pot version's stack, all in units of the pot's width: the pot's rim top is 0.151 above its opening's centre, its base 0.585 below it, and the painted
+   * stove (1.1 wide) is placed so the pot's base rests on its grate, over the burner (`STOVE_UNDER_POT`); the stove ends 1.22 below the centre.
+   * The pot is as wide as the room under the belt allows.
    */
   private potW(): number {
     const beltBottom = this.beltY() + this.beltH() / 2;
-    const room = (this.h * 0.97 - beltBottom - 6) / (1.39 + 0.151);
+    const room = (this.h * 0.97 - beltBottom - 6) / (1.22 + 0.151);
     return Math.max(60, Math.min(this.u * 0.5, this.w * 0.8, room));
   }
   /** The pot's opening (its centre): between the belt and the stove's bottom, centred in what is left. */
   private potPos(): { x: number; y: number } {
     const pw = this.potW();
     const lo = this.beltY() + this.beltH() / 2 + 6 + 0.151 * pw;
-    const hi = this.h * 0.97 - 1.39 * pw;
+    const hi = this.h * 0.97 - 1.22 * pw;
     return { x: this.w * 0.5, y: hi > lo ? (lo + hi) / 2 : lo };
+  }
+  /** The counter line the painted stove and bucket stand on: the stove's bottom edge. */
+  private standY(): number {
+    return this.potPos().y + this.potW() * (0.5847 + (1 - STOVE_UNDER_POT) * 1.1 * STOVE_ASPECT);
   }
   private potRy(): number {
     return this.potW() * 0.14;
@@ -287,7 +300,7 @@ export class PrepRushScene extends Phaser.Scene {
     return { x, y, w: cw, h: ch, mouthX: x + cw * 0.75, mouthY: y + ch * 0.84 };
   }
   private bucketSize(): { w: number; h: number } {
-    const k = this.beltH() * 0.62;
+    const k = this.beltH() * (this.artOn() ? 0.52 : 0.62);
     return { w: k, h: k };
   }
   /** Where a missed food vanishes: into the bucket's opening. */
@@ -501,13 +514,19 @@ export class PrepRushScene extends Phaser.Scene {
     const centreFrac = 75 / pf.h; // the opening's centre, as a fraction of the picture's height
     const potBottom = y + (1 - centreFrac) * pf.h * k;
     const sf = frameOf("stove-1");
-    const ks = (1.05 * pw) / sf.w;
-    this.stoveImg = put(
+    const ks = (1.1 * pw) / sf.w;
+    // the pot's base rests on the grate: its bottom edge lands STOVE_UNDER_POT of the way down the stove, so the burner's flame still shows under the pot
+    const stoveTop = potBottom - STOVE_UNDER_POT * sf.h * ks;
+    const standY = stoveTop + sf.h * ks;
+    // contact shadows on the counter: the stove's, then the bucket's
+    put(this.add.ellipse(x, standY - pw * 0.02, pw * 1.2, pw * 0.1, 0x2a1608, 0.32).setDepth(1.8));
+    put(
       this.add
-        .image(x, potBottom - 0.07 * pw, q("stove-1"))
-        .setOrigin(0.5, 0)
-        .setScale(ks)
-        .setDepth(1.9),
+        .ellipse(bin.x, standY - pw * 0.015, bk.w * 1.05, bk.w * 0.2, 0x2a1608, 0.32)
+        .setDepth(1.8),
+    );
+    this.stoveImg = put(
+      this.add.image(x, stoveTop, q("stove-1")).setOrigin(0.5, 0).setScale(ks).setDepth(1.9),
     );
     put(this.add.image(x, y, q("pot")).setOrigin(0.5, centreFrac).setScale(k).setDepth(2));
     this.brothImg = put(this.add.image(x, y, q("broth")).setDepth(2.2));
