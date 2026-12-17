@@ -124,9 +124,9 @@ const PAINT: Record<
   (ctx: CanvasRenderingContext2D, rx: number, ry: number, m: number) => void
 > = {
   tomato: (ctx, rx, ry, m) => paintTomatoTexture(ctx, rx, ry, m),
-  onion: (ctx, rx, ry, m) => paintOnionTexture(ctx, rx, ry, m, true),
+  onion: (ctx, rx, ry, m) => paintOnionTexture(ctx, rx, ry, m, false),
   orange: (ctx, rx, ry, m) => paintOrangeTexture(ctx, rx, ry, m),
-  potato: (ctx, rx, ry, m) => paintPotatoTexture(ctx, rx, ry, m, true),
+  potato: (ctx, rx, ry, m) => paintPotatoTexture(ctx, rx, ry, m, false),
   carrot: (ctx, rx, ry, m) =>
     paintCarrotTexture(
       ctx,
@@ -210,6 +210,7 @@ export class PrepRushScene extends Phaser.Scene {
   /** The pot version's cut pieces in flight toward the pot (each one can be sliced again, Fruit-Ninja style). */
   private pieces: Piece[] = [];
   private pieceSeq = 0;
+  private faces = new Map<RushKind, HTMLCanvasElement>();
   /** Cuts made on pieces already in flight this run (test state, `data-reslices`: tools/e2e/potslice.mjs). */
   private reslices = 0;
 
@@ -367,6 +368,7 @@ export class PrepRushScene extends Phaser.Scene {
   /** (Re)paints the ingredient textures at this size and redraws the belt and bins. */
   private layout(): void {
     if (this.gone || this.w <= 1 || this.h <= 1) return;
+    this.faces.clear();
     for (const kind of Object.keys(PAINT) as RushKind[]) {
       const rx = this.radiusOf(kind);
       const ry = GEOMETRY[kind].RY_FRAC * this.u * PREP_RUSH.SIZE_FRAC;
@@ -375,8 +377,18 @@ export class PrepRushScene extends Phaser.Scene {
       if (this.textures.exists(key)) this.textures.remove(key);
       const tex = this.textures.createCanvas(key, Math.ceil(2 * (rx + m)), Math.ceil(2 * (ry + m)));
       if (!tex) continue;
-      // the foods are the level's own cartoon ones, peeled (developer 2026-12-17: not the realistic painted ones), in every version
-      PAINT[kind](tex.context, rx, ry, m);
+      const art = this.pot && this.artReady ? this.artImage(kind) : null;
+      if (art) {
+        // the painted food, fitted inside the same box the plain one is drawn in (the hit size never moves)
+        const k = Math.min((2 * rx) / art.width, (2 * ry) / art.height);
+        tex.context.drawImage(
+          art,
+          rx + m - (art.width * k) / 2,
+          ry + m - (art.height * k) / 2,
+          art.width * k,
+          art.height * k,
+        );
+      } else PAINT[kind](tex.context, rx, ry, m);
       tex.refresh();
     }
     for (const it of this.items) {
@@ -512,6 +524,45 @@ export class PrepRushScene extends Phaser.Scene {
         this.textures.exists(`qcp-${n}`),
       )
     );
+  }
+
+  private artImage(kind: RushKind): HTMLImageElement | null {
+    const key = `qcp-${kind}`;
+    return this.textures.exists(key)
+      ? (this.textures.get(key).getSourceImage() as HTMLImageElement)
+      : null;
+  }
+
+  /**
+   * What a cut piece is made of: the food's flat CUT FACE (the inside: onion rings, tomato seeds, potato flesh) stretched over the same box the whole
+   * food is drawn in, so every piece shows the inside, never the skin side. A carrot (a long taper, cut across) keeps its own body. Without the art it
+   * is the plain food's own picture. Cached per food; layout() drops the cache.
+   */
+  private faceOf(kind: RushKind): HTMLCanvasElement | null {
+    const cached = this.faces.get(kind);
+    if (cached) return cached;
+    const whole = this.textures.exists(`rush-${kind}`)
+      ? (this.textures.get(`rush-${kind}`).getSourceImage() as HTMLCanvasElement)
+      : null;
+    if (!whole) return null;
+    const faceKey = `qcp-${kind}-face`;
+    const art = this.artImage(kind);
+    if (kind === "carrot" || !art || !(this.artOn() && this.textures.exists(faceKey))) return whole;
+    const face = this.textures.get(faceKey).getSourceImage() as HTMLImageElement;
+    const c = document.createElement("canvas");
+    c.width = whole.width;
+    c.height = whole.height;
+    const ctx = c.getContext("2d");
+    if (!ctx) return whole;
+    const rx = this.radiusOf(kind);
+    const ry = GEOMETRY[kind].RY_FRAC * this.u * PREP_RUSH.SIZE_FRAC;
+    // the rectangle the whole food's picture occupies (as layout() fits it), which the face is stretched to fill
+    const k = Math.min((2 * rx) / art.width, (2 * ry) / art.height);
+    const w = art.width * k;
+    const h = art.height * k;
+    ctx.drawImage(face, whole.width / 2 - w / 2, whole.height / 2 - h / 2, w, h);
+    this.faces.set(kind, c);
+    return c;
   }
 
   /** Draws the pot version from the painted pieces (what drawPot draws in plain shapes). */
@@ -985,9 +1036,7 @@ export class PrepRushScene extends Phaser.Scene {
       T: number;
     },
   ): Piece | null {
-    const src = this.textures.exists(`rush-${kind}`)
-      ? (this.textures.get(`rush-${kind}`).getSourceImage() as HTMLCanvasElement)
-      : null;
+    const src = this.faceOf(kind);
     if (!src) return null;
     const pad = 2;
     const bb = boundsOf(poly);
@@ -1005,15 +1054,33 @@ export class PrepRushScene extends Phaser.Scene {
     ctx.clip();
     ctx.drawImage(src, -src.width / 2, -src.height / 2);
     ctx.restore();
-    // a pale edge where the knife went (the cut face)
+    // a pale edge along the knife's cut (not the food's own rim), drawn only over the food's pixels
+    const whole = this.wholePoly(kind);
+    const onRim = (q: Pt): boolean => {
+      if (kind === "carrot") {
+        const hw = Math.max(...whole.map((z) => z.x));
+        const hh = Math.max(...whole.map((z) => z.y));
+        return Math.abs(Math.abs(q.x) - hw) < 0.5 || Math.abs(Math.abs(q.y) - hh) < 0.5;
+      }
+      const rx = Math.max(...whole.map((z) => z.x));
+      const ry = Math.max(...whole.map((z) => z.y));
+      return Math.abs((q.x / rx) ** 2 + (q.y / ry) ** 2 - 1) < 0.03;
+    };
     ctx.save();
+    ctx.globalCompositeOperation = "source-atop";
     ctx.translate(pad - bb.minX, pad - bb.minY);
-    ctx.beginPath();
-    poly.forEach((q, i) => (i === 0 ? ctx.moveTo(q.x, q.y) : ctx.lineTo(q.x, q.y)));
-    ctx.closePath();
-    ctx.lineWidth = 1.6;
-    ctx.strokeStyle = "rgba(255,248,224,0.55)";
-    ctx.stroke();
+    ctx.lineWidth = 2;
+    ctx.lineCap = "round";
+    ctx.strokeStyle = "rgba(255,250,235,0.7)";
+    for (let i = 0; i < poly.length; i++) {
+      const q0 = poly[i]!;
+      const q1 = poly[(i + 1) % poly.length]!;
+      if (onRim(q0) && onRim(q1)) continue;
+      ctx.beginPath();
+      ctx.moveTo(q0.x, q0.y);
+      ctx.lineTo(q1.x, q1.y);
+      ctx.stroke();
+    }
     ctx.restore();
     tex.refresh();
     const c = polygonCentroid(poly);

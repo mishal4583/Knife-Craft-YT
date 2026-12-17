@@ -5,6 +5,9 @@ Reads the seven sheets the artist made in `Quick Cut Assets/` (local only) and w
 The transparent sheets carry a faint haze (alpha 1-2) around every sprite; it is zeroed here, then each sprite is cut out by its box.
 Only the pieces in KEEP are written (an unused file would fail `unused-assets-qa`). The scene (`PrepRushScene.ts`) loads them in the background,
 after the first touch, and draws its own shapes until they arrive.
+The foods are NOT on the sheets any more (developer 2026-12-17: the realistic painted foods were refused): they are the cartoon, peeled sprites in
+`Quick Cut Assets/food-sprites/` (1024 px PNGs, made with the Codex prompt of 2026-12-17): the four whole foods and a flat "cut face" disc for each, the
+inside that every sliced piece shows (`<food>-face`).
 Run: python scripts/make-pot-assets.py
 """
 import os
@@ -42,7 +45,7 @@ BOXES = {
     "pot": (3, 520, 598, 496, 363, 496),
     "broth": (3, 1056, 650, 448, 242, 448),
     "star-lit": (3, 586, 1100, 366, 350, 160),
-    # (sheet 4, the realistic painted foods, is no longer used: the belt shows the level cartoon foods, developer 2026-12-17)
+    # (sheet 4, the realistic painted foods, is no longer used: see FOODS below)
     # sheet 6: the interface pieces, shown by the screen (DOM, not Phaser) at about half this size; the words and numbers on them are drawn by the game
     "ui-pause": (6, 75, 585, 354, 364, 128),
     "ui-stopwatch": (6, 73, 1010, 371, 493, 200),
@@ -65,7 +68,18 @@ CELLS = {
     "splash-6": (5, 2, 200),
     "bubble-2": (2, 3, 96),
 }
-KEEP = set(BOXES) | set(CELLS)
+# the cartoon foods: name -> (source file in food-sprites/, max side in px)
+FOODS = {
+    "tomato": ("tomato-clean.png", 256),
+    "onion": ("onion-peeled.png", 256),
+    "potato": ("potato-peeled.png", 256),
+    "carrot": ("carrot-peeled.png", 256),
+    "tomato-face": ("face-tomato.png", 192),
+    "onion-face": ("face-onion.png", 192),
+    "potato-face": ("face-potato.png", 192),
+    "carrot-face": ("face-carrot.png", 192),
+}
+KEEP = set(BOXES) | set(CELLS) | set(FOODS)
 
 
 def clean(im: Image.Image) -> Image.Image:
@@ -112,6 +126,18 @@ for name, (c, r, side) in CELLS.items():
         sys.exit(f"{name}: empty cell")
     crop = cell.crop((max(0, bb[0] - PAD), max(0, bb[1] - PAD), min(256, bb[2] + PAD), min(256, bb[3] + PAD)))
     sizes[name] = save(name, crop, side)
+
+# the cartoon foods: haze zeroed, cropped to the picture, small
+for name, (src, side) in FOODS.items():
+    path = os.path.join(SRC, "food-sprites", src)
+    if not os.path.exists(path):
+        sys.exit(f"{name}: {path} missing")
+    im = clean(Image.open(path))
+    bb = Image.fromarray((np.array(im)[..., 3] >= 100).astype(np.uint8) * 255).getbbox()
+    if not bb:
+        sys.exit(f"{name}: empty picture")
+    im = im.crop((max(0, bb[0] - PAD), max(0, bb[1] - PAD), min(im.width, bb[2] + PAD), min(im.height, bb[3] + PAD)))
+    sizes[name] = save(name, im, side)
 
 # the two backdrops: an opaque picture, small
 for name, n, size, q in (("backdrop", 1, (720, 1280), 72), ("backdrop-wide", 7, (1280, 720), 72)):

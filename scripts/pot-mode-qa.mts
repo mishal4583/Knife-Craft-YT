@@ -235,13 +235,10 @@ console.log("E. The painted art (public/quick-cut-pot)");
       /g\.fillEllipse\(x, y, pw, ry \* 2\)/.test(scene),
   );
   check(
-    "E6 the foods keep their hit size, and are the level's cartoon foods, peeled, in every version (RULE CHANGE developer 2026-12-17: not the realistic painted ones; the painted food and half pictures are removed)",
-    /const rx = this\.radiusOf\(kind\);\s*const ry = GEOMETRY\[kind\]\.RY_FRAC \* this\.u \* PREP_RUSH\.SIZE_FRAC;/.test(
-      scene,
-    ) &&
-      /onion: \(ctx, rx, ry, m\) => paintOnionTexture\(ctx, rx, ry, m, true\)/.test(scene) &&
-      /potato: \(ctx, rx, ry, m\) => paintPotatoTexture\(ctx, rx, ry, m, true\)/.test(scene) &&
-      !/artImage|qcp-\$\{it\.kind\}-half/.test(scene),
+    "E6 the foods keep their hit size: the food picture is fitted into the same box the plain one is drawn in (RULE CHANGE developer 2026-12-17: the realistic painted foods are replaced by the cartoon, peeled sprites made from Quick Cut Assets/food-sprites; the cut pieces show the flat cut face, `faceOf`)",
+    /const k = Math\.min\(\(2 \* rx\) \/ art\.width, \(2 \* ry\) \/ art\.height\);/.test(scene) &&
+      /private faceOf\(kind: RushKind\)/.test(scene) &&
+      /`qcp-\${kind}-face`/.test(scene),
   );
   const screen = read("src/components/kc/prepRush/PrepRush.tsx");
   check(
