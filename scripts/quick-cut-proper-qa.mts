@@ -359,7 +359,9 @@ console.log("W. Wiring");
     "W3: the name card (and the prompts behind it) wait for the taster",
   );
   assert(
-    /isFreshSave && needsTaster\(loaded\)\)\s*void loadPrepRush\(\)/.test(app) &&
+    /isFreshSave && needsTaster\(loaded\)\)\s*\{?\s*void loadPrepRush\(\)/.test(
+      app,
+    ) /* (2026-12-17: the loading commit put the call in braces; same rule) */ &&
       /if \(frontDoorRef\.current\) gameReady\(\)/.test(
         read("src/components/kc/prepRush/PrepRush.tsx"),
       ) &&

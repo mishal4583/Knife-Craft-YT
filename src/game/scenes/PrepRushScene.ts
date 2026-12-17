@@ -12,6 +12,15 @@ import {
 import { POT_ART_FILES, POT_SPLASH_FRAMES, potBackdropFor, potOn } from "../config/potMode";
 import { CHAOS_ICON_FILES } from "../collection/art";
 import type { QuickLook } from "../collection/collection";
+import {
+  boundsOf,
+  ellipsePolygon,
+  polygonArea,
+  polygonCentroid,
+  rectPolygon,
+  sliceOf,
+  type Pt,
+} from "../quickCut/slice";
 import { paintTomatoTexture } from "../textures/tomatoTexture";
 import { paintOnionTexture } from "../textures/onionTexture";
 import { paintOrangeTexture } from "../textures/orangeTexture";
@@ -62,6 +71,45 @@ type Item = {
   spark?: Phaser.GameObjects.Image;
 };
 
+/**
+ * A cut piece of a food in the pot version (developer 2026-12-17): a polygon in its food's own picture (origin = the picture's centre), drawn from a
+ * small canvas clipped to that polygon, that flies in an arc toward the pot. A swipe through it slices it again (quickCut/slice.ts), so a food can be
+ * halved, sliced and diced into pieces of different sizes. `group` is the food it came from: the pot's fill counts the food once.
+ */
+type Piece = {
+  img: Phaser.GameObjects.Image;
+  key: string;
+  kind: RushKind;
+  poly: Pt[];
+  /** the polygon's centroid (picture coordinates): the image's origin and its turning point */
+  c: Pt;
+  x: number;
+  y: number;
+  rot: number;
+  s: number;
+  spin: number;
+  x0: number;
+  y0: number;
+  tx: number;
+  ty: number;
+  hop: number;
+  t: number;
+  T: number;
+  bornAt: number;
+  /** how many cuts deep this piece is (the first cut makes depth 1) */
+  depth: number;
+  golden: boolean;
+  group: { landed: boolean };
+  landing: boolean;
+};
+
+/** Limits that keep the slicing cheap on a mid phone: pieces alive at once, and how many times one food can be cut. */
+const MAX_PIECES = 40;
+const MAX_DEPTH = 4;
+/** A piece cannot be cut again for this long after it was made (one swipe must not cut the same piece twice). */
+const RECUT_MS = 140;
+const FLIGHT_MS = 760;
+
 const GEOMETRY: Record<RushKind, { RX_FRAC: number; RY_FRAC: number }> = {
   tomato: TOMATO_GEOMETRY,
   onion: ONION_GEOMETRY,
@@ -76,9 +124,9 @@ const PAINT: Record<
   (ctx: CanvasRenderingContext2D, rx: number, ry: number, m: number) => void
 > = {
   tomato: (ctx, rx, ry, m) => paintTomatoTexture(ctx, rx, ry, m),
-  onion: (ctx, rx, ry, m) => paintOnionTexture(ctx, rx, ry, m, false),
+  onion: (ctx, rx, ry, m) => paintOnionTexture(ctx, rx, ry, m, true),
   orange: (ctx, rx, ry, m) => paintOrangeTexture(ctx, rx, ry, m),
-  potato: (ctx, rx, ry, m) => paintPotatoTexture(ctx, rx, ry, m, false),
+  potato: (ctx, rx, ry, m) => paintPotatoTexture(ctx, rx, ry, m, true),
   carrot: (ctx, rx, ry, m) =>
     paintCarrotTexture(
       ctx,
@@ -159,6 +207,11 @@ export class PrepRushScene extends Phaser.Scene {
   private brothShown = 0;
   private starsLit = 0;
   private lastSplashAt = -1000;
+  /** The pot version's cut pieces in flight toward the pot (each one can be sliced again, Fruit-Ninja style). */
+  private pieces: Piece[] = [];
+  private pieceSeq = 0;
+  /** Cuts made on pieces already in flight this run (test state, `data-reslices`: tools/e2e/potslice.mjs). */
+  private reslices = 0;
 
   constructor() {
     super("PrepRush");
@@ -322,18 +375,8 @@ export class PrepRushScene extends Phaser.Scene {
       if (this.textures.exists(key)) this.textures.remove(key);
       const tex = this.textures.createCanvas(key, Math.ceil(2 * (rx + m)), Math.ceil(2 * (ry + m)));
       if (!tex) continue;
-      const art = this.pot && this.artReady ? this.artImage(kind) : null;
-      if (art) {
-        // the painted food, fitted inside the same box the plain one is drawn in (the hit size never moves)
-        const k = Math.min((2 * rx) / art.width, (2 * ry) / art.height);
-        tex.context.drawImage(
-          art,
-          rx + m - (art.width * k) / 2,
-          ry + m - (art.height * k) / 2,
-          art.width * k,
-          art.height * k,
-        );
-      } else PAINT[kind](tex.context, rx, ry, m);
+      // the foods are the level's own cartoon ones, peeled (developer 2026-12-17: not the realistic painted ones), in every version
+      PAINT[kind](tex.context, rx, ry, m);
       tex.refresh();
     }
     for (const it of this.items) {
@@ -469,13 +512,6 @@ export class PrepRushScene extends Phaser.Scene {
         this.textures.exists(`qcp-${n}`),
       )
     );
-  }
-
-  private artImage(kind: RushKind): HTMLImageElement | null {
-    const key = `qcp-${kind}`;
-    return this.textures.exists(key)
-      ? (this.textures.get(key).getSourceImage() as HTMLImageElement)
-      : null;
   }
 
   /** Draws the pot version from the painted pieces (what drawPot draws in plain shapes). */
@@ -869,6 +905,11 @@ export class PrepRushScene extends Phaser.Scene {
       }
     }
     if (this.reduced()) return;
+    if (!first) {
+      // a diced food lands in many pieces: they splash no closer than 140 ms apart
+      if (this.time.now - this.lastSplashAt < 140) return;
+      this.lastSplashAt = this.time.now;
+    }
     if (this.artOn() && this.textures.exists(`qcp-splash-${POT_SPLASH_FRAMES}`)) {
       // the painted splash: six frames from the surface, rising from the broth
       const sp = this.add
@@ -918,46 +959,283 @@ export class PrepRushScene extends Phaser.Scene {
     });
   }
 
-  /** A cut half arcs up and over into the pot, drops behind its front rim and splashes. */
-  private dropIntoPot(
-    half: Phaser.GameObjects.Image,
-    it: Item,
-    dir: number,
-    nx: number,
-    ny: number,
-    rot: number,
-  ): void {
+  // ── the pot version's slicing (developer 2026-12-17) ───────────────────
+  /** The whole food's outline in its own picture (origin at the centre): an ellipse, or a rectangle for the long carrot. */
+  private wholePoly(kind: RushKind): Pt[] {
+    const rx = this.radiusOf(kind);
+    const ry = GEOMETRY[kind].RY_FRAC * this.u * PREP_RUSH.SIZE_FRAC;
+    return kind === "carrot" ? rectPolygon(rx, ry) : ellipsePolygon(rx, ry);
+  }
+
+  /** Makes a piece (a small canvas of the food clipped to `poly`) at world (x, y) = its centroid, and starts it flying toward the pot. */
+  private makePiece(
+    kind: RushKind,
+    poly: Pt[],
+    p: {
+      x: number;
+      y: number;
+      rot: number;
+      s: number;
+      spin: number;
+      sideX: number;
+      hop: number;
+      depth: number;
+      golden: boolean;
+      group: { landed: boolean };
+      T: number;
+    },
+  ): Piece | null {
+    const src = this.textures.exists(`rush-${kind}`)
+      ? (this.textures.get(`rush-${kind}`).getSourceImage() as HTMLCanvasElement)
+      : null;
+    if (!src) return null;
+    const pad = 2;
+    const bb = boundsOf(poly);
+    const w = Math.max(2, Math.ceil(bb.maxX - bb.minX) + pad * 2);
+    const h = Math.max(2, Math.ceil(bb.maxY - bb.minY) + pad * 2);
+    const key = `qcp-piece-${this.pieceSeq++}`;
+    const tex = this.textures.createCanvas(key, w, h);
+    if (!tex) return null;
+    const ctx = tex.context;
+    ctx.save();
+    ctx.translate(pad - bb.minX, pad - bb.minY);
+    ctx.beginPath();
+    poly.forEach((q, i) => (i === 0 ? ctx.moveTo(q.x, q.y) : ctx.lineTo(q.x, q.y)));
+    ctx.closePath();
+    ctx.clip();
+    ctx.drawImage(src, -src.width / 2, -src.height / 2);
+    ctx.restore();
+    // a pale edge where the knife went (the cut face)
+    ctx.save();
+    ctx.translate(pad - bb.minX, pad - bb.minY);
+    ctx.beginPath();
+    poly.forEach((q, i) => (i === 0 ? ctx.moveTo(q.x, q.y) : ctx.lineTo(q.x, q.y)));
+    ctx.closePath();
+    ctx.lineWidth = 1.6;
+    ctx.strokeStyle = "rgba(255,248,224,0.55)";
+    ctx.stroke();
+    ctx.restore();
+    tex.refresh();
+    const c = polygonCentroid(poly);
+    const img = this.add
+      .image(p.x, p.y, key)
+      .setOrigin((c.x - bb.minX + pad) / w, (c.y - bb.minY + pad) / h)
+      .setDepth(6)
+      .setRotation(p.rot)
+      .setScale(p.s);
+    if (p.golden) img.setTint(0xffd24a);
     const pos = this.potPos();
-    const x0 = it.x + nx * dir * 6;
-    const y0 = this.beltY() + ny * dir * 6;
-    const tx = pos.x + dir * this.potW() * 0.07;
-    const ty = pos.y + this.potRy() * 0.1;
-    const hop = it.r * 1.1;
-    const s0 = (it.scale ?? 1) * ((half.getData("k") as number | undefined) ?? 1);
-    half.setPosition(x0, y0);
-    this.tweens.addCounter({
-      from: 0,
-      to: 1,
-      duration: 520,
-      ease: Phaser.Math.Easing.Sine.InOut,
-      onUpdate: (tween) => {
-        const p = tween.getValue() ?? 0;
-        half.setPosition(x0 + (tx - x0) * p, y0 + (ty - y0) * p - 4 * hop * p * (1 - p));
-        half.setRotation(rot + dir * 2.2 * p);
-        half.setScale(s0 * (1 - 0.45 * p));
-      },
-      onComplete: () => {
-        half.setDepth(2.5);
-        this.potLanded(tx, ty, dir === -1);
+    const piece: Piece = {
+      img,
+      key,
+      kind,
+      poly,
+      c,
+      x: p.x,
+      y: p.y,
+      rot: p.rot,
+      s: p.s,
+      spin: p.spin,
+      x0: p.x,
+      y0: p.y,
+      tx: pos.x + p.sideX * this.potW() * 0.07,
+      ty: pos.y + this.potRy() * 0.1,
+      hop: p.hop,
+      t: 0,
+      T: p.T,
+      bornAt: this.time.now,
+      depth: p.depth,
+      golden: p.golden,
+      group: p.group,
+      landing: false,
+    };
+    this.pieces.push(piece);
+    this.noteTest();
+    return piece;
+  }
+
+  /** Every flying piece (and its small texture) goes: a new run, the end of a run. */
+  private clearPieces(): void {
+    for (const pc of [...this.pieces]) this.destroyPiece(pc);
+    this.pieces = [];
+  }
+
+  private destroyPiece(pc: Piece): void {
+    this.tweens.killTweensOf(pc.img);
+    pc.img.destroy();
+    if (this.textures.exists(pc.key)) this.textures.remove(pc.key);
+    this.pieces = this.pieces.filter((q) => q !== pc);
+    this.noteTest();
+  }
+
+  /** Test state on the canvas: the pieces alive and the cuts made in the air. */
+  private noteTest(): void {
+    const d = this.game.canvas.dataset;
+    d["pieces"] = String(this.pieces.length);
+    d["reslices"] = String(this.reslices);
+  }
+
+  /**
+   * Splits a piece (or a whole food: c = (0,0), rot 0) by the line through world point `at` with world direction `dir`. The two children come back with
+   * their world centroids; null when the line misses it or a side would be a sliver.
+   */
+  private sliceGeometry(
+    parent: { poly: Pt[]; c: Pt; x: number; y: number; rot: number; s: number; kind: RushKind },
+    at: Pt,
+    dir: Pt,
+  ): { poly: Pt[]; x: number; y: number; side: number }[] | null {
+    const cos = Math.cos(parent.rot);
+    const sin = Math.sin(parent.rot);
+    // world -> the picture's own coordinates
+    const dx = (at.x - parent.x) / parent.s;
+    const dy = (at.y - parent.y) / parent.s;
+    const lat: Pt = { x: dx * cos + dy * sin + parent.c.x, y: -dx * sin + dy * cos + parent.c.y };
+    const ldir: Pt = { x: dir.x * cos + dir.y * sin, y: -dir.x * sin + dir.y * cos };
+    const whole = polygonArea(this.wholePoly(parent.kind));
+    const parts = sliceOf(parent.poly, lat, ldir, whole);
+    if (!parts) return null;
+    return parts.map((poly, i) => {
+      const cc = polygonCentroid(poly);
+      const ox = (cc.x - parent.c.x) * parent.s;
+      const oy = (cc.y - parent.c.y) * parent.s;
+      return {
+        poly,
+        x: parent.x + ox * cos - oy * sin,
+        y: parent.y + ox * sin + oy * cos,
+        side: i === 0 ? 1 : -1,
+      };
+    });
+  }
+
+  /** A food just cut on the belt: its two (or, off the middle, unequal) pieces rise into an arc toward the pot, where a swipe can slice them again. */
+  private potSplit(it: Item, at: Pt, dir: Pt): void {
+    const group = { landed: false };
+    const parent = {
+      poly: this.wholePoly(it.kind),
+      c: { x: 0, y: 0 },
+      x: it.x,
+      y: this.beltY(),
+      rot: 0,
+      s: it.scale ?? 1,
+      kind: it.kind,
+    };
+    // a carrot is cut ACROSS (never turned to the swipe); a tap, or a swipe that would leave a sliver, halves it through the middle
+    const d: Pt = it.kind === "carrot" ? { x: 0, y: 1 } : dir;
+    const useAt: Pt = it.kind === "carrot" ? { x: at.x, y: parent.y } : at;
+    const kids =
+      this.sliceGeometry(parent, useAt, d) ??
+      this.sliceGeometry(parent, { x: parent.x, y: parent.y }, d);
+    if (!kids) return;
+    const reduced = this.reduced();
+    kids.forEach((k, i) => {
+      const pc = this.makePiece(it.kind, k.poly, {
+        x: k.x,
+        y: k.y,
+        rot: 0,
+        s: parent.s,
+        spin: (k.side * 2.2) / FLIGHT_MS,
+        sideX: k.side === 1 ? 1 : -1,
+        hop: it.r * 1.1,
+        depth: 1,
+        golden: !!it.golden,
+        group,
+        T: FLIGHT_MS,
+      });
+      if (!pc) return;
+      if (reduced) {
+        // Reduced motion: no flight, the piece fades where it was cut and the pot still fills
         this.tweens.add({
-          targets: half,
-          y: ty + this.potRy() * 0.6,
+          targets: pc.img,
           alpha: 0,
           duration: 200,
-          onComplete: () => half.destroy(),
+          onComplete: () => {
+            this.destroyPiece(pc);
+            if (i === 0) this.potLanded(this.potPos().x, this.potPos().y, true);
+          },
         });
-      },
+        pc.landing = true;
+      }
     });
+  }
+
+  /** A swipe segment (a to b) through a flying piece slices it again. Returns whether it did. */
+  private sliceFlying(pc: Piece, a: Pt, b: Pt, start: Pt): boolean {
+    if (pc.landing || pc.depth >= MAX_DEPTH || this.pieces.length >= MAX_PIECES) return false;
+    if (this.time.now - pc.bornAt < RECUT_MS) return false;
+    const bb = boundsOf(pc.poly);
+    const reach = Math.hypot(bb.maxX - bb.minX, bb.maxY - bb.minY) * 0.5 * pc.s;
+    if (!segmentNear(a, b, pc.x, pc.y, reach)) return false;
+    const len = Math.hypot(b.x - start.x, b.y - start.y);
+    const dir: Pt =
+      len > 1e-6 ? { x: (b.x - start.x) / len, y: (b.y - start.y) / len } : { x: 1, y: 0 };
+    const kids = this.sliceGeometry(pc, b, dir);
+    if (!kids) return false;
+    const left = Math.max(320, pc.T - pc.t);
+    const group = pc.group;
+    const depth = pc.depth + 1;
+    const made = kids.map((k) =>
+      this.makePiece(pc.kind, k.poly, {
+        x: k.x,
+        y: k.y,
+        rot: pc.rot,
+        s: pc.s,
+        spin: pc.spin * -k.side * 1.3,
+        sideX: k.side === 1 ? 1 : -1,
+        hop: this.radiusOf(pc.kind) * 0.5,
+        depth,
+        golden: pc.golden,
+        group,
+        T: left,
+      }),
+    );
+    this.destroyPiece(pc);
+    this.reslices++;
+    this.noteTest();
+    if (made.some((m) => !m)) return true;
+    AudioManager.playIngredientSlice(pc.kind, 0.45, 70);
+    buzz(6);
+    if (!this.reduced()) {
+      for (let i = 0; i < 4; i++) {
+        const ang = (i / 4) * Math.PI * 2 + 0.4;
+        const dot = this.add.circle(b.x, b.y, 2.6, this.look.dot ?? 0xd8a03d, 1).setDepth(7);
+        this.tweens.add({
+          targets: dot,
+          x: b.x + Math.cos(ang) * 22,
+          y: b.y + Math.sin(ang) * 22,
+          alpha: 0,
+          duration: 300,
+          onComplete: () => dot.destroy(),
+        });
+      }
+    }
+    return true;
+  }
+
+  /** Advances every flying piece (an arc toward the pot) and lands it behind the pot's front rim. */
+  private flyPieces(dt: number): void {
+    for (const pc of [...this.pieces]) {
+      if (pc.landing) continue;
+      pc.t += dt;
+      const p = Math.min(1, pc.t / pc.T);
+      pc.x = pc.x0 + (pc.tx - pc.x0) * p;
+      pc.y = pc.y0 + (pc.ty - pc.y0) * p - 4 * pc.hop * p * (1 - p);
+      pc.rot += pc.spin * dt;
+      pc.img.setPosition(pc.x, pc.y).setRotation(pc.rot);
+      if (p >= 1) {
+        pc.landing = true;
+        pc.img.setDepth(2.5);
+        const first = !pc.group.landed;
+        pc.group.landed = true;
+        this.potLanded(pc.tx, pc.ty, first);
+        this.tweens.add({
+          targets: pc.img,
+          y: pc.ty + this.potRy() * 0.6,
+          alpha: 0,
+          duration: 200,
+          onComplete: () => this.destroyPiece(pc),
+        });
+      }
+    }
   }
 
   // ── run lifecycle ─────────────────────────────────────────────────────
@@ -977,6 +1255,7 @@ export class PrepRushScene extends Phaser.Scene {
     this.pot = this.mode === "quick" && potOn();
     this.game.canvas.dataset["pot"] = this.pot ? "1" : "0"; // test state (tools/e2e/potmode.mjs), like the screens' data-phase
     this.landed = 0;
+    this.reslices = 0;
     this.brothShown = 0;
     this.starsLit = 0;
     for (const it of this.items) {
@@ -985,6 +1264,7 @@ export class PrepRushScene extends Phaser.Scene {
       it.spark?.destroy();
     }
     this.items = [];
+    this.clearPieces();
     this.stats = EMPTY_STATS;
     this.playedMs = 0;
     this.extraMs = 0;
@@ -1029,6 +1309,7 @@ export class PrepRushScene extends Phaser.Scene {
       it.spark?.destroy();
     }
     this.items = [];
+    this.clearPieces();
     if (natural) {
       AudioManager.playChime();
       this.bus.emit(RUSH_EVT.ENDED, {
@@ -1057,6 +1338,7 @@ export class PrepRushScene extends Phaser.Scene {
     const step = (speedPx * dt) / 1000;
     this.slatOffset += step;
     this.drawBelt();
+    if (this.pieces.length) this.flyPieces(dt);
     if (this.pot) {
       // the broth rises smoothly to the level the landed pieces give (three-star count = a full pot)
       const target = Math.min(1, this.landed / starsAtFor(this.assist)[1]);
@@ -1202,7 +1484,7 @@ export class PrepRushScene extends Phaser.Scene {
   }
 
   // ── scoring: exactly once per item ───────────────────────────────────
-  private cut(it: Item, clean: boolean, angle: number): void {
+  private cut(it: Item, clean: boolean, angle: number, at?: Pt): void {
     if (it.state !== "belt") return;
     it.state = "done";
     const before = this.stats.combo;
@@ -1221,7 +1503,7 @@ export class PrepRushScene extends Phaser.Scene {
       );
       if (this.mode === "quick") this.milestoneBeat();
     }
-    this.splitIntoBowl(it, angle, clean);
+    this.splitIntoBowl(it, angle, clean, at);
     if (this.pot) this.setFlame(this.stats.combo);
     this.emitStats();
   }
@@ -1275,23 +1557,22 @@ export class PrepRushScene extends Phaser.Scene {
     this.emitStats();
   }
 
-  /** The two halves (crops of the item's own texture, split along the cut) hop into the bowl. */
-  private splitIntoBowl(it: Item, angle: number, clean: boolean): void {
+  /** The cut food: the pot version slices it by polygon (potSplit); the plain versions split the texture in two halves that hop into the bowl. */
+  private splitIntoBowl(it: Item, angle: number, clean: boolean, at?: Pt): void {
+    if (this.pot) {
+      // the pot version: the food is sliced where the knife went, and its pieces fly on (can be sliced again)
+      this.potSplit(it, at ?? { x: it.x, y: this.beltY() }, {
+        x: Math.cos(angle),
+        y: Math.sin(angle),
+      });
+      this.cutBurst(it, clean);
+      this.release(it);
+      return;
+    }
     const key = `rush-${it.kind}`;
     const src = this.textures.get(key).getSourceImage() as HTMLCanvasElement;
     const tw = src.width;
     const th = src.height;
-    // the pot version with its art: each half is the painted cut half (the cut face showing), the second mirrored
-    const halfKey =
-      this.artOn() && this.textures.exists(`qcp-${it.kind}-half`) ? `qcp-${it.kind}-half` : null;
-    const halfK = halfKey
-      ? Math.min(
-          (2 * this.radiusOf(it.kind) * 0.95) /
-            (this.textures.get(halfKey).getSourceImage().width as number),
-          (2 * GEOMETRY[it.kind].RY_FRAC * this.u * PREP_RUSH.SIZE_FRAC * 0.95) /
-            (this.textures.get(halfKey).getSourceImage().height as number),
-        )
-      : 1;
     // a carrot is cut ACROSS (never turned to the swipe, which would stand it on its end)
     const rot = it.kind === "carrot" ? 0 : angle - Math.PI / 2;
     const bowl = this.bowl();
@@ -1299,29 +1580,20 @@ export class PrepRushScene extends Phaser.Scene {
     const ny = Math.sin(rot);
     [0, 1].forEach((side) => {
       const half = this.add
-        .image(it.x, this.beltY(), halfKey ?? key)
+        .image(it.x, this.beltY(), key)
         .setDepth(6)
         .setRotation(rot)
-        .setScale((it.scale ?? 1) * halfK);
+        .setScale(it.scale ?? 1);
       if (it.golden) half.setTint(0xffd24a);
-      if (halfKey) half.setFlipX(side === 1).setData("k", halfK);
-      else half.setCrop(side === 0 ? 0 : tw / 2, 0, tw / 2, th);
+      half.setCrop(side === 0 ? 0 : tw / 2, 0, tw / 2, th);
       const dir = side === 0 ? -1 : 1;
       if (this.reduced()) {
         this.tweens.add({
           targets: half,
           alpha: 0,
           duration: 200,
-          onComplete: () => {
-            half.destroy();
-            // the pot version still fills (no flight, no splash): the piece "lands" as it fades
-            if (this.pot && side === 0) this.potLanded(this.potPos().x, this.potPos().y, true);
-          },
+          onComplete: () => half.destroy(),
         });
-        return;
-      }
-      if (this.pot) {
-        this.dropIntoPot(half, it, dir, nx, ny, rot);
         return;
       }
       if (this.mode === "quick") {
@@ -1347,30 +1619,28 @@ export class PrepRushScene extends Phaser.Scene {
           }),
       });
     });
-    const dots = this.mode === "quick" ? (clean ? QUICK_JUICE.DOTS_CLEAN : QUICK_JUICE.DOTS) : 5;
-    if ((clean || this.mode === "quick") && !this.reduced()) {
-      for (let i = 0; i < dots; i++) {
-        const a = (i / dots) * Math.PI * 2;
-        const dot = this.add
-          .circle(
-            it.x,
-            this.beltY(),
-            this.mode === "quick" ? 3.2 : 2.4,
-            this.look.dot ?? 0xd8a03d,
-            1,
-          )
-          .setDepth(7);
-        this.tweens.add({
-          targets: dot,
-          x: it.x + Math.cos(a) * it.r * 0.9,
-          y: this.beltY() + Math.sin(a) * it.r * 0.9,
-          alpha: 0,
-          duration: 360,
-          onComplete: () => dot.destroy(),
-        });
-      }
-    }
+    this.cutBurst(it, clean);
     this.release(it);
+  }
+
+  /** The juice dots that fly out of a cut (Quick Cut every cut, Prep Rush a clean one). */
+  private cutBurst(it: Item, clean: boolean): void {
+    const dots = this.mode === "quick" ? (clean ? QUICK_JUICE.DOTS_CLEAN : QUICK_JUICE.DOTS) : 5;
+    if (!((clean || this.mode === "quick") && !this.reduced())) return;
+    for (let i = 0; i < dots; i++) {
+      const a = (i / dots) * Math.PI * 2;
+      const dot = this.add
+        .circle(it.x, this.beltY(), this.mode === "quick" ? 3.2 : 2.4, this.look.dot ?? 0xd8a03d, 1)
+        .setDepth(7);
+      this.tweens.add({
+        targets: dot,
+        x: it.x + Math.cos(a) * it.r * 0.9,
+        y: this.beltY() + Math.sin(a) * it.r * 0.9,
+        alpha: 0,
+        duration: 360,
+        onComplete: () => dot.destroy(),
+      });
+    }
   }
 
   /**
@@ -1445,9 +1715,11 @@ export class PrepRushScene extends Phaser.Scene {
         if (it.state !== "belt") continue;
         if (segmentNear(s.last, now, it.x, this.beltY(), it.r)) {
           const clean = isCleanCut(s.start, now, it.x, this.beltY(), it.r);
-          this.cut(it, clean, Math.atan2(now.y - s.start.y, now.x - s.start.x));
+          this.cut(it, clean, Math.atan2(now.y - s.start.y, now.x - s.start.x), now);
         }
       }
+      // the pot version: the same swipe slices the pieces already flying (Fruit-Ninja style)
+      if (this.pot) for (const pc of [...this.pieces]) this.sliceFlying(pc, s.last, now, s.start);
     }
     s.last = now;
   }
@@ -1460,6 +1732,21 @@ export class PrepRushScene extends Phaser.Scene {
     const hit = this.items.find(
       (it) => it.state === "belt" && Math.hypot(p.x - it.x, p.y - this.beltY()) <= it.r,
     );
-    if (hit) this.cut(hit, false, Math.PI / 2);
+    if (hit) {
+      this.cut(hit, false, Math.PI / 2);
+      return;
+    }
+    // a tap on a flying piece slices it across its middle
+    if (this.pot) {
+      const pt = { x: p.x, y: p.y };
+      const pc = this.pieces.find((q) => !q.landing && Math.hypot(p.x - q.x, p.y - q.y) <= 30);
+      if (pc)
+        this.sliceFlying(
+          pc,
+          { x: pt.x - 4, y: pt.y },
+          { x: pt.x + 4, y: pt.y },
+          { x: pt.x - 4, y: pt.y },
+        );
+    }
   }
 }

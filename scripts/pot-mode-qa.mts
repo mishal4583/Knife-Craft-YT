@@ -153,8 +153,9 @@ console.log("D. Looks only (source)");
   check(
     "D6 Reduced motion: no steam, bubbles or flame flicker, and the pot still fills (a piece 'lands' at once)",
     /const quiet = this\.reduced\(\)/.test(scene) &&
-      /if \(this\.pot && side === 0\) this\.potLanded\(/.test(scene) &&
-      /onComplete: \(\) => \{\s*half\.destroy\(\);/.test(scene),
+      // (RULE CHANGE developer 2026-12-17, the slicing: the pieces are `Piece`s now, so the reduced path destroys the piece and lands the first one)
+      /if \(i === 0\) this\.potLanded\(/.test(scene) &&
+      /this\.destroyPiece\(pc\);\s*if \(i === 0\)/.test(scene),
   );
   check(
     "D7 the broth and the stars read the landed pieces and the SAME star counts as Quick Cut (starsAtFor)",
@@ -234,8 +235,13 @@ console.log("E. The painted art (public/quick-cut-pot)");
       /g\.fillEllipse\(x, y, pw, ry \* 2\)/.test(scene),
   );
   check(
-    "E6 the foods keep their hit size: the painted food is fitted into the same box the plain one is drawn in",
-    /const k = Math\.min\(\(2 \* rx\) \/ art\.width, \(2 \* ry\) \/ art\.height\);/.test(scene),
+    "E6 the foods keep their hit size, and are the level's cartoon foods, peeled, in every version (RULE CHANGE developer 2026-12-17: not the realistic painted ones; the painted food and half pictures are removed)",
+    /const rx = this\.radiusOf\(kind\);\s*const ry = GEOMETRY\[kind\]\.RY_FRAC \* this\.u \* PREP_RUSH\.SIZE_FRAC;/.test(
+      scene,
+    ) &&
+      /onion: \(ctx, rx, ry, m\) => paintOnionTexture\(ctx, rx, ry, m, true\)/.test(scene) &&
+      /potato: \(ctx, rx, ry, m\) => paintPotatoTexture\(ctx, rx, ry, m, true\)/.test(scene) &&
+      !/artImage|qcp-\$\{it\.kind\}-half/.test(scene),
   );
   const screen = read("src/components/kc/prepRush/PrepRush.tsx");
   check(
@@ -335,6 +341,96 @@ console.log("F. Landscape, the splash, the painted interface and the Skip button
     /h-\[52px\] w-\[52px\]/.test(ui) &&
       /Swipe through the food!/.test(ui) &&
       />\s*Skip\s*</.test(ui),
+  );
+}
+
+console.log(
+  "G. Slicing (developer 2026-12-17: cut many times, sliced and diced to different sizes)",
+);
+{
+  const sl = await import("../src/game/quickCut/slice.ts");
+  const whole = sl.ellipsePolygon(40, 30);
+  const wa = sl.polygonArea(whole);
+  const halves = sl.sliceOf(whole, { x: 0, y: 0 }, { x: 0, y: 1 }, wa);
+  check(
+    "G1 a cut through the middle gives two near-equal halves that add up to the whole",
+    !!halves &&
+      Math.abs(sl.polygonArea(halves[0]) - sl.polygonArea(halves[1])) < wa * 0.02 &&
+      Math.abs(sl.polygonArea(halves[0]) + sl.polygonArea(halves[1]) - wa) < wa * 0.001,
+  );
+  const off = sl.sliceOf(whole, { x: 22, y: 0 }, { x: 0, y: 1 }, wa);
+  check(
+    "G2 a cut off the middle gives pieces of DIFFERENT sizes (a thin slice and the rest)",
+    !!off &&
+      Math.min(...off.map(sl.polygonArea)) < wa * 0.3 &&
+      Math.max(...off.map(sl.polygonArea)) > wa * 0.6,
+  );
+  check(
+    "G3 a cut that would leave a sliver, or misses the piece, is not a cut",
+    sl.sliceOf(whole, { x: 39, y: 0 }, { x: 0, y: 1 }, wa) === null &&
+      sl.sliceOf(whole, { x: 90, y: 0 }, { x: 0, y: 1 }, wa) === null,
+  );
+  // dicing: cut the pieces again and again
+  let pieces = [whole];
+  for (const [at, dir] of [
+    [
+      { x: 0, y: 0 },
+      { x: 0, y: 1 },
+    ],
+    [
+      { x: 0, y: 0 },
+      { x: 1, y: 0 },
+    ],
+    [
+      { x: -20, y: 0 },
+      { x: 0, y: 1 },
+    ],
+    [
+      { x: 20, y: 0 },
+      { x: 0, y: 1 },
+    ],
+  ] as const) {
+    pieces = pieces.flatMap((p) => sl.sliceOf(p, at, dir, wa) ?? [p]);
+  }
+  const total = pieces.reduce((a, p) => a + sl.polygonArea(p), 0);
+  check(
+    "G4 cut again and again (diced): many pieces, none under the sliver limit, the area is never lost",
+    pieces.length >= 6 &&
+      pieces.every((p) => sl.polygonArea(p) >= sl.MIN_PIECE_FRAC * wa * 0.999) &&
+      Math.abs(total - wa) < wa * 0.002,
+    { n: pieces.length },
+  );
+  const carrot = sl.rectPolygon(50, 12);
+  const ca = sl.polygonArea(carrot);
+  const cs = sl.sliceOf(carrot, { x: -20, y: 0 }, { x: 0, y: 1 }, ca);
+  check(
+    "G5 a carrot is sliced across into a short coin and a long piece",
+    !!cs && Math.min(...cs.map(sl.polygonArea)) < ca * 0.35,
+  );
+  const scene = read("src/game/scenes/PrepRushScene.ts");
+  check(
+    "G6 the slicing is bounded: at most MAX_PIECES pieces alive, MAX_DEPTH cuts a food, a piece cannot be cut twice by one swipe (RECUT_MS), each piece's small texture is removed with it",
+    /const MAX_PIECES = \d+;/.test(scene) &&
+      /const MAX_DEPTH = \d+;/.test(scene) &&
+      /const RECUT_MS = \d+;/.test(scene) &&
+      /pc\.depth >= MAX_DEPTH \|\| this\.pieces\.length >= MAX_PIECES/.test(scene) &&
+      /this\.textures\.remove\(pc\.key\)/.test(scene) &&
+      /this\.clearPieces\(\);/.test(scene),
+  );
+  const sliceFn = scene.slice(
+    scene.indexOf("private sliceFlying("),
+    scene.indexOf("private flyPieces("),
+  );
+  check(
+    "G7 slicing a flying piece is looks only: it never scores (a food is scored once, on its first cut) and the pot fills once a food, not once a piece",
+    sliceFn.length > 300 &&
+      !/scoreCut|scoreMiss|this\.stats\s*=|this\.landed\+\+/.test(sliceFn) &&
+      /const first = !pc\.group\.landed;/.test(scene),
+  );
+  check(
+    "G8 swipes and taps slice the flying pieces in the pot version only",
+    /if \(this\.pot\) for \(const pc of \[\.\.\.this\.pieces\]\) this\.sliceFlying\(/.test(scene) &&
+      /if \(this\.pieces\.length\) this\.flyPieces\(dt\);/.test(scene),
   );
 }
 

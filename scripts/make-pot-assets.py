@@ -42,15 +42,7 @@ BOXES = {
     "pot": (3, 520, 598, 496, 363, 496),
     "broth": (3, 1056, 650, 448, 242, 448),
     "star-lit": (3, 586, 1100, 366, 350, 160),
-    # sheet 4: foods
-    "tomato": (4, 72, 25, 403, 363, 256),
-    "tomato-half": (4, 565, 53, 418, 337, 256),
-    "onion": (4, 82, 386, 382, 379, 256),
-    "onion-half": (4, 565, 392, 403, 375, 256),
-    "potato": (4, 1552, 421, 428, 344, 256),
-    "potato-half": (4, 62, 808, 409, 321, 256),
-    "carrot": (4, 1069, 773, 425, 368, 256),
-    "carrot-half": (4, 1599, 824, 350, 298, 256),
+    # (sheet 4, the realistic painted foods, is no longer used: the belt shows the level cartoon foods, developer 2026-12-17)
     # sheet 6: the interface pieces, shown by the screen (DOM, not Phaser) at about half this size; the words and numbers on them are drawn by the game
     "ui-pause": (6, 75, 585, 354, 364, 128),
     "ui-stopwatch": (6, 73, 1010, 371, 493, 200),
