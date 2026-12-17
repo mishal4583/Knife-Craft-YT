@@ -42,6 +42,8 @@ import { landscapeGameArt } from "@/game/landscapeArt";
 import { tourDue } from "@/game/poster/tourData";
 import { useGameTour } from "../poster/tourBus";
 import { fitCard } from "../common/useFitScale";
+import { TimeUpCard } from "@/components/kc/ads/TimeUpCard";
+import { NO_GAME_ADS, SORT_EXTRA_SECONDS, type GameAdsApi } from "@/game/ads/gameAds";
 
 /**
  * FRIDGE SORT — the screen of the "Fridge Sort" mini-game (rules: business/fridgeSort.ts, plan: docs/planning/FRIDGE-SORT-MINIGAME-PLAN-2026-11-03.md).
@@ -52,7 +54,7 @@ import { fitCard } from "../common/useFitScale";
  * Reduced Motion: no flying ghost animation, floating numbers or shake: tokens just appear in place.
  */
 
-type Phase = "ready" | "playing" | "paused" | "done";
+type Phase = "ready" | "playing" | "paused" | "timeup" | "done";
 
 const NO_EFFECTS: RoundEffects = { hype: 0, magnet: false, newBest: false };
 /** A drag counts as a drag after this many pixels; below it the touch is a tap (select the token). */
@@ -173,6 +175,7 @@ export function FridgeSortGame({
   trial = false,
   onPlayed,
   onAction,
+  ads = NO_GAME_ADS,
   onExit,
 }: {
   save: SaveData;
@@ -184,6 +187,8 @@ export function FridgeSortGame({
   /** A round ended (any score): the player has played it (business/requiredPlays.ts). */
   onPlayed?: (round: PlayedRound) => void;
   onAction: (a: FridgeSortAction) => FridgeSortResult;
+  /** The optional "Time's up: +15 seconds" (ads/gameAds.ts): never on a practice or first-ever round. */
+  ads?: GameAdsApi;
   onExit: () => void;
 }) {
   // Latched as the screen opens: a first play with nothing waiting is a practice crate (never saved, no reward).
@@ -234,6 +239,11 @@ export function FridgeSortGame({
   const gestureRef = useRef<{ i: number; x0: number; y0: number; moved: boolean } | null>(null);
   const popKey = useRef(0);
   const doneRef = useRef(false);
+  /** The +15 seconds is offered once a round, and only on a real round that is not the first one ever. */
+  const extendedRef = useRef(false);
+  const adsRef = useRef(ads);
+  adsRef.current = ads;
+  const firstEverRef = useRef((fridgeSortOf(save).rounds ?? 0) === 0);
   /** A drag just ended: the click the browser sends after it must not also select the token. */
   const draggedRef = useRef(false);
   const rootRef = useRef<HTMLDivElement>(null);
@@ -341,11 +351,19 @@ export function FridgeSortGame({
       }
       if (leftRef.current <= 0) {
         window.clearInterval(id);
-        finish(0);
+        if (
+          !practice &&
+          !firstEverRef.current &&
+          !extendedRef.current &&
+          adsRef.current.offer("fridge_sort_time")
+        ) {
+          // wait on the "Time's up" card: the ad's seconds, or the result as it stands
+          setPhaseBoth("timeup");
+        } else finish(0);
       }
     }, 100);
     return () => window.clearInterval(id);
-  }, [phase, round, finish, guide, away]);
+  }, [phase, round, finish, guide, away, practice]);
 
   const start = () => {
     if (phaseRef.current !== "ready") return;
@@ -566,6 +584,7 @@ export function FridgeSortGame({
     doubledRef.current = new Set();
     placedRef.current = new Set();
     doneRef.current = false;
+    extendedRef.current = false;
     leftRef.current = r.timeMs;
     lastTickRef.current = 0;
     shownSecRef.current = Math.ceil(r.timeMs / 1000);
@@ -592,6 +611,8 @@ export function FridgeSortGame({
     doubledRef.current = new Set();
     placedRef.current = new Set();
     doneRef.current = false;
+    extendedRef.current = false;
+    firstEverRef.current = false; // a crate after the first round is never the first one ever
     leftRef.current = next?.timeMs ?? 0;
     lastTickRef.current = 0;
     shownSecRef.current = Math.ceil((next?.timeMs ?? 0) / 1000);
@@ -1202,6 +1223,23 @@ export function FridgeSortGame({
             </div>
           </div>
         </div>
+      ) : null}
+
+      {phase === "timeup" ? (
+        <TimeUpCard
+          ads={ads}
+          spot="fridge_sort_time"
+          seconds={SORT_EXTRA_SECONDS}
+          onExtend={() => {
+            extendedRef.current = true;
+            leftRef.current = SORT_EXTRA_SECONDS * 1000;
+            shownSecRef.current = SORT_EXTRA_SECONDS;
+            lastTickRef.current = 0;
+            setMsLeft(leftRef.current);
+            setPhaseBoth("playing");
+          }}
+          onResult={() => finish(0)}
+        />
       ) : null}
 
       {/* the result */}

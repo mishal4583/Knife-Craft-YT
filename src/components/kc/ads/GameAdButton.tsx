@@ -11,6 +11,7 @@ export function GameAdButton({
   title,
   note,
   stage,
+  target,
   onRewarded,
 }: {
   ads: GameAdsApi;
@@ -18,6 +19,8 @@ export function GameAdButton({
   title: string;
   note: string;
   stage?: number;
+  /** What the reward is applied to (the Second Floor machine of a free polish). */
+  target?: string;
   onRewarded: () => void;
 }) {
   const [busy, setBusy] = useState(false);
@@ -36,7 +39,7 @@ export function GameAdButton({
         onClick={async () => {
           setBusy(true);
           setFailed(false);
-          const result = await ads.watch(spot, stage);
+          const result = await ads.watch(spot, stage, target);
           setBusy(false);
           if (result === "ok") onRewarded();
           else setFailed(true);

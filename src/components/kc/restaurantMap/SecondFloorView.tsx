@@ -13,6 +13,8 @@ import { useUnlockText } from "../navLevel";
 import { FloorLife } from "./FloorLife";
 import { FLOOR_LIFE_ALWAYS_PREVIEW, FLOOR_LIFE_PREVIEW } from "@/game/restaurant/floorLife";
 import { KButton } from "@/components/kc/common/primitives";
+import { GameAdButton } from "@/components/kc/ads/GameAdButton";
+import { NO_GAME_ADS, type GameAdsApi } from "@/game/ads/gameAds";
 import { InfoTip } from "@/components/kc/common/InfoTip";
 import { TableCash } from "@/components/kc/common/TableCash";
 import {
@@ -215,6 +217,7 @@ export function SecondFloorView({
   onDownstairs,
   onOpenMarket,
   reducedMotion = false,
+  ads = NO_GAME_ADS,
 }: {
   save: SaveData;
   playerLevel: number;
@@ -223,6 +226,8 @@ export function SecondFloorView({
   /** Opens the Market on its Second Floor section. */
   onOpenMarket?: () => void;
   reducedMotion?: boolean;
+  /** The optional rewarded free polish step (ads/gameAds.ts `floor_polish`, twice a day, no money). */
+  ads?: GameAdsApi;
 }) {
   const u = useUnlockText();
   // A landscape window shows the wide food hall (developer 2026-11-20): its own picture, rooms and people routes, sized to cover the window.
@@ -805,6 +810,21 @@ export function SecondFloorView({
               }
             />
           </KButton>
+          {polish < MAX_POLISH ? (
+            <GameAdButton
+              key={`${d.id}-polish-${polish}`}
+              ads={ads}
+              spot="floor_polish"
+              target={d.id}
+              title={`polish step ${polish + 1} free`}
+              note="Earns 6% more on this machine"
+              onRewarded={() => {
+                setNow(Date.now());
+                showFx([d.id], `✨ Polish ${polish + 1}/${MAX_POLISH}`, null);
+                AudioManager.playSfx("coin");
+              }}
+            />
+          ) : null}
           {nextPrice !== null ? (
             <KButton
               full

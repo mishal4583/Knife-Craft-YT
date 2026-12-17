@@ -40,6 +40,8 @@ import { landscapeGameArt } from "@/game/landscapeArt";
 import { tourDue } from "@/game/poster/tourData";
 import { useGameTour } from "../poster/tourBus";
 import { fitCard } from "../common/useFitScale";
+import { TimeUpCard } from "@/components/kc/ads/TimeUpCard";
+import { NO_GAME_ADS, SORT_EXTRA_SECONDS, type GameAdsApi } from "@/game/ads/gameAds";
 
 /**
  * THE CABINET STANDS ON THE FLOOR (developer 2026-12-09, their picture of a wooden "Restaurant Inventory" cabinet). Where its feet go in each
@@ -89,7 +91,7 @@ const unitShape = (cols: number, rows: number, bare: boolean) =>
  * Reduced Motion: no floating numbers, shake or pop animation: pieces just appear and disappear.
  */
 
-type Phase = "ready" | "playing" | "paused" | "done";
+type Phase = "ready" | "playing" | "paused" | "timeup" | "done";
 
 const srUrl = (name: string) => `${import.meta.env.BASE_URL}business/stockroom/${name}.webp`;
 const NO_EFFECTS: RoundEffects = { hype: 0, badge: false, newBest: false };
@@ -172,6 +174,7 @@ export function StockroomSortGame({
   trial = false,
   onPlayed,
   onAction,
+  ads = NO_GAME_ADS,
   onExit,
 }: {
   save: SaveData;
@@ -183,6 +186,8 @@ export function StockroomSortGame({
   /** A board ended (any score): the player has played it (business/requiredPlays.ts). */
   onPlayed?: (round: PlayedRound) => void;
   onAction: (a: StockroomSortAction) => StockroomSortResult;
+  /** The optional "Time's up: +15 seconds" (ads/gameAds.ts): never on a practice or first-ever board. */
+  ads?: GameAdsApi;
   onExit: () => void;
 }) {
   // Latched as the screen opens: a first play with nothing bought is a practice shelf (never saved).
@@ -241,6 +246,11 @@ export function StockroomSortGame({
   } | null>(null);
   const draggedRef = useRef(false);
   const doneRef = useRef(false);
+  /** The +15 seconds is offered once a board, and only on a real board that is not the first one ever. */
+  const extendedRef = useRef(false);
+  const adsRef = useRef(ads);
+  adsRef.current = ads;
+  const firstEverRef = useRef((stockroomSortOf(save).rounds ?? 0) === 0);
   const popKey = useRef(0);
   const rootRef = useRef<HTMLDivElement>(null);
   const wide = useLandscape();
@@ -328,11 +338,19 @@ export function StockroomSortGame({
       }
       if (leftRef.current <= 0) {
         window.clearInterval(id);
-        finish(0);
+        if (
+          !practice &&
+          !firstEverRef.current &&
+          !extendedRef.current &&
+          adsRef.current.offer("stockroom_time")
+        ) {
+          // wait on the "Time's up" card: the ad's seconds, or the result as it stands
+          setPhaseBoth("timeup");
+        } else finish(0);
       }
     }, 100);
     return () => window.clearInterval(id);
-  }, [phase, round, finish, guide, away]);
+  }, [phase, round, finish, guide, away, practice]);
 
   /** "After a miss" hints (Level 31-43): the Hint button wakes up after a quiet spell. */
   const poke = useCallback(() => {
@@ -516,6 +534,7 @@ export function StockroomSortGame({
     lastStockRef.current = 0;
     movesRef.current = 0;
     doneRef.current = false;
+    extendedRef.current = false;
     leftRef.current = r?.timeMs ?? 0;
     lastTickRef.current = 0;
     shownSecRef.current = -1;
@@ -542,6 +561,7 @@ export function StockroomSortGame({
     const next = roundFor(save, playerLevel);
     setRound(next);
     setPractice(false);
+    firstEverRef.current = false; // a board after the first round is never the first one ever
     resetFor(next);
   };
 
@@ -1129,6 +1149,23 @@ export function StockroomSortGame({
       ) : null}
 
       {/* the result */}
+      {phase === "timeup" ? (
+        <TimeUpCard
+          ads={ads}
+          spot="stockroom_time"
+          seconds={SORT_EXTRA_SECONDS}
+          onExtend={() => {
+            extendedRef.current = true;
+            leftRef.current = SORT_EXTRA_SECONDS * 1000;
+            shownSecRef.current = SORT_EXTRA_SECONDS;
+            lastTickRef.current = 0;
+            setMsLeft(leftRef.current);
+            setPhaseBoth("playing");
+          }}
+          onResult={() => finish(0)}
+        />
+      ) : null}
+
       {phase === "done" && result ? (
         <div
           className="absolute inset-0 z-40 flex items-center justify-center overflow-hidden bg-black/70 p-5"

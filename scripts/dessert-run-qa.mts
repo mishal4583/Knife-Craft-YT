@@ -401,6 +401,43 @@ try {
     );
     console.log("PASS D4 jam: all five spots waiting is a jam; Try again is the same plate");
   }
+  // D4b the jam help (developer 2026-12-17, rewarded "Send two waiters back"): frees two spots, keeps every cube accounted for, only while a lane has a waiter to send
+  {
+    const s = sealed(RUN_TIERS[0]);
+    const one = { k: 1, n: 1, hex: RUN_PALETTE[s.dessert.keys[1]] };
+    const cubesOf = (x: typeof s) =>
+      x.lanes.flat().reduce((n, w) => n + w.n, 0) +
+      x.spots.reduce((n, sp) => n + (sp ? sp.n : 0), 0);
+    s.lanes = [[{ ...one }, { ...one }, { ...one }, { ...one }], [{ ...one }, { ...one }], []];
+    for (let i = 0; i < 5; i++) run.tapLane(s, i % 2);
+    for (let i = 0; i < 400 && s.phase === "play"; i++) run.stepRun(s, STEP, 1);
+    assert.equal(s.phase, "jam", "five waiters blocked with one still in the line: jammed");
+    assert.equal(run.canSendWaitersBack(s), true, "a lane still has a waiter: the help is offered");
+    const before = cubesOf(s);
+    const sent = run.sendWaitersBack(s, 2);
+    assert.equal(sent, 2, "two waiters go back");
+    assert.equal(s.phase, "play", "the kitchen moves again");
+    assert.equal(s.spots.filter((x) => x === null).length, 2, "two spots are free");
+    assert.equal(cubesOf(s), before, "no cube is lost or made: the plate stays as it is");
+    assert.equal(s.delivered, 0);
+    run.stepRun(s, STEP, 1);
+    assert.equal(s.phase, "play", "not a jam while a spot is free and the line has waiters");
+    const dead = sealed(RUN_TIERS[0]);
+    dead.lanes = [[{ ...one }, { ...one }, { ...one }], [{ ...one }, { ...one }], []];
+    for (let i = 0; i < 5; i++) run.tapLane(dead, i % 2);
+    for (let i = 0; i < 400 && dead.phase === "play"; i++) run.stepRun(dead, STEP, 1);
+    assert.equal(dead.phase, "jam");
+    assert.equal(
+      run.canSendWaitersBack(dead),
+      false,
+      "an empty line: no help (the jam would only come back)",
+    );
+    assert.equal(run.sendWaitersBack(dead, 2), 0);
+    assert.equal(dead.phase, "jam", "nothing changed");
+    console.log(
+      "PASS D4b jam help: two waiters back, no cube lost, never offered on an empty line",
+    );
+  }
   // D5 a win, and the guests
   {
     const tier = RUN_TIERS[1];

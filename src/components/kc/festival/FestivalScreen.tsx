@@ -11,7 +11,7 @@ import {
 } from "@/game/festival/events";
 import { festivalStatus } from "@/game/festival/schedule";
 import { assistedPace, boostedPace } from "@/game/festival/assist";
-import { NO_GAME_ADS, requiredFestivalLosses, type GameAdsApi } from "@/game/ads/gameAds";
+import { NO_GAME_ADS, festivalLosses, type GameAdsApi } from "@/game/ads/gameAds";
 import { festivalsOf, stageToPlay } from "@/game/festival/state";
 import { paceFor } from "@/game/festival/tiers";
 import type { Pace } from "@/game/festival/types";
@@ -35,6 +35,8 @@ type Playing = {
   stage: number | null;
   attempt: number;
   coach: boolean;
+  /** The start card's rewarded helper was taken: this round runs at the boosted pace (once a round). */
+  helped?: boolean;
 };
 
 /**
@@ -189,7 +191,17 @@ export function FestivalScreen({
         setReward(paid ?? NO_REWARD);
       }}
       ads={ads}
-      losses={requiredFestivalLosses(save)}
+      losses={festivalLosses(save, playing.event.id)}
+      helped={!!playing.helped}
+      onHelp={() =>
+        play({
+          ...playing,
+          // the pace the card showed (with the free help) with the ad's help on top, before the first customer
+          pace: boostedPace(playing.pace),
+          helped: true,
+          coach: false,
+        })
+      }
       onBoost={() =>
         play({
           ...playing,
@@ -204,6 +216,7 @@ export function FestivalScreen({
           ),
           attempt: playing.attempt + 1,
           coach: false,
+          helped: true,
         })
       }
       onAgain={() =>

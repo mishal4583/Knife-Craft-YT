@@ -299,7 +299,20 @@ console.log("E. The mini-games' ads");
   const tomorrow = new Date(2026, 10, 29, 12);
   // RULE CHANGE (developer 2026-12-04, YouTube build): Quick Cut adds a seventh spot, `quick_cut_extra`, which exists only in this folder (YouTube has no Bridge
   // placement config); the six Playgama-era offers are still each in the app and the Bridge config.
-  const spots = (Object.keys(GAME_AD_CAP) as GameAdSpot[]).filter((s) => s !== "quick_cut_extra");
+  // RULE CHANGE (developer 2026-12-17, GAME-ADS-AND-HELPERS-PLAN): seven more app-only spots: "Time's up: +15 seconds" in Fridge Sort, Stock the shelves and
+  // Check the delivery, then the festival round's helper, Dessert Run's jam help, the cut guide and the Second Floor's free polish. They are placements in the
+  // app, not in the Playgama-era Bridge config, so the "six" below stay the six of that config.
+  const appOnly = [
+    "quick_cut_extra",
+    "fridge_sort_time",
+    "stockroom_time",
+    "inspection_time",
+    "festival_helper",
+    "dessert_run_help",
+    "cut_guide",
+    "floor_polish",
+  ] as GameAdSpot[];
+  const spots = (Object.keys(GAME_AD_CAP) as GameAdSpot[]).filter((s) => !appOnly.includes(s));
   const config = read("config/playgama-bridge-config.json");
   const placements = Object.values(AD_PLACEMENT) as string[];
   assert(
@@ -307,6 +320,35 @@ console.log("E. The mini-games' ads");
       placements.includes("quick_cut_extra") &&
       spots.every((s) => placements.includes(s) && config.includes(`"${s}"`)),
     "E1: six offers, each its own placement in the app and the Bridge config",
+  );
+  assert(
+    appOnly.every((s) => placements.includes(s) && GAME_AD_CAP[s] > 0 && GAME_AD_CAP[s] <= 3) &&
+      gameAdOpen(at(12), 12, "fridge_sort_time", now) &&
+      gameAdOpen(at(12), 12, "stockroom_time", now) &&
+      gameAdOpen(at(12), 12, "inspection_time", now),
+    "E1b: the three sort games' +15 seconds are their own placements, capped at 3 a day, never a PASS (always open until the cap)",
+  );
+  // the offer is never on a practice or first round (CLAUDE.md: no ad for the required first play), once a round, behind the "Time's up" card
+  const sortSrc: Array<[string, string, string]> = [
+    ["src/components/kc/inventory/FridgeSortGame.tsx", "fridge_sort_time", "firstEverRef.current"],
+    ["src/components/kc/inventory/StockroomSortGame.tsx", "stockroom_time", "firstEverRef.current"],
+    ["src/components/kc/inventory/DeliveryInspectionGame.tsx", "inspection_time", "!isFirst"],
+  ];
+  assert(
+    sortSrc.every(([file, spot, first]) => {
+      const src = read(file);
+      const at = src.indexOf(`offer("${spot}")`);
+      const guard = src.slice(Math.max(0, at - 260), at);
+      return (
+        at > 0 &&
+        guard.includes("!practice") &&
+        guard.includes(first) &&
+        guard.includes("!extendedRef.current") &&
+        src.includes(`spot="${spot}"`) &&
+        src.includes("<TimeUpCard")
+      );
+    }),
+    "E1c: the sort games' +15 seconds is offered only on a real, not-first round, once a round, from the Time's up card",
   );
   let used = at(13);
   for (let i = 0; i < GAME_AD_CAP.van_time; i++) used = withGameAdUsed(used, "van_time", now);
@@ -332,7 +374,8 @@ console.log("E. The mini-games' ads");
       /lostRef\.current >= PASS_AFTER_TRIES/.test(
         read("src/components/kc/inventory/KitchenDispatchGame.tsx"),
       ) &&
-      /losses >= PASS_AFTER_TRIES && stage === openStage/.test(
+      // RULE CHANGE 2026-12-17: the "try again with help" is now every festival's, so the PASS line also names the required festival (same two-tries rule, one more condition)
+      /event\.id === REQUIRED_FESTIVAL\.id\s*&&\s*losses >= PASS_AFTER_TRIES\s*&&\s*stage === openStage/.test(
         read("src/components/kc/festival/FestivalGame.tsx"),
       ),
     "E4: …and only after two failed tries, in all three games",

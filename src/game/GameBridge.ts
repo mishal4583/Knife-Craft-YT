@@ -254,6 +254,11 @@ export class GameBridge {
     this.bus.emit(CMD.RESTART);
   }
 
+  /** Sets which techniques the coaching ghost demonstrates (it never touches a cut, a peel or the score). */
+  setCoach(techniques: readonly string[]): void {
+    this.bus.emit(CMD.SET_COACH, techniques);
+  }
+
   /** Tears down the mounted Phaser instance; React unmounts <GameViewport/> around this. */
   exitPreparation(): void {
     this.destroy();

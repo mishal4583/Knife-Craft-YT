@@ -18,8 +18,12 @@ import {
   starsForPeakWaiting,
   stepRun,
   tapLane,
+  canSendWaitersBack,
+  sendWaitersBack,
   type RunState,
 } from "@/game/business/dessertRun";
+import { GameAdButton } from "@/components/kc/ads/GameAdButton";
+import { NO_GAME_ADS, keepGoingDue, type GameAdsApi } from "@/game/ads/gameAds";
 import { drawRun, laneAt, type DrawView } from "./dessertRunDraw";
 import { RUN_WIDE, drawRunWide, laneAtWide } from "./dessertRunWide";
 import { artUrl, loadRunArt, type RunArt } from "./dessertRunArt";
@@ -51,15 +55,21 @@ export function DessertRunGame({
   level,
   onExit,
   onWon,
+  ads = NO_GAME_ADS,
 }: {
   save: SaveData;
   level: number;
+  /** The optional "send two waiters back" on a jam (ads/gameAds.ts `dessert_run_help`): from the second jam, then every other, once a round. */
+  ads?: GameAdsApi;
   onExit: () => void;
   /** A round won, with its stars. */
   onWon?: (stars: number) => void;
 }) {
   const wonRef = useRef(onWon);
   wonRef.current = onWon;
+  /** Jams this visit, and whether this round already had the help (the offer is once a round, never after every jam). */
+  const jamsRef = useRef(0);
+  const helpedRef = useRef(false);
   const day = save.business.calendar.businessDay;
   useGameTour("dessert-run", true, tourDue(save, "dessert-run"));
   const [round, setRound] = useState(0);
@@ -121,6 +131,7 @@ export function DessertRunGame({
   useEffect(() => {
     const state = makeRun(pick.dessertId, pick.seed, pick.tier);
     stateRef.current = state;
+    helpedRef.current = false;
     const view = viewRef.current;
     view.hoverLane = null;
     view.pressedLane = null;
@@ -185,7 +196,10 @@ export function DessertRunGame({
           if (state.phase === "won") {
             AudioManager.playSfx("gameWin");
             wonRef.current?.(starsForPeakWaiting(state.peakWaiting));
-          } else if (state.phase === "jam") AudioManager.playSfx("gameLose");
+          } else if (state.phase === "jam") {
+            jamsRef.current += 1;
+            AudioManager.playSfx("gameLose");
+          }
         }
         if (state.delivered !== shownDelivered) {
           shownDelivered = state.delivered;
@@ -453,6 +467,23 @@ export function DessertRunGame({
                 </p>
               ) : phase === "jam" ? (
                 <p className="mt-2 text-sm">Every spot is waiting. Same plate, one tap away.</p>
+              ) : null}
+              {phase === "jam" &&
+              !helpedRef.current &&
+              keepGoingDue(jamsRef.current) &&
+              stateRef.current &&
+              canSendWaitersBack(stateRef.current) ? (
+                <GameAdButton
+                  key={`jam-${jamsRef.current}`}
+                  ads={ads}
+                  spot="dessert_run_help"
+                  title="send two waiters back"
+                  note="Frees two spots · the plate stays as it is"
+                  onRewarded={() => {
+                    helpedRef.current = true;
+                    if (stateRef.current) sendWaitersBack(stateRef.current);
+                  }}
+                />
               ) : null}
               <div className="mt-4 grid gap-2">
                 {phase === "play" ? (

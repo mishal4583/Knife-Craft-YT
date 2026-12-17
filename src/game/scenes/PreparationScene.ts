@@ -1299,6 +1299,9 @@ export class PreparationScene extends Phaser.Scene {
 
     this.bus.on(CMD.START, this.onStart, this);
     this.bus.on(CMD.RESTART, this.onRestart, this);
+    this.bus.on(CMD.SET_COACH, (techniques: readonly string[]) => {
+      this.coachTeach = new Set(techniques);
+    });
     this.bus.on(CMD.SET_KNIFE, (knife: KnifeDefinition) => {
       this.knifeStats = knife;
     });

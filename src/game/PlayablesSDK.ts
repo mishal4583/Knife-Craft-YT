@@ -138,6 +138,15 @@ export const AD_PLACEMENT = {
   vanPass: "van_pass",
   /** Rewarded, YouTube build (developer 2026-12-04, Quick Cut): "+10 seconds" on a finished run; optional, a daily cap, no money. */
   quickCutExtra: "quick_cut_extra",
+  /** Rewarded (developer 2026-12-17): "Time's up: +15 seconds" in Fridge Sort, Stock the shelves and Check the delivery; optional, a daily cap, no money. */
+  fridgeSortTime: "fridge_sort_time",
+  stockroomTime: "stockroom_time",
+  inspectionTime: "inspection_time",
+  /** Rewarded (developer 2026-12-17, batch 2): a festival round's helper, Dessert Run's jam help, the cutting board's cut guide, the Second Floor's free polish. */
+  festivalHelper: "festival_helper",
+  dessertRunHelp: "dessert_run_help",
+  cutGuide: "cut_guide",
+  floorPolish: "floor_polish",
 } as const;
 export type InterstitialPlacement =
   typeof AD_PLACEMENT.levelCompleted | typeof AD_PLACEMENT.businessDayEnd;
@@ -168,7 +177,14 @@ export type RewardedPlacement =
   | typeof AD_PLACEMENT.carParkPass
   | typeof AD_PLACEMENT.vanTime
   | typeof AD_PLACEMENT.vanPass
-  | typeof AD_PLACEMENT.quickCutExtra;
+  | typeof AD_PLACEMENT.quickCutExtra
+  | typeof AD_PLACEMENT.fridgeSortTime
+  | typeof AD_PLACEMENT.stockroomTime
+  | typeof AD_PLACEMENT.inspectionTime
+  | typeof AD_PLACEMENT.festivalHelper
+  | typeof AD_PLACEMENT.dessertRunHelp
+  | typeof AD_PLACEMENT.cutGuide
+  | typeof AD_PLACEMENT.floorPolish;
 /** The defaults (also the config's placementFallback values). */
 export const INTERSTITIAL_PLACEMENT: InterstitialPlacement = AD_PLACEMENT.levelCompleted;
 export const REWARDED_PLACEMENT: RewardedPlacement = AD_PLACEMENT.replayBonus;

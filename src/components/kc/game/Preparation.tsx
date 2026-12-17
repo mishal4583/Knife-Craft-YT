@@ -75,6 +75,8 @@ import { KnifeReport } from "./KnifeReport";
 import { CookingClip } from "./CookingClip";
 import { dishKindFor } from "@/game/recipes/dishKind";
 import { taughtTechniques, showsBeginnerHint, COACH_TEXT, CUT_WAYS } from "@/game/coaching";
+import { GameAdButton } from "@/components/kc/ads/GameAdButton";
+import { NO_GAME_ADS, type GameAdsApi } from "@/game/ads/gameAds";
 import { checklistFor } from "@/game/restaurant/levelChecklist";
 import {
   AUTO_COLLECT_MS,
@@ -192,7 +194,10 @@ export function Preparation({
   kitchenSkin,
   floor,
   ovenCooking,
+  ads = NO_GAME_ADS,
 }: {
+  /** The optional rewarded "retry with the cut guide" on the Knife Report (ads/gameAds.ts `cut_guide`): the coaching ghost shows where each cut goes for one run. */
+  ads?: GameAdsApi;
   /** The player's blade trail (cut feel, Step 5): how the cutting looks. Cosmetic. */
   look?: { trail?: number; sound?: "bonk" | "pop" | "crunch"; reach?: number };
   level?: LevelDefinition;
@@ -1039,7 +1044,20 @@ export function Preparation({
    */
   const baselineBest = useRef(previousBest);
 
+  /** The techniques the level itself teaches (none on a replay or a service order): what a plain retry goes back to. */
+  const baseTeach = () =>
+    coachLevelId
+      ? taughtTechniques(
+          coachLevelId,
+          steps.map((s) => s.techniqueId),
+        )
+      : [];
+  /** "Prepare Again" (a button's click passes an event, so the guide is a separate function, never an argument). */
   function restart() {
+    restartRun(false);
+  }
+  /** `guide`: the ghost demonstrates every step of this run (a rewarded offer); never a cut, a peel or the score. */
+  function restartRun(guide: boolean) {
     bestCombo.current = 0;
     runPerfects.current = 0;
     perfectRow.current = { now: 0, best: 0 };
@@ -1086,6 +1104,7 @@ export function Preparation({
       techniqueId: firstStep.techniqueId,
       requiredCuts: requiredCutsFor(TECHNIQUES[firstStep.techniqueId]),
     });
+    bridge.setCoach(guide ? steps.map((s) => s.techniqueId) : baseTeach());
     bridge.restartPreparation();
   }
 
@@ -1809,6 +1828,18 @@ export function Preparation({
           ]}
           onRetry={restart}
           onContinue={continueFromReport}
+          extra={
+            // a plate that was not Masterful, on a level that is not teaching its techniques already: the ghost shows each cut for one more try
+            !coachLevelId && result.qualityLabel !== "Masterful" ? (
+              <GameAdButton
+                ads={ads}
+                spot="cut_guide"
+                title="prepare again with the cut guide"
+                note="Shows where each cut goes · the score is still yours"
+                onRewarded={() => restartRun(true)}
+              />
+            ) : null
+          }
         />
       ) : null}
 

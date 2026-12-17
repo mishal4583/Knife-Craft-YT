@@ -644,6 +644,32 @@ export function isJammed(state: RunState): boolean {
   return !(lanesLeft && free);
 }
 
+/**
+ * THE JAM HELP (developer 2026-12-17, the rewarded "Send two waiters back", ads/gameAds.ts `dessert_run_help`). A jam is every spot waiting; this frees spots by sending
+ * up to two blocked waiters back to the BACK of the shortest lanes (with the cubes they still carry), so the fronts of the lines, which are other colours, can go
+ * out and open the plate. Nothing is delivered or removed: waiters' cubes plus delivered cubes stay equal to the plate's total. It only helps while some lane
+ * still has a waiter to send (otherwise the jam would simply come back with the same waiters).
+ */
+export const canSendWaitersBack = (state: RunState): boolean =>
+  state.phase === "jam" && state.lanes.some((lane) => lane.length > 0);
+
+export function sendWaitersBack(state: RunState, count = 2): number {
+  if (!canSendWaitersBack(state)) return 0;
+  let sent = 0;
+  for (let si = 0; si < state.spots.length && sent < count; si++) {
+    const spot = state.spots[si];
+    if (!spot || !isWaiting(state, spot)) continue;
+    let lane = 0;
+    for (let l = 1; l < state.lanes.length; l++)
+      if (state.lanes[l]!.length < state.lanes[lane]!.length) lane = l;
+    state.lanes[lane]!.push({ k: spot.k, n: spot.n, hex: spot.hex });
+    state.spots[si] = null;
+    sent++;
+  }
+  if (sent > 0) state.phase = "play";
+  return sent;
+}
+
 export function runWon(state: RunState): boolean {
   return state.phase === "won";
 }

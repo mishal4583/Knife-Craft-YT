@@ -18,6 +18,7 @@ import { isRequiredNow, withRequiredPlayed, type RequiredPlayId } from "../busin
 import { REQUIRED_FESTIVAL } from "../business/requiredPlays";
 import { autoCarPark } from "../business/carPark";
 import { festivalsOf, recordFestivalRound } from "../festival/state";
+import { freePolish, type StationId } from "../restaurant/secondFloor";
 
 export type GameAdSpot =
   | "festival_boost"
@@ -26,7 +27,14 @@ export type GameAdSpot =
   | "car_park_pass"
   | "van_time"
   | "van_pass"
-  | "quick_cut_extra";
+  | "quick_cut_extra"
+  | "fridge_sort_time"
+  | "stockroom_time"
+  | "inspection_time"
+  | "festival_helper"
+  | "dessert_run_help"
+  | "cut_guide"
+  | "floor_polish";
 
 /** How many of each a player may watch in a day. A festival has three stages to pass. */
 export const GAME_AD_CAP: Readonly<Record<GameAdSpot, number>> = {
@@ -38,6 +46,18 @@ export const GAME_AD_CAP: Readonly<Record<GameAdSpot, number>> = {
   van_pass: 1,
   /** Quick Cut's "+10 seconds" (YouTube build, developer 2026-12-04): a run can be extended a few times a day, never needed. */
   quick_cut_extra: 3,
+  /** "Time's up: +15 seconds" in the three timed sort games (developer 2026-12-17, GAME-ADS-AND-HELPERS-PLAN): once a round, never on a practice or first-ever round. */
+  fridge_sort_time: 3,
+  stockroom_time: 3,
+  inspection_time: 3,
+  /** "Start with a helper" on a festival round's start card (developer 2026-12-17, GAME-ADS-AND-HELPERS-PLAN batch 2): that round only, once a round. */
+  festival_helper: 3,
+  /** Dessert Run's jam: two blocked waiters go back to the line and the kitchen moves again (once a jam). */
+  dessert_run_help: 3,
+  /** The cutting board's "retry with the cut guide": the coach's ghost shows where every cut goes for one run (it never touches a cut or the score). */
+  cut_guide: 3,
+  /** The Second Floor's free polish step (developer 2026-12-17): the next polish of a machine costs nothing, twice a day. */
+  floor_polish: 2,
 };
 
 /** Failed tries before a PASS is offered: the game is tried for real first. */
@@ -50,6 +70,8 @@ export const keepGoingDue = (fails: number): boolean => fails >= 2 && fails % 2 
 
 /** The van's extra time. */
 export const VAN_EXTRA_SECONDS = 45;
+/** The extra time of the three timed sort games (Fridge Sort, Stock the shelves, Check the delivery). */
+export const SORT_EXTRA_SECONDS = 15;
 
 const PASS_GAME: Partial<Record<GameAdSpot, RequiredPlayId>> = {
   festival_pass: "festival",
@@ -87,14 +109,30 @@ export function withGameAdUsed(save: SaveData, spot: GameAdSpot, now: Date): Sav
   };
 }
 
-/** Failed rounds of the festival that must be completed (all stages together, from its record). */
-export const requiredFestivalLosses = (save: SaveData): number => {
-  const r = festivalsOf(save).record[REQUIRED_FESTIVAL.id];
+/** Lost rounds of ANY festival (all its stages together, from its record): the "try again with help" offer follows `keepGoingDue` over this. */
+export const festivalLosses = (save: SaveData, eventId: string): number => {
+  const r = festivalsOf(save).record[eventId];
   return r ? Math.max(0, r.plays - r.wins) : 0;
 };
 
-/** What a PASS gives: the lot, the van, or the festival stage counts as done. No stars, score, Hype or money. */
-export function withPassedByAd(save: SaveData, spot: GameAdSpot, stage = 0): SaveData {
+/** Failed rounds of the festival that must be completed (all stages together, from its record). */
+export const requiredFestivalLosses = (save: SaveData): number =>
+  festivalLosses(save, REQUIRED_FESTIVAL.id);
+
+/**
+ * What a watched ad gives that is applied to the save: a PASS (the lot, the van or the festival stage counts as done: no stars, score, Hype or money) and
+ * the Second Floor's free polish step for the machine `target` (no money moves, so no ledger entry). Every other spot gives its help inside the game.
+ */
+export function withPassedByAd(
+  save: SaveData,
+  spot: GameAdSpot,
+  stage = 0,
+  target?: string,
+): SaveData {
+  if (spot === "floor_polish" && target) {
+    const r = freePolish(save, target as StationId, Date.now());
+    return r.ok ? r.save : save;
+  }
   if (spot === "car_park_pass") return withRequiredPlayed(autoCarPark(save), "car-park");
   if (spot === "van_pass") return withRequiredPlayed(save, "kitchen-dispatch");
   if (spot === "festival_pass" && stage > 0)
@@ -122,8 +160,8 @@ export function newGameAdRewardId(spot: GameAdSpot): string {
 export type GameAdsApi = {
   /** Whether to show the offer now. */
   offer: (spot: GameAdSpot) => boolean;
-  /** Shows the ad; "ok" only when the platform said it was rewarded. `stage`: the festival stage a PASS is for. */
-  watch: (spot: GameAdSpot, stage?: number) => Promise<"ok" | "no">;
+  /** Shows the ad; "ok" only when the platform said it was rewarded. `stage`: the festival stage a PASS is for; `target`: the machine a free polish is for. */
+  watch: (spot: GameAdSpot, stage?: number, target?: string) => Promise<"ok" | "no">;
 };
 
 export const NO_GAME_ADS: GameAdsApi = { offer: () => false, watch: async () => "no" };

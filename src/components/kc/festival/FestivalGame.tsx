@@ -236,6 +236,8 @@ export function FestivalGame({
   reward,
   prizeLine = "",
   onBoost,
+  onHelp,
+  helped = false,
 }: {
   /** The optional rewarded offers on a lost round (ads/gameAds.ts), the required festival's failed rounds, and the boosted replay. */
   ads?: GameAdsApi;
@@ -244,6 +246,9 @@ export function FestivalGame({
   reward?: FestivalReward;
   prizeLine?: string;
   onBoost?: () => void;
+  /** The start card's "start with a helper" (ads/gameAds.ts `festival_helper`): this round at the boosted pace. `helped`: it already is. */
+  onHelp?: () => void;
+  helped?: boolean;
   event: FestivalEvent;
   /** The pace it is played at (the stage's, or the developer's preview). */
   pace: Pace;
@@ -1226,6 +1231,23 @@ export function FestivalGame({
                   Each power-up works once a round.
                 </InfoTip>
               </p>
+              {helped ? (
+                <p className="fest-line" data-testid="fest-helped">
+                  🤝 Helper on: customers wait longer, the rival is slower
+                </p>
+              ) : stage !== null &&
+                !coach &&
+                onHelp &&
+                (event.id !== REQUIRED_FESTIVAL.id || losses > 0) ? (
+                // not the required festival's first try (no ad for the first play of a required game), not the coached first round
+                <GameAdButton
+                  ads={ads}
+                  spot="festival_helper"
+                  title="start with a helper"
+                  note="Customers wait longer · rival slower"
+                  onRewarded={onHelp}
+                />
+              ) : null}
               <button
                 type="button"
                 className="fest-primary"
@@ -1392,8 +1414,9 @@ export function FestivalGame({
               >
                 {result.won ? "Play again" : "Try again"}
               </button>
-              {!result.won && stage !== null && event.id === REQUIRED_FESTIVAL.id && onBoost ? (
+              {!result.won && stage !== null && onBoost ? (
                 <>
+                  {/* the "try again with help" is every festival's (developer 2026-12-17); only the PASS stays the required festival's */}
                   {keepGoingDue(losses) ? (
                     <GameAdButton
                       ads={ads}
@@ -1403,7 +1426,9 @@ export function FestivalGame({
                       onRewarded={onBoost}
                     />
                   ) : null}
-                  {losses >= PASS_AFTER_TRIES && stage === openStage ? (
+                  {event.id === REQUIRED_FESTIVAL.id &&
+                  losses >= PASS_AFTER_TRIES &&
+                  stage === openStage ? (
                     <GameAdButton
                       ads={ads}
                       spot="festival_pass"

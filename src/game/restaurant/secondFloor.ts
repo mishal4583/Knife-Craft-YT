@@ -800,6 +800,25 @@ export function buyPolish(save: SaveData, id: StationId, now: number): FloorResu
 }
 
 /**
+ * The rewarded "free polish" (developer 2026-12-17, ads/gameAds.ts `floor_polish`): the machine's next Polish step costs nothing. What the floor has earned
+ * so far is banked first (its own "automation-income" entry, as for any purchase), then the step is added and the clock restarts. No money moves for the step,
+ * so it writes no ledger entry of its own.
+ */
+export function freePolish(save: SaveData, id: StationId, now: number): FloorResult {
+  const owned = secondFloorOf(save).stations[id];
+  if (!owned) return { ok: false, reason: "notOwned" };
+  const done = owned.polish ?? 0;
+  if (done >= MAX_POLISH) return { ok: false, reason: "maxPolish" };
+  const banked = bankFloor(save, now);
+  const floor = secondFloorOf(banked);
+  return {
+    ok: true,
+    amount: 0,
+    save: withFloor(banked, restartClock(floor, id, now, { polish: done + 1 })),
+  };
+}
+
+/**
  * Collects everything waiting on the floor: one credit, ONE ledger entry, and every owned station's clock moves forward by
  * its whole cycles. Nothing waiting → no change and no entry (a second tap pays nothing).
  */

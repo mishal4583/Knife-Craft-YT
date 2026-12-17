@@ -44,6 +44,8 @@ import {
 import { firstRoundLine, type PlayedRound } from "@/game/business/firstPlayReward";
 import { Art, Plaque, SortButton, StarBar } from "./sort/SortParts";
 import { clock } from "./sort/sortUtils";
+import { TimeUpCard } from "@/components/kc/ads/TimeUpCard";
+import { NO_GAME_ADS, SORT_EXTRA_SECONDS, type GameAdsApi } from "@/game/ads/gameAds";
 import { BlendedMark, MarkArt, MarkerArt, PinArt } from "./inspection/InspectionParts";
 import { inspUrl, useArt, useMarkers } from "./inspection/inspectionArt";
 import { useLandscape } from "@/components/kc/game/layoutMode";
@@ -60,7 +62,7 @@ import { fitCard } from "../common/useFitScale";
  * stars, Hype and the Sharp Eye pins. Reduced Motion: no shake, no stamp pop, no pulse.
  */
 
-type Phase = "ready" | "playing" | "paused" | "reveal" | "done";
+type Phase = "ready" | "playing" | "paused" | "timeup" | "reveal" | "done";
 const DRAG_PX = 10;
 const HINT_AFTER_MS = 12_000;
 
@@ -92,6 +94,8 @@ export function DeliveryInspectionGame(props: {
   /** A round ended (any score, practice or not): the player has played it (business/requiredPlays.ts). */
   onPlayed?: (round: PlayedRound) => void;
   firstPlay?: boolean;
+  /** The optional "Time's up: +15 seconds" (ads/gameAds.ts): never on a practice or first round. */
+  ads?: GameAdsApi;
 }) {
   // "Play again" and "Next inspection" start a new round with its own state.
   const [attempt, setAttempt] = useState(0);
@@ -127,6 +131,7 @@ function Round({
   hasPrepCook = false,
   onPlayed,
   firstPlay = false,
+  ads = NO_GAME_ADS,
   attempt,
   forcePractice,
   onAgain,
@@ -142,6 +147,7 @@ function Round({
   hasPrepCook?: boolean;
   onPlayed?: (round: PlayedRound) => void;
   firstPlay?: boolean;
+  ads?: GameAdsApi;
   attempt: number;
   forcePractice: boolean;
   onAgain: () => void;
@@ -214,6 +220,10 @@ function Round({
   // What the round has counted so far, for end(): the timer's closure is made once and must never read an old render's state.
   const foundRef = useRef<ReadonlySet<number>>(new Set());
   const wrongsRef = useRef(0);
+  /** The +15 seconds is offered once a round, only on a real round that is not the first one. */
+  const extendedRef = useRef(false);
+  const adsRef = useRef(ads);
+  adsRef.current = ads;
 
   // ── the clock ──
   // the platform's pause too (an ad, the player switching away): Playgama asks gameplay and timers to stop (deep check 2026-11-27)
@@ -234,7 +244,18 @@ function Round({
         const target = items.find((it) => isDefective(it) && !it.hidden && !found.has(it.id));
         if (target) setHint(target.id);
       }
-      if (msRef.current <= 0) end(true);
+      if (msRef.current <= 0) {
+        if (
+          !practice &&
+          !isFirst &&
+          !extendedRef.current &&
+          adsRef.current.offer("inspection_time")
+        ) {
+          // wait on the "Time's up" card: the ad's seconds, or the result as it stands
+          window.clearInterval(t);
+          setPhase("timeup");
+        } else end(true);
+      }
     }, 100);
     return () => window.clearInterval(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -928,6 +949,21 @@ function Round({
       ) : null}
 
       {/* the result */}
+      {phase === "timeup" ? (
+        <TimeUpCard
+          ads={ads}
+          spot="inspection_time"
+          seconds={SORT_EXTRA_SECONDS}
+          onExtend={() => {
+            extendedRef.current = true;
+            msRef.current = SORT_EXTRA_SECONDS * 1000;
+            setMsLeft(msRef.current);
+            setPhase("playing");
+          }}
+          onResult={() => end(true)}
+        />
+      ) : null}
+
       {phase === "done" && result ? (
         <div
           className="absolute inset-0 z-40 flex items-center justify-center overflow-hidden bg-black/70 p-5"

@@ -2519,7 +2519,11 @@ export function App() {
   }
 
   /** A mini-game's optional rewarded ad (ads/gameAds.ts): only on `rewarded`, applied to the LATEST save, counted once. No money, no ledger. */
-  async function watchGameAd(spot: GameAdSpot, stage?: number): Promise<"ok" | "no"> {
+  async function watchGameAd(
+    spot: GameAdSpot,
+    stage?: number,
+    target?: string,
+  ): Promise<"ok" | "no"> {
     if (gameAdBusyRef.current) return "no";
     const first = saveRef.current;
     if (!first) return "no";
@@ -2532,7 +2536,7 @@ export function App() {
       if (ad.status !== "rewarded") return "no";
       const latest = saveRef.current;
       if (!latest || !gameAdOpen(latest, level, spot, new Date())) return "no";
-      persist(withPassedByAd(withGameAdUsed(latest, spot, new Date()), spot, stage));
+      persist(withPassedByAd(withGameAdUsed(latest, spot, new Date()), spot, stage, target));
       return "ok";
     } finally {
       gameAdBusyRef.current = false;
@@ -5892,6 +5896,7 @@ export function App() {
             // Preparation's internal phase/step state always starts fresh
             // for the new customer.
             key={currentServiceOrder.order.id}
+            ads={gameAds}
             {...(coachLevelId ? { coachLevelId } : {})}
             {...(levelGuide ? { levelGuide } : {})}
             {...(orderSpecials ? { specials: orderSpecials } : {})}
@@ -6115,6 +6120,7 @@ export function App() {
             // runs once per mount, by design — see its own "level/knife/
             // board are fixed for this preparation run" comment).
             key={activeLevel.id}
+            ads={gameAds}
             level={activeLevel}
             {...(coachLevelId ? { coachLevelId } : {})}
             {...(orderSpecials ? { specials: orderSpecials } : {})}

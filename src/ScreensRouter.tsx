@@ -579,6 +579,7 @@ export function ScreensRouter({
                       onAction={secondFloorAction}
                       onDownstairs={() => routeGo("restaurant-map")}
                       onOpenMarket={() => openMarketSecondFloor(routeGo)}
+                      ads={gameAds}
                     />
                     <BottomNav active="restaurant-map" go={routeGo} />
                   </div>
@@ -589,6 +590,7 @@ export function ScreensRouter({
                   <div className="relative h-full w-full overflow-hidden">
                     <FridgeSortGame
                       save={save}
+                      ads={gameAds}
                       playerLevel={restaurantLevelOf(save.levelProgress)}
                       reducedMotion={save.settings.reducedMotion}
                       hasPrepCook={
@@ -612,6 +614,7 @@ export function ScreensRouter({
                   <div className="relative h-full w-full overflow-hidden">
                     <DeliveryInspectionGame
                       save={save}
+                      ads={gameAds}
                       playerLevel={restaurantLevelOf(save.levelProgress)}
                       reducedMotion={save.settings.reducedMotion}
                       onAction={deliveryInspectionAction}
@@ -664,6 +667,7 @@ export function ScreensRouter({
                   <div className="relative h-full w-full overflow-hidden">
                     <StockroomSortGame
                       save={save}
+                      ads={gameAds}
                       playerLevel={restaurantLevelOf(save.levelProgress)}
                       reducedMotion={save.settings.reducedMotion}
                       hasPrepCook={
@@ -706,6 +710,7 @@ export function ScreensRouter({
                       save={save}
                       level={dessertRunPreviewLevel(restaurantLevelOf(save.levelProgress))}
                       onWon={(stars) => freePlayWon("dessert-run", stars)}
+                      ads={gameAds}
                       onExit={() => leaveTo("restaurant-map")}
                     />
                   </div>

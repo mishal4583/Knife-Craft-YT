@@ -19,6 +19,8 @@ export const CMD = {
   PAUSE: "cmd:pause",
   RESUME: "cmd:resume",
   RESTART: "cmd:restart",
+  /** The techniques whose cut-guide ghost shows (the rewarded "retry with the cut guide", ads/gameAds.ts `cut_guide`); the level's own teaching otherwise. */
+  SET_COACH: "cmd:setCoach",
   SET_KNIFE: "cmd:setKnife",
   SET_BOARD: "cmd:setBoard",
   /** Phase 2 (A2) — the player chose "Skip" on the bench-scraper offer: the debris stays, cutting resumes. */

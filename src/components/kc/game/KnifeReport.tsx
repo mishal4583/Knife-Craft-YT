@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 import { useFitScale } from "../common/useFitScale";
 import { KButton, Divider } from "../common/primitives";
 import { ENCOURAGEMENT } from "@/game/qualityCopy";
@@ -39,6 +39,7 @@ export function KnifeReport({
   onRetry,
   onContinue,
   specials = [],
+  extra,
 }: {
   dishName: string;
   stepName: string;
@@ -49,6 +50,8 @@ export function KnifeReport({
   onContinue: () => void;
   /** Phase 3 (C/D) — the order's chaos event and variant, acknowledged (specialsReport.ts). Never money. */
   specials?: { id: string; text: string; good: boolean }[];
+  /** An optional offer above the buttons (the rewarded "retry with the cut guide"). */
+  extra?: ReactNode;
 }) {
   const verdict = bestVerdict(result.score, previousBest);
   const isBest = verdict.kind === "best";
@@ -200,6 +203,8 @@ export function KnifeReport({
           </div>
           <CutPathViz idealPath={result.idealPath} playerPath={result.playerPath} />
         </div>
+
+        {extra}
 
         <div className="mt-4 flex gap-2">
           <KButton variant="cream" full onClick={onRetry}>
