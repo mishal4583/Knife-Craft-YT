@@ -60,6 +60,7 @@ function loadImage(url: string): Promise<void> {
   return new Promise((resolve) => {
     const img = new Image();
     img.decoding = "async";
+    img.fetchPriority = "high"; // the first screen's own pictures go before the screens' incidental icons that load beside them (load audit 2026-12-17)
     img.onload = () => {
       const done = () => resolve();
       if (typeof img.decode === "function") img.decode().then(done, done);
@@ -81,6 +82,11 @@ function loadFonts(): Promise<void> {
     () => undefined,
     () => undefined,
   );
+}
+
+/** Starts the three typefaces downloading at once (main.tsx, as soon as the game's code runs) so they travel beside the screens' code instead of after it: the loading screen waits for them (load audit 2026-12-17). */
+export function warmBootFonts(): void {
+  void loadFonts();
 }
 
 /**

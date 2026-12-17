@@ -22,7 +22,7 @@ import { collectionArt, itemArt } from "@/game/collection/art";
 import { CAST } from "@/game/collection/cast";
 import { CardPicture } from "../collection/CardPicture";
 import { gameReady } from "@/game/PlayablesSDK";
-import { potOn } from "@/game/config/potMode";
+import { potOn, warmPotArt } from "@/game/config/potMode";
 import {
   PotCoach,
   PotCombo,
@@ -119,6 +119,10 @@ export function PrepRush({
   const [paused, setPaused] = useState(false);
   // The pot version's painted interface (PotInterface.tsx): "wait" while its pieces load (the HUD is invisible), "art" once they are in, "plain" if one fails.
   const potUi = usePotUi(quick && potOn());
+  // the painted pot's pictures come while the player reads "Swipe through the food!", not after the first touch (loadaudit.mjs)
+  useEffect(() => {
+    if (quick) warmPotArt();
+  }, [quick]);
   const art = potUi === "art" || potUi === "wait";
   const [result, setResult] = useState<{ stats: RushStats; best: number; isNew: boolean } | null>(
     null,

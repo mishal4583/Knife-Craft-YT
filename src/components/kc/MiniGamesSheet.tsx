@@ -18,6 +18,7 @@ import { YOUTUBE_OPENING } from "@/game/config/youtubeOpening";
 import { miniGamePoster, miniGamePosterDue, miniGamesCoach } from "@/game/poster/posterData";
 import { CoachMarks } from "./poster/lazyPoster";
 import { offerPoster, warmPoster } from "./poster/posterBus";
+import { warmGameArt } from "@/game/preloadArt";
 
 /** Whether the sheet's tutorial overlay was shown in this visit (session memory only; nothing is saved). */
 let coachSeen = false;
@@ -61,7 +62,11 @@ export function MiniGamesSheet({
     views
       .filter((v) => v.state === "ready" && miniGamePosterDue(save, v.entry.id, level))
       .slice(0, 2)
-      .forEach((v) => warmPoster(miniGamePoster(save, v.entry.id, level).hero.file));
+      .forEach((v) => {
+        warmPoster(miniGamePoster(save, v.entry.id, level).hero.file);
+        // and its board, quietly: it is the game the player most likely opens next
+        warmGameArt(v.entry.id, "low");
+      });
   }, [views, save, level]);
   // the tutorial overlay: due until "Stock the shelves" is played (derived, no save field), shown once a visit
   const coachMarks = useMemo(() => miniGamesCoach(save, level, views), [save, level, views]);
@@ -329,6 +334,8 @@ export function MiniGamesSheet({
                       has={has}
                       mastery={v.state === "locked" ? null : masteryShort(save, v.entry.id)}
                       onPlay={() => {
+                        // the board's pictures come while the poster and the how-to are on screen
+                        warmGameArt(v.entry.id);
                         const play = () => {
                           onClose();
                           go(v.entry.screen);

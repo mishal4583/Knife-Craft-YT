@@ -17,6 +17,7 @@ import { paceFor } from "@/game/festival/tiers";
 import type { Pace } from "@/game/festival/types";
 import { FestivalSelect } from "./FestivalSelect";
 import { FestivalGame } from "./FestivalGame";
+import { warmFestivalById } from "./festivalPreload";
 import { festivalListCoach, festivalPoster, festivalPosterDue } from "@/game/poster/posterData";
 import { CoachMarks } from "../poster/lazyPoster";
 import { offerPoster, warmPoster } from "../poster/posterBus";
@@ -98,6 +99,13 @@ export function FestivalScreen({
     const first = FESTIVAL_EVENTS.find((e) => festivalPosterDue(save, e));
     if (first) warmPoster(festivalPoster(save, first).hero.file);
   }, [save]);
+  // The round's pictures are fetched from the moment the list opens (the festival the player most likely plays next: the first open one never played, else the last
+  // open one), and again from the Play tap, so they are here by the time the start card is (developer 2026-12-17: 12 seconds on the live page).
+  useEffect(() => {
+    const open = FESTIVAL_EVENTS.filter((e) => e.round && festivalStatus(save, e).state === "open");
+    const next = open.find((e) => !festivalsOf(save).record[e.id]) ?? open[open.length - 1];
+    if (next) void warmFestivalById(next.id);
+  }, [save]);
   // a new round gets new customers; the same day and attempt always the same ones
   const rounds = useRef(0);
   const seedFor = (p: Playing) =>
@@ -121,6 +129,7 @@ export function FestivalScreen({
           save={save}
           onExit={onExit}
           onPlay={(event) => {
+            void warmFestivalById(event.id);
             // a festival never played shows its poster once; the button goes on to the start card, the X steps back to the list
             if (
               festivalPosterDue(save, event) &&

@@ -111,9 +111,9 @@ import {
   type CarParkActionResult,
 } from "@/game/business/carPark";
 import type { SauceStationAction, SauceStationResult } from "@/game/business/sauceStation";
+import { loadRestaurantScreens } from "@/components/kc/restaurantChunk";
 
 // The Restaurant screens load as their own chunk the first time one opens (task #24).
-const loadRestaurantScreens = () => import("@/components/kc/restaurantScreens");
 const BusinessDashboard = lazy(() =>
   loadRestaurantScreens().then((m) => ({ default: m.BusinessDashboard })),
 );

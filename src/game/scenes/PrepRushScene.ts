@@ -9,7 +9,7 @@ import {
   POTATO_GEOMETRY,
   TOMATO_GEOMETRY,
 } from "../definitions";
-import { POT_ART_FILES, POT_SPLASH_FRAMES, potOn } from "../config/potMode";
+import { POT_ART_FILES, POT_SPLASH_FRAMES, potBackdropFor, potOn } from "../config/potMode";
 import { CHAOS_ICON_FILES } from "../collection/art";
 import type { QuickLook } from "../collection/collection";
 import { paintTomatoTexture } from "../textures/tomatoTexture";
@@ -432,8 +432,10 @@ export class PrepRushScene extends Phaser.Scene {
     this.artRequested = true;
     const base = (import.meta as unknown as { env?: { BASE_URL?: string } }).env?.BASE_URL ?? "./";
     this.load.setPath("");
+    // (the backdrop of the other orientation waits until the window turns: `ensureBackdrop`)
+    const skip = potBackdropFor(this.w, this.h) === "backdrop" ? "backdrop-wide" : "backdrop";
     for (const name of POT_ART_FILES)
-      if (!this.textures.exists(`qcp-${name}`))
+      if (name !== skip && !this.textures.exists(`qcp-${name}`))
         this.load.image(`qcp-${name}`, `${base}quick-cut-pot/${name}.webp`);
     this.load.once(Phaser.Loader.Events.COMPLETE, () => {
       // the player may have left (Skip, Back) while the pieces were still arriving: nothing to repaint then
@@ -442,6 +444,20 @@ export class PrepRushScene extends Phaser.Scene {
       this.layout();
     });
     if (!this.load.isLoading()) this.load.start();
+  }
+
+  /** A window that turned (or opened the other way round) needs the other backdrop: fetched once, then the picture is drawn again. */
+  private ensureBackdrop(): void {
+    const name = potBackdropFor(this.w, this.h);
+    const key = `qcp-${name}`;
+    if (this.textures.exists(key) || this.load.isLoading() || !this.artReady) return;
+    const base = (import.meta as unknown as { env?: { BASE_URL?: string } }).env?.BASE_URL ?? "./";
+    this.load.setPath("");
+    this.load.image(key, `${base}quick-cut-pot/${name}.webp`);
+    this.load.once(Phaser.Loader.Events.COMPLETE, () => {
+      if (!this.gone) this.layout();
+    });
+    this.load.start();
   }
 
   /** The pieces the pot version cannot look right without: if one failed to load, the plain shapes stay. */
@@ -477,7 +493,8 @@ export class PrepRushScene extends Phaser.Scene {
     const beltBottom = this.beltY() + this.beltH() / 2;
 
     // the kitchen behind everything (the wide picture on a wide window), cover-fitted
-    const bd = this.w >= this.h * 1.15 ? "backdrop-wide" : "backdrop";
+    const bd = potBackdropFor(this.w, this.h);
+    this.ensureBackdrop();
     if (this.textures.exists(q(bd))) {
       const f = frameOf(bd);
       put(

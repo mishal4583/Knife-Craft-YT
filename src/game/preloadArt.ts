@@ -1,4 +1,7 @@
-import { kitchenMapImageUrl } from "./kitchen/kitchenMapArt";
+import { cleanlinessRoomImageUrl, kitchenMapImageUrl } from "./kitchen/kitchenMapArt";
+import { CLEAN_AREAS } from "./restaurant/cleanliness";
+import { dishArtUrl } from "./dishArt";
+import { COMMON_ART, GAME_ART, MAP_ART, ZONE_ART } from "./warmManifest";
 
 /**
  * WARM THE NEXT SCREEN'S PICTURES (developer 2026-11-11: screens must not show their content before their pictures). Once the app is up and idle,
@@ -39,17 +42,26 @@ const STAFF_PORTRAITS = [
 
 const warmed = new Set<string>();
 
+/** The player asked the browser to save data (Data Saver): the quiet background warming stays off, a screen fetches what it shows when it opens. */
+function dataSaverOn(): boolean {
+  return (
+    typeof navigator !== "undefined" &&
+    (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData === true
+  );
+}
+
 /** Fetches and decodes each picture once. Safe to call again with the same list. */
-export function warmPictures(urls: readonly string[]): void {
+export function warmPictures(urls: readonly string[], priority: "low" | "auto" = "low"): void {
   if (typeof Image === "undefined") return;
   // Browser tests switch warming off to watch a screen wait for pictures that really are not there yet.
   if ((window as Window & { __kcNoWarm?: boolean }).__kcNoWarm) return;
+  if (priority === "low" && dataSaverOn()) return; // (a tapped game's own board, "auto", is still fetched at once)
   for (const url of urls) {
     if (!url || warmed.has(url)) continue;
     warmed.add(url);
     const img = new Image();
     img.decoding = "async";
-    (img as HTMLImageElement & { fetchPriority?: string }).fetchPriority = "low";
+    (img as HTMLImageElement & { fetchPriority?: string }).fetchPriority = priority;
     img.src = url;
     void img.decode?.().catch(() => undefined);
   }
@@ -59,6 +71,8 @@ export function warmPictures(urls: readonly string[]): void {
 export function sectionPictures(opts: {
   kitchenUpgradeId: string | null | undefined;
   secondFloorOpen: boolean;
+  /** The dishes the Restaurant map's waiters and guests carry (`mapDishIds`): their painted plates. */
+  mapDishIds?: readonly string[];
 }): string[] {
   const base = import.meta.env.BASE_URL;
   return [
@@ -66,6 +80,10 @@ export function sectionPictures(opts: {
     `${base}inventory/stockroom-banner.webp`,
     `${base}inventory/ingredients-stockroom.webp`,
     `${base}inventory/supplies-stockroom.webp`,
+    // the stockroom's upgraded look (a kitchen-upgraded restaurant shows these two instead)
+    `${base}inventory/ingredients-stockroom-upgraded.webp`,
+    `${base}inventory/supplies-stockroom-upgraded.webp`,
+    ...(opts.mapDishIds ?? []).map((id) => dishArtUrl(id) ?? ""),
     ...Object.values(shopArt),
     // the wide window's Market pictures (developer 2026-11-20): the 1440 px ones
     ...(typeof window !== "undefined" && window.innerWidth >= 900
@@ -78,7 +96,30 @@ export function sectionPictures(opts: {
     `${base}business/business-overview.webp`,
     ...STAFF_PORTRAITS.map((n) => `${base}business/staff-portraits/${n}.webp`),
     ...(opts.secondFloorOpen ? [`${base}restaurant-map/second-floor.webp`] : []),
+    // the Cleaning section's three rooms, in the built kitchen's look (load audit 2026-12-17: the Restroom room took 484 KB and held its screen 840 ms)
+    ...CLEAN_AREAS.map((area) => cleanlinessRoomImageUrl(area, opts.kitchenUpgradeId)),
   ];
+}
+
+/** The small pictures the main screens (Kitchen, Market, Restaurant map, Office, Stockroom, Progress) draw: fetched when the app is idle, after the big ones. */
+export function commonPictures(): string[] {
+  const base = import.meta.env.BASE_URL;
+  return [...COMMON_ART, ...MAP_ART, ...ZONE_ART].map((n) => `${base}${n}`);
+}
+
+/**
+ * A mini-game's board pictures (warmManifest.ts), fetched the moment its card is tapped, while the poster and the how-to are on screen, so the board opens with them
+ * there (developer 2026-12-17: Dessert Run held its screen 760 ms and Kitchen Dispatch 1080 ms on a 6 Mbps line, and the Fridge Sort board popped its pictures in).
+ * `low` is for a game the player is likely, but has not yet chosen, to open.
+ */
+export function warmGameArt(id: string, priority: "low" | "auto" = "auto"): void {
+  const base = import.meta.env.BASE_URL;
+  const names = GAME_ART[id];
+  if (names)
+    warmPictures(
+      names.map((n) => `${base}${n}`),
+      priority,
+    );
 }
 
 /** Runs `fn` when the browser is idle (or after `fallbackMs`), so warming never competes with the screen the player is looking at. */

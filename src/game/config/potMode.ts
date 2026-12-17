@@ -54,6 +54,34 @@ export const POT_ART_FILES = [
   "bubble-2",
 ] as const;
 export type PotArt = (typeof POT_ART_FILES)[number];
+
+/** The backdrop this window needs (the wide kitchen from aspect 1.15, as `PrepRushScene` draws it): the other one is fetched only if the window turns. */
+export const potBackdropFor = (w: number, h: number): PotArt =>
+  w >= h * 1.15 ? "backdrop-wide" : "backdrop";
+
+const warmImages: HTMLImageElement[] = [];
+let potWarmed = false;
+/**
+ * Fetches the pot's painted pieces into the browser's cache before the scene asks (developer 2026-12-17, "assets load slower than the game"): a new player's taster
+ * starts it with the belt's code, Quick Cut's screen starts it on mount, so by the first touch the scene's own load is answered from the cache. Only the backdrop this
+ * window needs is fetched. Presentation only; a failed picture changes nothing (the scene keeps its plain shapes until its own load succeeds).
+ */
+export function warmPotArt(): void {
+  if (potWarmed || typeof Image === "undefined" || !potOn()) return;
+  potWarmed = true;
+  const base = (import.meta as unknown as { env?: { BASE_URL?: string } }).env?.BASE_URL ?? "./";
+  const skip =
+    potBackdropFor(window.innerWidth, window.innerHeight) === "backdrop"
+      ? "backdrop-wide"
+      : "backdrop";
+  for (const name of POT_ART_FILES) {
+    if (name === skip) continue;
+    const img = new Image();
+    img.decoding = "async";
+    img.src = `${base}quick-cut-pot/${name}.webp`;
+    warmImages.push(img);
+  }
+}
 /** The splash's frames, in order. */
 export const POT_SPLASH_FRAMES = 6;
 

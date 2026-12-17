@@ -42,6 +42,7 @@
       fetchpriority="high"
       media="(min-aspect-ratio: 13/10)"
     />
+    <!-- The layout that is not shown (display: none) never fetches its pictures: loading="lazy" on the wide picture and on the three upright ones (load audit 2026-12-17: an upright phone was fetching the 294 KB wide picture at high priority). -->
     <style>
       html,
       body {
@@ -335,6 +336,7 @@
             alt=""
             width="1920"
             height="1080"
+            loading="lazy"
             fetchpriority="high"
             onload="this.classList.add('in')"
           />
@@ -349,6 +351,7 @@
           alt=""
           width="576"
           height="1024"
+          loading="lazy"
           fetchpriority="low"
           decoding="async"
           onload="this.classList.add('in')"
@@ -361,6 +364,7 @@
             alt=""
             width="420"
             height="630"
+            loading="lazy"
             fetchpriority="low"
             decoding="async"
             onload="this.classList.add('in')"
@@ -371,6 +375,7 @@
             alt=""
             width="640"
             height="332"
+            loading="lazy"
             fetchpriority="low"
             decoding="async"
             onload="this.classList.add('in')"

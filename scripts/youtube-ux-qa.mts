@@ -172,11 +172,13 @@ console.log("O. The short opening (developer 2026-12-04, config/youtubeOpening.t
     const gp = read("src/components/kc/restaurantMap/GuestPoses.tsx");
     const ps = read("src/components/kc/restaurantMap/peopleSheets.ts");
     assert(
-      // RULE CHANGE 2026-12-07: the puppet is hidden for its first 0.5 s of waiting (it flashed at the door; was 1.6 s, which left a customer missing), then shown; every sheet is also fetched in the background (preloadPeopleSheets); a sheet that fails or stalls still leaves it standing in
+      // RULE CHANGE 2026-12-07: the puppet is hidden for its first 0.5 s of waiting (it flashed at the door; was 1.6 s, which left a customer missing), then shown; every sheet is also fetched in the background (preloadPeopleSheets); a sheet that fails or stalls still leaves it standing in. RULE CHANGE 2026-12-17 (load audit): the call now carries a start delay (15 s for a player with no level finished, 3 s otherwise), so the pattern is `preloadPeopleSheets(`, not the empty call; the sheets are still fetched in the background
       /status\(info\.id\) !== "ok"\)\s*return \(?\s*<div[^>]*guest-puppet-late/.test(gp) &&
-        /guest-puppet-late > svg[^}]*animation: guest-puppet-late 0s 0\.5s/.test(read("src/components/kc/restaurantMap/people.css")) &&
+        /guest-puppet-late > svg[^}]*animation: guest-puppet-late 0s 0\.5s/.test(
+          read("src/components/kc/restaurantMap/people.css"),
+        ) &&
         /preloadPeopleSheets/.test(ps) &&
-        /preloadPeopleSheets\(\)/.test(read("src/App.tsx")) &&
+        /preloadPeopleSheets\(/.test(read("src/App.tsx")) &&
         !/status\(info\.id\) === "loading"\) return null/.test(gp) &&
         /setTimeout/.test(ps),
       "O10: a guest is never invisible: while the painted sheet loads (or stalls, 10 s) the SVG puppet stands in (guestslow.mjs)",

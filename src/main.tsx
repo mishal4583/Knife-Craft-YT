@@ -3,7 +3,7 @@ import { createRoot } from "react-dom/client";
 import { startPlatform } from "@/game/PlayablesSDK";
 import { installYouTubeBridge } from "@/game/youtubeBridge";
 import { isChunkLoadError, reloadFresh } from "@/lib/freshReload";
-import { armBootFailsafe, finishBoot, setBootProgress } from "@/lib/bootSplash";
+import { armBootFailsafe, finishBoot, setBootProgress, warmBootFonts } from "@/lib/bootSplash";
 import { App } from "./App";
 import "./styles.css";
 
@@ -84,6 +84,7 @@ installYouTubeBridge();
 startPlatform();
 // The loading screen (index.html) is already on screen; the game's own code has arrived: the bar moves on (src/lib/bootSplash.ts).
 setBootProgress(0.3);
+warmBootFonts();
 
 const rootEl = document.getElementById("root");
 if (!rootEl) throw new Error("#root element missing from index.html");

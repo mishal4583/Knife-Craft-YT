@@ -140,7 +140,10 @@ check("P4 the run ends on the 'Nice cutting!' card as before", /Nice cutting!/.t
 const wanted = fs
   .readdirSync(new URL("../../public/quick-cut-pot/", import.meta.url))
   .filter((f) => f.endsWith(".webp"))
-  .map((f) => f.slice(0, -5));
+  .map((f) => f.slice(0, -5))
+  // RULE CHANGE (developer 2026-12-17, load audit): only the backdrop this window needs is fetched (an upright window: not the wide kitchen), and the pieces are asked for when
+  // Quick Cut's screen opens, before the first touch (potMode.ts `warmPotArt`); the other backdrop is fetched only if the window turns (PrepRushScene `ensureBackdrop`).
+  .filter((n) => n !== "backdrop-wide");
 const got = new Map();
 page.on("response", (r) => {
   const m = r.url().match(/quick-cut-pot\/([\w-]+)\.webp/);
@@ -157,8 +160,8 @@ await sleep(4000);
 const missing = wanted.filter((n) => !(got.get(n) < 400));
 check(
   "P6 all the painted pieces are fetched (no failure) for the pot, none for the plain Quick Cut",
-  plainAsked === 0 && wanted.length > 20 && missing.length === 0,
-  { plainAsked, wanted: wanted.length, missing },
+  plainAsked === 0 && wanted.length > 20 && missing.length === 0 && !got.has("backdrop-wide"),
+  { plainAsked, wanted: wanted.length, missing, wideAsked: got.has("backdrop-wide") },
 );
 
 const errors = logs.filter(

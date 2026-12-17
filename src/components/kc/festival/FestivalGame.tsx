@@ -59,6 +59,7 @@ import type {
 } from "@/game/festival/types";
 import { foodAt, placeOf, sortParts } from "@/game/festival/menu";
 import { menuOf, type FestivalMenu } from "@/game/festival/menus";
+import { festivalProgress, onFestivalProgress, warmFestival } from "./festivalPreload";
 import {
   Basket,
   CookwarePicture,
@@ -76,7 +77,6 @@ import {
   PEOPLE,
   OVEN_ART,
   backdropArt,
-  roundArt,
   STATION_ART,
   TALL_COUNTER_EDGE,
   UI_ART,
@@ -333,9 +333,31 @@ export function FestivalGame({
   useEffect(() => {
     stoppedRef.current = paused || held || phase !== "play";
   }, [paused, held, phase]);
+  // The pictures come before the first customer (festivalPreload.ts: usually already fetched while the list and the poster were open): the start card waits for them,
+  // for 20 seconds at most, so a slow line never keeps the player out of a round.
+  const [artDone, setArtDone] = useState(() => festivalProgress(menu) >= 1);
+  const [artLeft, setArtLeft] = useState(() => 1 - festivalProgress(menu));
+  const [startWanted, setStartWanted] = useState(false);
   useEffect(() => {
-    // the pictures come before the first customer
-    for (const name of roundArt(menu)) new Image().src = festivalUrl(name);
+    let live = true;
+    const settle = () => {
+      if (live) {
+        setArtDone(true);
+        setArtLeft(0);
+      }
+    };
+    const cap = window.setTimeout(settle, 20000);
+    const tick = () => live && setArtLeft(1 - festivalProgress(menu));
+    const off = onFestivalProgress(menu, tick);
+    void warmFestival(menu).then(() => {
+      window.clearTimeout(cap);
+      settle();
+    });
+    return () => {
+      live = false;
+      window.clearTimeout(cap);
+      off();
+    };
   }, [menu]);
 
   const say = useCallback(
@@ -514,11 +536,24 @@ export function FestivalGame({
   );
 
   const start = () => {
+    // a Start tapped while the pictures are still arriving begins the round the moment they are here
+    if (!artDone) {
+      setStartWanted(true);
+      return;
+    }
     phaseRef.current = "play";
     stoppedRef.current = held || paused;
     setPhase("play");
     AudioManager.playSfx("festGo");
   };
+  const startRef = useRef(start);
+  startRef.current = start;
+  useEffect(() => {
+    if (startWanted && artDone) {
+      setStartWanted(false);
+      startRef.current();
+    }
+  }, [startWanted, artDone]);
   /** A button press, heard (the stage list, pause and result buttons were silent). */
   const ui = (fn: () => void) => () => {
     AudioManager.playSfx("tap");
@@ -1196,8 +1231,9 @@ export function FestivalGame({
                 className="fest-primary"
                 onClick={start}
                 data-testid="fest-start"
+                aria-busy={!artDone || undefined}
               >
-                Start
+                {artDone ? "Start" : `Loading… ${Math.round((1 - artLeft) * 100)}%`}
               </button>
               <button type="button" className="fest-secondary" onClick={ui(onList)}>
                 All festivals

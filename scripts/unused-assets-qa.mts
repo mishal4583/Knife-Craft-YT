@@ -58,7 +58,9 @@ assert(
 const gone = ["src/assets/kitchen$f", "src/assets/tomato.webp"];
 assert(
   gone.every((f) => !fs.existsSync(f) && !tracked.includes(f)) &&
-    !/kitchen\$f|tomato\.webp/.test(code),
+    // (RULE-STEP 2026-12-17: public/business/ingredients/tomato.webp is a different, real file that warmManifest.ts names; the removed one is src/assets/tomato.webp,
+    // reached by an import path through `assets/` or `./`)
+    !/kitchen\$f|(?:assets|\.)\/tomato\.webp/.test(code),
   "A2: kitchen$f and tomato.webp are removed and nothing refers to them",
 );
 

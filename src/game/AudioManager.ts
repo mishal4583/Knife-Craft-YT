@@ -225,7 +225,7 @@ class AudioManagerImpl {
   private loading = new Map<AudioId, Promise<AudioBuffer | null>>();
 
   /** Fetches and decodes one recording (once). Resolves null when it cannot be read: a missing sound never breaks the game. */
-  private load(id: AudioId): Promise<AudioBuffer | null> {
+  private load(id: AudioId, background = false): Promise<AudioBuffer | null> {
     const have = this.buffers.get(id);
     if (have) return Promise.resolve(have);
     const pending = this.loading.get(id);
@@ -233,7 +233,9 @@ class AudioManagerImpl {
     const ctx = this.ctx;
     if (!ctx || typeof fetch !== "function") return Promise.resolve(null);
     const url = `${baseUrl()}${FILES[id].file}`;
-    const job = fetch(url)
+    // The background warm-up asks at LOW priority: a fetch() is "high" by default, so the ~64 sounds asked for at the first tap used to go ahead of the screen's own pictures
+    // (load audit 2026-12-17); a sound that is wanted right now is asked for as before.
+    const job = (background ? fetch(url, { priority: "low" }) : fetch(url))
       .then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(`${r.status}`))))
       .then(
         (bytes) =>
@@ -265,7 +267,7 @@ class AudioManagerImpl {
     this.preloaded = true;
     for (const id of Object.keys(FILES) as AudioId[]) {
       if (id.startsWith("music-") || id.startsWith("wash-")) continue;
-      void this.load(id);
+      void this.load(id, true);
     }
   }
 

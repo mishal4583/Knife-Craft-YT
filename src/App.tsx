@@ -262,7 +262,7 @@ import {
   rushLabel,
   withRushCleared,
 } from "@/game/restaurant/dinnerRush";
-import { sectionPictures, warmPictures, whenIdle } from "@/game/preloadArt";
+import { commonPictures, sectionPictures, warmPictures, whenIdle } from "@/game/preloadArt";
 import { SECOND_FLOOR_FROM_LEVEL } from "@/game/config/earlyLevels";
 import {
   serviceGate,
@@ -298,6 +298,9 @@ import { recordEndlessDayStars, starsForDay } from "@/game/restaurant/restaurant
 import { RESTAURANT_MODE } from "@/game/config/restaurantMode";
 import { YOUTUBE_FRONT_DOOR, YOUTUBE_OPENING } from "@/game/config/youtubeOpening";
 import { loadPrepRush } from "@/components/kc/prepRush/lazyPrepRush";
+import { warmPotArt } from "@/game/config/potMode";
+import { mapDishIds } from "@/game/restaurant/mapDishes";
+import { preloadRestaurantScreens } from "@/components/kc/restaurantChunk";
 import { needsTaster, withQuickRun, withTasterDone, type QuickRun } from "@/game/quickCut/progress";
 import { settleMementos } from "@/game/collection/mementos";
 import { marketPlanFor } from "@/game/restaurant/marketPlan";
@@ -790,8 +793,10 @@ export function App() {
   setDisplayMeasure(RESTAURANT_MODE && save ? measureOf(save) : "lb");
   // Settings → Reduced motion: calm animations everywhere (styles.css .kc-reduced-motion).
   // The people's pictures are fetched in the background once the game is up, so a guest is never missing while its sheet downloads.
+  // A brand-new player (no level finished yet) is on the Quick Cut taster, the name card and Level 1's cutting, whose own files (the belt's code, the pot's pieces, the knife) need the line first;
+  // the 33 sheets (1.7 MB) wait a little longer for them (load audit 2026-12-17). Everyone else: as before, 3 s after the game is up.
   useEffect(() => {
-    if (save) preloadPeopleSheets();
+    if (save) preloadPeopleSheets(save.levelProgress.completedLevelIds.length === 0 ? 15000 : 3000);
   }, [save]);
   useEffect(() => {
     document.documentElement.classList.toggle("kc-reduced-motion", !!save?.settings.reducedMotion);
@@ -942,14 +947,36 @@ export function App() {
     ? restaurantLevelOf(save.levelProgress) >= SECOND_FLOOR_FROM_LEVEL
     : false;
   const warmReady = !!save;
+  // a brand-new player (no level finished) is on the taster, the name card and Level 1's cutting: their own files get the line for the first seconds
+  const warmNewPlayer = save ? save.levelProgress.completedLevelIds.length === 0 : false;
+  // the plates the Restaurant map's waiters carry (a key, so the effect runs again only when the dishes change)
+  const warmDishKey = save ? mapDishIds(save).join(",") : "";
   useEffect(() => {
     if (!warmReady) return;
-    return whenIdle(() =>
+    const offs: (() => void)[] = [];
+    const timers: number[] = [];
+    // (a new player's warming starts 15 s later: the Market and the map are needed only after Level 1; load audit 2026-12-17)
+    const later = (fn: () => void, fallbackMs?: number) => {
+      if (!warmNewPlayer) offs.push(whenIdle(fn, fallbackMs));
+      else timers.push(window.setTimeout(() => offs.push(whenIdle(fn, fallbackMs)), 15000));
+    };
+    // (the code of the Restaurant screens first, then the big pictures, then the small ones every screen draws: each opens without a wait)
+    later(preloadRestaurantScreens);
+    later(() =>
       warmPictures(
-        sectionPictures({ kitchenUpgradeId: warmKitchenId, secondFloorOpen: warmFloorOpen }),
+        sectionPictures({
+          kitchenUpgradeId: warmKitchenId,
+          secondFloorOpen: warmFloorOpen,
+          mapDishIds: warmDishKey ? warmDishKey.split(",") : [],
+        }),
       ),
     );
-  }, [warmReady, warmKitchenId, warmFloorOpen]);
+    later(() => warmPictures(commonPictures()), 2500);
+    return () => {
+      timers.forEach((t) => window.clearTimeout(t));
+      offs.forEach((off) => off());
+    };
+  }, [warmReady, warmNewPlayer, warmKitchenId, warmFloorOpen, warmDishKey]);
   useEffect(() => {
     if (!lockNotice) return;
     const t = window.setTimeout(() => setLockNotice(null), 2400);
@@ -1211,8 +1238,11 @@ export function App() {
         // A brand-new player's first screen is the Quick Cut taster (YOUTUBE_FRONT_DOOR). The loading screen waits only for the first screen's code, as for everyone: the taster's SHELL
         // (TasterShell, no Phaser) paints with it, and the belt's code (Phaser) is started now so it arrives while the player reads "Swipe through the food!". The platform hears
         // "game ready" when the belt can be touched (PrepRush, `onReady`), not before.
-        if (RESTAURANT_MODE && YOUTUBE_FRONT_DOOR && isFreshSave && needsTaster(loaded))
+        if (RESTAURANT_MODE && YOUTUBE_FRONT_DOOR && isFreshSave && needsTaster(loaded)) {
           void loadPrepRush();
+          // the pot's painted pieces start now too, beside the belt's code, so they are here by the first touch
+          warmPotArt();
+        }
         void preloadCritical(first, { from: 0.5, also: [loadScreensRouter()] }).then(finishBoot);
       })
       .catch((error) => {
