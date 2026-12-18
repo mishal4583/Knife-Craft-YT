@@ -74,8 +74,6 @@ export type ScreenId =
   // its own screen, no save state and no money.
   | "prep-rush"
   | "collection"
-  // Quick Cut (YouTube build, config/youtubeOpening.ts): the same belt as Prep Rush, 30 s, no intro and no fail.
-  | "quick-cut"
   | "shop"
   // The Market opened on its Ingredients tab (Business → "Go to Market" /
   // "Buy in Market →", see marketFocus.ts). Same Shop screen, different

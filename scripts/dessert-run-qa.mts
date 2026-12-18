@@ -1,5 +1,5 @@
 // Dessert Run QA (developer 2026-11-16, replaces plating-belt-qa). Pure rules, the gallery, every shipped plate.
-// Run: npx tsx scripts/dessert-run-qa.mts   (about half a minute: it replays every shipped plate twice)
+// Run: npx tsx scripts/dessert-run-qa.mts   (about 4.5 minutes, measured 2026-12-18: F3 rates all 300 plates with 12 careful rounds each; it was 5.5 minutes before F2 and F3 shared their ratings)
 // The browser side is tools/e2e/dessertrun.mjs.
 import assert from "node:assert/strict";
 import { existsSync, readFileSync, statSync } from "node:fs";
@@ -529,6 +529,17 @@ try {
     }
     return s.phase === "won";
   };
+  // Rating a plate is slow (12 careful rounds) and deterministic, so F2 and F3 share one result per (dessert, seed, tier) instead of each playing it (cleanup plan item 3, 2026-12-18: F3 was 246 s of a 330 s run).
+  const ratedPlates = new Map<string, { hardness: number }>();
+  const ratePlate = (id: Id, seed: number, tier: (typeof RUN_TIERS)[number], rounds: number) => {
+    const key = `${id}|${seed}|${tier.id}|${rounds}`;
+    let rating = ratedPlates.get(key);
+    if (!rating) {
+      rating = run.ratePlate(id, seed, tier, rounds) as { hardness: number };
+      ratedPlates.set(key, rating);
+    }
+    return rating;
+  };
   const rate: number[] = [];
   for (let band = 0; band < 5; band++) {
     let won = 0;
@@ -565,7 +576,7 @@ try {
         const seeds: number[] = DESSERT_RUN_SEEDS[`${id}-${tier.id}`];
         let before = -1;
         for (const at of [0, 5]) {
-          const rating = run.ratePlate(id, seeds[at], tier, 12);
+          const rating = ratePlate(id, seeds[at], tier, 12);
           // RULE CHANGE (2026-11-26): the window is a TARGET for the dessert's six seeds, not a bound (a plain picture cannot be made as hard as a busy one; the generator takes the proven seeds
           // nearest the target), so what is guarded is "never much harder than the band's window".
           assert.ok(
@@ -590,7 +601,7 @@ try {
         const tier = RUN_TIERS[tierOfLadderLevel(n + 1) - 1];
         const seeds: number[] = DESSERT_RUN_SEEDS[`${id}-${tier.id}`];
         return (
-          seeds.reduce((sum, seed) => sum + run.ratePlate(id, seed, tier, 12).hardness, 0) /
+          seeds.reduce((sum, seed) => sum + ratePlate(id, seed, tier, 12).hardness, 0) /
           seeds.length
         );
       });

@@ -4,7 +4,7 @@
 //   1 after each window change the pointer scale equals base size / on-screen canvas size (within 0.5 %)
 //   2 the knife cuts after the changes (the first order's tomato)
 //   3 no console errors
-//   4 Quick Cut (its own Phaser game) fits its viewport in a wide window and keeps the same pointer scale (it came out 1.27 to 1.5 x too wide, found 2026-12-07)
+//   4 Endless Prep Rush (its own Phaser game; RULE CHANGE 2026-12-18: was Quick Cut, which ran on the same scene and was removed) fits its viewport in a wide window and keeps the same pointer scale (it came out 1.27 to 1.5 x too wide, found 2026-12-07)
 import { launch, startFirstLevel, sleep, boot, seedSave } from "./harness.mjs";
 import { geometryFromCanvas } from "./solver.mjs";
 
@@ -84,7 +84,15 @@ await boot(
     story: { introDone: true, milestoneMask: 127, finaleSeen: false },
   }),
 );
-await page.goto(`${new URL(page.url()).origin}/?quickCut`, { waitUntil: "networkidle0" });
+// the tile is in the Kitchen's full list: "See all orders" first
+await page.evaluate(() =>
+  [...document.querySelectorAll("button")]
+    .find((b) => /See all orders/.test(b.textContent))
+    ?.click(),
+);
+await page.waitForSelector('[data-testid="prep-rush-tile"]', { timeout: 10000 });
+await page.evaluate(() => document.querySelector('[data-testid="prep-rush-tile"]')?.click());
+await page.waitForSelector('[data-testid="prep-rush-viewport"] canvas', { timeout: 30000 });
 const quick = [];
 for (const [w, h] of [
   [430, 900],
@@ -110,7 +118,7 @@ for (const [w, h] of [
   quick.push({ w, h, ...q });
 }
 check(
-  "4 Quick Cut fits its viewport and keeps the pointer scale at every window",
+  "4 Prep Rush fits its viewport and keeps the pointer scale at every window",
   quick.every((q) => q.fits && q.scaleOk),
   quick.filter((q) => !(q.fits && q.scaleOk)),
 );

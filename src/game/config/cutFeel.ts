@@ -82,7 +82,7 @@ export const feelCalm = (): boolean => feelLevel() === 0;
 /**
  * WHAT EACH LEVEL ADDS TO THE NORMAL CUTTING (plan Step 1, developer 2026-12-06). Index = the level (calm, juicy, spicy, unhinged). Looks and sounds only: nothing here is read
  * by a cut's position, grade, score, pay or the plating. Calm and juicy are neutral (juicy is the cutting as it was); the scene also ignores all of it under Reduced motion.
- * Every sound is a recording the game already ships (the Quick Cut combo hits and the perfect thunk), so no new file and no new credit.
+ * Every sound is a recording the game already ships (the pitched combo hits and the perfect thunk), so no new file and no new credit.
  */
 /**
  * WHICH FOODS PULL A FACE (developer 2026-12-06, after a review of the first build: "keep the food looking appetising; let the characters express the excitement"): only vegetables, fruit and
@@ -91,35 +91,6 @@ export const feelCalm = (): boolean => feelLevel() === 0;
  */
 export const FACE_CATEGORIES: readonly string[] = ["Vegetable", "Fruit", "Aromatic"];
 export const faceAllowed = (category: string): boolean => FACE_CATEGORIES.includes(category);
-
-/**
- * THE FOOD SPEAKS FIRST, THE SOUND PACK SECOND (same review): a worn cut-sound pack is laid under the knife's own material sound and is bent to the food, so a Crunch pack never makes a
- * steak sound like a biscuit. Gain and playback rate multipliers by ingredient category (1 = the pack as it is).
- */
-export function packForMaterial(
-  pack: "bonk" | "pop" | "crunch",
-  category: string,
-): { gain: number; rate: number } {
-  if (category === "Protein")
-    return {
-      crunch: { gain: 0.25, rate: 0.72 },
-      bonk: { gain: 0.55, rate: 0.85 },
-      pop: { gain: 0.3, rate: 0.8 },
-    }[pack];
-  if (category === "Dairy")
-    return {
-      crunch: { gain: 0.45, rate: 0.85 },
-      bonk: { gain: 0.65, rate: 0.9 },
-      pop: { gain: 0.6, rate: 0.9 },
-    }[pack];
-  if (category === "Herb")
-    return {
-      crunch: { gain: 0.6, rate: 1.15 },
-      bonk: { gain: 0.5, rate: 1.2 },
-      pop: { gain: 0.8, rate: 1.1 },
-    }[pack];
-  return { gain: 1, rate: 1 };
-}
 
 /**
  * ANTICIPATION (same review): one cut before a ladder tier the board's halo starts to glow in the NEXT tier's colour, so a run feels like it is building. Returns that tier (1-3), or 0.
@@ -265,7 +236,7 @@ export const GOLDEN_WORDS: readonly string[] = [
 /**
  * STEP 4, THE GOLDEN CUT (plan 2026-12-06): now and then, in the middle of an ordinary dish, ONE cut is golden: a gold burst, a bright rising chime, the word GOLDEN CUT! and the cast's wow.
  * A surprise rhythm inside a dish, nothing more: the cut itself, its grade, the combo, the pay and the save are exactly what they would have been. (The plan's other surprises already exist
- * in the normal game: Kitchen Chaos's giant and rush-hour orders, the early surprises and the special variants such as the Golden Tomato; Quick Cut's belt has no counterpart here.)
+ * in the normal game: Kitchen Chaos's giant and rush-hour orders, the early surprises and the special variants such as the Golden Tomato.)
  *
  * Seeded, never random: the same dish cut the same way has its golden cut on the same cut every time. At most one a step, never in the first three cuts, never the step's last cut.
  */

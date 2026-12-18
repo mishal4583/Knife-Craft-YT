@@ -1,20 +1,22 @@
 /**
- * COLLECTION QA (YouTube build, developer 2026-12-04; checklist steps 6 and 7; src/game/collection/).
- * Cosmetic chests from Quick Cut and the cast of silly guests.
+ * COLLECTION QA (YouTube build; src/game/collection/): the guest cards and the mementos.
  *
- *  C  The collection: one chest a game day for a 3-star run, a stash of 3, never a repeat, seeded, all 22 findable (15 until 2026-12-06)
+ * RULE CHANGE (developer 2026-12-18, "remove the quick cut from the entire game and all these collection shits"): the juice splashes, belt themes, blade trails,
+ * cut-sound packs, their pictures and Quick Cut's own chest are gone. The suite now holds the collection to CARDS AND MEMENTOS ONLY: the old checks for
+ * wearing cosmetics (C10, C11, K5's switches, T1, T7-T9, T12) went with the feature, and new ones (C10, K5, S5, T7) check that nothing of it is left.
+ *
+ *  C  The collection: one chest a game day for a Masterful dish, a stash of 3, never a repeat, seeded, all 30 cards findable
  *  M  No money: no credits, ledger, Reputation or stock moves through any of it
- *  S  Save: an optional nested key, an old save reads empty, a damaged one is cleaned
+ *  S  Save: an optional nested key, an old save reads empty, a damaged one is cleaned, one with removed cosmetics still loads
  *  K  The cast: original, short, ad-safe, no word that reads as another feature
- *  T  Blade trails (2026-12-06): a Masterful dish in the normal cutting earns a chest once a game day of its own; a worn trail colours the cutting
- *  A  The art (Codex pictures built by scripts/make-collection-assets.py): every picture the code names exists, small, WebP, used
+ *  T  The Masterful dish: the only way to earn a chest
+ *  A  The art: every picture the code names exists, small, WebP, used
  *
  * Run: npx tsx scripts/collection-qa.mts
  */
 import fs from "node:fs";
 import path from "node:path";
 import { DEFAULT_SAVE, type SaveData } from "../src/game/SaveManager";
-import { CHAOS_ICON_FILES } from "../src/game/collection/art";
 import { CAST } from "../src/game/collection/cast";
 import { MEMENTOS } from "../src/game/collection/mementoList";
 import {
@@ -24,13 +26,10 @@ import {
   cutLookOf,
   emptyCollection,
   nextChestItem,
-  quickLookOf,
-  withChestEarned,
   withChestOpened,
   canTurnUp,
   openableChests,
   withCutChestEarned,
-  withEquipped,
 } from "../src/game/collection/collection";
 
 let failures = 0;
@@ -54,25 +53,41 @@ const nextDay = (s: SaveData): SaveData => ({
     } as SaveData["business"]["restaurantDay"],
   },
 });
+const atLevel = (s: SaveData, level: number): SaveData => ({
+  ...s,
+  levelProgress: { ...s.levelProgress, highestUnlockedLevelId: `level-${level}` },
+});
+const earn = (s: SaveData): SaveData => withCutChestEarned(s, "Masterful");
+/** A player at `level` who plays 40 game days, a Masterful dish and a chest opened each day. */
+const playOut = (level: number): { save: SaveData; found: string[] } => {
+  let cur = atLevel(fresh(), level);
+  const found: string[] = [];
+  for (let i = 0; i < 40; i++) {
+    const { save, item } = withChestOpened(earn(nextDay(cur)));
+    cur = save;
+    if (item) found.push(item.id);
+  }
+  return { save: cur, found };
+};
 
 console.log("C. The collection");
 {
   assert(
-    COLLECTION_ITEMS.length === 46,
-    "C1: forty-six collectibles (5 splashes, 4 belts, 4 blade trails, 3 cut sounds, 30 cards) (RULE CHANGE 2026-12-15, wave 3: twelve more guests, was thirty-four; before that twelve more on 2026-12-07, was twenty-two)",
+    COLLECTION_ITEMS.length === 30 && COLLECTION_ITEMS.every((i) => i.kind === "card"),
+    "C1: thirty collectibles, all guest cards (RULE CHANGE 2026-12-18: was 46 with splashes, belts, trails and sound packs)",
   );
   assert(
-    new Set(COLLECTION_ITEMS.map((i) => i.id)).size === 46,
+    new Set(COLLECTION_ITEMS.map((i) => i.id)).size === 30,
     "C2: every collectible has its own id",
   );
   const s0 = fresh();
-  const a = withChestEarned(s0);
+  const a = earn(s0);
   assert(
-    collectionOf(a).chests === 1 && withChestEarned(a) === a,
-    "C3: a 3-star run earns one chest; a second the same game day earns nothing",
+    collectionOf(a).chests === 1 && earn(a) === a,
+    "C3: a Masterful dish earns one chest; a second the same game day earns nothing",
   );
   let s = a;
-  for (let d = 0; d < 6; d++) s = withChestEarned(nextDay(s));
+  for (let d = 0; d < 6; d++) s = earn(nextDay(s));
   assert(
     collectionOf(s).chests === CHESTS_KEPT,
     `C4: the stash holds at most ${CHESTS_KEPT} chests`,
@@ -80,68 +95,32 @@ console.log("C. The collection");
   );
   assert(nextChestItem(s0) === null, "C5: no chest, no item");
 
-  // open everything, one chest a game day: every item once, none twice, and the same on a replay
-  const run = (): string[] => {
-    let cur = fresh();
-    const found: string[] = [];
-    for (let i = 0; i < 40; i++) {
-      cur = withChestEarned(nextDay(cur));
-      const { save: opened, item } = withChestOpened(cur);
-      cur = opened;
-      if (item) found.push(item.id);
-    }
-    return found;
-  };
-  const f1 = run();
-  const f2 = run();
+  const f1 = playOut(91);
   assert(
-    f1.length === 22 && new Set(f1).size === 22,
-    "C6: a chest never repeats an item; all twenty-two are found",
-    f1,
+    f1.found.length === 30 && new Set(f1.found).size === 30,
+    "C6: a chest never repeats a card; all thirty are found",
+    f1.found,
   );
-  assert(f1.join() === f2.join(), "C7: the picks are seeded: the same play gives the same items");
-  const full = (() => {
-    let cur = fresh();
-    for (let i = 0; i < 40; i++) cur = withChestOpened(withChestEarned(nextDay(cur))).save;
-    return cur;
-  })();
-  const after = withChestEarned(nextDay(full));
   assert(
-    collectionOf(after).chests === 0 && collectionOf(after).owned.length === 22,
+    f1.found.join() === playOut(91).found.join(),
+    "C7: the picks are seeded: the same play gives the same cards",
+  );
+  const after = earn(nextDay(f1.save));
+  assert(
+    collectionOf(after).chests === 0 && collectionOf(after).owned.length === 30,
     "C8: once everything is found no more chests are earned",
   );
-  const opened = withChestOpened(withChestEarned(fresh()));
+  const opened = withChestOpened(earn(fresh()));
   const c = collectionOf(opened.save);
   assert(
-    opened.item !== null &&
-      c.owned.length === 1 &&
-      c.chests === 0 &&
-      c.opened === 1 &&
-      (opened.item.kind === "card" ||
-        c.equipped[opened.item.kind as "splash" | "belt"] === opened.item.id),
-    "C9: opening a chest uses it up, owns the item and switches a first splash or belt on",
+    opened.item?.kind === "card" && c.owned.length === 1 && c.chests === 0 && c.opened === 1,
+    "C9: opening a chest uses it up and owns the card",
     c,
   );
-  const withBoth = (() => {
-    let cur = fresh();
-    for (let i = 0; i < 40; i++) cur = withChestOpened(withChestEarned(nextDay(cur))).save;
-    return cur;
-  })();
-  const sp = COLLECTION_ITEMS.find((i) => i.kind === "splash" && i.id !== "splash-lime")!;
-  const off = withEquipped(withBoth, "splash", null);
-  const on = withEquipped(off, "splash", sp.id);
   assert(
-    collectionOf(off).equipped.splash === undefined &&
-      collectionOf(on).equipped.splash === sp.id &&
-      withEquipped(on, "belt", sp.id) === on &&
-      withEquipped(fresh(), "splash", sp.id).business.collection === undefined,
-    "C10: wear or take off what you own; a wrong kind or something not owned changes nothing",
-  );
-  assert(
-    quickLookOf(fresh()).dot === undefined &&
-      typeof quickLookOf(on).dot === "number" &&
-      typeof quickLookOf(withBoth).belt === "number",
-    "C11: Quick Cut's look is plain until something is worn",
+    !("equipped" in c) && !("earnedDay" in c),
+    "C10: nothing is worn and there is no second kind of chest (RULE CHANGE 2026-12-18)",
+    c,
   );
 }
 
@@ -156,7 +135,7 @@ console.log("M. No money, no advantage");
   );
   const s = fresh();
   let cur = s;
-  for (let i = 0; i < 40; i++) cur = withChestOpened(withChestEarned(nextDay(cur))).save;
+  for (let i = 0; i < 40; i++) cur = withChestOpened(earn(nextDay(cur))).save;
   assert(
     cur.credits === s.credits &&
       cur.economyLedger.length === s.economyLedger.length &&
@@ -165,10 +144,9 @@ console.log("M. No money, no advantage");
     "M2: filling the whole book leaves the wallet, ledger, Reputation and stock exactly as they were",
   );
   const app = read("src/App.tsx");
-  const at = app.indexOf("function quickCutDone");
   assert(
-    /stars >= 3 \? withChestEarned\(known\)/.test(app.slice(at, at + 700)),
-    "M3: only a 3-star Quick Cut run earns a chest",
+    /withCutChestEarned\(/.test(app) && !/withChestEarned\(|quickCutDone/.test(app),
+    "M3: the app gives a chest only through the Masterful dish (RULE CHANGE 2026-12-18: the 3-star Quick Cut is gone)",
   );
 }
 
@@ -195,14 +173,8 @@ console.log("S. Save");
   } as unknown as SaveData;
   const c = collectionOf(odd);
   assert(
-    c.owned.length === 1 &&
-      c.owned[0] === "splash-lime" &&
-      c.chests === CHESTS_KEPT &&
-      c.opened === 0 &&
-      c.earnedDay === 0 &&
-      c.equipped.splash === undefined &&
-      c.equipped.belt === undefined,
-    "S2: a damaged collection is cleaned (unknown ids dropped, counts whole and capped, only owned and right-kind items worn)",
+    c.owned.length === 0 && c.chests === CHESTS_KEPT && c.opened === 0 && c.cutDay === 0,
+    "S2: a damaged collection is cleaned (unknown and removed ids dropped, counts whole and capped)",
     c,
   );
   assert(
@@ -214,6 +186,33 @@ console.log("S. Save");
       ),
     ) === JSON.stringify(emptyCollection()),
     "S3: it survives a JSON round trip",
+  );
+  const before = {
+    ...old,
+    business: {
+      ...old.business,
+      quickCut: { best: 900, streak: 4 },
+      collection: {
+        v: 1,
+        owned: ["splash-lime", "card-sir-slice", "trail-ice", "sound-pop", "belt-mint"],
+        chests: 2,
+        opened: 5,
+        earnedDay: 7,
+        cutDay: 8,
+        equipped: { splash: "splash-lime", trail: "trail-ice" },
+      },
+    },
+  } as unknown as SaveData;
+  const kept = collectionOf(before);
+  const next = withChestOpened(before).save;
+  assert(
+    kept.owned.join() === "card-sir-slice" &&
+      kept.chests === 2 &&
+      kept.opened === 5 &&
+      kept.cutDay === 8 &&
+      (next.business as { quickCut?: { best: number } }).quickCut?.best === 900,
+    "S5: a save from the Quick Cut build keeps its cards and chests; the removed cosmetics are not read, and nothing else of the save is dropped",
+    kept,
   );
   const manager = read("src/game/SaveManager.ts");
   assert(
@@ -240,18 +239,8 @@ console.log("K. The cast");
   );
   {
     // every chest a Level 1 player could ever open, then the same player at the last level
-    const everything = (level: number) => {
-      const base = fresh();
-      let s = {
-        ...base,
-        levelProgress: { ...base.levelProgress, highestUnlockedLevelId: `level-${level}` },
-      };
-      for (let i = 0; i < 80; i++) {
-        s = nextDay(s);
-        s = withChestOpened(withChestEarned(s)).save;
-      }
-      return collectionOf(s).owned.filter((id) => id.startsWith("card-")).length;
-    };
+    const everything = (level: number) =>
+      collectionOf(playOut(level).save).owned.filter((id) => id.startsWith("card-")).length;
     assert(
       everything(1) === 6 && everything(10) === 14 && everything(91) === 30,
       "K7: a chest never gives a guest who has not arrived (6 at Level 1, 14 at Level 10, 30 at the end; RULE CHANGE 2026-12-15, wave 3: was 6 / 9 / 18)",
@@ -278,10 +267,9 @@ console.log("K. The cast");
   );
   const book = read("src/components/kc/collection/CollectionBook.tsx");
   assert(
-    /disabled=\{!owned \|\| item\.kind === "card"\}/.test(book) &&
-      book.includes("onEquip") &&
+    !/onEquip|splash|belt|trail|Quick Cut|quick-cut|soundPack/i.test(book) &&
       !/credits|ledger|price|\$/.test(book.replace(/\$\{/g, "")),
-    "K5: the book only shows cards and switches splashes and belts; it has no price or money",
+    "K5: the book shows cards and mementos only; nothing to wear, no Quick Cut, no price or money",
   );
 }
 
@@ -312,14 +300,10 @@ console.log("O. Chests that can be opened");
     openableChests(later) === 1 && withChestOpened(later).item?.id === "card-noodle-ninja",
     "O2: when the next guest arrives, a saved chest can be opened and gives their card",
   );
-  const ui = [
-    "src/components/kc/collection/CollectionBook.tsx",
-    "src/components/kc/Kitchen.tsx",
-    "src/ScreensRouter.tsx",
-  ];
+  const ui = ["src/components/kc/collection/CollectionBook.tsx", "src/components/kc/Kitchen.tsx"];
   assert(
     ui.every((f) => read(f).includes("openableChests(") && !/\.chests/.test(read(f))),
-    "O3: the book, the Kitchen tile and Quick Cut offer only openable chests",
+    "O3: the book and the Kitchen tile offer only openable chests",
   );
 }
 
@@ -329,26 +313,12 @@ console.log("A. The art");
   const have = new Set(fs.existsSync(dir) ? fs.readdirSync(dir) : []);
   const need = [
     ...CAST.flatMap((c) => [`card-${c.id}.webp`, `card-${c.id}-wide.webp`]),
-    // The cut feel's art (2026-12-06): the ingredient's six faces, the cast's 18 close-up heads, three cut-sound icons and four blade-trail icons.
+    // The cut feel's art (2026-12-06): the ingredient's six faces and the cast's close-up heads.
     ...["idle", "ow", "wince", "happy", "golden", "dizzy"].map((n) => `face-${n}.webp`),
     ...CAST.flatMap((c) => ["hype", "wow", "wince"].map((m) => `react-${c.id}-${m}.webp`)),
-    ...["bonk", "pop", "crunch"].map((n) => `sound-${n}.webp`),
-    ...["ember", "mint", "ice", "rose"].map((n) => `trail-${n}.webp`),
     "card-locked.webp",
     "card-locked-wide.webp",
-    "chest-closed.webp",
-    "chest-open.webp",
-    "chest-glow.webp",
     "chest-badge.webp",
-    ...COLLECTION_ITEMS.filter(
-      (i) => i.kind !== "card" && i.kind !== "trail" && i.kind !== "sound",
-    ).map((i) => `${i.id}.webp`),
-    ...Object.values(CHAOS_ICON_FILES).map((f) => `${f}.webp`),
-    "golden-sparkle.webp",
-    "star-full.webp",
-    "star-empty.webp",
-    "new-ribbon.webp",
-    "tile-quickcut.webp",
     "tile-collection.webp",
     "book-header.webp",
     "book-header-portrait.webp",
@@ -373,31 +343,19 @@ console.log("A. The art");
     [...have].every((f) => f.endsWith(".webp") && fs.statSync(path.join(dir, f)).size < 80 * 1024),
     "A4: every picture is a WebP under 80 KB (no Codex PNG in the build)",
   );
-  const code = [
-    "src/components/kc/collection/CollectionBook.tsx",
-    "src/components/kc/prepRush/PrepRush.tsx",
-  ]
-    .map(read)
-    .join("\n");
+  const code = read("src/components/kc/collection/CollectionBook.tsx");
   const left = (code.match(/🎁|📖|"⭐"\.repeat|"☆"\.repeat/g) ?? []).length;
-  assert(left === 0, "A5: the stars, the chest and the book are pictures now, not emoji", left);
-  const kitchen = read("src/components/kc/Kitchen.tsx");
+  assert(left === 0, "A5: the chest and the book are pictures, not emoji", left);
   assert(
-    kitchen.includes('collectionArt("tile-quickcut")') &&
-      kitchen.includes('collectionArt("tile-collection")'),
-    "A6: the Kitchen's Quick Cut and Collection tiles wear their pictures",
+    read("src/components/kc/Kitchen.tsx").includes('collectionArt("tile-collection")'),
+    "A6: the Kitchen's Collection tile wears its picture",
   );
 }
 
-console.log("T. Blade trails and the Masterful dish (cut feel, plan Step 5, developer 2026-12-06)");
+console.log("T. The Masterful dish (cut feel, plan Step 5, developer 2026-12-06)");
 {
-  const trails = COLLECTION_ITEMS.filter((i) => i.kind === "trail");
-  assert(
-    trails.length === 4 && trails.every((t) => typeof t.look?.trail === "number"),
-    "T1: four blade trails, each a colour (no picture, no sound)",
-  );
   const s0 = fresh();
-  const dish = withCutChestEarned(s0, "Masterful");
+  const dish = earn(s0);
   assert(
     collectionOf(dish).chests === 1 && collectionOf(dish).cutDay > 0,
     "T2: a Masterful dish earns a chest",
@@ -408,50 +366,15 @@ console.log("T. Blade trails and the Masterful dish (cut feel, plan Step 5, deve
       withCutChestEarned(s0, "Learning") === s0,
     "T3: a dish below Masterful earns nothing",
   );
-  assert(
-    withCutChestEarned(dish, "Masterful") === dish,
-    "T4: a second Masterful dish the same game day earns nothing",
-  );
-  const both = withChestEarned(dish);
-  assert(
-    collectionOf(both).chests === 2,
-    "T5: Quick Cut's own daily chest is separate (a player who does both earns two)",
-  );
+  assert(earn(dish) === dish, "T4: a second Masterful dish the same game day earns nothing");
   let full = fresh();
-  for (let d = 0; d < 6; d++) full = withCutChestEarned(nextDay(full), "Masterful");
+  for (let d = 0; d < 6; d++) full = earn(nextDay(full));
   assert(collectionOf(full).chests === CHESTS_KEPT, "T6: the stash still holds at most 3");
-  const owned: SaveData = {
-    ...s0,
-    business: {
-      ...s0.business,
-      collection: { ...emptyCollection(), owned: ["trail-ice", "trail-rose"] },
-    },
-  };
-  const worn = withEquipped(owned, "trail", "trail-ice");
+  const scene = read("src/game/scenes/PreparationScene.ts");
   assert(
-    cutLookOf(worn).trail === 0x6fc8ff &&
-      cutLookOf(withEquipped(worn, "trail", null)).trail === undefined &&
-      cutLookOf(s0).trail === undefined,
-    "T7: a worn trail colours the cutting; none worn (or taken off) leaves it plain",
-  );
-  assert(
-    withEquipped(owned, "trail", "trail-ember") === owned &&
-      withEquipped(owned, "belt", "trail-ice") === owned,
-    "T8: only an owned trail can be worn, and only in its own slot",
-  );
-  const opened = withChestOpened({
-    ...dish,
-    business: {
-      ...dish.business,
-      collection: {
-        ...collectionOf(dish),
-        owned: COLLECTION_ITEMS.filter((i) => i.kind !== "trail").map((i) => i.id),
-      },
-    },
-  });
-  assert(
-    opened.item?.kind === "trail" && collectionOf(opened.save).equipped.trail === opened.item.id,
-    "T9: the first trail found is worn at once, like a first splash or belt",
+    Object.keys(cutLookOf(s0)).join() === "reach" &&
+      !/trailColor|soundPack|playCutPack/.test(scene),
+    "T7: the cutting reads only who of the cast has arrived; no blade trail or sound pack is left (RULE CHANGE 2026-12-18)",
   );
   assert(
     dish.credits === s0.credits &&
@@ -465,24 +388,6 @@ console.log("T. Blade trails and the Masterful dish (cut feel, plan Step 5, deve
       collection: { v: 1, owned: [], chests: 1, opened: 0, earnedDay: 3, equipped: {} },
     },
   } as unknown as SaveData;
-  const packs = COLLECTION_ITEMS.filter((i) => i.kind === "sound");
-  const withPacks: SaveData = {
-    ...s0,
-    business: {
-      ...s0.business,
-      collection: { ...emptyCollection(), owned: ["sound-pop", "sound-bonk"] },
-    },
-  };
-  const popWorn = withEquipped(withPacks, "sound", "sound-pop");
-  assert(
-    packs.length === 3 &&
-      packs.every((p) => ["bonk", "pop", "crunch"].includes(p.look?.pack ?? "")) &&
-      cutLookOf(popWorn).sound === "pop" &&
-      cutLookOf(withEquipped(popWorn, "sound", null)).sound === undefined &&
-      withEquipped(withPacks, "sound", "sound-crunch") === withPacks &&
-      withEquipped(withPacks, "trail", "sound-pop") === withPacks,
-    "T12: three cut-sound packs; only an owned one can be worn, in its own slot, and wearing one shows in the cutting's look",
-  );
   assert(
     collectionOf(old).cutDay === 0 && collectionOf(old).chests === 1,
     "T11: a save from before the trails reads cleanly (no cut day yet)",

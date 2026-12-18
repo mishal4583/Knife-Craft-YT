@@ -49,14 +49,7 @@ export const PREP_RUSH = {
   POINTS: { PREPARED: 10, CLEAN: 5, COMBO_EVERY: 5, COMBO_BONUS: 10 },
 } as const;
 
-/** Every food the belt can carry: the four of Prep Rush, and the carrot that only the pot version of Quick Cut brings (config/potMode.ts). */
-export type RushKind = (typeof PREP_RUSH.KINDS)[number] | "carrot";
-
-/**
- * The pot version's foods (developer 2026-12-16: "carrot"): soup foods, tomato, onion, potato and carrot, so an orange never falls into the soup.
- * Prep Rush and the plain Quick Cut keep `PREP_RUSH.KINDS` and their exact sequences.
- */
-export const POT_KINDS: readonly RushKind[] = ["tomato", "onion", "potato", "carrot"];
+export type RushKind = (typeof PREP_RUSH.KINDS)[number];
 
 export type RushStats = {
   score: number;
@@ -76,122 +69,15 @@ export const EMPTY_STATS: RushStats = {
   bestCombo: 0,
 };
 
-/**
- * QUICK CUT (YouTube build, developer 2026-12-04; growth research 7.2): the same belt, cuts, bowl and scoring as Prep Rush in a no-reading,
- * no-fail form: it starts at once (no intro card), runs QUICK_CUT.DURATION_MS, and a missed ingredient only resets the combo (there is no
- * miss limit and no hearts). Ingredients come a little faster so the first cut pays at once. Like Prep Rush it reads and writes no save
- * state and moves no money, Reputation or progress (production rules: no rewards or ads until the developer has played it on a phone).
- */
-export const QUICK_CUT = {
-  DURATION_MS: 30_000,
-  SPEED_START: 0.2,
-  SPEED_MAX: 0.3,
-  INTERVAL_START_MS: 1100,
-  INTERVAL_MIN_MS: 700,
-  /** The rewarded ad's "extra 10 seconds" (developer 2026-12-04): one run may be extended this much, once per ad. */
-  EXTRA_MS: 10_000,
-  /** Prepared pieces for 2 and for 3 stars (a miss only resets the combo, so this is a cutting count, never a penalty). */
-  STARS_AT: [8, 12] as const,
-} as const;
-
-/**
- * The FIRST-SCREEN TASTER's assist (developer 2026-12-12, Gate 4 of docs/planning/GATE4-GATE5-PLAN-2026-12-12.md: "a stranger always gets 2 stars"): a brand-new player's first run needs fewer pieces for
- * its stars (4 and 8 instead of 8 and 12) and sees ingredients a fifth larger until the first chaos moment (ASSIST_MS is before QUICK_CHAOS.FIRST_MS, so the two never overlap). Difficulty only:
- * nothing is hidden, no money, no Reputation (the taster pays none), and it never applies outside the taster.
- */
-export const QUICK_TASTER = {
-  STARS_AT: [4, 8] as const,
-  ASSIST_MS: 8_000,
-  SCALE: 1.2,
-} as const;
-
-/** The stars' piece counts for a run: the taster's lighter table, or the normal one. */
-export const starsAtFor = (taster = false): readonly [number, number] =>
-  taster ? QUICK_TASTER.STARS_AT : QUICK_CUT.STARS_AT;
-
-/** Quick Cut's stars from a finished run: 1 for taking part, 2 and 3 by how many pieces were cut (the 3-star round gives Reputation, once a game day). `taster`: the first-screen run's table. */
-export const quickCutStars = (s: RushStats, taster = false): 1 | 2 | 3 => {
-  const [two, three] = starsAtFor(taster);
-  return s.prepared >= three ? 3 : s.prepared >= two ? 2 : 1;
-};
-
-/** Quick Cut's "juice" (developer 2026-12-04, plan section 5): how long and how slow the milestone beat is, and how the pieces fall. Looks only: no score reads it. */
-export const QUICK_JUICE = {
-  SLOW_MS: 260,
-  SLOW_FACTOR: 0.3,
-  FLASH_ALPHA: 0.35,
-  FLASH_MS: 160,
-  /** Juice dots per cut (a clean cut makes more). */
-  DOTS: 6,
-  DOTS_CLEAN: 10,
-  /** How far a half hops up before it falls, in ingredient radii. */
-  HOP: 0.9,
-} as const;
-
-/**
- * QUICK CUT CHAOS (developer 2026-12-04, plan section 8: "fruit storm, double speed, giant knife, a golden fruit: 10 seconds, seeded generator, score of the
- * mini-mode only, no effect on pay"). One ten-second moment every EVERY_MS from FIRST_MS, picked by a seeded rule (never Math.random), so a run is the same
- * every time. Storm: ingredients come twice as fast. Double: the belt runs 1.6x. Giant: ingredients are half as big again (a bigger target: easier).
- * Golden: one golden ingredient is worth GOLDEN_BONUS extra points. They change the belt and the score of this mini-mode only; no money, no pay, no stock.
- */
-export const QUICK_CHAOS = {
-  FIRST_MS: 8_000,
-  EVERY_MS: 12_000,
-  LAST_MS: 10_000,
-  STORM_INTERVAL: 0.5,
-  DOUBLE_SPEED: 1.6,
-  GIANT_SCALE: 1.5,
-  GOLDEN_BONUS: 40,
-} as const;
-export type ChaosKind = "storm" | "double" | "giant" | "golden";
-export const CHAOS_KINDS: readonly ChaosKind[] = ["storm", "double", "giant", "golden"];
-export const CHAOS_NAMES: Record<ChaosKind, string> = {
-  storm: "Fruit storm!",
-  double: "Double speed!",
-  giant: "Giant fruit!",
-  golden: "Golden fruit!",
-};
-
-/** A tiny seeded pick (mulberry32 on the moment's number): the same moment is always the same kind. */
-function chaosPick(n: number): number {
-  let t = (n * 2654435761 + 0x6d2b79f5) | 0;
-  t = Math.imul(t ^ (t >>> 15), t | 1);
-  t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-  return ((t ^ (t >>> 14)) >>> 0) % CHAOS_KINDS.length;
-}
-
-/** The chaos moment on at `ms` of a Quick Cut run (index, kind and when it began), or null between moments. */
-export function chaosAt(ms: number): { index: number; kind: ChaosKind; startMs: number } | null {
-  if (ms < QUICK_CHAOS.FIRST_MS) return null;
-  const index = Math.floor((ms - QUICK_CHAOS.FIRST_MS) / QUICK_CHAOS.EVERY_MS);
-  const startMs = QUICK_CHAOS.FIRST_MS + index * QUICK_CHAOS.EVERY_MS;
-  if (ms >= startMs + QUICK_CHAOS.LAST_MS) return null;
-  return { index, kind: CHAOS_KINDS[chaosPick(index)]!, startMs };
-}
-
-/** "rush": Endless Prep Rush as before. "quick": Quick Cut. */
-export type RushMode = "rush" | "quick";
-
-/** How long a run of this mode lasts. */
-export const durationOf = (mode: RushMode = "rush"): number =>
-  mode === "quick" ? QUICK_CUT.DURATION_MS : PREP_RUSH.DURATION_MS;
-
 const level = (ms: number) => Math.floor(Math.max(0, ms) / PREP_RUSH.STEP_MS);
 
 /** Belt speed (belt-lengths per second) after `ms` of play. */
-export function speedAt(ms: number, mode: RushMode = "rush"): number {
-  if (mode === "quick")
-    return Math.min(QUICK_CUT.SPEED_MAX, QUICK_CUT.SPEED_START + PREP_RUSH.SPEED_STEP * level(ms));
+export function speedAt(ms: number): number {
   return Math.min(PREP_RUSH.SPEED_MAX, PREP_RUSH.SPEED_START + PREP_RUSH.SPEED_STEP * level(ms));
 }
 
 /** Time to the next ingredient after `ms` of play. */
-export function intervalAt(ms: number, mode: RushMode = "rush"): number {
-  if (mode === "quick")
-    return Math.max(
-      QUICK_CUT.INTERVAL_MIN_MS,
-      QUICK_CUT.INTERVAL_START_MS - PREP_RUSH.INTERVAL_STEP_MS * level(ms),
-    );
+export function intervalAt(ms: number): number {
   return Math.max(
     PREP_RUSH.INTERVAL_MIN_MS,
     PREP_RUSH.INTERVAL_START_MS - PREP_RUSH.INTERVAL_STEP_MS * level(ms),
@@ -203,10 +89,7 @@ export function intervalAt(ms: number, mode: RushMode = "rush"): number {
  * kind three times running (a little variety, never a pattern that can't
  * be read). The same seed always gives the same sequence.
  */
-export function rushSequence(
-  seed: number = PREP_RUSH.SEED,
-  kinds: readonly RushKind[] = PREP_RUSH.KINDS,
-): () => RushKind {
+export function rushSequence(seed: number = PREP_RUSH.SEED): () => RushKind {
   let a = seed >>> 0;
   const rand = () => {
     a = (a + 0x6d2b79f5) >>> 0;
@@ -217,22 +100,21 @@ export function rushSequence(
   };
   const last: RushKind[] = [];
   return () => {
-    let k = kinds[Math.floor(rand() * kinds.length)]!;
+    let k = PREP_RUSH.KINDS[Math.floor(rand() * PREP_RUSH.KINDS.length)]!;
     if (last.length === 2 && last[0] === k && last[1] === k)
-      k = kinds[(kinds.indexOf(k) + 1) % kinds.length]!;
+      k = PREP_RUSH.KINDS[(PREP_RUSH.KINDS.indexOf(k) + 1) % PREP_RUSH.KINDS.length]!;
     last.push(k);
     if (last.length > 2) last.shift();
     return k;
   };
 }
 
-/** A cut: one ingredient prepared (clean or not). `bonus`: extra points (Quick Cut's golden ingredient). */
-export function scoreCut(s: RushStats, clean: boolean, extra = 0): RushStats {
+/** A cut: one ingredient prepared (clean or not). */
+export function scoreCut(s: RushStats, clean: boolean): RushStats {
   const combo = s.combo + 1;
   const bonus = combo % PREP_RUSH.POINTS.COMBO_EVERY === 0 ? PREP_RUSH.POINTS.COMBO_BONUS : 0;
   return {
-    score:
-      s.score + PREP_RUSH.POINTS.PREPARED + (clean ? PREP_RUSH.POINTS.CLEAN : 0) + bonus + extra,
+    score: s.score + PREP_RUSH.POINTS.PREPARED + (clean ? PREP_RUSH.POINTS.CLEAN : 0) + bonus,
     prepared: s.prepared + 1,
     clean: s.clean + (clean ? 1 : 0),
     missed: s.missed,
@@ -247,8 +129,7 @@ export function scoreMiss(s: RushStats): RushStats {
 }
 
 /** The session is over: out of time or out of misses. */
-export function rushOver(playedMs: number, s: RushStats, mode: RushMode = "rush"): boolean {
-  if (mode === "quick") return playedMs >= QUICK_CUT.DURATION_MS; // never out of misses: a miss only resets the combo
+export function rushOver(playedMs: number, s: RushStats): boolean {
   return playedMs >= PREP_RUSH.DURATION_MS || s.missed >= PREP_RUSH.MAX_MISSES;
 }
 

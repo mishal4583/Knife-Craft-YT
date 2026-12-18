@@ -2,7 +2,7 @@ import Phaser from "phaser";
 
 /**
  * Makes a Phaser game in `Scale.RESIZE` mode work inside GameShell, which lays the UI out at one size and scales it with CSS to fill the window. Used by BOTH cutting games
- * (the normal cutting, `GameBridge`, and Quick Cut, `PrepRushBridge`): the second one did not have it and came out 1.27 to 1.5 x too wide in a wide window (found 2026-12-07).
+ * (the normal cutting, `GameBridge`, and Endless Prep Rush, `PrepRushBridge`): the second one did not have it and came out 1.27 to 1.5 x too wide in a wide window (found 2026-12-07).
  * Call it once, right after `new Phaser.Game`.
  */
 export function fitScaleToLayout(game: Phaser.Game): void {

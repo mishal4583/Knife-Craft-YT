@@ -1,10 +1,11 @@
 """
-The Collection, chest, cast and Quick Cut art (YouTube build, developer 2026-12-04; docs/planning/CAST-ART-PROMPTS-2026-12-04.md).
+The Collection, chest and cast art (YouTube build, developer 2026-12-04; docs/planning/CAST-ART-PROMPTS-2026-12-04.md).
 
 Reads the 41 generated PNGs from `Collection Assets/` (local only, gitignored) and writes the game's WebP files into `public/collection/`.
 - Each GUEST CARD is composed here, once: a warm parchment, the character cropped to what is painted and fitted into the frame's opening
   (above the name ribbon), the frame on top. The game then shows one picture per card and draws the NAME on the ribbon itself.
-- The locked card, frames, chest, belts, splashes, chaos icons, stars, ribbon, tiles and headers are resized.
+- The locked card, frames, chest badge, tile and headers are resized.
+(RULE CHANGE 2026-12-18: the belts, splashes, chaos icons, stars, ribbon, opening chest and Quick Cut tile went with Quick Cut.)
 A missing file stops the run. Run: python scripts/make-collection-assets.py
 """
 import os
@@ -79,20 +80,7 @@ for wide in ("", "-wide"):
     w, h = CARD_SIZE[wide]
     resize(f"card-locked{wide}", f"card-locked{wide}", (w, h), 80)
 
-for n in ("chest-closed", "chest-open", "chest-glow"):
-    resize(n, n, (256, 256))
 resize("chest-badge", "chest-badge", (96, 96))
-for n in ("copper", "mint", "berry", "midnight"):
-    resize(f"belt-{n}", f"belt-{n}", (600, 150))
-for n in ("tomato", "lime", "berry", "sun", "rose"):
-    resize(f"splash-{n}", f"splash-{n}", (128, 128))
-for n in ("storm", "double", "giant", "golden"):
-    resize(f"chaos-{n}", f"chaos-{n}", (128, 128))
-resize("golden-sparkle", "golden-sparkle", (256, 256))
-resize("star-full", "star-full", (96, 96), 88)
-resize("star-empty", "star-empty", (96, 96), 88)
-resize("new-ribbon", "new-ribbon", (192, 72), 88)
-resize("quickcut-tile", "tile-quickcut", (96, 96), 88)
 resize("collection-tile", "tile-collection", (96, 96), 88)
 resize("book-header", "book-header", (1200, 270), 80)
 resize("book-header-portrait", "book-header-portrait", (800, 311), 80)

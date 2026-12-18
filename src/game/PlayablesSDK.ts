@@ -136,8 +136,6 @@ export const AD_PLACEMENT = {
   carParkPass: "car_park_pass",
   vanTime: "van_time",
   vanPass: "van_pass",
-  /** Rewarded, YouTube build (developer 2026-12-04, Quick Cut): "+10 seconds" on a finished run; optional, a daily cap, no money. */
-  quickCutExtra: "quick_cut_extra",
   /** Rewarded (developer 2026-12-17): "Time's up: +15 seconds" in Fridge Sort, Stock the shelves and Check the delivery; optional, a daily cap, no money. */
   fridgeSortTime: "fridge_sort_time",
   stockroomTime: "stockroom_time",
@@ -177,7 +175,6 @@ export type RewardedPlacement =
   | typeof AD_PLACEMENT.carParkPass
   | typeof AD_PLACEMENT.vanTime
   | typeof AD_PLACEMENT.vanPass
-  | typeof AD_PLACEMENT.quickCutExtra
   | typeof AD_PLACEMENT.fridgeSortTime
   | typeof AD_PLACEMENT.stockroomTime
   | typeof AD_PLACEMENT.inspectionTime

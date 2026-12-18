@@ -42,7 +42,7 @@ const seeded = seedSave({
     fridgeSort: { perfect: 5, stars: 15, rounds: 6 },
     collection: {
       v: 1,
-      owned: ["splash-lime"],
+      owned: ["card-sir-slice"],
       chests: 0,
       opened: 1,
       earnedDay: 0,
@@ -81,7 +81,7 @@ async function openBook(w, h) {
     if (gone) break;
     await sleep(600);
   }
-  // the way in for the normal game: Mini-games sheet > the Collection tab (no fake path through Quick Cut or "See all orders")
+  // the way in for the normal game: Mini-games sheet > the Collection tab (no fake path through "See all orders")
   await page.click(TILE);
   await page.waitForSelector('[data-testid="minigames-tab-collection"]', { timeout: 5000 });
   await sleep(300);
@@ -104,7 +104,7 @@ try {
   const owned = saved?.business?.collection?.owned ?? [];
   check(
     "K1 the live game gave the Apprentice and Sous Chef mementos, kept the old item, nothing more",
-    owned.join() === "splash-lime,memento-fridge-sort-master-1,memento-fridge-sort-master-2",
+    owned.join() === "card-sir-slice,memento-fridge-sort-master-1,memento-fridge-sort-master-2",
     owned,
   );
   const view = await page.evaluate(() => {

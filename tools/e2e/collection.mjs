@@ -1,8 +1,10 @@
-// Quick Cut's chests and the Collection Book (YouTube build, developer 2026-12-04; src/game/collection/). Needs KC_YOUTUBE_STANDIN=1 and the DEFAULT build:
-//   L1 a finished Quick Cut with a chest waiting offers "Open a chest"; opening reveals a NEW item and uses the chest up
-//   L2 the Collection button opens the book; it counts what was found and shows the item, and a splash / belt can be worn and taken off
+// The Collection Book: guest cards and mementos (YouTube build; src/game/collection/). Needs KC_YOUTUBE_STANDIN=1 and the DEFAULT build.
+// RULE CHANGE (developer 2026-12-18, Quick Cut and the collection's cosmetics removed): the book is reached from the Kitchen (Mini-games sheet > Collection), no
+// longer from a Quick Cut result card, and there is nothing to wear (the old L1b result card and L2b toggle checks went with the feature).
+//   L1 a chest waiting in the book opens there: a NEW guest card is revealed and the chest is used up
+//   L2 it counts what was found, lists the 30 cards and the mementos, and offers no splash, belt, trail, sound or Quick Cut
 //   L3 nothing moved money: wallet and ledger are exactly as they were
-//   L4 the book fits at 320x568 without sideways scroll; no page errors
+//   L4 the book fits at 320x568 without sideways scroll; L5 no page errors
 import { launch, boot, seedSave, readSave, sleep, shot } from "./harness.mjs";
 
 const results = [];
@@ -21,113 +23,54 @@ const save = seedSave({
   },
   story: { introDone: true, milestoneMask: 127, finaleSeen: false },
 });
-save.business.collection = { v: 1, owned: [], chests: 2, opened: 0, earnedDay: 0, equipped: {} };
+save.business.collection = { v: 1, owned: [], chests: 2, opened: 0, cutDay: 0 };
 await boot(page, save);
 const before = await readSave(page);
 
-await page.evaluate(() => {
-  history.replaceState(null, "", "/?quickCut");
-});
-await page.reload({ waitUntil: "networkidle0" });
-await page.waitForSelector('[data-testid="quick-cut"]', { timeout: 20000 });
-await page.waitForSelector('[data-testid="rush-results"]', { timeout: 45000 });
+await page.waitForSelector('[data-testid="minigames-shortcut"]', { timeout: 20000 });
+await page.evaluate(() => document.querySelector('[data-testid="minigames-shortcut"]').click());
+await page.waitForSelector('[data-testid="minigames-tab-collection"]', { timeout: 10000 });
 await sleep(300);
-const hasChest = await page.evaluate(
-  () => document.querySelector('[data-testid="chest-open"]')?.textContent ?? null,
+await page.waitForSelector('[data-testid="minigames-tab-collection"]', { timeout: 20000 });
+await page.evaluate(() =>
+  document.querySelector('[data-testid="minigames-tab-collection"]').click(),
 );
-await page.evaluate(() => document.querySelector('[data-testid="chest-open"]')?.click());
-await sleep(500);
-const reveal = await page.evaluate(
-  () =>
-    document.querySelector('[data-testid="chest-reveal"]')?.innerText.replace(/\s+/g, " ") ?? null,
-);
-const mid = await readSave(page);
-await shot(page, "collection-reveal");
-check(
-  "L1 a chest opens on the result card: a new item is revealed and one chest is used",
-  !!hasChest &&
-    /2/.test(hasChest) &&
-    !!reveal &&
-    /^new!/i.test(reveal) &&
-    mid.business.collection.chests === 1 &&
-    mid.business.collection.owned.length === 1,
-  { hasChest, reveal, col: mid.business.collection },
-);
-
-// L1b the result card (stars, reveal, five buttons) stays inside the window at phone and landscape sizes
-for (const [w, h] of [
-  [320, 568],
-  [360, 640],
-  [1920, 540],
-  [844, 390],
-]) {
-  await page.setViewport({ width: w, height: h });
-  await sleep(500);
-  const r = await page.evaluate(() => {
-    const c = document.querySelector('[data-testid="rush-results"]')?.getBoundingClientRect();
-    return c
-      ? { top: Math.round(c.top), bottom: Math.round(c.bottom), h: window.innerHeight }
-      : null;
-  });
-  check(`L1b the result card fits at ${w}x${h}`, !!r && r.top >= -1 && r.bottom <= r.h + 1, r);
-}
-await page.setViewport({ width: 430, height: 900 });
-await sleep(300);
-await page.evaluate(() => document.querySelector('[data-testid="quick-book"]')?.click());
 await page.waitForSelector('[data-testid="collection-book"]', { timeout: 10000 });
-await sleep(300);
-const book = await page.evaluate(() => ({
-  count: document.querySelector('[data-testid="collection-count"]')?.textContent,
+await sleep(400);
+const opened = await page.evaluate(() => {
+  const b = document.querySelector('[data-testid="collection-open-chest"]');
+  b?.click();
+  return b?.textContent ?? null;
+});
+await sleep(500);
+const after = await page.evaluate(() => ({
+  found: document.querySelector('[data-testid="collection-found"]')?.textContent ?? "",
+  count: document.querySelector('[data-testid="collection-count"]')?.textContent ?? "",
   owned: [...document.querySelectorAll('[data-owned="1"]')].map((e) =>
     e.getAttribute("data-testid"),
   ),
   items: document.querySelectorAll('[data-testid^="collection-item-"]').length,
+  mementos: !!document.querySelector('[data-testid="collection-mementos"]'),
+  text: document.querySelector('[data-testid="collection-book"]')?.innerText ?? "",
 }));
-check(
-  "L2a the book counts what was found and lists all 46 (RULE CHANGE 2026-12-15, wave 3: was 34; 22 until the twelve more guests of 2026-12-07)",
-  /^1 of 46/.test(book.count ?? "") && book.owned.length === 1 && book.items === 46,
-  book,
-);
+const mid = await readSave(page);
 await shot(page, "collection-book");
-// wear / take off a splash or belt if the found item is one (a card cannot be worn)
-const found = book.owned[0] ?? "";
-if (/splash|belt/.test(found)) {
-  const state = () =>
-    page.evaluate(
-      (id) => document.querySelector(`[data-testid="${id}"]`)?.getAttribute("data-on"),
-      found,
-    );
-  const was = await state();
-  await page.evaluate((id) => document.querySelector(`[data-testid="${id}"]`)?.click(), found);
-  await sleep(300);
-  const now = await state();
-  check("L2b tapping a splash or belt toggles wearing it", was === "1" && now === "0", {
-    was,
-    now,
-  });
-} else {
-  check("L2b (the found item is a card: nothing to wear)", true, found);
-}
-// L2c (cut feel Step 5): a chest waiting in the book can be opened right there (a chest also comes from a Masterful dish, which never passes Quick Cut's result card)
-const chestsBefore = (await readSave(page)).business.collection?.chests ?? 0;
-const opened = await page.evaluate(() => {
-  const b = document.querySelector('[data-testid="collection-open-chest"]');
-  if (!b) return null;
-  b.click();
-  return true;
-});
-await sleep(400);
-const afterOpen = await page.evaluate(() => ({
-  found: document.querySelector('[data-testid="collection-found"]')?.textContent ?? "",
-  count: document.querySelector('[data-testid="collection-count"]')?.textContent ?? "",
-}));
-const chestsAfter = (await readSave(page)).business.collection?.chests ?? 0;
 check(
-  "L2c a waiting chest opens inside the book and says what was found",
-  chestsBefore >= 1
-    ? opened === true && /You found: /.test(afterOpen.found) && chestsAfter === chestsBefore - 1
-    : opened === null,
-  { chestsBefore, chestsAfter, afterOpen },
+  "L1 a waiting chest opens inside the book: a new guest card, one chest used",
+  !!opened &&
+    /You found: /.test(after.found) &&
+    mid.business.collection.chests === 1 &&
+    mid.business.collection.owned.length === 1,
+  { opened, found: after.found, col: mid.business.collection },
+);
+check(
+  "L2 the book counts what was found, lists the 30 cards and the mementos, and has no cosmetics or Quick Cut",
+  /^1 of 30/.test(after.count) &&
+    after.owned.length === 1 &&
+    after.items === 30 &&
+    after.mementos &&
+    !/splash|belt theme|blade trail|sound pack|quick cut/i.test(after.text),
+  { count: after.count, items: after.items, owned: after.owned },
 );
 const end = await readSave(page);
 check(

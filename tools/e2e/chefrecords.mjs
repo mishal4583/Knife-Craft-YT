@@ -1,6 +1,8 @@
 // FLAKY AT 390x844 (documented 2026-12-12; CLAUDE.md "Never cheat the tests"): checks 1 and 2 fail on some runs and pass on others, with and without any change of 2026-12-11. The solver finishes
 // the cut ("stopped" is true) and the Knife Report is on screen with "Longest combo yet: 12" in one run, then in another run the Kitchen is already showing and the report is gone, so the
 // test reads an empty page. The 1280x720 run of the same flow passes. Cause not found (a timing difference at the phone size); the rules are covered by `chef-record-qa` (passes).
+// RE-CHECKED 2026-12-18 (cleanup plan item 2): three runs in a row, 6 of 6 checks each, on the current build. The flake did NOT reproduce, but its cause was never found, so a rare
+// failure may come back; if it does, it is the same timing at the phone size, not a rule change.
 // Chef Pride, Phase 0+1 (developer 2026-11-23: "the game knows I'm getting better"), restaurant build, Level 4, a one-plate service:
 //   1. after the cut the Knife Report adds a line for what the plate beat in the chef's record (here the seeded marks are low, so a real "Longest combo yet: N");
 //      a plate a hair under the next grade says so in words, never digits;

@@ -27,7 +27,6 @@ export type GameAdSpot =
   | "car_park_pass"
   | "van_time"
   | "van_pass"
-  | "quick_cut_extra"
   | "fridge_sort_time"
   | "stockroom_time"
   | "inspection_time"
@@ -44,8 +43,6 @@ export const GAME_AD_CAP: Readonly<Record<GameAdSpot, number>> = {
   car_park_pass: 1,
   van_time: 3,
   van_pass: 1,
-  /** Quick Cut's "+10 seconds" (YouTube build, developer 2026-12-04): a run can be extended a few times a day, never needed. */
-  quick_cut_extra: 3,
   /** "Time's up: +15 seconds" in the three timed sort games (developer 2026-12-17, GAME-ADS-AND-HELPERS-PLAN): once a round, never on a practice or first-ever round. */
   fridge_sort_time: 3,
   stockroom_time: 3,

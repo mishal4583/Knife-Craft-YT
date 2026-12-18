@@ -5,12 +5,11 @@
  *   C  a poster is READ-ONLY: it never changes the save, moves no money and uses no dice;
  *   D  the pictures: the manifest and the public/poster folder agree, so no request is ever made for a missing file;
  *   I  the gate (2026-12-14): one poster at a time, once a session per id, a tap is allowed, a push needs calm, the quiet start, the cap and the gap, and a loser is dropped;
- *   J  the Quick Cut streak poster: milestones only, the first run of a day only, every number from the record;
  *   K  one champion moment: no second celebration on the festival result (the memento's card already is the one);
  *   L  the unlock poster: the Festival only, derived from the level and the festival record, never nags;
  *   M  the integration wiring: ONE host in App, the bus is the only thing that shows a poster, placement in the analytics, pushes wait for calm, no storage;
  *   N  the gameplay window (2026-12-14): every festival and mini-game poster shows a REAL screenshot (a 2:1 webp from tools/e2e/posterShots.mjs), nothing drawn or invented,
- *      only when the picture exists, the streak poster honestly has none;
+ *      only when the picture exists (RULE CHANGE 2026-12-18: the Quick Cut streak poster, sections J and N4, went with Quick Cut);
  *   E  wiring: its own lazy chunk, Esc through useEscapeClose (never preventDefault), a button AND an X, scoped classes, stable analytics names,
  *      no storage of its own, and the festival list is where it appears.
  *
@@ -31,12 +30,8 @@ import {
   miniGamePoster,
   miniGamePosterDue,
   miniGamesCoach,
-  STREAK_POSTER_DAYS,
   UNLOCK_POSTER_LEVELS,
   festivalListCoach,
-  quickCutPoster,
-  quickCutPosterDue,
-  streakAfterRun,
   unlockPoster,
   type PosterData,
 } from "../src/game/poster/posterData";
@@ -48,7 +43,6 @@ import {
 } from "../src/game/poster/posterGate";
 import { festivalPrize, festivalPurse } from "../src/game/festival/rewards";
 import { FESTIVAL_FIRST_LEVEL } from "../src/game/festival/events";
-import type { QuickInfo } from "../src/game/quickCut/progress";
 import { MINI_GAMES, miniGameViews } from "../src/game/business/miniGames";
 import { requiredPlayDone, withRequiredPlayed } from "../src/game/business/requiredPlays";
 import { DESSERT_RUN_FIRST_LEVEL } from "../src/game/business/dessertRun";
@@ -593,80 +587,6 @@ console.log("I. The gate");
   );
 }
 
-console.log("J. The Quick Cut streak poster");
-{
-  const info = (streak: number, playedToday: boolean, best = 800): QuickInfo => ({
-    best,
-    dailyBest: 0,
-    streak,
-    playedToday,
-    seed: 1,
-  });
-  assert(
-    streakAfterRun(info(0, false)) === 1 &&
-      streakAfterRun(info(2, false)) === 3 &&
-      streakAfterRun(info(4, true)) === 4 &&
-      streakAfterRun(info(0, true)) === 1,
-    "J1: the streak after a run is computed from the record before it: a gap starts at 1, yesterday adds one, today's repeat keeps it",
-  );
-  assert(
-    STREAK_POSTER_DAYS.every((d, i, a) => i === 0 || d > a[i - 1]!) && STREAK_POSTER_DAYS[0]! >= 2,
-    "J2: the milestones rise and start at 2 (a banner for day 1 or every day would be noise)",
-  );
-  assert(
-    quickCutPosterDue(info(1, false)) && // day 2
-      quickCutPosterDue(info(2, false)) && // day 3
-      quickCutPosterDue(info(6, false)) && // day 7
-      !quickCutPosterDue(info(3, false)) && // day 4 is not a milestone
-      !quickCutPosterDue(info(0, false)), // day 1 is not one either
-    "J3: due on the first run of a day that reaches a milestone (days 2, 3, 7) and on no other day (day 1 and day 4 show nothing)",
-  );
-  assert(
-    !quickCutPosterDue(info(6, true)) && !quickCutPosterDue(info(1, true)),
-    "J4: a second run the same day shows nothing (playedToday), so it is at most one a day",
-  );
-  const p = quickCutPoster(info(6, false, 900), { score: 1240 });
-  assert(
-    p.id === "quickcut-streak-7" &&
-      p.title === "7-day streak" &&
-      p.placement === "streak" &&
-      p.hero.file === "ev-streak",
-    "J5: it names the real day count and uses the flame hero",
-    p,
-  );
-  assert(
-    p.facts.some((f) => f.bar?.on === 7 && f.bar.of === 7) &&
-      p.facts.some((f) => f.text === "Best: 1240"),
-    "J6: the week bar and the best are real (the week position from the streak, the best the higher of the saved best and this run)",
-    p.facts,
-  );
-  const w = quickCutPoster(info(1, false), { score: 100 });
-  assert(
-    w.facts.some((f) => f.bar?.on === 2 && f.bar.of === 7),
-    "J7: the bar fills with the streak (day 2 = 2 of 7) and wraps each week",
-    w.facts,
-  );
-  const bad = [p, w, quickCutPoster(info(29, false), { score: 5 })].flatMap((x) =>
-    [x.title, x.line, x.cta, x.kicker, ...x.facts.map((f) => f.text)].filter(
-      (t) =>
-        t.length > POSTER_LINE_MAX ||
-        /!{2,}|hurry|only \d+ left|last chance|don't lose|dont lose|miss out/i.test(t),
-    ),
-  );
-  assert(
-    bad.length === 0,
-    "J8: short copy and no guilt, hurry or scarcity wording ('don't lose your streak' is exactly what we refuse)",
-    bad,
-  );
-  const rush = read("src/components/kc/prepRush/PrepRush.tsx");
-  assert(
-    /!frontDoorRef\.current && pre && quickCutPosterDue\(pre\)/.test(rush) &&
-      /kind: "push"/.test(rush) &&
-      /phaseRef\.current !== "results"/.test(rush),
-    "J9: the poster is a pushed one, never over the first-screen taster, and only if the player is still on the result a moment later",
-  );
-}
-
 console.log("K. One champion moment");
 {
   // DECIDED 2026-12-14 (plan section 3 D, revised): a champion poster would double the Congratulations card that the memento system already opens, once, on the next
@@ -767,7 +687,7 @@ console.log("M. Integration wiring");
   const callers = [
     "src/components/kc/festival/FestivalScreen.tsx",
     "src/components/kc/MiniGamesSheet.tsx",
-    "src/components/kc/prepRush/PrepRush.tsx",
+    // RULE CHANGE (developer 2026-12-18): PrepRush no longer offers a poster (the streak poster went with Quick Cut)
     "src/components/kc/poster/PosterHost.tsx",
   ];
   assert(
@@ -785,8 +705,9 @@ console.log("M. Integration wiring");
     "M5: poster_shown, poster_cta and poster_closed carry the placement, so each can be judged alone",
   );
   assert(
-    /const pushCalm =[\s\S]*?!tasterActive;/.test(app) && /setPosterCalm\(calm\)/.test(host),
-    "M6: a pushed poster needs calm: no story, level reward, service check, ad, celebration, notice or first-screen taster is up",
+    /const pushCalm =[\s\S]*?businessNoticeQueue\.length === 0;/.test(app) &&
+      /setPosterCalm\(calm\)/.test(host),
+    "M6: a pushed poster needs calm: no story, level reward, service check, ad, celebration or notice is up (RULE CHANGE 2026-12-18: there is no first-screen taster)",
   );
   assert(
     /class PosterGuard/.test(host) &&
@@ -798,13 +719,13 @@ console.log("M. Integration wiring");
       /requestIdleCallback/.test(bus),
     "M8: a due poster's hero is fetched when idle, so it opens with its picture",
   );
-  const allowed = ["festival", "minigame", "streak", "unlock"];
+  const allowed = ["festival", "minigame", "unlock"];
   const placements = [...read("src/game/poster/posterData.ts").matchAll(/placement: "(\w+)"/g)].map(
     (m) => m[1]!,
   );
   assert(
-    placements.length >= 4 && placements.every((x) => allowed.includes(x)),
-    "M9: every poster has one of the four placements",
+    placements.length >= 3 && placements.every((x) => allowed.includes(x)),
+    "M9: every poster has one of the three placements (RULE CHANGE 2026-12-18: the streak placement went with Quick Cut)",
     placements,
   );
 }
@@ -835,12 +756,6 @@ console.log("N. The gameplay window");
   assert(
     !!unlock?.shot && have.has(unlock.shot.file),
     "N3: the Festival-opens poster shows a real festival board",
-  );
-  assert(
-    quickCutPoster({ best: 0, dailyBest: 0, streak: 1, playedToday: false, seed: 1 } as QuickInfo, {
-      score: 1,
-    }).shot === undefined,
-    "N4: the streak poster has no window (the cutting board is plain; it keeps its painted flame): no picture is ever faked",
   );
   // every shot is a 2:1 lossy webp (the window's shape) under the 90 KB piece limit; read from the file header
   const bad: string[] = [];

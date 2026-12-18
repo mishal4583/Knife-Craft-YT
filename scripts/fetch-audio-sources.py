@@ -59,21 +59,10 @@ FILES = [
     ("feel", "323707.mp3", "https://cdn.freesound.org/previews/323/323707_950925-hq.mp3", "ooh!.wav, Reitanna (Freesound, CC0)", "https://freesound.org/people/Reitanna/sounds/323707/"),
     ("feel", "445964.mp3", "https://cdn.freesound.org/previews/445/445964_9159316-hq.mp3", "Cartoon - Uh-Oh!, Breviceps (Freesound, CC0)", "https://freesound.org/people/Breviceps/sounds/445964/"),
     ("feel", "457341.mp3", "https://cdn.freesound.org/previews/457/457341_9549305-hq.mp3", "High Pitch Oops.wav, travississimo (Freesound, CC0)", "https://freesound.org/people/travississimo/sounds/457341/"),
-    ("feel", "458572.mp3", "https://cdn.freesound.org/previews/458/458572_9571654-hq.mp3", "Bonk.wav, facklere (Freesound, CC0)", "https://freesound.org/people/facklere/sounds/458572/"),
-    ("feel", "871191.mp3", "https://cdn.freesound.org/previews/871/871191_19181807-hq.mp3", "Comedic Loud Bonk, cb9382 (Freesound, CC0)", "https://freesound.org/people/cb9382/sounds/871191/"),
-    ("feel", "882289.mp3", "https://cdn.freesound.org/previews/882/882289_19512113-hq.mp3", "Cartoon Bonk Head Hit, Qvantor (Freesound, CC0)", "https://freesound.org/people/Qvantor/sounds/882289/"),
-    ("feel", "741368.mp3", "https://cdn.freesound.org/previews/741/741368_16104671-hq.mp3", "Cartoon Pop, Mish7913 (Freesound, CC0)", "https://freesound.org/people/Mish7913/sounds/741368/"),
-    ("feel", "321163.mp3", "https://cdn.freesound.org/previews/321/321163_5481182-hq.mp3", "TOONY pops.wav, mikala_oidua (Freesound, CC0)", "https://freesound.org/people/mikala_oidua/sounds/321163/"),
-    ("feel", "506546.mp3", "https://cdn.freesound.org/previews/506/506546_6142149-hq.mp3", "Pop 01, LilMati (Freesound, CC0)", "https://freesound.org/people/LilMati/sounds/506546/"),
-    ("feel", "106392.mp3", "https://cdn.freesound.org/previews/106/106392_367313-hq.mp3", "carrotnom.wav, j1987 (Freesound, CC0)", "https://freesound.org/people/j1987/sounds/106392/"),
-    ("feel", "388020.mp3", "https://cdn.freesound.org/previews/388/388020_7280678-hq.mp3", "Celery Snap 2.wav, saturdaysoundguy (Freesound, CC0)", "https://freesound.org/people/saturdaysoundguy/sounds/388020/"),
     # developer 2026-12-07: the festival's sizzle and the applause of the achievement cards. Freesound CC0 (each page read for its public-domain-zero link and author on 2026-12-07).
     ("fx", "753538.mp3", "https://cdn.freesound.org/previews/753/753538_12863902-hq.mp3", "Frying Bacon, Seamless Loop, HECKFRICKER (Freesound, CC0)", "https://freesound.org/people/HECKFRICKER/sounds/753538/"),
     ("fx", "462362.mp3", "https://cdn.freesound.org/previews/462/462362_9159316-hq.mp3", "Small applause, Breviceps (Freesound, CC0)", "https://freesound.org/people/Breviceps/sounds/462362/"),
-    ("feel", "862074.mp3", "https://cdn.freesound.org/previews/862/862074_15375955-hq.mp3", "260710- Celery Stalk Snap 2, Valerie-Vivegnis (Freesound, CC0)", "https://freesound.org/people/Valerie-Vivegnis/sounds/862074/"),
-    # Quick Cut pot version (developer 2026-12-16): the splash of a piece dropping into the soup. Freesound CC0 upload, the site's high-quality preview; the page was read for its CC0 licence
     # (Creative Commons 0 link) and its author on 2026-12-16.
-    ("feel", "829677.mp3", "https://cdn.freesound.org/previews/829/829677_13307919-hq.mp3", "Landing in Water (a glass ball into a small pot of water), AardsReal (Freesound, CC0)", "https://freesound.org/people/AardsReal/sounds/829677/"),
 ]
 ZIPS = [
     ("rpg", "rpg_sound_pack.zip", OGA + "rpg_sound_pack.zip", "RPG Sound Pack, artisticdude", "https://opengameart.org/content/rpg-sound-pack"),

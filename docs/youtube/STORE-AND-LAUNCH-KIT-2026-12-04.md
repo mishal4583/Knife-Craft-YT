@@ -9,12 +9,12 @@ Rules: no logos in thumbnails (YouTube), English only, no claim the game cannot 
 **Description:**
 Pick a name for your restaurant and start cutting right away. Swipe through tomatoes, onions and more, plate the dish and serve your first guest in about a minute.
 Then build your kitchen, hire a team and cook your way to the top of the city ranking.
-Want a quick break? Play Quick Cut: 30 seconds on the belt, no fails, and find chests with juice splashes, belt colours and silly guests like Sir Slice and Judge Onion.
+Collect silly guest cards like Sir Slice and Judge Onion as your cutting gets better, and play the kitchen mini-games.
 Touch or mouse. Plays in a minute, saves your progress for you.
 **Not in the text on purpose:** "free", prices, ad words, ratings, "best", other platforms, accessibility tags (only the three in `ACCESSIBILITY-TAGS.md`, after a manual pass).
 
 ## Screenshots (made, in `youtube/screenshots/`, by `tools/e2e/ytshots.mjs`)
-Phone 1080 x 1920 and wide 1920 x 1080: 1 name the restaurant, 2 the first cut (the order and Start Cooking), 3 Quick Cut with a worn belt and splash, 4 the chest, 5 the Collection Book.
+Phone 1080 x 1920 and wide 1920 x 1080: 1 name the restaurant, 2 the first cut (the order and Start Cooking), 3 the Collection Book.
 Re-run the script after any art change. Check each by eye before upload: no debug text, no test name, the right language.
 
 ## Preview video (15 to 20 s) shot list

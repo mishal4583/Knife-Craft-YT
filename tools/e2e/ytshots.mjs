@@ -1,4 +1,4 @@
-// Store screenshots for the YouTube build (checklist 9.2): the new opening and Quick Cut, phone (1080x1920 at 3x of 360x640) and landscape (1920x1080). Writes
+// Store screenshots for the YouTube build (checklist 9.2): the opening and the Collection, phone (1080x1920 at 3x of 360x640) and landscape (1920x1080). Writes
 // youtube/screenshots/*.png (a deliverable folder, not shipped in the build). Needs KC_YOUTUBE_STANDIN=1 and the default build on :4173.
 // Run:  KC_YOUTUBE_STANDIN=1 node tools/e2e/ytshots.mjs
 import fs from "node:fs";
@@ -40,7 +40,7 @@ for (const [tag, vp] of [
   await sleep(2500);
   await snap(`${tag}-2-first-cut`);
 
-  // Quick Cut with a worn splash and a belt theme, mid-run and at the end
+  // the Collection Book, with a few guests found
   const save = seedSave({
     credits: 1500,
     levelProgress: {
@@ -52,43 +52,21 @@ for (const [tag, vp] of [
   });
   save.business.collection = {
     v: 1,
-    owned: [
-      "splash-lime",
-      "belt-mint",
-      "card-sir-slice",
-      "card-judge-onion",
-      "card-professor-pickle",
-    ],
+    owned: ["card-sir-slice", "card-judge-onion", "card-professor-pickle"],
     chests: 1,
-    opened: 5,
-    earnedDay: 0,
-    equipped: { splash: "splash-lime", belt: "belt-mint" },
+    opened: 3,
+    cutDay: 0,
   };
   await boot(page, save);
-  await page.evaluate(() => history.replaceState(null, "", "/?quickCut"));
-  await page.reload({ waitUntil: "networkidle0" });
-  await page.waitForSelector('[data-testid="quick-cut"]');
-  await sleep(1200);
-  // a few swipes so the pieces fly
-  const box = await page.evaluate(() => {
-    const r = document.querySelector('[data-testid="prep-rush-viewport"]').getBoundingClientRect();
-    return { x: r.x, y: r.y, w: r.width, h: r.height };
-  });
-  for (let i = 0; i < 6; i++) {
-    const x = box.x + box.w * (0.25 + 0.08 * i);
-    const y = box.y + box.h * 0.42;
-    await page.mouse.move(x, y - box.h * 0.12);
-    await page.mouse.down();
-    await page.mouse.move(x, y + box.h * 0.12, { steps: 6 });
-    await page.mouse.up();
-    await sleep(220);
-  }
-  await snap(`${tag}-3-quick-cut`);
-  await page.waitForSelector('[data-testid="rush-results"]', { timeout: 45000 });
-  await page.evaluate(() => document.querySelector('[data-testid="chest-open"]')?.click());
-  await snap(`${tag}-4-chest`);
-  await page.evaluate(() => document.querySelector('[data-testid="quick-book"]')?.click());
+  await page.waitForSelector('[data-testid="minigames-shortcut"]', { timeout: 20000 });
+  await page.evaluate(() => document.querySelector('[data-testid="minigames-shortcut"]').click());
+  await page.waitForSelector('[data-testid="minigames-tab-collection"]');
+  await sleep(300);
+  await page.waitForSelector('[data-testid="minigames-tab-collection"]', { timeout: 20000 });
+  await page.evaluate(() =>
+    document.querySelector('[data-testid="minigames-tab-collection"]').click(),
+  );
   await page.waitForSelector('[data-testid="collection-book"]');
-  await snap(`${tag}-5-collection`);
+  await snap(`${tag}-3-collection`);
 }
 await browser.close();

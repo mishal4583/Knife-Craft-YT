@@ -90,7 +90,6 @@ import {
   requiredIn,
 } from "@/game/restaurant/requiredUpgrades";
 import type { SaveData } from "@/game/SaveManager";
-import { quickInfoOf, quickTileLine } from "@/game/quickCut/progress";
 import { ScrollCue } from "./common/ScrollCue";
 import { IngredientIcon } from "@/components/kc/common/IngredientIcon";
 import { AskPaigeButton } from "./assistant/AskPaigeButton";
@@ -1157,34 +1156,6 @@ export function OrderBoard({
                     : `ongoing earnings · up to ${formatUsd(ENDLESS_DAILY_COIN_CAP).replace(/\.00$/, "")}/day`}
               </span>
             </button>
-            {/* Quick Cut (YouTube build only, developer 2026-12-04): 30 seconds on the same belt, no intro, no fail, no money (Reputation for 3 stars, a cosmetic chest). */}
-            {YOUTUBE_OPENING ? (
-              <button
-                type="button"
-                onClick={() => go("quick-cut")}
-                data-testid="quick-cut-tile"
-                className="press col-span-2 flex items-center gap-3 rounded-[16px] border border-sage/40 bg-sage/15 px-3 py-2.5 text-left"
-              >
-                <img
-                  src={collectionArt("tile-quickcut")}
-                  alt=""
-                  width={96}
-                  height={96}
-                  className="h-10 w-10 shrink-0"
-                />
-                <span className="min-w-0">
-                  <span className="block font-display text-[13.5px] font-black text-walnut-dark">
-                    Quick Cut
-                  </span>
-                  <span
-                    className="block font-hand text-[13px] text-walnut-dark"
-                    data-testid="quick-cut-tile-line"
-                  >
-                    {quickTileLine(quickInfoOf(save, new Date()))}
-                  </span>
-                </span>
-              </button>
-            ) : null}
             {YOUTUBE_OPENING ? (
               <button
                 type="button"
@@ -1206,7 +1177,7 @@ export function OrderBoard({
                   <span className="block font-hand text-[13px] text-walnut-dark">
                     {openableChests(save) > 0
                       ? `${openableChests(save)} chest${openableChests(save) === 1 ? "" : "s"} waiting!`
-                      : "chests, splashes, trails and silly guests"}
+                      : "silly guest cards and your mementos"}
                   </span>
                 </span>
               </button>

@@ -13,11 +13,9 @@ import { cityRanking } from "@/game/restaurant/cityRanking";
 import { musicVolumeOf } from "@/game/AudioManager";
 import { ReputationNews } from "@/components/kc/ReputationNews";
 import {
-  withChestEarned,
   withCutChestEarned,
   cutLookOf,
   withChestOpened,
-  withEquipped,
   type CollectionItem,
 } from "@/game/collection/collection";
 import { withFreePlayWin, type FreePlayGame } from "@/game/restaurant/playHype";
@@ -246,7 +244,9 @@ import {
 import {
   celebrationFor,
   dareCelebration,
+  enqueueCelebration,
   leagueCelebration,
+  nextCelebration,
   type Celebration,
 } from "@/game/restaurant/celebrations";
 import { afterServeChips, nextCustomerHidden } from "@/game/restaurant/afterServe";
@@ -296,12 +296,9 @@ import { CelebrationCard } from "@/components/kc/common/CelebrationCard";
 import { withVanClear } from "@/game/business/vanClears";
 import { recordEndlessDayStars, starsForDay } from "@/game/restaurant/restaurantStanding";
 import { RESTAURANT_MODE } from "@/game/config/restaurantMode";
-import { YOUTUBE_FRONT_DOOR, YOUTUBE_OPENING } from "@/game/config/youtubeOpening";
-import { loadPrepRush } from "@/components/kc/prepRush/lazyPrepRush";
-import { warmPotArt } from "@/game/config/potMode";
+import { YOUTUBE_OPENING } from "@/game/config/youtubeOpening";
 import { mapDishIds } from "@/game/restaurant/mapDishes";
 import { preloadRestaurantScreens } from "@/components/kc/restaurantChunk";
-import { needsTaster, withQuickRun, withTasterDone, type QuickRun } from "@/game/quickCut/progress";
 import { settleMementos } from "@/game/collection/mementos";
 import { marketPlanFor } from "@/game/restaurant/marketPlan";
 import {
@@ -793,7 +790,7 @@ export function App() {
   setDisplayMeasure(RESTAURANT_MODE && save ? measureOf(save) : "lb");
   // Settings → Reduced motion: calm animations everywhere (styles.css .kc-reduced-motion).
   // The people's pictures are fetched in the background once the game is up, so a guest is never missing while its sheet downloads.
-  // A brand-new player (no level finished yet) is on the Quick Cut taster, the name card and Level 1's cutting, whose own files (the belt's code, the pot's pieces, the knife) need the line first;
+  // A brand-new player (no level finished yet) is on the name card and Level 1's cutting, whose own files (the knife, the food) need the line first;
   // the 33 sheets (1.7 MB) wait a little longer for them (load audit 2026-12-17). Everyone else: as before, 3 s after the game is up.
   useEffect(() => {
     if (save) preloadPeopleSheets(save.levelProgress.completedLevelIds.length === 0 ? 15000 : 3000);
@@ -947,7 +944,7 @@ export function App() {
     ? restaurantLevelOf(save.levelProgress) >= SECOND_FLOOR_FROM_LEVEL
     : false;
   const warmReady = !!save;
-  // a brand-new player (no level finished) is on the taster, the name card and Level 1's cutting: their own files get the line for the first seconds
+  // a brand-new player (no level finished) is on the name card and Level 1's cutting: their own files get the line for the first seconds
   const warmNewPlayer = save ? save.levelProgress.completedLevelIds.length === 0 : false;
   // the plates the Restaurant map's waiters carry (a key, so the effect runs again only when the dishes change)
   const warmDishKey = save ? mapDishIds(save).join(",") : "";
@@ -1053,7 +1050,15 @@ export function App() {
   // Paige's notebook sheet and a tip she is asked to say again (components/kc/assistant).
   const [paigeNotebook, setPaigeNotebook] = useState(false);
   // A moment worth feeling (game/restaurant/celebrations.ts): the ranking climbed, popularity rose, a spotless run.
-  const [celebration, setCelebration] = useState<Celebration | null>(null);
+  // Cards that come while one is open WAIT their turn (`celebrations.ts` `enqueueCelebration`); the card in front is the first of the list. `setCelebration(card)` adds one,
+  // `setCelebration(null)` closes the one in front and shows the next.
+  const [celebrationList, setCelebrationList] = useState<Celebration[]>([]);
+  const celebration: Celebration | null = celebrationList[0] ?? null;
+  const setCelebration = useCallback((card: Celebration | null) => {
+    setCelebrationList((list) =>
+      card === null ? nextCelebration(list) : enqueueCelebration(list, card),
+    );
+  }, []);
   /** A poster is up (components/kc/poster/posterBus.ts): the calm moments below wait for it, so nothing stacks on a poster. */
   const posterOpen = usePosterOpen();
   /** The titles of dares won and not yet told on their own card (developer 2026-12-03): a dare's card waits behind any other card and the level notice. */
@@ -1141,16 +1146,6 @@ export function App() {
         // Test hook, as the other mini-games have: ?carPark opens the Car Park straight away.
         if (typeof location !== "undefined" && /[?&]carPark\b/.test(location.search))
           setScreen("car-park");
-        // Test hook (YouTube build): ?quickCut opens Quick Cut straight away, so it can be tried on a phone.
-        if (
-          YOUTUBE_OPENING &&
-          typeof location !== "undefined" &&
-          /[?&]quickCut\b/.test(location.search)
-        )
-          setScreen("quick-cut");
-        // The front door (developer 2026-12-12, "Quick Cut first"): a brand-new player's first screen is the Quick Cut taster (config/youtubeOpening.ts).
-        if (RESTAURANT_MODE && YOUTUBE_FRONT_DOOR && isFreshSave && needsTaster(loaded))
-          setScreen("quick-cut");
         // Dessert Run (was Plating Belt) stays isolated behind a developer preview until its
         // real-phone gameplay gate is approved: ?dessertRun=18.
         const dessertRunPreview =
@@ -1223,25 +1218,12 @@ export function App() {
           });
         }
         const first: string[] = [];
-        // A brand-new player's first screen is the Quick Cut taster, which shows none of the Kitchen's pictures: the loading screen waits only for the fonts and the code (Gate 4: sooner).
-        const tasterFirst =
-          RESTAURANT_MODE && YOUTUBE_FRONT_DOOR && isFreshSave && needsTaster(loaded);
-        if (tasterFirst) {
-          // nothing else to wait for
-        } else if (isFreshSave && shouldRunIntro(synced)) first.push(intro1Url, intro2Url);
+        if (isFreshSave && shouldRunIntro(synced)) first.push(intro1Url, intro2Url);
         else {
           first.push(
             KITCHEN_SKIN_SRC[kitchenUpgradeOrDefault(synced.equippedKitchenUpgradeId).asset],
           );
           if (RESTAURANT_MODE && assistantHired(synced)) first.push(paigeUrl("cutout-point"));
-        }
-        // A brand-new player's first screen is the Quick Cut taster (YOUTUBE_FRONT_DOOR). The loading screen waits only for the first screen's code, as for everyone: the taster's SHELL
-        // (TasterShell, no Phaser) paints with it, and the belt's code (Phaser) is started now so it arrives while the player reads "Swipe through the food!". The platform hears
-        // "game ready" when the belt can be touched (PrepRush, `onReady`), not before.
-        if (RESTAURANT_MODE && YOUTUBE_FRONT_DOOR && isFreshSave && needsTaster(loaded)) {
-          void loadPrepRush();
-          // the pot's painted pieces start now too, beside the belt's code, so they are here by the first touch
-          warmPotArt();
         }
         void preloadCritical(first, { from: 0.5, also: [loadScreensRouter()] }).then(finishBoot);
       })
@@ -2555,46 +2537,13 @@ export function App() {
     watch: watchGameAd,
   };
 
-  /** Quick Cut (YouTube build) finished with `stars`: the 3-star round makes the restaurant better known, once a game day (reputation.ts). No money. */
-  function quickCutDone(stars: number) {
-    const current = saveRef.current;
-    if (!RESTAURANT_MODE || !current) return;
-    const known = withGameReputation(current, "quick-cut", stars);
-    // A 3-star run also earns a cosmetic chest, once a game day (collection/collection.ts). Never money.
-    const next = stars >= 3 ? withChestEarned(known) : known;
-    if (next !== current) persist(next);
-  }
-
-  /** A finished Quick Cut run: the saved best, today's challenge best and the day streak (quickCut/progress.ts). No money, no ledger. */
-  function quickCutRun(run: QuickRun) {
-    const current = saveRef.current;
-    if (!RESTAURANT_MODE || !current) return;
-    persist(withQuickRun(current, run, new Date()));
-  }
-
-  /** The first-screen taster is over: on to the restaurant (the name card, then Level 1) and never shown again. */
-  function finishTaster() {
-    const current = saveRef.current;
-    if (!current) return;
-    persist(withTasterDone(current));
-    setScreen("kitchen");
-  }
-
-  /** Opens one of Quick Cut's chests: a cosmetic is added to the Collection (collection/collection.ts). No money, no ledger. */
+  /** Opens a waiting chest: a guest card is added to the Collection (collection/collection.ts). No money, no ledger. */
   function openChest(): CollectionItem | null {
     const current = saveRef.current;
     if (!current) return null;
     const { save: next, item } = withChestOpened(current);
     if (item) persist(next);
     return item;
-  }
-
-  /** The Collection Book: wear a splash or belt, or take it off. */
-  function equipCollection(kind: "splash" | "belt" | "trail" | "sound", id: string | null) {
-    const current = saveRef.current;
-    if (!current) return;
-    const next = withEquipped(current, kind, id);
-    if (next !== current) persist(next);
   }
 
   /** The player finished a round of a game that must be played once (business/requiredPlays.ts: its first practice round pays Hype). No money. */
@@ -5092,15 +5041,8 @@ export function App() {
   }, [showIntro]);
 
   // No intro in the YouTube build: the naming card is the first thing a new player can touch, so the game is ready then.
-  // The front door (config/youtubeOpening.ts YOUTUBE_FRONT_DOOR): a brand-new player's first touchable screen is the Quick Cut taster, so the name card waits for "Open your restaurant".
-  const tasterActive = RESTAURANT_MODE && YOUTUBE_FRONT_DOOR && !!save && needsTaster(save);
   const namingCardShown =
-    RESTAURANT_MODE &&
-    !!save &&
-    save.story.introDone &&
-    !showIntro &&
-    needsRestaurantName(save) &&
-    !tasterActive;
+    RESTAURANT_MODE && !!save && save.story.introDone && !showIntro && needsRestaurantName(save);
   useEffect(() => {
     if (!namingCardShown) return;
     const raf = requestAnimationFrame(() => requestAnimationFrame(() => gameReady()));
@@ -5145,10 +5087,7 @@ export function App() {
         ? "off"
         : closingShown
           ? "night"
-          : screen === "gameplay" ||
-              screen === "prep-rush" ||
-              screen === "quick-cut" ||
-              screen === "festival"
+          : screen === "gameplay" || screen === "prep-rush" || screen === "festival"
             ? "cutting" // (the festival is a rush: the livelier loop, developer 2026-11-29)
             : "kitchen";
   useEffect(() => AudioManager.setMusicMood(musicMood), [musicMood]);
@@ -5218,7 +5157,7 @@ export function App() {
         rank: pending.rank,
         promoted: pending.promoted,
       });
-  }, [save, screen, celebration, levelRewardNotice, storyEvent]);
+  }, [save, screen, celebration, levelRewardNotice, storyEvent, setCelebration]);
   // Cash left on the table is optional to collect (developer 2026-10-30): it waits, saved with
   // the order, until the player collects it (Kitchen button, or the Collect cash button); the next
   // served order's cash first takes it in (withPendingCash), and closing needs it in the till.
@@ -5248,7 +5187,6 @@ export function App() {
     milestoneNoticeQueue.length === 0 &&
     businessNoticeQueue.length === 0 &&
     !(RESTAURANT_MODE && save.story.introDone && needsRestaurantName(save)) &&
-    !tasterActive &&
     !(
       RESTAURANT_MODE &&
       !meetPending &&
@@ -5665,11 +5603,7 @@ export function App() {
   // Name the restaurant once (developer 2026-10-17): after the intro, before Level 1 starts;
   // an existing save is asked on its next launch. PICKED from a list, never typed (YouTube build).
   const askRestaurantName =
-    RESTAURANT_MODE &&
-    save.story.introDone &&
-    !showIntro &&
-    needsRestaurantName(save) &&
-    !tasterActive;
+    RESTAURANT_MODE && save.story.introDone && !showIntro && needsRestaurantName(save);
 
   // Grandma points at a section that just opened (firstLevels.ts SECTION_POINTER):
   // on the Kitchen only, when nothing else is on screen.
@@ -5764,7 +5698,7 @@ export function App() {
     !paigeNotebook &&
     (screen === "kitchen" || screen === "restaurant-map");
   // POSTERS pushed on their own (components/kc/poster/posterBus.ts, plan POSTERS-INTEGRATION section 4): the gate may show one only when nothing else is on
-  // screen. A poster that arrives mid-screen (a Quick Cut streak, a festival champion) uses this; the unlock poster also needs a calm Kitchen below.
+  // screen. A poster that arrives mid-screen (a festival champion) uses this; the unlock poster also needs a calm Kitchen below.
   const pushCalm =
     !!save &&
     !showIntro &&
@@ -5779,8 +5713,7 @@ export function App() {
     !celebration &&
     !restorationReveal &&
     milestoneNoticeQueue.length === 0 &&
-    businessNoticeQueue.length === 0 &&
-    !tasterActive;
+    businessNoticeQueue.length === 0;
   // THE UNLOCK POSTER (posterData.ts): the Festival has opened and the player has not entered one; offered on a calm Kitchen visit that has nothing more
   // important (no guide step, Dare popup, Paige tip or Grandma's pointer), a moment after arriving.
   const unlockData =
@@ -6220,12 +6153,7 @@ export function App() {
                   carParkAction={carParkAction}
                   carParkTowAd={watchCarParkTowAd}
                   requiredGamePlayed={requiredGamePlayed}
-                  quickCutDone={quickCutDone}
-                  quickCutRun={quickCutRun}
-                  tasterActive={tasterActive}
-                  finishTaster={finishTaster}
                   openChest={openChest}
-                  equipCollection={equipCollection}
                   gameAds={gameAds}
                   cleanerCleans={cleanerCleans}
                   rushAdAvailable={rewardedAdsAvailable()}

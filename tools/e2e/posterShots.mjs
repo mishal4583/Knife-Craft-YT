@@ -1,9 +1,9 @@
 // POSTER SCREENSHOTS (developer 2026-12-14, "add a screenshot of the actual game play"): takes the pictures shown in the poster's gameplay window from the REAL
 // game, never a mock-up, so a poster can only show what the player will really play. One landscape frame per festival (the third stage's board: nothing
-// locked, the rival's name is not in the cropped part) and per mini-game, plus Quick Cut. Raw PNGs go to the cache folder (default D:/Cache/posterShots),
+// locked, the rival's name is not in the cropped part) and per mini-game. Raw PNGs go to the cache folder (default D:/Cache/posterShots),
 // then `python scripts/make-poster-shots.py` crops, shrinks and writes public/poster/shot-<id>.webp and the manifest.
 //
-//   KC_YOUTUBE_STANDIN=1 KC_URL=http://localhost:4173/ node tools/e2e/posterShots.mjs [festival|minigames|quickcut|all] [id,id...]
+//   KC_YOUTUBE_STANDIN=1 KC_URL=http://localhost:4173/ node tools/e2e/posterShots.mjs [festival|minigames|all] [id,id...]
 //
 // Re-run it whenever the game's art changes; the posters follow. Prints one line per picture.
 import fs from "node:fs";
@@ -38,7 +38,7 @@ const saveAt = (n, extra = {}) =>
 // every picture has the same shape (about 1.8 : 1) so the poster window never has to guess
 const W = 1100;
 const H = 610;
-const { browser, page, logs } = await launch({ taster: false });
+const { browser, page, logs } = await launch();
 const done = [];
 
 async function open(query, level = 40, w = W, h = H, save = saveAt(level)) {
@@ -205,25 +205,8 @@ async function miniGames() {
   }
 }
 
-// ---- Quick Cut: a run in progress
-async function quickCut() {
-  if (!wanted("quickcut")) return;
-  try {
-    await open("?quickCut", 40, 430, 900);
-    await sleep(1500);
-    // start it through its own button when the intro card is up
-    const start = await page.$(q("rush-start"));
-    if (start) await start.click();
-    await sleep(7000);
-    await take("quickcut");
-  } catch (e) {
-    console.log("FAILED quickcut", String(e).slice(0, 160));
-  }
-}
-
 if (group === "all" || group === "festival") await festivals();
 if (group === "all" || group === "minigames") await miniGames();
-if (group === "quickcut") await quickCut(); // (not part of "all": the cutting board is plain, so the streak poster keeps its painted flame)
 await browser.close();
 console.log(`\n${done.length} picture(s) in ${OUT_DIR}`);
 const bad = logs.filter((l) => !/favicon|ERR_FAILED|net::/.test(l));

@@ -8,9 +8,9 @@
 //   G Step 2, the ladder: three tiers of the combo (4 / 7 / 10) glow the board's edge, swell the cutting music and pop an original word; off at calm and juicy, capped, rule-free
 //   H Step 3, the cast: one of the six guest-card characters peeks in with a short original line (hype on a tier-up, wow at the top; the wince at the avalanche went with the avalanche, 2026-12-12); spicy and up only, its own card as the picture, rule-free
 //   I Step 4, the golden cut: a seeded surprise in the middle of a dish (a gold burst, a chime, a word, the cast's wow); one a step, never first three nor the last cut; changes nothing else
-//   J Step 5, collect it: the blade trail (a Collection item) colours the cutting; a Masterful dish earns a chest (collection-qa T)
-//   L Review 2026-12-06: faces only on vegetables and fruit at the special moments, the food's sound before the pack's, perfect seam, anticipation, finish, roles, Calm cuts
-//   K The cast's voices and the three cut-sound packs: fifteen recorded CC0 files, credited, small, played from files at each character's own pitch
+//   J Step 5, collect it: a Masterful dish earns a chest (collection-qa T). RULE CHANGE (developer 2026-12-18): the blade trails and cut-sound packs are gone
+//   L Review 2026-12-06: faces only on vegetables and fruit at the special moments, perfect seam, anticipation, finish, roles, Calm cuts
+//   K The cast's voices: six recorded CC0 files, credited, small, played from files at each character's own pitch
 //   F Step 1, the juicier cut: the table is calm/juicy-neutral and only grows with the level; the scene reads it as looks and sounds only, never in a rule
 //   M 2026-12-07, the dressed board: the colour follows the food (wine, sage, garden gold), more of it with each tier; x10 (Blade Legend) keeps the food's colour and adds a warm gold edge and the sprigs (RULE CHANGE developer 2026-12-12: it was purple); looks only
 // Run: npx tsx scripts/cut-feel-qa.mts
@@ -24,7 +24,6 @@ import {
   ESCALATION_AT,
   anticipatedTier,
   faceAllowed,
-  packForMaterial,
   setCalmCuts,
   escalationTier,
   isGoldenCut,
@@ -451,35 +450,32 @@ console.log("I. Step 4: the golden cut");
   );
 }
 
-console.log("J. Step 5: the blade trail in the cutting");
+console.log("J. Step 5: the Masterful dish's chest");
 {
   const scene = read("src/game/scenes/PreparationScene.ts");
   const fx = read("src/game/scenes/knifeFx.ts");
   const app = read("src/App.tsx");
   assert(
-    /this\.trailColor = config\.look\?\.trail \?\? null/.test(scene) &&
-      /glow: this\.trailColor,/.test(scene) &&
-      /s\.glow \?\? t\.glow/.test(read("src/game/scenes/cutStage.ts")) &&
-      /setTrailColor\(this\.trailColor\)/.test(scene) &&
-      /this\.trailColor \?\? \(this\.tier >= 2/.test(fx),
-    "J1: the worn trail colours the blade's motion trail and the ladder's glow, and nothing else",
+    !/trailColor|look\?\.trail|soundPack/.test(scene + fx) &&
+      /glow: null,/.test(scene) &&
+      /s\.glow \?\? t\.glow/.test(read("src/game/scenes/cutStage.ts")),
+    "J1: no worn trail or sound pack is left: the blade and the ladder's glow take the tier's own colour (RULE CHANGE 2026-12-18)",
   );
   assert(
     /YOUTUBE_OPENING\s*\?\s*withCutChestEarned\(sharpened, qualityFor\(order\.preparationScore \?\? 0\)\)/.test(
       app,
     ) &&
       (app.match(/YOUTUBE_OPENING && save \? \{ look: cutLookOf\(save\) \}/g) ?? []).length === 2,
-    "J2: only the YouTube build earns the dish chest, and both Preparation mounts get the worn trail",
+    "J2: only the YouTube build earns the dish chest, and both Preparation mounts are told who of the cast has arrived",
   );
 }
 
-console.log("K. Step 5b: the cast's voices and the cut-sound packs (CC0 recordings)");
+console.log("K. Step 5b: the cast's voices (CC0 recordings)");
 {
   const files = Object.keys(FEEL_AUDIO_FILES);
   assert(
-    files.filter((f) => f.startsWith("voice-")).length === 6 &&
-      files.filter((f) => f.startsWith("pack-")).length === 9,
-    "K1: six voices (two a mood) and nine pack recordings (three a pack)",
+    files.length === 6 && files.every((f) => f.startsWith("voice-")),
+    "K1: six voices (two a mood) and nothing else (RULE CHANGE 2026-12-18: the nine pack recordings and the pot's splash are gone)",
   );
   const missing = files.filter((f) => !fs.existsSync(`public/audio/${f}.mp3`));
   assert(missing.length === 0, "K2: every file is on disk", missing);
@@ -491,27 +487,25 @@ console.log("K. Step 5b: the cast's voices and the cut-sound packs (CC0 recordin
     "K4: docs/AUDIO-CREDITS.md credits every file with its author and licence page",
   );
   const fetchPy = read("scripts/fetch-audio-sources.py");
-  const ids = [
-    ...fetchPy.matchAll(/previews\/\d+\/(\d+)_\d+-hq\.mp3", "[^"]*\(Freesound, CC0\)"/g),
-  ];
+  const listed = (fetchPy.match(/"feel", "\d+\.mp3"[^\n]*\(Freesound, CC0\)"/g) ?? []).length;
   assert(
-    // RULE CHANGE (developer 2026-12-16, Quick Cut pot version): a sixteenth recording, the splash of a piece landing in the soup (pot-splash-1, AardsReal, CC0).
-    ids.length >= 16 && (fetchPy.match(/"feel", "\d+\.mp3"/g) ?? []).length === 16,
-    "K5: all sixteen sources are listed as Freesound CC0 in the fetch script, each with its licence page",
+    listed === 6 && (fetchPy.match(/"feel", "\d+\.mp3"/g) ?? []).length === 6,
+    "K5: all six voice sources are listed as Freesound CC0 in the fetch script, each with its licence page",
+    listed,
   );
   const audio = read("src/game/AudioManager.ts");
   assert(
     /playCastVoice\(mood/.test(audio) &&
-      /playCutPack\(\s*pack/.test(audio) &&
-      /\.\.\.FEEL_AUDIO_FILES/.test(audio),
-    "K6: both are played through AudioManager from recorded files, never made in code",
+      /\.\.\.FEEL_AUDIO_FILES/.test(audio) &&
+      !/playCutPack|playPotSplash/.test(audio),
+    "K6: they are played through AudioManager from recorded files, never made in code",
   );
   const scene = read("src/game/scenes/PreparationScene.ts");
   assert(
     /AudioManager\.playCastVoice\(mood, this\.cuts\.length, CAST_VOICE_RATE\[who\] \?\? 1\)/.test(
       scene,
-    ) && /this\.soundPack && !feelCalm\(\)/.test(scene),
-    "K7: the cast speaks with its reaction at its own pitch, and a worn pack plays on every cut except at calm",
+    ),
+    "K7: the cast speaks with its reaction at its own pitch",
   );
   const rates = Object.values(CAST_VOICE_RATE);
   assert(
@@ -525,7 +519,7 @@ console.log("K. Step 5b: the cast's voices and the cut-sound packs (CC0 recordin
 }
 
 console.log(
-  "L. Review 2026-12-06: ingredient-aware faces, material-aware packs, perfect seam, anticipation, finish, roles, Calm cuts",
+  "L. Review 2026-12-06: ingredient-aware faces, perfect seam, anticipation, finish, roles, Calm cuts",
 );
 {
   assert(
@@ -542,17 +536,6 @@ console.log(
       /if \(isFinalCut\) this\.faceFlash\("dizzy"\)/.test(scene) &&
       /else if \(perfect\) this\.faceFlash\("happy"\)/.test(scene),
     "L2: the face shows only at the special moments (perfect, tier-up, golden, last cut), never on an ordinary cut",
-  );
-  const crunchOnSteak = packForMaterial("crunch", "Protein");
-  const crunchOnCarrot = packForMaterial("crunch", "Vegetable");
-  assert(
-    crunchOnCarrot.gain === 1 &&
-      crunchOnCarrot.rate === 1 &&
-      crunchOnSteak.gain <= 0.3 &&
-      crunchOnSteak.rate < 0.8 &&
-      packForMaterial("pop", "Protein").gain < 0.4,
-    "L3: the food speaks first: a Crunch pack on meat is quiet and deeper, on a vegetable it is as recorded",
-    { crunchOnSteak },
   );
   assert(
     anticipatedTier(3) === 1 &&

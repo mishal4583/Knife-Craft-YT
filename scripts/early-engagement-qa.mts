@@ -303,7 +303,6 @@ console.log("E. The mini-games' ads");
   // Check the delivery, then the festival round's helper, Dessert Run's jam help, the cut guide and the Second Floor's free polish. They are placements in the
   // app, not in the Playgama-era Bridge config, so the "six" below stay the six of that config.
   const appOnly = [
-    "quick_cut_extra",
     "fridge_sort_time",
     "stockroom_time",
     "inspection_time",
@@ -317,7 +316,7 @@ console.log("E. The mini-games' ads");
   const placements = Object.values(AD_PLACEMENT) as string[];
   assert(
     spots.length === 6 &&
-      placements.includes("quick_cut_extra") &&
+      !placements.includes("quick_cut_extra") && // RULE CHANGE (developer 2026-12-18): Quick Cut and its ad are gone
       spots.every((s) => placements.includes(s) && config.includes(`"${s}"`)),
     "E1: six offers, each its own placement in the app and the Bridge config",
   );

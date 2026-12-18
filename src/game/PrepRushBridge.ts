@@ -1,8 +1,6 @@
 import Phaser from "phaser";
-import { fitScaleToLayout } from "./phaserLayoutScale";
 import { PauseManager } from "./PauseManager";
-import type { RushMode } from "./prepRush";
-import type { QuickLook } from "./collection/collection";
+import { fitScaleToLayout } from "./phaserLayoutScale";
 import { PrepRushScene, RUSH_CMD, RUSH_EVT, type RushStatsPayload } from "./scenes/PrepRushScene";
 
 export type PrepRushEvent =
@@ -26,10 +24,6 @@ export class PrepRushBridge {
   private listeners = new Set<Listener>();
   private ready = false;
   private pendingStart = false;
-  private pendingMode: RushMode = "rush";
-  private pendingLook: QuickLook | undefined;
-  private pendingSeed: number | undefined;
-  private pendingAssist = false;
   private teardownScheduled = false;
 
   mount(container: HTMLDivElement): void {
@@ -45,12 +39,7 @@ export class PrepRushBridge {
       this.ready = true;
       if (this.pendingStart) {
         this.pendingStart = false;
-        this.bus.emit(RUSH_CMD.START, {
-          mode: this.pendingMode,
-          look: this.pendingLook,
-          seed: this.pendingSeed,
-          assist: this.pendingAssist,
-        });
+        this.bus.emit(RUSH_CMD.START);
       }
       this.publish({ type: "READY" });
     });
@@ -96,22 +85,13 @@ export class PrepRushBridge {
     });
   }
 
-  /** A fresh run — also Replay. Queued until the scene is ready. `seed` (Quick Cut's daily challenge) picks the ingredient order; absent = the fixed one. */
-  start(mode: RushMode = "rush", look?: QuickLook, seed?: number, assist = false): void {
+  /** A fresh run — also Replay. Queued until the scene is ready. */
+  start(): void {
     if (!this.ready) {
       this.pendingStart = true;
-      this.pendingMode = mode;
-      this.pendingLook = look;
-      this.pendingSeed = seed;
-      this.pendingAssist = assist;
       return;
     }
-    this.bus.emit(RUSH_CMD.START, { mode, look, seed, assist });
-  }
-
-  /** Quick Cut: goes on for `ms` more (the rewarded "extra 10 seconds"); only after the run has ended. */
-  extend(ms: number): void {
-    if (this.ready) this.bus.emit(RUSH_CMD.EXTEND, ms);
+    this.bus.emit(RUSH_CMD.START);
   }
 
   /** Ends a run in progress without results (leaving the screen mid-run). */

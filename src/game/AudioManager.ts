@@ -21,7 +21,7 @@ import { AUDIO_FILES, type AudioId as BaseAudioId } from "./audio/audioFiles";
 import { COMBO_HIT_FILES } from "./audio/comboHitFiles";
 import { FEEL_AUDIO_FILES } from "./audio/feelAudioFiles";
 
-/** Every recording: the generated list, Quick Cut's pre-rendered pitched hits (scripts/make-combo-hits.py) and the cut feel's voices and packs (scripts/make-feel-audio.py). */
+/** Every recording: the generated list, the pre-rendered pitched hits (scripts/make-combo-hits.py) and the cut feel's voices (scripts/make-feel-audio.py). */
 const FILES: Record<
   BaseAudioId | keyof typeof COMBO_HIT_FILES | keyof typeof FEEL_AUDIO_FILES,
   { file: string; seconds: number; rootHz?: number; loop?: boolean }
@@ -822,7 +822,7 @@ class AudioManagerImpl {
   }
 
   /**
-   * Quick Cut (YouTube build): the pitch-rising combo hit. `streak` is the run of clean cuts so far (1, 2, 3 ...); the hit climbs one step of a major
+   * The pitch-rising combo hit (laid under the cutting). `streak` is the run of clean cuts so far (1, 2, 3 ...); the hit climbs one step of a major
    * scale per cut and stays on the top note after eight. Each step is its own pre-rendered recording (scripts/make-combo-hits.py), never a sound
    * made in code. The platform's mute decides whether it is heard, like every sound.
    */
@@ -844,42 +844,7 @@ class AudioManagerImpl {
     this.play(id, { gain: 0.55, rate: Math.max(0.6, Math.min(1.4, rate)) });
   }
 
-  /**
-   * A worn cut-sound pack (cut feel, developer 2026-12-06): one of three recordings of the pack, a different one each cut, laid under the knife's own sound. Recorded files only.
-   */
-  playCutPack(
-    pack: "bonk" | "pop" | "crunch",
-    nth: number,
-    combo = 0,
-    materialGain = 1,
-    materialRate = 1,
-  ): void {
-    if (!this.enabled) return;
-    if (!this.ensureContext()) return;
-    const id = `pack-${pack}-${1 + (Math.abs(Math.floor(nth)) % 3)}` as AudioId;
-    // The pitch leans up a little as the combo climbs (never more than a tone), so a run sounds like it is going somewhere.
-    // (levelled by ear against the knife's own sound: the crunch recordings are quieter, the pop short and bright)
-    const gain = pack === "crunch" ? 0.85 : pack === "bonk" ? 0.6 : 0.42;
-    this.play(id, {
-      gain: gain * materialGain,
-      rate: (1 + Math.min(1, Math.max(0, combo) / 12) * 0.12) * materialRate,
-    });
-  }
-
-  /**
-   * Quick Cut, pot version (developer 2026-12-16): a piece landing in the soup, one recorded splash (a glass ball into a small pot of water, CC0). It leans a little higher as the
-   * combo climbs and stays quiet under the knife's own sound. Recorded file only.
-   */
-  playPotSplash(combo = 0): void {
-    if (!this.enabled) return;
-    if (!this.ensureContext()) return;
-    this.play("pot-splash-1", {
-      gain: 0.5,
-      rate: 0.95 + Math.min(1, Math.max(0, combo) / 12) * 0.2,
-    });
-  }
-
-  /** Quick Cut: the deeper thunk of a perfect (clean) cut: a real knife-on-board recording, slowed to a lower pitch offline. */
+  /** The deeper thunk of a perfect (clean) cut: a real knife-on-board recording, slowed to a lower pitch offline. */
   playPerfectThunk(gain = 0.5): void {
     if (!this.enabled) return;
     if (!this.ensureContext()) return;

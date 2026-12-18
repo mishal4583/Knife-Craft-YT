@@ -232,22 +232,21 @@ console.log("E. Saves");
       ...old.business,
       collection: {
         ...emptyCollection(),
-        owned: ["splash-lime", "belt-mint", "trail-ice"],
+        // RULE CHANGE (developer 2026-12-18): the splashes, belts and trails are gone; an old save that owns them keeps its cards and chests
+        owned: ["splash-lime", "card-sir-slice", "trail-ice"],
         opened: 3,
         chests: 1,
-        equipped: { splash: "splash-lime", trail: "trail-ice" },
       },
     },
   };
   const c = collectionOf(settleMementos(atLevel(oldSave, 12)));
   assert(
-    c.owned.slice(0, 3).join() === "splash-lime,belt-mint,trail-ice" &&
+    c.owned[0] === "card-sir-slice" &&
+      !c.owned.some((id) => /^(splash|belt|trail|sound)-/.test(id)) &&
       c.opened === 3 &&
       c.chests === 1 &&
-      c.equipped.splash === "splash-lime" &&
-      c.equipped.trail === "trail-ice" &&
       c.owned.includes("memento-services-10"),
-    "E1: an old Quick Cut save keeps every item and choice, and is given the services it already finished",
+    "E1: an old Quick Cut save keeps its cards and chests (removed cosmetics are not read), and is given the services it already finished",
     c,
   );
   const odd = collectionOf({
@@ -259,14 +258,14 @@ console.log("E. Saves");
         owned: [
           "memento-services-10",
           "memento-from-the-future",
-          "splash-lime",
+          "card-sir-slice",
           "memento-services-10",
         ],
       },
     },
   });
   assert(
-    odd.owned.join() === "memento-services-10,splash-lime",
+    odd.owned.join() === "memento-services-10,card-sir-slice",
     "E2: an unknown id is dropped, a repeated one kept once",
     odd.owned,
   );

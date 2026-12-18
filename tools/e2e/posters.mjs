@@ -17,7 +17,6 @@
 //   P14 the attention animations run (hero pop, sheen, tag, button shine) and stop under prefers-reduced-motion
 //   P15 the Festival-opens poster (a pushed one): on a calm Kitchen at Level 6 with no festival entered it appears by itself, a moment after arriving, with the real
 //       purse and the first rival's face; its button opens the festival list; the X closes it and it does not come back this session; at Level 12 it never shows
-//   P16 the Quick Cut streak poster (a pushed one): a real 30 s run that is the first of the day and takes the streak from 1 to 2 shows "2-day streak" over the result a
 //       moment later, with the week bar at 2 of 7; its button starts another run
 //   P17 a second run the same day shows no poster (at most one a day)
 // Screenshots: out/posters-*.png. Prints PASS/FAIL per check and exits 1 on any failure.
@@ -605,65 +604,6 @@ check(
     !lateUnlock,
   { unlock, unlockBack, onList, lateUnlock },
 );
-
-// P16 / P17 the Quick Cut streak poster over a real run's result
-const dayKey = (d) =>
-  `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-const yest = new Date();
-yest.setDate(yest.getDate() - 1);
-await open(
-  saveAt(30, {
-    business: {
-      quickCut: {
-        v: 1,
-        best: 500,
-        bestStars: 1,
-        runs: 4,
-        tasterDone: true,
-        streak: 1,
-        lastDay: dayKey(yest),
-      },
-    },
-  }),
-);
-await page.goto(`${base}?quickCut`, { waitUntil: "networkidle0" });
-await page.waitForSelector(q("rush-results"), { timeout: 50000 });
-await page.waitForSelector(q("poster"), { timeout: 6000 }).catch(() => {});
-const streak = (await has("poster"))
-  ? await page.evaluate(() => ({
-      id: document.querySelector('[data-testid="poster"]').dataset.poster,
-      title: document.querySelector('[data-testid="poster-title"]').textContent,
-      line: document.querySelector('[data-testid="poster-line"]').textContent,
-      facts: [...document.querySelectorAll('[data-testid="poster-facts"] li')].map((l) =>
-        l.textContent.replace(/\s+/g, " ").trim(),
-      ),
-      bar: document.querySelector(".kc-poster-bar")?.getAttribute("data-lit"),
-      go: document.querySelector('[data-testid="poster-go"]').textContent,
-      resultBehind: !!document.querySelector('[data-testid="rush-results"]'),
-    }))
-  : null;
-await sleep(1800);
-await shot(page, "posters-streak");
-await page.click(q("poster-go"));
-await sleep(1200);
-const again = await page.evaluate(() =>
-  document.querySelector('[data-testid="quick-cut"]')?.getAttribute("data-phase"),
-);
-check(
-  "P16 a real first run of the day that takes the streak from 1 to 2 shows the streak poster over its result: '2-day streak', the week bar at 2 of 7, the real best, the result card behind it; its button starts another run",
-  streak?.id === "quickcut-streak-2" &&
-    streak.title === "2-day streak" &&
-    streak.facts.some((f) => /This week: 2 of 7/.test(f)) &&
-    streak.facts.some((f) => /Best: \d+/.test(f)) &&
-    streak.bar === "2" &&
-    streak.go === "Cut again!" &&
-    streak.resultBehind &&
-    again === "playing",
-  { streak, again },
-);
-await page.waitForSelector(q("rush-results"), { timeout: 50000 });
-await sleep(3000);
-check("P17 a second run the same day shows no poster (at most one a day)", !(await has("poster")));
 
 check(
   "P8 no console errors",

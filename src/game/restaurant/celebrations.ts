@@ -257,3 +257,31 @@ export function leagueCelebration(w: LeagueWeekEnd): Celebration {
       : {}),
   };
 }
+
+/**
+ * THE CARD QUEUE (developer 2026-12-18, cleanup plan item 6): the app showed ONE celebration in one slot, so a second card set while the first was
+ * open (a level's chest card and a rank climb, a league card and a popularity card) overwrote it and the player never saw the first. The cards now
+ * stand in a list, shown one at a time in the order they came; closing one shows the next. Pure; App keeps the list in state.
+ *
+ * - The same card twice (same kind, title and lines: an effect that ran twice) is kept once, so nothing shows twice.
+ * - The list holds at most `MAX_QUEUED_CELEBRATIONS`; past that the NEWEST is dropped (the player is never buried; the first ones are the ones in front of them).
+ */
+export const MAX_QUEUED_CELEBRATIONS = 6;
+
+const sameCelebration = (a: Celebration, b: Celebration) =>
+  a.kind === b.kind &&
+  a.title === b.title &&
+  a.lines.length === b.lines.length &&
+  a.lines.every((line, i) => line === b.lines[i]);
+
+/** The list with `card` added at the end (nothing changes for a card already in it, or when the list is full). */
+export function enqueueCelebration(list: readonly Celebration[], card: Celebration): Celebration[] {
+  if (list.some((c) => sameCelebration(c, card))) return [...list];
+  if (list.length >= MAX_QUEUED_CELEBRATIONS) return [...list];
+  return [...list, card];
+}
+
+/** The list after the card in front was closed. */
+export function nextCelebration(list: readonly Celebration[]): Celebration[] {
+  return list.slice(1);
+}

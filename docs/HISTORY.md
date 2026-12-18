@@ -917,3 +917,14 @@ Not implemented (from the audits, all CSS/asset-free):
    untouched HEAD too (its fresh-player wait outlasts the intro); with a
    runner-only domcontentloaded wait it passes 12/12 on both.
 
+## 2026-12-18: three stale browser tests retired (cleanup plan item 2)
+
+Each was documented as stale in its own header since 2026-12-12 and guarded nothing; none is run by a gate. Retired by `git rm` (they stay in git history; `git log --diff-filter=D -- tools/e2e/<name>.mjs` finds them), not weakened: 
+- `tools/e2e/restaurantfirstlevels.mjs`: written for the Playgama build's opening (a new player lands on the cutting board at Level 1 with $0). This fork opens on the Quick Cut taster, then a picked name, then Level 1's cutting. The rules are covered by `scripts/restaurant-first-levels-qa.mts`; the fork's opening by `tools/e2e/ytopening.mjs`, `frontdoor.mjs` and `youtube-ux-qa`.
+- `tools/e2e/restaurantgrandmasfridge.mjs`: Grandma's fridge was retired in 2026-10; same dead Level 1 flow. The retired rules are guarded by `scripts/restaurant-grandmas-fridge-qa.mts`.
+- `tools/e2e/economyv25.mjs`: written for the 150-level campaign numbering (the campaign has 91 levels). The economy is guarded by `economy-v25-qa`, `economy-v2-final-qa`, `achievement-rewards-qa` and `restaurant-final-economy-qa`.
+Also brought up to date: `tools/e2e/phase3.mjs` section A (no intro; Fever lights at x5, `FEVER.AT_COMBO`, since 2026-11-08) passes 6 of 6; its C13-C15 stay documented stale (the Level 13 service needs the Pre-Service Check cleared with supplies this seed does not stock; `phase3-qa` and `healthinspector` cover the rules). `tools/e2e/chefrecords.mjs` passed 3 of 3 runs (the old flake did not reproduce, cause never found).
+
+## 2026-12-18: Quick Cut removed
+
+The developer: "remove the quick cut from the entire game and all these collection shits" (Mementos and Guest cards stay). Retired with the feature, by `git rm` (all in git history at `4c05871`): suites `quick-cut-qa`, `quick-cut-proper-qa`, `pot-mode-qa`; browser tests `frontdoor`, `potmode`, `potslice`, `qcoffer`, `quickcut`, `tasterskip`. Updated to the new rule, each with a RULE CHANGE note: `collection-qa`, `cut-feel-qa`, and the browser tests `collection`, `contrast`, `fullscreeninput` (now Prep Rush), `loadtime`, `posters`, `mementos`, `loadaudit`, `ytshots`, `posterShots` and the harness.

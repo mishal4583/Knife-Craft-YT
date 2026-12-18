@@ -69,7 +69,6 @@ export class KnifeFx {
   private ghosts: Afterimage[] = [];
   private trail: { pts: Pt[]; t: number }[] = [];
   /** The player's blade trail colour (a Collection item, cut feel Step 5); null = the plain white / hot gold. */
-  private trailColor: number | null = null;
   /** The cutting stage's colour (config/cutThemes.ts) while the board is dressed up; null = the blade's own gold. */
   private stageColor: number | null = null;
   private lastEmberAt = 0;
@@ -91,10 +90,6 @@ export class KnifeFx {
     const s = Math.sin(g.rotation);
     const x = q.x * g.scaleX;
     return { x: g.x + c * x - s * q.y, y: g.y + s * x + c * q.y };
-  }
-
-  setTrailColor(color: number | null): void {
-    this.trailColor = color;
   }
 
   setStageColor(color: number | null): void {
@@ -486,7 +481,7 @@ export class KnifeFx {
     this.trail = this.trail.filter((tr) => now - tr.t < TRAIL_MS).slice(-TRAIL_MAX);
     this.trail.forEach((tr, i) => {
       const k = 1 - (now - tr.t) / TRAIL_MS;
-      const c = this.trailColor ?? (this.tier >= 2 ? 0xffd890 : 0xffffff);
+      const c = this.tier >= 2 ? 0xffd890 : 0xffffff;
       this.world.lineStyle(line * (1 + i * 0.6), c, 0.07 + 0.2 * k * ((i + 1) / this.trail.length));
       this.world.strokePoints(tr.pts, false);
     });

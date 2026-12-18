@@ -438,18 +438,6 @@ export const ASSISTANT_BEATS: readonly AssistantBeat[] = [
       (stockroomSortOf(save).rounds ?? 0) === 0,
   },
   {
-    // YouTube build only (developer 2026-12-04, Quick Cut): after the first service Paige offers the 30-second cutting game, in the levels right after it (completed 1 to 4). No "Later"
-    // (assistant-qa / rival-chefs-qa I2 keep Later for the rival messages): it is a tip, never required, never blocks the Kitchen (the Kitchen tile stays), no money (quick-cut-qa).
-    id: "quick-cut-offer",
-    lines: [
-      { text: "Want a quick warm-up? Cut fruit for 30 seconds!", pose: "tip" },
-      { text: "No fails, no cost. Just have fun!", pose: "cheer" },
-    ],
-    go: "quick-cut",
-    priority: 60,
-    when: (save) => YOUTUBE_OPENING && completed(save) >= 1 && completed(save) <= 4,
-  },
-  {
     // Level 2 on: the next service needs food the fridge does not have.
     id: "restock",
     lines: [{ text: "Running low on food? The Market has what you need.", pose: "point" }],

@@ -268,9 +268,10 @@ assert(
     "B12: leaving tears the game down (no WebGL build-up) and never leaves the game paused",
   );
   assert(
-    // (2026-12-12: the front door starts the same download early, so the lazy file exports `loadPrepRush = () => import("./PrepRush")` and `lazy(() => loadPrepRush()...)`; still its own dynamic chunk)
-    /import\("\.\/PrepRush"\)/.test(code("src/components/kc/prepRush/lazyPrepRush.ts")) &&
-      /lazy\(\(\) => loadPrepRush\(\)/.test(code("src/components/kc/prepRush/lazyPrepRush.ts")) &&
+    // RULE CHANGE (developer 2026-12-18, Quick Cut removed): no front door starts the download early any more, so the lazy file is the plain `lazy(() => import("./PrepRush"))` again
+    /lazy\(\(\) => import\("\.\/PrepRush"\)/.test(
+      code("src/components/kc/prepRush/lazyPrepRush.ts"),
+    ) &&
       /screen === "prep-rush"/.test(code("src/ScreensRouter.tsx")) &&
       /\| "prep-rush"/.test(read("src/components/kc/data.ts")) &&
       /data-testid="prep-rush-tile"/.test(code("src/components/kc/Kitchen.tsx")),

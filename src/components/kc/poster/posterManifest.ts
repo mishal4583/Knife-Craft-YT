@@ -16,7 +16,6 @@ export const POSTER_FILES: readonly string[] = [
   "ev-champion",
   "ev-daily-cut",
   "ev-new-guest",
-  "ev-streak",
   "ev-unlock",
   "fest-asian",
   "fest-bakery",

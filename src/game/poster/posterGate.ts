@@ -5,7 +5,7 @@
  *  - ONE poster at a time, never a second over the first.
  *  - A poster is shown at most once per session (by its id).
  *  - A "tap" poster answers the player's own tap (a festival or a mini-game they chose): shown whenever it is new to them.
- *  - A "push" poster arrives on its own (a streak, a champion, an unlock): only when nothing else is on screen (`calm`), not in the first seconds of a session,
+ *  - A "push" poster arrives on its own (a champion, an unlock): only when nothing else is on screen (`calm`), not in the first seconds of a session,
  *    at most POSTER_PUSH_CAP a session, and POSTER_PUSH_GAP_MS apart. One that loses the gate is DROPPED, never queued, so the player never meets old news.
  * The numbers are a first proposal, to be tuned from the analytics (`poster_shown` / `poster_cta` / `poster_closed`, per placement).
  */

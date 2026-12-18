@@ -226,12 +226,6 @@ if (want("festival")) {
   await step("festival", "Play", byText("^Play"), 4000);
   await step("festival", "poster-go", byId("poster-go"), 8000);
 }
-if (want("quickcut")) {
-  // a returning player's Quick Cut (the pot's painted pieces: when do they arrive against the first touch?)
-  await fresh(30, {}, `${base}?quickCut`);
-  await step("quickcut", "run", () => true, 9000);
-}
-
 /** The cold start: from the page request to the loading screen leaving, then what the idle warming fetches in the next seconds. */
 async function bootRun(route, save) {
   await page.setViewport({ width: 390, height: 844, deviceScaleFactor: 1 });
@@ -330,7 +324,6 @@ if (want("hub")) {
     ["Collection", byId("collection-tile")],
     ["Prep Rush", byId("prep-rush-tile")],
     ["Endless", byId("endless-tile")],
-    ["Quick Cut tile", byId("quick-cut-tile")],
   ]) {
     await step("hub", name, tap, 5000);
     await sleep(500);

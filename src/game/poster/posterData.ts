@@ -6,7 +6,6 @@ import {
   type FestivalEvent,
 } from "../festival/events";
 import { festivalPrize, festivalPurse, prizePaid } from "../festival/rewards";
-import type { QuickInfo } from "../quickCut/progress";
 import { festivalsOf, stageToPlay } from "../festival/state";
 import { rivalChefOf } from "../restaurant/rivalChefs";
 import { formatUsd } from "../money";
@@ -43,7 +42,7 @@ export type PosterFact = {
 };
 
 /** Where a poster is shown; sent with every poster analytics event so each placement can be judged on its own (plan section 6). */
-export type PosterPlacement = "festival" | "minigame" | "streak" | "unlock";
+export type PosterPlacement = "festival" | "minigame" | "unlock";
 
 export type PosterData = {
   /** Stable id, also the analytics id: "festival-burger". */
@@ -244,42 +243,6 @@ export function miniGamesCoach(
   if (level >= FESTIVAL_FIRST_LEVEL)
     marks.push({ target: '[data-testid="mg-festival"]', label: "Win festival stages for prizes." });
   return marks;
-}
-
-/**
- * QUICK CUT STREAK POSTER (developer 2026-12-14, plan section 3 C: "on the result card"). A day streak is the game's loss-aversion hook, shown only at the
- * MILESTONES below (a banner for every day would be noise), and only on the first run of a day, so it is at most one a day. Every number is read from the
- * Quick Cut record the game already keeps (`business.quickCut`, no new field, rule D7); the streak after a run is computed from the record BEFORE it
- * (the app saves the run after the screen has been told).
- */
-export const STREAK_POSTER_DAYS: readonly number[] = [2, 3, 5, 7, 10, 14, 21, 30, 50, 100];
-
-/** The day streak once today's run is counted (see `withQuickRun`): today already played keeps it, yesterday adds one, a longer gap starts again at 1. */
-export const streakAfterRun = (info: Pick<QuickInfo, "streak" | "playedToday">): number =>
-  info.playedToday ? Math.max(1, info.streak) : info.streak + 1;
-
-/** True when the run that just ended is the first of today and takes the streak to a milestone. */
-export const quickCutPosterDue = (info: Pick<QuickInfo, "streak" | "playedToday">): boolean =>
-  !info.playedToday && STREAK_POSTER_DAYS.includes(streakAfterRun(info));
-
-export function quickCutPoster(info: QuickInfo, run: { score: number }): PosterData {
-  const days = streakAfterRun(info);
-  const week = ((days - 1) % 7) + 1;
-  return {
-    id: `quickcut-streak-${days}`,
-    placement: "streak",
-    tint: "red",
-    kicker: "Quick Cut",
-    title: `${days}-day streak`,
-    line: "Back tomorrow for a new board.",
-    hero: { file: "ev-streak" },
-    badge: "Streak",
-    facts: [
-      { id: "week", text: `This week: ${week} of 7`, bar: { on: week, of: 7 }, icon: "fire" },
-      { id: "best", text: `Best: ${Math.max(info.best, run.score)}`, icon: "trophy" },
-    ],
-    cta: "Cut again!",
-  };
 }
 
 /**

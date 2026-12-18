@@ -1,5 +1,5 @@
 /**
- * THE FEEL LAB (developer 2026-12-06, plan Step 0): a small panel on the cutting screen, opened with `?feelHud` (a developer preview like `?quickCut`; nobody sees it
+ * THE FEEL LAB (developer 2026-12-06, plan Step 0): a small panel on the cutting screen, opened with `?feelHud` (a developer preview; nobody sees it
  * otherwise). It switches the cut-feel level while playing (config/cutFeel.ts) and measures what each level does to a session: frames per second, the slowest frames, cuts, perfect
  * cuts and cuts a minute, and the JS heap where the browser tells it. Per level, so two levels played back to back can be compared on a phone.
  *

@@ -19,7 +19,6 @@ import {
   feelCalm,
   anticipatedTier,
   faceAllowed,
-  packForMaterial,
 } from "../config/cutFeel";
 import { feelCut, feelFrame, feelHudHide, feelHudShow } from "../feelLab";
 import { CutSprites, juiceStyleFor, type CutSpriteSet } from "./cutSprites";
@@ -1145,10 +1144,6 @@ export class PreparationScene extends Phaser.Scene {
   private faceImg: Phaser.GameObjects.Image | undefined;
   /** Cut feel, Step 4: which step this scene last gave a golden cut to (one a step), by the step's first cut index. */
   private goldenStep = -1;
-  /** The player's blade trail colour (a Collection item, cut feel Step 5): the knife's motion trail and the combo ladder's glow. Cosmetic. */
-  private trailColor: number | null = null;
-  /** The player's cut-sound pack (a Collection item): a recording laid under every cut. */
-  private soundPack: "bonk" | "pop" | "crunch" | null = null;
   /** Real milliseconds of the last cut's slow beat still to go (cut feel, plan Step 1). */
   private slowLeftMs = 0;
 
@@ -1352,9 +1347,6 @@ export class PreparationScene extends Phaser.Scene {
     );
     this.knifeStats = config.knife;
     this.board = config.board;
-    this.trailColor = config.look?.trail ?? null;
-    this.soundPack = config.look?.sound ?? null;
-    this.knifeFx?.setTrailColor(this.trailColor);
     this.castReach = config.look?.reach ?? 1;
     this.chooseCast();
     this.coachTeach = new Set(config.teach ?? []);
@@ -3224,7 +3216,7 @@ export class PreparationScene extends Phaser.Scene {
       tier: look.tier,
       theme: look.theme,
       strength: this.escOff ? 0 : scale,
-      glow: this.trailColor,
+      glow: null,
       ahead: this.escAhead,
       aheadColor,
     });
@@ -3522,15 +3514,6 @@ export class PreparationScene extends Phaser.Scene {
         ms: 300,
         grow: 1.05,
         alpha: 0.8,
-      });
-    // the equipped Ice trail: a few cold shards
-    if (this.trailColor === 0x6fc8ff && n % 2 === 0)
-      fx.play("ice-shard", at.x, at.y, {
-        size: w * 0.16,
-        ms: 380,
-        grow: 1.3,
-        angle: ((n * 53) % 90) - 45,
-        dy: w * 0.03,
       });
     if (this.fever && n % 3 === 0)
       fx.play("lightning", at.x, at.y - w * 0.04, {
@@ -6240,13 +6223,9 @@ export class PreparationScene extends Phaser.Scene {
         (this.fever ? FEVER.PITCH_MULT : 1),
       this.knifeStats.audio.gainMult,
     );
-    // Cut feel (plan Step 1): a bright pitched tail under every cut, rising with the combo, and a deeper thunk under a perfect one (the Quick Cut recordings, quiet).
-    // A worn cut-sound pack plays instead of the pitched layer (not at calm: calm is the quiet cutting).
+    // Cut feel (plan Step 1): a bright pitched tail under every cut, rising with the combo, and a deeper thunk under a perfect one (pre-rendered recordings, quiet).
     const layerGain = this.juice("LAYER_GAIN", 0);
-    if (this.soundPack && !feelCalm()) {
-      const m = packForMaterial(this.soundPack, this.ingredient.category);
-      AudioManager.playCutPack(this.soundPack, this.cuts.length, combo, m.gain, m.rate);
-    } else if (layerGain > 0) AudioManager.playComboHit(Math.ceil(combo / 2), layerGain);
+    if (layerGain > 0) AudioManager.playComboHit(Math.ceil(combo / 2), layerGain);
     const thunkGain = this.juice("THUNK_GAIN", 0);
     if (perfect && thunkGain > 0) AudioManager.playPerfectThunk(thunkGain);
     if (isFinalCut) this.lastCutBeat();

@@ -73,18 +73,15 @@ export const SAVE_KEY = "knifecraft_save";
  * `nameCard: true` leaves the one-time restaurant naming card (2026-10-17) on screen for the
  * test to answer (restaurantname.mjs); otherwise a new player's card is answered with
  * "Keep" as soon as it shows, so tests about other things carry on past it.
- * `taster: true` leaves the Quick Cut first screen (the front door, 2026-12-12, config/youtubeOpening.ts YOUTUBE_FRONT_DOOR) for the test to play (frontdoor.mjs);
- * otherwise a new player's taster is left at once (pause, "Open your restaurant"), so the tests that walk the name card and Level 1 carry on as before.
  * `poster: true` leaves a festival's first-open poster (2026-12-13, game/poster, plan POSTERS-PLAN) on screen for the test to answer (posters.mjs); otherwise the poster's
  * big button is pressed as soon as it shows, so the festival tests that tap a festival's Play carry on to its start card as before.
- * `pushPosters: true` lets the posters that arrive on their own (a Quick Cut streak, a festival champion, the Festival-opens poster; posterGate.ts) show at once; otherwise they are
+ * `pushPosters: true` lets the posters that arrive on their own (a festival champion, the Festival-opens poster; posterGate.ts) show at once; otherwise they are
  * held back for the whole test (the gate's quiet start is made very long, `window.__KC_POSTER_QUIET_MS`), so the tests about other things never meet a poster they did not ask for
  * (the harness presses a poster's button as soon as it shows). A poster the player's own tap asks for is never held back.
  * `coach: true` leaves the Mini-games sheet's tutorial overlay (2026-12-14, CoachMarks) on screen for the test (posters.mjs C); otherwise a tap on it is made as soon as it shows.
  */
 export async function launch({
   nameCard = false,
-  taster = false,
   poster = false,
   coach = false,
   pushPosters = false,
@@ -149,18 +146,6 @@ export async function launch({
     await page.evaluateOnNewDocument(() => {
       const next = () => document.querySelector('[data-testid="coach-next"]')?.click();
       new MutationObserver(next).observe(document, { childList: true, subtree: true });
-    });
-  if (!taster)
-    await page.evaluateOnNewDocument(() => {
-      const leave = () => {
-        const open = [...document.querySelectorAll('[data-testid="rush-paused"] button')].find(
-          (b) => /^Open your restaurant/.test(b.textContent.trim()),
-        );
-        if (open) return open.click();
-        if (document.querySelector('[data-testid="quick-coach"]'))
-          document.querySelector('[aria-label="Pause"]')?.click();
-      };
-      new MutationObserver(leave).observe(document, { childList: true, subtree: true });
     });
   // Offline runs (2026-11-07: the Playgama CDN was unreachable and every test timed out waiting for the Bridge): with KC_OFFLINE_BRIDGE=1 the
   // CDN script is answered by a small local stand-in (storage in localStorage, no ads), so the game boots without the network.

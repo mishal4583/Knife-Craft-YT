@@ -6,7 +6,7 @@
 // production has none, which Z2 checks) so one order can be given a chosen chaos event or
 // variant instead of playing four orders to reach the next one; the cadence itself is covered
 // by scripts/phase3-qa.mts.
-//   A. Fever Mode — Level 1 (a brand-new player): the tenth cut on one ingredient lights it
+//   A. Fever Mode — Level 1 (a brand-new player): a clean run of five cuts (x5; was ten until 2026-11-08) lights it
 //      (vignette, countdown bar, 🔥 on the combo chip, "Fever!" toast); while paused it does not
 //      run out (bar paused too); after resuming it ends on time (~6 s of play) with "What a
 //      run!"; it lights once per order (more cuts on the step don't relight it); with Reduced
@@ -28,7 +28,7 @@
 //      with "Made with …"; screenshots at 320×568.
 // STATE OF THIS FILE (2026-12-13, checked with ONLY=BCDZ and ONLY=I against :4173 / :8080 / :8081):
 //   B, C1-C12 (C10 now picks the first level from 12 whose order fits Grandma; C12 probes Level 5, not 9), D1-D6 (levels re-pointed, see D) and Z PASS: 11/11 for D.
-//   A is STALE: a brand-new player has no cinematic intro in the YouTube build (no "Skip intro" button; the front door is the Quick Cut taster, 2026-12-04 / 12-12).
+//   A was STALE (no cinematic intro in the YouTube build); brought up to date 2026-12-18: it picks a name and opens the doors, then checks Fever as before.
 //   C13-C15 are STALE: the Level 13 service now starts only after the Pre-Service Check clears (daily supplies "19 urgent", ingredients for the day's tickets), which this seed
 //   does not stock; the navigation was brought up to date (Kitchen > Open for service > gate) but the supplies are not seeded. QA covers the rules (phase3-qa, healthinspector).
 // Prints PASS/FAIL per check and exits 1 on any failure.
@@ -75,7 +75,7 @@ const levelSave = (n, extra = {}) =>
     ...extra,
   });
 
-const { browser, page, logs } = await launch();
+const { browser, page, logs } = await launch({ nameCard: true });
 // `window.__kcScene()` — the Preparation scene, read-only, found through React's fiber tree (as
 // phase2's aim helper does). Installed on every document so `until` strings can use it.
 await page.evaluateOnNewDocument(() => {
@@ -286,12 +286,22 @@ async function orderAt(n, chaos, variant, url = CLASSIC) {
 
 // ================================================================== A. Fever
 if (ONLY.includes("A")) {
+  // RULE CHANGE (developer 2026-12-04, the YouTube opening; this section brought up to date 2026-12-18, cleanup plan item 2): a brand-new player has no cinematic intro and no
+  // "Skip intro" button. The first screen is the name card, a PICKED name, and "Open the doors" goes straight into Level 1's
+  // cutting. RULE CHANGE note (Fever's trigger is x5, `FEVER.AT_COMBO`, since 2026-11-08; this test still said ten): A1 now asks for five.
   await freshPlayer(page);
-  await page.waitForFunction(() => !!document.querySelector('[aria-label="Skip intro"]'), {
-    timeout: 30000,
-  });
-  await sleep(1200);
-  await page.evaluate(() => document.querySelector('[aria-label="Skip intro"]').click());
+  await page.waitForSelector('[data-testid="restaurant-name-card"]', { timeout: 30000 });
+  await sleep(600);
+  await page.evaluate(() =>
+    [...document.querySelectorAll('[data-testid="restaurant-name-form"] [role="radio"]')]
+      .find((b) => b.textContent.trim() === "Golden Ladle")
+      ?.click(),
+  );
+  await page.evaluate(() =>
+    [...document.querySelectorAll('[data-testid="restaurant-name-form"] button')]
+      .find((b) => /Open the doors/.test(b.textContent))
+      ?.click(),
+  );
   await page.waitForFunction(() => /·\s*\d+\/\d+\s+[a-z-]+/i.test(document.body.innerText), {
     timeout: 30000,
   });
@@ -307,8 +317,8 @@ if (ONLY.includes("A")) {
   }));
   const s0 = await stepInfo(page);
   check(
-    "A1 the 10th cut on one ingredient lights Fever (vignette, bar, 🔥 chip, toast)",
-    lit.stopped && at.vignette && at.bar && /🔥/.test(at.chip) && at.toast && s0.n >= 10,
+    "A1 a clean x5 (FEVER.AT_COMBO) lights Fever (vignette, bar, 🔥 chip, toast)",
+    lit.stopped && at.vignette && at.bar && /🔥/.test(at.chip) && at.toast && s0.n >= 5,
     { ...at, n: s0.n, log: lit.log.slice(-2) },
   );
   await page.click('[aria-label="Pause"]');

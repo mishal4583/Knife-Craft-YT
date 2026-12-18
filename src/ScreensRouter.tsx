@@ -24,8 +24,7 @@ import { isMiniGameScreen } from "@/game/business/miniGames";
 import { isRequiredNow, type RequiredPlayId } from "@/game/business/requiredPlays";
 import type { PlayedRound } from "@/game/business/firstPlayReward";
 import type { GameAdsApi } from "@/game/ads/gameAds";
-import { openableChests, quickLookOf, type CollectionItem } from "@/game/collection/collection";
-import { quickInfoOf, type QuickRun } from "@/game/quickCut/progress";
+import type { CollectionItem } from "@/game/collection/collection";
 import { CollectionBook } from "@/components/kc/collection/CollectionBook";
 import { FESTIVAL_EVENTS } from "@/game/festival/events";
 import { Kitchen, OrderBoard, BottomNav } from "@/components/kc/Kitchen";
@@ -39,7 +38,6 @@ import type { PurchaseKitchenUpgradeResult } from "@/game/kitchen/KitchenUpgrade
 import { RecipeBook, RecipeDetail } from "@/components/kc/Recipes";
 import { Settings, DailyOrder, EndlessService } from "@/components/kc/Journal";
 import { PrepRush } from "@/components/kc/prepRush/lazyPrepRush";
-import { TasterShell } from "@/components/kc/prepRush/TasterShell";
 import type { AdvanceDayResult } from "@/components/kc/business/BusinessDashboard";
 import { businessTabForScreen } from "@/components/kc/business/businessTabs";
 import type { PurchaseIngredientResult } from "@/game/business/BusinessInventoryManager";
@@ -278,12 +276,7 @@ export function ScreensRouter({
   carParkAction,
   carParkTowAd,
   requiredGamePlayed,
-  quickCutDone,
-  quickCutRun,
-  tasterActive,
-  finishTaster,
   openChest,
-  equipCollection,
   gameAds,
   cleanerCleans,
   collectAchievement,
@@ -389,16 +382,8 @@ export function ScreensRouter({
   gameAds: GameAdsApi;
   /** A finished round of a game that must be played once (business/requiredPlays.ts). */
   requiredGamePlayed: (id: RequiredPlayId, round?: PlayedRound) => void;
-  /** Quick Cut finished with this many stars (App: Reputation for 3, once a game day). */
-  quickCutDone: (stars: number) => void;
-  /** Every finished Quick Cut run, to be saved (quickCut/progress.ts: best, daily best, streak). No money. */
-  quickCutRun: (run: QuickRun) => void;
-  /** A brand-new player's first-screen taster is showing (YOUTUBE_FRONT_DOOR), and its "Open your restaurant". */
-  tasterActive: boolean;
-  finishTaster: () => void;
-  /** Quick Cut's chest and the Collection Book (collection/collection.ts): cosmetic only. */
+  /** The Collection Book's chest (collection/collection.ts): a guest card, cosmetic only. */
   openChest: () => CollectionItem | null;
-  equipCollection: (kind: "splash" | "belt" | "trail" | "sound", id: string | null) => void;
   /** The map's Cleaner finished a real restroom job (App: cleanTask by the Cleaner). */
   cleanerCleans: (job: TaskKind) => void;
   /** Achievements: collect one earned reward (progression/achievements.ts). */
@@ -860,40 +845,15 @@ export function ScreensRouter({
               {screen === "daily" ? (
                 <DailyOrder go={routeGo} save={save} onStartDaily={onStartDaily} />
               ) : null}
-              {screen === "prep-rush" || screen === "quick-cut" ? (
+              {screen === "prep-rush" ? (
                 <Suspense
-                  fallback={
-                    tasterActive && screen === "quick-cut" ? (
-                      <TasterShell />
-                    ) : (
-                      <div data-lazy-fallback className="h-full w-full bg-[#ecd7b1]" />
-                    )
-                  }
+                  fallback={<div data-lazy-fallback className="h-full w-full bg-[#ecd7b1]" />}
                 >
-                  <PrepRush
-                    key={screen}
-                    go={routeGo}
-                    mode={screen === "quick-cut" ? "quick" : "rush"}
-                    ads={gameAds}
-                    onQuickDone={quickCutDone}
-                    look={quickLookOf(save)}
-                    chests={openableChests(save)}
-                    onOpenChest={openChest}
-                    onBook={() => routeGo("collection")}
-                    info={quickInfoOf(save, new Date())}
-                    onQuickRun={quickCutRun}
-                    frontDoor={tasterActive && screen === "quick-cut"}
-                    onOpenRestaurant={finishTaster}
-                  />
+                  <PrepRush go={routeGo} />
                 </Suspense>
               ) : null}
               {screen === "collection" ? (
-                <CollectionBook
-                  go={routeGo}
-                  save={save}
-                  onEquip={equipCollection}
-                  onOpenChest={openChest}
-                />
+                <CollectionBook go={routeGo} save={save} onOpenChest={openChest} />
               ) : null}
               {screen === "endless" ? (
                 <EndlessService go={routeGo} save={save} onStartEndless={onStartEndless} />

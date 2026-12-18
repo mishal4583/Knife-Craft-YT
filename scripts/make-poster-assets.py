@@ -84,7 +84,7 @@ HEROES = (
         ("championship", "championship"),
     ])]
     + [(f"E0{i + 1}-{stem}", f"ev-{stem}") for i, stem in enumerate([
-        "daily-cut", "streak", "unlock", "champion", "new-guest",
+        "daily-cut", "unlock", "champion", "new-guest",
     ])]
 )
 # the four panel backgrounds (developer 2026-12-14): OPAQUE full-bleed textures, one per tint, drawn behind everything on the poster panel

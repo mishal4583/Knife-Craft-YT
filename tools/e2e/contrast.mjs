@@ -17,11 +17,10 @@ const save = seedSave({
 });
 save.business.collection = {
   v: 1,
-  owned: ["splash-lime", "belt-mint", "card-sir-slice", "card-toasty"],
+  owned: ["card-sir-slice", "card-toasty"],
   chests: 1,
-  opened: 4,
-  earnedDay: 0,
-  equipped: { splash: "splash-lime" },
+  opened: 2,
+  cutDay: 0,
 };
 await boot(page, save);
 
@@ -148,18 +147,14 @@ async function pass(name) {
   results.push(fails.length === 0);
 }
 
-await page.evaluate(() => history.replaceState(null, "", "/?quickCut"));
-await page.reload({ waitUntil: "networkidle0" });
-await page.waitForSelector('[data-testid="quick-cut"]');
-await sleep(800);
-await pass("Quick Cut while playing");
-await page.waitForSelector('[data-testid="rush-results"]', { timeout: 45000 });
-await sleep(600);
-await page.evaluate(() => document.querySelector('[data-testid="chest-open"]')?.click());
-await sleep(500);
-await pass("Quick Cut result card with a chest reveal");
-await shot(page, "contrast-results");
-await page.evaluate(() => document.querySelector('[data-testid="quick-book"]')?.click());
+await page.waitForSelector('[data-testid="minigames-shortcut"]', { timeout: 20000 });
+await page.evaluate(() => document.querySelector('[data-testid="minigames-shortcut"]').click());
+await page.waitForSelector('[data-testid="minigames-tab-collection"]');
+await sleep(300);
+await page.waitForSelector('[data-testid="minigames-tab-collection"]', { timeout: 20000 });
+await page.evaluate(() =>
+  document.querySelector('[data-testid="minigames-tab-collection"]').click(),
+);
 await page.waitForSelector('[data-testid="collection-book"]');
 await sleep(500);
 await pass("Collection Book");
