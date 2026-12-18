@@ -24,7 +24,9 @@ import {
   type RequiredPlayId,
 } from "../src/game/business/requiredPlays.ts";
 import { flowSteps, isRequiredStep, serviceGate } from "../src/game/business/deliveryFlow.ts";
+import { gameAdOpen, withPassedByAd } from "../src/game/ads/gameAds.ts";
 import { MINI_GAMES, miniGameViews } from "../src/game/business/miniGames.ts";
+import { SAUCE_FIRST_LEVEL } from "../src/game/business/sauceStation.ts";
 import { INSPECTION_FIRST_LEVEL, autoInspect } from "../src/game/business/deliveryInspection.ts";
 import {
   FRIDGE_SORT_FIRST_LEVEL,
@@ -98,6 +100,8 @@ const stepOf: Record<RequiredPlayId, string> = {
   festival: "festival",
   "car-park": "carpark",
   "kitchen-dispatch": "van",
+  sauce: "sauce",
+  "dessert-run": "dessert",
 };
 const money = (s: SaveData) => JSON.stringify([s.credits, s.economyLedger, s.business.inventory]);
 
@@ -109,12 +113,14 @@ console.log("A. The levels");
         "stockroom:2",
         "inspection:3",
         "fridge-sort:5",
+        "festival:6",
+        "sauce:8",
         "fridge-check:9",
-        "festival:11",
         "car-park:13",
-        "kitchen-dispatch:15",
+        "kitchen-dispatch:14",
+        "dessert-run:15",
       ]),
-    "A1: Stock the shelves before Level 2, and the developer's six before 3, 5, 9, 11, 13 and 15",
+    "A1: RULE CHANGE (developer 2026-12-18, every mini game played before Level 15 and the Burger Festival mandatory at Level 6; docs/planning/MINIGAMES-BEFORE-L15-PLAN-2026-12-18.md): Stock the shelves before Level 2, then the games before 3, 5, 6 (the Burger Festival, was 11), 8 (the Sauce Station, new), 9, 13, 14 (the van, was 15) and 15 (Dessert Run, new)",
     REQUIRED_PLAYS,
   );
   assert(
@@ -123,9 +129,10 @@ console.log("A. The levels");
       FRIDGE_CHECK_FIRST_LEVEL === 9 &&
       FESTIVAL_FIRST_LEVEL === 5 &&
       CAR_PARK_FIRST_LEVEL === 12 &&
-      CRATE_FIRST_LEVEL === 15 &&
-      DESSERT_RUN_FIRST_LEVEL === 18,
-    "A2: they open at Levels 3, 5, 5 (the festival, RULE CHANGE developer 2026-12-13: was 10), 9, 12 and 15; Dessert Run at 18",
+      SAUCE_FIRST_LEVEL === 7 &&
+      CRATE_FIRST_LEVEL === 13 &&
+      DESSERT_RUN_FIRST_LEVEL === 14,
+    "A2: they open at Levels 3, 5, 5 (the festival, RULE CHANGE developer 2026-12-13: was 10), 7 (the Sauce Station), 9, 12, 13 (the van, was 15) and 14 (Dessert Run, was 18)",
   );
   const shelf: Partial<Record<RequiredPlayId, string>> = {
     stockroom: "stockroom",
@@ -134,16 +141,35 @@ console.log("A. The levels");
     "fridge-check": "fridge-check",
     "car-park": "car-park",
     "kitchen-dispatch": "kitchen-dispatch",
+    sauce: "sauce",
+    "dessert-run": "dessert-run",
   };
   const shut = REQUIRED_PLAYS.filter((r) => {
     const id = shelf[r.id];
-    if (!id) return r.beforeLevel <= FESTIVAL_FIRST_LEVEL; // shut when asked for at or before the level it opens (festival: opens at 5, asked for before 11)
+    if (!id) return r.beforeLevel <= FESTIVAL_FIRST_LEVEL; // shut when asked for at or before the level it opens (festival: opens at 5, asked for before 6)
     return !MINI_GAMES.find((g) => g.id === id)!.open(at(r.beforeLevel), r.beforeLevel);
   });
   assert(shut.length === 0, "A3: every required game is open by the level that asks for it", shut);
   assert(
-    !REQUIRED_PLAYS.some((r) => (r.id as string) === "dessert-run"),
-    "A4: Dessert Run is not required",
+    REQUIRED_PLAYS.every((r) => r.beforeLevel <= 15) &&
+      [
+        "stockroom",
+        "inspection",
+        "fridge-sort",
+        "festival",
+        "sauce",
+        "fridge-check",
+        "car-park",
+        "kitchen-dispatch",
+        "dessert-run",
+      ].every((id) => REQUIRED_PLAYS.some((r) => r.id === id)),
+    "A4: every mini-game is required, and every one of them is asked for by Level 15 (the first play of Level 15 is the last)",
+    REQUIRED_PLAYS,
+  );
+  assert(
+    MINI_GAMES.every((g) => g.firstLevel <= 14),
+    "A5: every mini-game is open by Level 14",
+    MINI_GAMES.map((g) => `${g.id}:${g.firstLevel}`),
   );
 }
 
@@ -201,10 +227,10 @@ console.log("B. The gate");
     flowSteps(atCar, 12).some((s) => s.id === "carpark" && !s.required),
     "B6: at Level 12 the car park is a daily step; it is required before Level 13",
   );
-  const view = miniGameViews(playedBefore(at(14), 15), 14).find(
+  const view = miniGameViews(playedBefore(at(12), 13), 12).find(
     (v) => v.entry.id === "kitchen-dispatch",
   );
-  assert(view?.state === "locked", "B7: the van is locked at Level 14", view);
+  assert(view?.state === "locked", "B7: the van is locked at Level 12 (it opens at 13)", view);
   const now = miniGameViews(playedBefore(at(10), 11), 10);
   assert(
     miniGameViews(playedBefore(at(8), 9), 8).find((v) => v.entry.id === "fridge-check")?.state ===
@@ -253,9 +279,9 @@ console.log("D. A save already past a game");
 {
   assert(pendingRequiredPlays(at(41), 41).length === 0, "D1: a Level 41 save is asked for nothing");
   assert(
-    JSON.stringify(pendingRequiredPlays(at(10), 11).map((r) => r.id)) === '["festival"]',
-    "D2: a save that had played Level 9 is asked only for what comes after",
-    pendingRequiredPlays(at(10), 11),
+    JSON.stringify(pendingRequiredPlays(at(9), 9).map((r) => r.id)) === '["fridge-check"]',
+    "D2: a save that had played Level 8 is asked only for what comes after",
+    pendingRequiredPlays(at(9), 9),
   );
   assert(
     JSON.stringify(pendingRequiredPlays(at(3), 3).map((r) => r.id)) === '["inspection"]',
@@ -343,7 +369,7 @@ console.log("F. Playable at the new levels");
   for (let level = CRATE_FIRST_LEVEL; level <= 17; level++)
     for (let seed = 1; seed <= 150; seed++)
       if (!solveBoard(crateProofFor(level, seed).base).solvable) vans.push(`${level}/${seed}`);
-  assert(vans.length === 0, "F5: every van of Levels 15-17 can be emptied", vans.slice(0, 5));
+  assert(vans.length === 0, "F5: every van of Levels 13-17 can be emptied", vans.slice(0, 5));
 }
 
 console.log("G. The Burger Festival's safety net");
@@ -401,6 +427,59 @@ console.log("G. The Burger Festival's safety net");
       runs.filter((r) => !r.done).length,
     );
   }
+}
+
+console.log("H. Before Level 15 (RULE CHANGE developer 2026-12-18)");
+{
+  const burgerAt6 = playedBefore(at(6), 6);
+  assert(
+    !serviceGate(burgerAt6, 6).open &&
+      isRequiredStep(burgerAt6, 6, "festival") &&
+      !isRequiredStep(playedBefore(at(5), 5), 5, "festival") &&
+      serviceGate(played(burgerAt6, "festival"), 6).steps.every((s) => s.id !== "festival"),
+    "H1: the Burger Festival is a required step of Level 6 (not of Level 5) and winning it clears it",
+  );
+  const noSauce = playedBefore(at(8), 8);
+  const sauced = { ...noSauce, business: { ...noSauce.business, sauceStation: { rounds: 1 } } };
+  assert(
+    isRequiredStep(noSauce, 8, "sauce") &&
+      !requiredPlayDone(noSauce, "sauce") &&
+      requiredPlayDone(sauced, "sauce") &&
+      !isRequiredStep(sauced, 8, "sauce") &&
+      !flowSteps(playedBefore(at(7), 7), 7).some((s) => s.id === "sauce"),
+    "H2: the Sauce Station's first round is required at Level 8 (a finished round clears it; Level 7 is its free discovery)",
+  );
+  const run = playedBefore(at(15), 15);
+  assert(
+    !serviceGate(run, 15).open &&
+      isRequiredStep(run, 15, "dessert") &&
+      !isRequiredStep(playedBefore(at(14), 14), 14, "dessert") &&
+      !requiredPlayDone(run, "dessert-run") &&
+      requiredPlayDone(withRequiredPlayed(run, "dessert-run"), "dessert-run"),
+    "H3: Dessert Run's first plate is required at Level 15 (not before) and a won plate clears it",
+  );
+  const at14 = at(14);
+  const now = new Date();
+  assert(
+    gameAdOpen(at14, 14, "dessert_run_pass", now) &&
+      !gameAdOpen(withRequiredPlayed(at14, "dessert-run"), 14, "dessert_run_pass", now) &&
+      requiredPlayDone(withPassedByAd(at14, "dessert_run_pass"), "dessert-run"),
+    "H4: the Dessert Run pass is offered only while the plate is still required and counts it as done",
+  );
+  const all = playedBefore(at(15), 16);
+  assert(
+    pendingRequiredPlays(all, 16).length === 0 &&
+      serviceGate(all, 15).steps.every((s) => !s.required),
+    "H5: once every game is played, Level 15 and later ask for nothing more",
+  );
+  const first = playedBefore(at(15), 15);
+  assert(
+    pendingRequiredPlays(first, 15)
+      .map((r) => r.id)
+      .join() === "dessert-run",
+    "H6: at the first play of Level 15 only Dessert Run is left; all the others were played before it",
+    pendingRequiredPlays(first, 15),
+  );
 }
 
 console.log(failures === 0 ? "\nREQUIRED PLAYS QA: ALL PASS" : `\n${failures} FAILURE(S)`);

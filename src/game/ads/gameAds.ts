@@ -32,6 +32,7 @@ export type GameAdSpot =
   | "inspection_time"
   | "festival_helper"
   | "dessert_run_help"
+  | "dessert_run_pass"
   | "cut_guide"
   | "floor_polish";
 
@@ -51,6 +52,8 @@ export const GAME_AD_CAP: Readonly<Record<GameAdSpot, number>> = {
   festival_helper: 3,
   /** Dessert Run's jam: two blocked waiters go back to the line and the kitchen moves again (once a jam). */
   dessert_run_help: 3,
+  /** Dessert Run is a REQUIRED game since 2026-12-18 (before Level 15): after two jams, a pass counts the first plate as done, once a day (no stars, Hype or money), like the van's. */
+  dessert_run_pass: 1,
   /** The cutting board's "retry with the cut guide": the coach's ghost shows where every cut goes for one run (it never touches a cut or the score). */
   cut_guide: 3,
   /** The Second Floor's free polish step (developer 2026-12-17): the next polish of a machine costs nothing, twice a day. */
@@ -74,6 +77,7 @@ const PASS_GAME: Partial<Record<GameAdSpot, RequiredPlayId>> = {
   festival_pass: "festival",
   car_park_pass: "car-park",
   van_pass: "kitchen-dispatch",
+  dessert_run_pass: "dessert-run",
 };
 export const isPassSpot = (spot: GameAdSpot): boolean => spot in PASS_GAME;
 
@@ -132,6 +136,7 @@ export function withPassedByAd(
   }
   if (spot === "car_park_pass") return withRequiredPlayed(autoCarPark(save), "car-park");
   if (spot === "van_pass") return withRequiredPlayed(save, "kitchen-dispatch");
+  if (spot === "dessert_run_pass") return withRequiredPlayed(save, "dessert-run");
   if (spot === "festival_pass" && stage > 0)
     return recordFestivalRound(save, REQUIRED_FESTIVAL.id, {
       score: 0,

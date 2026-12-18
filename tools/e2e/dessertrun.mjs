@@ -98,7 +98,7 @@ async function setSpeed(times) {
 }
 
 // D1
-await open(18);
+await open(14);
 const d1 = await page.evaluate(() => {
   const c = document.querySelector('[data-testid="dr-canvas"]').getBoundingClientRect();
   return {
@@ -112,7 +112,7 @@ const d1 = await page.evaluate(() => {
 });
 const name1 = (await text("dr-name")).replace(/\s+/g, " ").trim();
 check(
-  "D1 Level 18: a 9:16 stage inside the phone, the dessert name, nothing served yet, no sideways scroll",
+  "D1 Level 14 (RULE CHANGE developer 2026-12-18: Dessert Run opens at 14, was 18): a 9:16 stage inside the phone, the dessert name, nothing served yet, no sideways scroll",
   Math.abs(d1.ratio - 0.5625) < 0.01 &&
     d1.sw <= d1.iw &&
     d1.top >= 0 &&
@@ -258,8 +258,9 @@ for (const [w, h] of [
   [430, 900],
   [768, 1024],
 ]) {
-  // 81 is Mango Mousse Cake, one of the longest names
-  for (const level of [18, 54, 81, 91]) {
+  // RULE CHANGE (developer 2026-12-18, Dessert Run opens at 14): the list moved with it. 81 is Mango Mousse, 89 Croquembouche, 72 Grand Dessert, 83 Berry Mousse: the longest names
+  // (found cut at 360 and 390 px by a sweep of Levels 14-91; the header now wraps them).
+  for (const level of [14, 54, 72, 81, 83, 89, 91]) {
     await open(level, w, h);
     const m = await page.evaluate(() => {
       const c = document.querySelector('[data-testid="dr-canvas"]').getBoundingClientRect();
@@ -377,8 +378,8 @@ await page.click('[data-testid="dr-back"]');
 await sleep(800);
 check("D7 Back leaves the game", !(await page.$(GAME)), {});
 
-// D11: the dessert picker (developer 2026-11-26). Level 75 plays the Lemon Tart (39): 39 open, the rest locked with the level that opens them.
-await open(75);
+// D11: the dessert picker (developer 2026-11-26). RULE CHANGE (developer 2026-12-18, Dessert Run opens at 14): Level 71 plays dessert 37 (Muffin), 37 open, the rest locked with the level that opens them.
+await open(71);
 await laneClick(0, 5);
 await sleep(600);
 await page.click('[data-testid="dr-choose"]');
@@ -415,8 +416,8 @@ await sleep(300);
 check(
   "D11 the dessert picker: 50 tiles, those up to the player's own open, the round waits; choosing an earlier one plays it; the pause card opens it too",
   picker.tiles === 50 &&
-    picker.open === 39 &&
-    picker.current === "dr-picker-tile-39" &&
+    picker.open === 37 &&
+    picker.current === "dr-picker-tile-37" &&
     /after the next service|in \d+ services/.test(picker.locked40) &&
     heldStill &&
     // (dessert 12 of the sorted list)

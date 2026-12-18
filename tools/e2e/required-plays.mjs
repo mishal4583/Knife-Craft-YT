@@ -3,7 +3,8 @@
 //   R2 …with no ad skip and no Prep Cook, even with a Prep Cook on the team
 //   R3 a round of the delivery check played to the end of its clock counts; Level 3 is then no longer held by it
 //   R4 each later one opens its own game from the sheet: Fridge Sort (a practice crate, not the empty screen) L5, Fridge Check L9,
-//      the Burger Festival L11, the Car Park L13, Unload the Van L15
+//      the Burger Festival L6, the Sauce Station L8, the Car Park L13, Unload the Van L14, Dessert Run L15
+//      (RULE CHANGE developer 2026-12-18, every mini game played before Level 15 and the festival mandatory at Level 6; was L11 / L13 / L15)
 //   R5 a save already past them is asked for nothing
 //   R6 320 x 568 and 1280 x 720: the sheet fits, no sideways scroll, its buttons at least 48 px
 //   R7 no console errors
@@ -42,10 +43,12 @@ const ORDER = [
   ["stockroom", 2],
   ["inspection", 3],
   ["fridge-sort", 5],
+  ["festival", 6],
+  ["sauce", 8],
   ["fridge-check", 9],
-  ["festival", 11],
   ["car-park", 13],
-  ["kitchen-dispatch", 15],
+  ["kitchen-dispatch", 14],
+  ["dessert-run", 15],
 ];
 /** A save about to play Level n that has done every required game asked for before n, and nothing else. */
 const saveAt = (n, business = {}) => {
@@ -189,10 +192,12 @@ check(
 // R4
 const GAMES = [
   [5, "unpack", '[data-testid="fridge-sort"]'],
+  [6, "festival", '[data-testid^="fest"]'],
+  [8, "sauce", '[data-testid^="sauce"], [data-testid^="ss-"]'],
   [9, "fridge-trial", '[data-testid="fridge-check"]'],
-  [11, "festival", '[data-testid^="fest"]'],
   [13, "carpark", '[data-testid^="car-park"], [data-testid^="carpark"]'],
-  [15, "van", '[data-testid^="kd-"]'],
+  [14, "van", '[data-testid^="kd-"]'],
+  [15, "dessert", '[data-testid^="dr-"]'],
 ];
 for (const [level, step, screen] of GAMES) {
   await boot(page, saveAt(level));
@@ -240,7 +245,7 @@ for (const [w, h] of [
   [1280, 720],
 ]) {
   await page.setViewport({ width: w, height: h, deviceScaleFactor: 1 });
-  await boot(page, saveAt(11));
+  await boot(page, saveAt(6));
   await openForService(page);
   const small = await sheet(page);
   await shot(page, `required-6-${w}x${h}`);

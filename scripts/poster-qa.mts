@@ -356,9 +356,15 @@ console.log("F. The mini-game posters");
     "F11: Car Park once played is no longer due; the others still are",
   );
   assert(
+    // RULE CHANGE (developer 2026-12-18, every mini game played before Level 15): Dessert Run is a required play with a record, like the van
     !miniGamePosterDue(s, "dessert-run", DESSERT_RUN_FIRST_LEVEL + 5) &&
-      miniGamePosterDue(s, "dessert-run", DESSERT_RUN_FIRST_LEVEL),
-    "F12: Dessert Run keeps no record, so it is new only on the first two levels it is open",
+      miniGamePosterDue(s, "dessert-run", DESSERT_RUN_FIRST_LEVEL) &&
+      !miniGamePosterDue(
+        withRequiredPlayed(s, "dessert-run"),
+        "dessert-run",
+        DESSERT_RUN_FIRST_LEVEL,
+      ),
+    "F12: Dessert Run is new on the first two levels it is open, and not after its first plate is won",
   );
   const before = JSON.stringify(s);
   MINI_GAMES.forEach((g) => miniGamePoster(s, g.id, level));

@@ -23,7 +23,7 @@ import {
   type RunState,
 } from "@/game/business/dessertRun";
 import { GameAdButton } from "@/components/kc/ads/GameAdButton";
-import { NO_GAME_ADS, keepGoingDue, type GameAdsApi } from "@/game/ads/gameAds";
+import { NO_GAME_ADS, PASS_AFTER_TRIES, keepGoingDue, type GameAdsApi } from "@/game/ads/gameAds";
 import { drawRun, laneAt, type DrawView } from "./dessertRunDraw";
 import { RUN_WIDE, drawRunWide, laneAtWide } from "./dessertRunWide";
 import { artUrl, loadRunArt, type RunArt } from "./dessertRunArt";
@@ -55,6 +55,8 @@ export function DessertRunGame({
   level,
   onExit,
   onWon,
+  required = false,
+  onPlayed,
   ads = NO_GAME_ADS,
 }: {
   save: SaveData;
@@ -64,9 +66,17 @@ export function DessertRunGame({
   onExit: () => void;
   /** A round won, with its stars. */
   onWon?: (stars: number) => void;
+  /** The first plate is still a required play (business/requiredPlays.ts `dessert-run`, before Level 15): after two jams a pass is offered. */
+  required?: boolean;
+  /** A plate was won (the required play is recorded by the app). */
+  onPlayed?: () => void;
 }) {
   const wonRef = useRef(onWon);
   wonRef.current = onWon;
+  const playedRef = useRef(onPlayed);
+  playedRef.current = onPlayed;
+  /** The pass ad finished the plate: it counts as done, with no stars. */
+  const [passed, setPassed] = useState(false);
   /** Jams this visit, and whether this round already had the help (the offer is once a round, never after every jam). */
   const jamsRef = useRef(0);
   const helpedRef = useRef(false);
@@ -196,6 +206,7 @@ export function DessertRunGame({
           if (state.phase === "won") {
             AudioManager.playSfx("gameWin");
             wonRef.current?.(starsForPeakWaiting(state.peakWaiting));
+            playedRef.current?.();
           } else if (state.phase === "jam") {
             jamsRef.current += 1;
             AudioManager.playSfx("gameLose");
@@ -374,8 +385,8 @@ export function DessertRunGame({
               className="h-7 w-7 shrink-0 max-[359px]:hidden"
             />
             <span className="block min-w-0 flex-1">
-              {/* a narrow phone has room for the dessert's name and the count only (a bug found 2026-11-26: the label wrapped to three lines over the plate and the name and count were cut off) */}
-              <p className="truncate text-[11px] font-black uppercase tracking-[.16em] text-[#a56a31] max-[399px]:tracking-[.06em] max-[359px]:hidden">
+              {/* a narrow phone has room for the dessert's name and the count only (a bug found 2026-11-26: the label wrapped to three lines over the plate and the name and count were cut off; 2026-12-18: the name wraps below 400 px, not only below 360, because "Mango Mousse", "Croquembouche", "Grand Dessert" and "Berry Mousse" were cut at 360 and 390 once Dessert Run moved to Level 14) */}
+              <p className="truncate text-[11px] font-black uppercase tracking-[.16em] text-[#a56a31] max-[399px]:tracking-[.06em] max-[399px]:hidden">
                 Dessert Run
               </p>
               {/* the count goes to its own line when it does not fit beside the name: neither is ever cut off */}
@@ -384,7 +395,7 @@ export function DessertRunGame({
                 data-testid="dr-name"
               >
                 <span
-                  className="min-w-0 max-w-full truncate max-[359px]:whitespace-normal max-[359px]:text-[12px]"
+                  className="min-w-0 max-w-full truncate max-[399px]:whitespace-normal max-[399px]:text-[12px] max-[399px]:[overflow-wrap:anywhere]"
                   data-testid="dr-dessert"
                 >
                   {state?.dessert.short}
@@ -466,7 +477,21 @@ export function DessertRunGame({
                   {state?.peakWaiting ?? 0} waiting at once
                 </p>
               ) : phase === "jam" ? (
-                <p className="mt-2 text-sm">Every spot is waiting. Same plate, one tap away.</p>
+                <p className="mt-2 text-sm">
+                  {passed
+                    ? "The ad served the plate. It counts as done, with no stars."
+                    : "Every spot is waiting. Same plate, one tap away."}
+                </p>
+              ) : null}
+              {phase === "jam" && required && !passed && jamsRef.current >= PASS_AFTER_TRIES ? (
+                <GameAdButton
+                  key={`pass-${jamsRef.current}`}
+                  ads={ads}
+                  spot="dessert_run_pass"
+                  title="serve this plate"
+                  note="Counts as done · no stars"
+                  onRewarded={() => setPassed(true)}
+                />
               ) : null}
               {phase === "jam" &&
               !helpedRef.current &&

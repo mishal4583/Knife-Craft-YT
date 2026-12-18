@@ -602,9 +602,10 @@ check(
 await page.click('[data-testid="kd-picker-close"]');
 check(
   // RULE CHANGE (developer 2026-11-28, "van at 15"): the van opens at Level 15 (it was 18), so the picker is levels 15-91 and a Level 40 player has 26.
-  "K13 the level picker: levels 15-91, those up to the player's own open, the clock waits; choosing an earlier one plays it; the pause card opens it too",
-  kdPick.tiles === 77 &&
-    kdPick.open === 26 &&
+  // RULE CHANGE (developer 2026-12-18, every mini game played before Level 15): the van opens at Level 13, so the picker is levels 13-91 and a Level 40 player has 28.
+  "K13 the level picker: levels 13-91, those up to the player's own open, the clock waits; choosing an earlier one plays it; the pause card opens it too",
+  kdPick.tiles === 79 &&
+    kdPick.open === 28 &&
     kdPick.current === "kd-picker-tile-40" &&
     clockHeld &&
     kdChosen.level === "22" &&

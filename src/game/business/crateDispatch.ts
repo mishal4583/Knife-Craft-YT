@@ -24,7 +24,8 @@ import {
   type CargoWishes,
 } from "./crateCargo";
 
-export const CRATE_FIRST_LEVEL = 15;
+// RULE CHANGE (developer 2026-12-18, "every mini game introduced before level 15 and played before 15 itself, the Burger Festival mandatory at level 6"; docs/planning/MINIGAMES-BEFORE-L15-PLAN-2026-12-18.md): the van opens at Level 13 (was 15) and is required before Level 14.
+export const CRATE_FIRST_LEVEL = 13;
 /**
  * The board's eight colour SLOTS: the builder, the solver and the drags match crates to doors by slot. What a slot LOOKS like (its item and its door colour) is the board's CARGO, laid on
  * afterwards (crateCargo.ts), so what is on the van can never change a board's shape. (The slot names are the game's first eight foods.)
@@ -149,10 +150,10 @@ const S12345 = [...S1234, [3, 3]] as const;
  */
 export const CRATE_TIERS: readonly DispatchTier[] = [
   // RULE CHANGE (developer 2026-12-15, "after 10+ levels all levels feel the same, difficulty has not increased"): Levels 15-27 were ONE 5 x 5 board with 3 doors whose crate count
-  // crept up by one; two steps are added so those thirteen levels climb in plain sight: a gentler first van (Level 15 is also the REQUIRED first play: 4-5 crates, two waves) and,
+  // crept up by one; two steps are added so those thirteen levels climb in plain sight: a gentler first van (its first level, 13 since 2026-12-18, is also the REQUIRED first play: 4-5 crates, two waves) and,
   // from Level 21, a fourth door (a fourth ingredient to track) and a firmer board a little before the first trapped crates at Level 23.
   {
-    from: 15,
+    from: CRATE_FIRST_LEVEL,
     trapped: 0,
     cols: 5,
     rows: 5,

@@ -123,6 +123,9 @@ console.log("C. The shelf never farms a reward");
         "fridge-check",
         "car-park",
         "kitchen-dispatch",
+        // RULE CHANGE (developer 2026-12-18, every mini game played before Level 15): the Sauce Station and Dessert Run have a first play too
+        "sauce",
+        "dessert-run",
       ],
       festivals: { v: 1, record: { burger: { plays: 3, wins: 3, best: 1, stars: 3, cleared: 3 } } },
     },
@@ -230,8 +233,9 @@ console.log("E. Wiring");
   );
   assert(
     // RULE CHANGE (developer 2026-11-28): Dessert Run opens at 18 (was 20), Unload the Van at 15 (was 18).
-    freePlayFirstLevel("dessert-run") === 18 &&
-      freePlayFirstLevel("kitchen-dispatch") === 15 &&
+    // RULE CHANGE (developer 2026-12-18, every mini game played before Level 15): Dessert Run opens at 14 and Unload the Van at 13.
+    freePlayFirstLevel("dessert-run") === 14 &&
+      freePlayFirstLevel("kitchen-dispatch") === 13 &&
       freePlayFirstLevel("car-park") === null,
     "E6: only the two free-play games are held by go()",
   );

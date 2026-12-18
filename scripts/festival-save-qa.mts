@@ -813,7 +813,9 @@ console.log("E. Wiring");
     )
       .split("\n")
       .filter((l) => /^[+-](?![+-])/.test(l))
-      .filter((l) => !/^[+-]export const DESSERT_RUN_FIRST_LEVEL = (18|20);\r?$/.test(l))
+      // RULE CHANGE (developer 2026-12-18, every mini game played before Level 15): it opens at Level 14, so the constant and its doc comment may differ too.
+      .filter((l) => !/^[+-]export const DESSERT_RUN_FIRST_LEVEL = (14|18|20);\r?$/.test(l))
+      .filter((l) => !/^[+-]\/\*\* The first level Dessert Run opens at/.test(l))
       .join("\n");
   } catch {
     lines = "git unavailable";

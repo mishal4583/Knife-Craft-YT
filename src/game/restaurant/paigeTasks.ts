@@ -71,6 +71,7 @@ const STEP_TEXT: Record<FlowStepId, string> = {
   "fridge-trial": "Play the Fridge Check.",
   festival: "Win the Burger Festival.",
   van: "Unload the van.",
+  dessert: "Win a Dessert Run plate.",
 };
 /** Where a ticked step's arrow goes: a screen that is always safe to open (its game has nothing left to do). */
 const STEP_DONE_GO: Record<FlowStepId, string> = {
@@ -83,12 +84,14 @@ const STEP_DONE_GO: Record<FlowStepId, string> = {
   "fridge-trial": "kitchen",
   festival: "kitchen",
   van: "kitchen",
+  dessert: "kitchen",
 };
 /** A first play with nothing waiting: the list must not speak of a delivery or new supplies that are not there. */
 const PRACTICE_TEXT: Partial<Record<FlowStepId, string>> = {
   inspect: "Try the delivery check.",
   unpack: "Try the Fridge Sort.",
   shelves: "Try Stock the shelves.",
+  sauce: "Make your first sauce.",
 };
 const isStepId = (s: string): s is FlowStepId => s in STEP_TEXT;
 

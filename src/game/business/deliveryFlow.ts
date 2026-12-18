@@ -38,7 +38,8 @@ export type FlowStepId =
   | "carpark"
   | "fridge-trial"
   | "festival"
-  | "van";
+  | "van"
+  | "dessert";
 
 /** The routine step each required game is (its own daily step where it has one) and what to say when nothing else waits for it. */
 export const REQUIRED_STEP: Readonly<
@@ -75,6 +76,14 @@ export const REQUIRED_STEP: Readonly<
     detail: "play one round",
     to: "fridge-check",
   },
+  // RULE CHANGE (developer 2026-12-18; docs/planning/MINIGAMES-BEFORE-L15-PLAN-2026-12-18.md): the Sauce Station's first round and Dessert Run's first plate are required too.
+  sauce: {
+    id: "sauce",
+    icon: "🥣",
+    label: "Make a sauce",
+    detail: "play one round",
+    to: "sauce-station",
+  },
   festival: {
     id: "festival",
     icon: "🍔",
@@ -95,6 +104,13 @@ export const REQUIRED_STEP: Readonly<
     label: "Unload the Van",
     detail: "empty one van",
     to: "kitchen-dispatch",
+  },
+  "dessert-run": {
+    id: "dessert",
+    icon: "🍰",
+    label: "Dessert Run",
+    detail: "win one plate",
+    to: "dessert-run",
   },
 };
 
@@ -225,6 +241,7 @@ function withRequired(
     "carpark",
     "festival",
     "van",
+    "dessert",
   ];
   return out
     .sort((a, b) => ORDER.indexOf(a.id) - ORDER.indexOf(b.id))

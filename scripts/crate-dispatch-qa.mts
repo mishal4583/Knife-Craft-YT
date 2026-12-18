@@ -107,12 +107,14 @@ try {
   // grows 5x5 (L18) -> 6x6 (L28) -> 7x7 (L46) -> 8x8 (L66), the last step is Level 91 so no stretch of levels is flat.
   // RULE CHANGE (developer 2026-12-15, "after 10+ levels all levels feel the same"): two steps are added, Level 15 (a gentler first van, the required first play) and Level 21 (a
   // fourth door), so the van has fifteen steps from Level 15 and Levels 15-27 climb; the grid still grows 5 -> 6 -> 7 -> 8 at L18-equivalents 28 / 46 / 66.
+  // RULE CHANGE (developer 2026-12-18, "every mini game introduced before level 15 and played before 15 itself"): the van opens at Level 13 and is required before Level 14,
+  // so its first step starts at Level 13 (was 15); every later step stays where it was.
   check(
-    "A1: fifteen steps from Level 15 to 91, the grid growing 5 -> 6 -> 7 -> 8, never below the first",
+    "A1: fifteen steps from Level 13 to 91, the grid growing 5 -> 6 -> 7 -> 8, never below the first",
     () => {
       assert.deepEqual(
         CRATE_TIERS.map((t: { from: number }) => t.from),
-        [15, 18, 21, 23, 28, 34, 40, 46, 52, 58, 66, 72, 78, 84, 91],
+        [13, 18, 21, 23, 28, 34, 40, 46, 52, 58, 66, 72, 78, 84, 91],
       );
       assert.deepEqual(
         [15, 28, 46, 66].map((l) => crateTierFor(l).cols),
@@ -122,7 +124,7 @@ try {
         CRATE_TIERS.every((t: any) => t.cols === t.rows && t.cols <= 8),
         "square, at most 8 x 8",
       );
-      assert.equal(crateTierFor(1).from, 15);
+      assert.equal(crateTierFor(1).from, 13);
       assert.equal(crateTierFor(44).from, 40);
       assert.equal(crateTierFor(91).from, 91);
     },
@@ -1107,13 +1109,14 @@ try {
   );
   const levels = await vite.ssrLoadModule("/src/game/business/miniGameLevels.ts");
   check(
-    "level picker (developer 2026-11-26): every level 15 to 91 is listed once with its board, and each can be played",
+    "level picker (developer 2026-11-26): every level 13 to 91 is listed once with its board, and each can be played",
     () => {
       const list = levels.VAN_LEVELS as number[];
       // RULE CHANGE (developer 2026-11-28, "unlock the unload van at level 15"; was 18): Levels 15-17 play the first tier's boards.
       assert.deepEqual(
         list,
-        Array.from({ length: 77 }, (_, i) => 15 + i),
+        // RULE CHANGE (developer 2026-12-18): the van opens at Level 13 (was 15)
+        Array.from({ length: 79 }, (_, i) => 13 + i),
       );
       for (const level of list) {
         // RULE CHANGE (developer 2026-11-27): the picker's line also says how many crates are blocked

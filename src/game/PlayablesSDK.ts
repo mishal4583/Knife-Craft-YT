@@ -136,6 +136,8 @@ export const AD_PLACEMENT = {
   carParkPass: "car_park_pass",
   vanTime: "van_time",
   vanPass: "van_pass",
+  /** Rewarded (developer 2026-12-18): Dessert Run is a required game; after two jams a pass counts the first plate as done. Optional, once a day, no money. */
+  dessertRunPass: "dessert_run_pass",
   /** Rewarded (developer 2026-12-17): "Time's up: +15 seconds" in Fridge Sort, Stock the shelves and Check the delivery; optional, a daily cap, no money. */
   fridgeSortTime: "fridge_sort_time",
   stockroomTime: "stockroom_time",
@@ -180,6 +182,7 @@ export type RewardedPlacement =
   | typeof AD_PLACEMENT.inspectionTime
   | typeof AD_PLACEMENT.festivalHelper
   | typeof AD_PLACEMENT.dessertRunHelp
+  | typeof AD_PLACEMENT.dessertRunPass
   | typeof AD_PLACEMENT.cutGuide
   | typeof AD_PLACEMENT.floorPolish;
 /** The defaults (also the config's placementFallback values). */

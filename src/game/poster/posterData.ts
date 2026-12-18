@@ -195,7 +195,7 @@ export function miniGamePoster(save: SaveData, id: MiniGameId, level: number): P
   };
 }
 
-/** Required plays are read from the record the game already keeps; the Sauce Station from its rounds; Dessert Run keeps none, so it counts as new only on the first two levels it is open. */
+/** Required plays are read from the record the game already keeps; the Sauce Station from its rounds; Dessert Run is a required play since 2026-12-18 (before Level 15) but older saves played it with no record, so it is new on the first two levels it is open AND until its plate is won. */
 const REQUIRED_IDS: readonly MiniGameId[] = [
   "stockroom",
   "inspection",
@@ -211,7 +211,7 @@ const REQUIRED_IDS: readonly MiniGameId[] = [
 export function miniGamePosterDue(save: SaveData, id: MiniGameId, level: number): boolean {
   if (REQUIRED_IDS.includes(id)) return !requiredPlayDone(save, id as RequiredPlayId);
   if (id === "sauce") return (sauceStationOf(save).rounds ?? 0) === 0;
-  return level <= DESSERT_RUN_FIRST_LEVEL + 1;
+  return level <= DESSERT_RUN_FIRST_LEVEL + 1 && !requiredPlayDone(save, "dessert-run");
 }
 
 /** One thing the tutorial overlay points at: a real element's selector and a few words (CoachMarks.tsx owns the look). */

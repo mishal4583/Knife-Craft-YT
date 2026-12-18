@@ -19,8 +19,8 @@ import {
  * QA, so "every shipped plate can be won" is proved on the real rules, not on a model of them.
  */
 
-/** The first level Dessert Run opens at (developer 2026-11-18: Level 20; Unload the Van opens at 18). Its first tier still reads from Level 18, so a Level 20 player plays tier 1. */
-export const DESSERT_RUN_FIRST_LEVEL = 18;
+/** The first level Dessert Run opens at. RULE CHANGE (developer 2026-12-18, "every mini game introduced before level 15 and played before 15 itself, the Burger Festival mandatory at level 6"; docs/planning/MINIGAMES-BEFORE-L15-PLAN-2026-12-18.md): Level 14 (was 18), required before Level 15; its first plate is the list's first, easy dessert. */
+export const DESSERT_RUN_FIRST_LEVEL = 14;
 
 /** The stage is 540 x 960 logical pixels, the size every other screen and all the art are made for. */
 export const STAGE = { w: 540, h: 960 } as const;

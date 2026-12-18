@@ -227,8 +227,8 @@ export const festivalEvent = (id: string): FestivalEvent | undefined =>
   FESTIVAL_EVENTS.find((e) => e.id === id);
 
 export const FESTIVAL_FIRST_LEVEL = 5;
-/** The first festival must be won before this level's first play (required-plays: it stays the developer's 2026-11-28 "before Level 11", although the festival now opens at Level 5). */
-export const FESTIVAL_REQUIRED_BEFORE = 11;
+/** The first festival must be won before this level's first play (required-plays). RULE CHANGE (developer 2026-12-18, "every mini game introduced before level 15 and played before 15 itself, the Burger Festival mandatory at level 6"; docs/planning/MINIGAMES-BEFORE-L15-PLAN-2026-12-18.md): Level 6 (was 11, the developer's 2026-11-28 "before Level 11"); it still OPENS at Level 5. */
+export const FESTIVAL_REQUIRED_BEFORE = FESTIVAL_FIRST_LEVEL + 1;
 
 /** The pace a stage of an event plays at (tiers.ts), with that stage's part of the event's menu. */
 export const paceOfStage = (event: FestivalEvent, stage: number): Pace => {

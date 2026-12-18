@@ -694,6 +694,12 @@ export function ScreensRouter({
                     <DessertRunGame
                       save={save}
                       level={dessertRunPreviewLevel(restaurantLevelOf(save.levelProgress))}
+                      required={isRequiredNow(
+                        save,
+                        restaurantLevelOf(save.levelProgress) + 1,
+                        "dessert-run",
+                      )}
+                      onPlayed={() => requiredGamePlayed("dessert-run")}
                       onWon={(stars) => freePlayWon("dessert-run", stars)}
                       ads={gameAds}
                       onExit={() => leaveTo("restaurant-map")}

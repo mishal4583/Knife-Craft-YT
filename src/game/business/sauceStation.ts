@@ -39,6 +39,8 @@ export const isSauceStationOpen = (level: number): boolean => level >= SAUCE_FIR
  * one round (or the Prep Cook, or the ad skip) before the day's first service. Level 7 to 9 are its free discovery.
  */
 export const SAUCE_REQUIRED_FROM = 10;
+/** RULE CHANGE (developer 2026-12-18, "every mini game introduced before level 15 and played before 15 itself, the Burger Festival mandatory at level 6"; docs/planning/MINIGAMES-BEFORE-L15-PLAN-2026-12-18.md): the first round is also REQUIRED once, before this level's first play (requiredPlays.ts `sauce`): the level after it opens, so every mini-game is played before Level 15. */
+export const SAUCE_FIRST_PLAY_BEFORE = SAUCE_FIRST_LEVEL + 1;
 /**
  * ONE SAUCE PER LEVEL (bug report 2026-11-29: "let players only make 1 sauce at each level, not 3"; it was three rounds a business day). A sauce
  * counts when it earned a star: a failed batch can be made again. A new business day also brings a new one, so the day's sauce duty can always be done.

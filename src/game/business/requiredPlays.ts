@@ -25,6 +25,8 @@ import { CRATE_FIRST_LEVEL } from "./crateDispatch";
 import { deliveryInspectionOf, INSPECTION_FIRST_LEVEL } from "./deliveryInspection";
 import { FRIDGE_SORT_FIRST_LEVEL, fridgeSortOf } from "./fridgeSort";
 import { STOCKROOM_FIRST_LEVEL, setsWaiting, stockroomSortOf } from "./stockroomSort";
+import { DESSERT_RUN_FIRST_LEVEL } from "./dessertRun";
+import { SAUCE_FIRST_PLAY_BEFORE, sauceStationOf } from "./sauceStation";
 import { FRIDGE_CHECK_FIRST_LEVEL, fridgeCheckOf } from "../restaurant/fridgeCheck";
 
 export type RequiredPlayId =
@@ -32,9 +34,11 @@ export type RequiredPlayId =
   | "inspection"
   | "fridge-sort"
   | "fridge-check"
+  | "sauce"
   | "festival"
   | "car-park"
-  | "kitchen-dispatch";
+  | "kitchen-dispatch"
+  | "dessert-run";
 
 export type RequiredPlay = {
   id: RequiredPlayId;
@@ -42,15 +46,22 @@ export type RequiredPlay = {
   beforeLevel: number;
 };
 
-/** In the order they come. Moving one is one number here (its game must be open by then: `required-plays-qa`). */
+/**
+ * In the order they come. Moving one is one number here (its game must be open by then: `required-plays-qa`).
+ * RULE CHANGE (developer 2026-12-18, "every mini game introduced before level 15 and played before 15 itself, the Burger Festival mandatory at level 6"; plan
+ * docs/planning/MINIGAMES-BEFORE-L15-PLAN-2026-12-18.md): the Burger Festival is required before Level 6 (was 11), the Sauce Station's first round before Level 8 (new), the van before
+ * Level 14 (it opens at 13, was 15) and Dessert Run before Level 15 (it opens at 14, was 18; new). Every mini-game is therefore played before the first play of Level 15.
+ */
 export const REQUIRED_PLAYS: readonly RequiredPlay[] = [
   { id: "stockroom", beforeLevel: STOCKROOM_FIRST_LEVEL },
   { id: "inspection", beforeLevel: INSPECTION_FIRST_LEVEL },
   { id: "fridge-sort", beforeLevel: FRIDGE_SORT_FIRST_LEVEL },
-  { id: "fridge-check", beforeLevel: FRIDGE_CHECK_FIRST_LEVEL },
   { id: "festival", beforeLevel: FESTIVAL_REQUIRED_BEFORE },
+  { id: "sauce", beforeLevel: SAUCE_FIRST_PLAY_BEFORE },
+  { id: "fridge-check", beforeLevel: FRIDGE_CHECK_FIRST_LEVEL },
   { id: "car-park", beforeLevel: CAR_PARK_FIRST_LEVEL + 1 },
-  { id: "kitchen-dispatch", beforeLevel: CRATE_FIRST_LEVEL },
+  { id: "kitchen-dispatch", beforeLevel: CRATE_FIRST_LEVEL + 1 },
+  { id: "dessert-run", beforeLevel: DESSERT_RUN_FIRST_LEVEL + 1 },
 ];
 
 /** The festival that must be completed: the first one (the Burger Festival). */
@@ -69,6 +80,8 @@ export function requiredPlayDone(save: SaveData, id: RequiredPlayId): boolean {
     return check.rounds! > 0 || check.bestWrap! > 0;
   }
   if (id === "car-park") return carParkStateOf(save).rounds! > 0;
+  // (the Prep Cook's sauce covers the day's duty and counts no round, so it never satisfies this)
+  if (id === "sauce") return (sauceStationOf(save).rounds ?? 0) > 0;
   return false;
 }
 

@@ -68,6 +68,9 @@ function veteran(): SaveData {
       "fridge-check",
       "car-park",
       "kitchen-dispatch",
+      // RULE CHANGE (developer 2026-12-18, every mini game played before Level 15): the Sauce Station and Dessert Run are required first plays too
+      "sauce",
+      "dessert-run",
     ],
     festivals: { v: 1, record: { burger: { plays: 3, wins: 3, best: 1, stars: 3, cleared: 3 } } },
   };

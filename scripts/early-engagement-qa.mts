@@ -308,6 +308,8 @@ console.log("E. The mini-games' ads");
     "inspection_time",
     "festival_helper",
     "dessert_run_help",
+    // RULE CHANGE (developer 2026-12-18, every mini game played before Level 15): Dessert Run is a required game, so it has a pass too (app-only, like the others of this list)
+    "dessert_run_pass",
     "cut_guide",
     "floor_polish",
   ] as GameAdSpot[];
@@ -362,9 +364,11 @@ console.log("E. The mini-games' ads");
     gameAdOpen(at(12), 12, "car_park_pass", now) &&
       !gameAdOpen(withRequiredPlayed(at(12), "car-park"), 12, "car_park_pass", now) &&
       !gameAdOpen(at(40), 40, "car_park_pass", now) &&
+      // RULE CHANGE (developer 2026-12-18): the festival is required before Level 6 (was 11) and the van before Level 14 (was 15)
       !gameAdOpen(at(8), 8, "festival_pass", now) &&
-      gameAdOpen(at(10), 10, "festival_pass", now) &&
-      gameAdOpen(at(15), 15, "van_pass", now),
+      gameAdOpen(at(5), 5, "festival_pass", now) &&
+      gameAdOpen(at(13), 13, "van_pass", now) &&
+      !gameAdOpen(at(15), 15, "van_pass", now),
     "E3: a PASS is offered only while its game still holds the player back",
   );
   assert(
