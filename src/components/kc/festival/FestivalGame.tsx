@@ -1232,7 +1232,12 @@ export function FestivalGame({
               <ul className="fest-goals">
                 <li>⭐ Beat {rival.final} points</li>
                 <li>⭐⭐ And cook {Math.round(round.pace.accuracyGoal * 100)}% perfectly</li>
-                <li>⭐⭐⭐ And let no one leave</li>
+                <li>
+                  ⭐⭐⭐ And{" "}
+                  {(round.pace.lostAllowed ?? 0) > 0
+                    ? `let at most ${round.pace.lostAllowed} leave`
+                    : "let no one leave"}
+                </li>
               </ul>
               <p className="fest-line">
                 👥 {round.orders.length} customers

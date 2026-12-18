@@ -3586,6 +3586,10 @@ Not built (needs a design choice): a mini-game dare (D3). No mini-game is guaran
 
 **Customer stories** (`restaurant/customerStories.ts`): `STORY_LINES` (the level and what Sofia did), `customerStoryNote(level)`, added to the Level Complete card notes in App next to `regularIntroNote`, only on a first completion. Sofia is the first guest of every level played for the first time from Level 13 (`regularGuest.ts`), her visit is the level number minus 12, so "her 8th visit" at Level 20 is true. No state is stored; no new guest; no money word. To add a line: a level after 13, a short sentence that is true of that visit, and a row in `champion-stories-qa` D. Browser proof: `tools/e2e/stories.mjs` (Level 16 only; see its header for the seed a Level 16 save needs). The Level Complete card (`story/MilestoneBanner.tsx`) is capped to the space under the header and scrolls inside itself, so a long card fits 320x568.
 
+## Festival stars (RULE CHANGE developer 2026-12-19: easier in early festivals, harder step by step)
+
+Stars (`festival/kitchen.ts` `resultOf`): 0 a loss; 1 a win; 2 a win with accuracy (perfect / cooked) at or above `pace.accuracyGoal`; 3 that too with at most `pace.lostAllowed` customers gone. `tiers.ts` sets both per festival and stage: `accuracyGoalOf` = 55 % + 4 per festival + 3 per stage up to 90 % (festival 10 on), `lostAllowedOf` = 1 for festivals 1 to 4, else 0; the timing relief (`gentle`, customers' gap +40 %, patience, food life and the perfect window) fades by festival 9 (`GENTLE_FESTIVALS`). The rival, customer counts, stations and pay do not move. Guard: `festival-rival-qa` G.
+
 ## Posters (developer 2026-12-13, "design some posters like this for mini games and other things"; festival + mini-game posters BUILT, art 27 of 47)
 
 Plan `docs/planning/POSTERS-PLAN-2026-12-13.md`, Codex prompts `docs/planning/POSTERS-CODEX-PROMPT-2026-12-13.md` (all 47 files) and `...-BATCH-2-3-2026-12-13.md` (the rest of the shared pieces + the mini-game heroes). A poster is a PRESENTATION layer over data that exists: it reads the save, never writes it, moves no money, has no dice and no save field of its own (rule D7).

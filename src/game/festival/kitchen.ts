@@ -555,7 +555,8 @@ export function resultOf(round: RoundConfig, state: RoundState, rival: number): 
   const accuracy = accuracyOf(state);
   const won = state.score >= rival && state.served > 0;
   const accurate = accuracy >= round.pace.accuracyGoal - 1e-9;
-  const stars = !won ? 0 : !accurate ? 1 : state.lost > 0 ? 2 : 3;
+  // (the third star: nobody left unserved, or at most `lostAllowed` in the first festivals: RULE CHANGE developer 2026-12-19)
+  const stars = !won ? 0 : !accurate ? 1 : state.lost > (round.pace.lostAllowed ?? 0) ? 2 : 3;
   return {
     won,
     stars,

@@ -13,7 +13,10 @@
  *
  *  G  THE GENTLE START (RULE CHANGE, developer 2026-12-07: "make it little easy and gradually increase the difficulty as the festivals pass"): the first
  *     festival waits longer between customers, keeps food at its best longer and asks 70 % (not 90 %) for the second star; it fades to the old
- *     pace by festival 7 and the goal reaches 90 % by 8; the Burger stage 3 gets three stars for a tap each 1.2 s more often than before
+ *     pace by festival 7 and the goal reaches 90 % by 8; the Burger stage 3 gets three stars for a tap each 1.2 s more often than before.
+ *     RULE CHANGE 2026-12-19 (developer: "make the festival little easy to score 3 stars in early festivals and gradually increase the difficulty"; a 78 % perfect round
+ *     stayed at one star against a 79 % goal): the goal starts at 55 % (+4 a festival, +3 a stage) and reaches 90 % at festival 10; the relief lasts to festival 9 and
+ *     the perfect window grows 40 % (was 25 %) in festival 1
  *
  * Run: npx tsx scripts/festival-rival-qa.mts
  */
@@ -21,8 +24,10 @@ import { burgerRound } from "../src/game/festival/burger.ts";
 import {
   GENTLE_FESTIVALS,
   PACES,
+  LENIENT_FESTIVALS,
   accuracyGoalOf,
   gentle,
+  lostAllowedOf,
   stagePace,
 } from "../src/game/festival/tiers.ts";
 import { FESTIVAL_EVENTS, paceOfStage } from "../src/game/festival/events.ts";
@@ -296,20 +301,23 @@ console.log("E. The stages");
   const raw = (e: number, s: number) => PACES[Math.min(15, [1, 4, 4][s - 1]! + e - 1) - 1]!;
   assert(
     gentle(1) === 1 && gentle(GENTLE_FESTIVALS) === 0 && gentle(15) === 0,
-    "G1: the relief is full in festival 1 and gone by festival 7",
+    "G1: the relief is full in festival 1 and gone by festival 9 (RULE CHANGE 2026-12-19, was 7)",
   );
   assert(
     grid[0]!.every(
       (p, i) => p.arriveMs > raw(1, i + 1).arriveMs && p.overMs > raw(1, i + 1).overMs,
     ) &&
-      grid[7]!.every(
-        (p, i) => p.arriveMs === raw(8, i + 1).arriveMs && p.overMs === raw(8, i + 1).overMs,
+      grid[GENTLE_FESTIVALS - 1]!.every(
+        (p, i) =>
+          p.arriveMs === raw(GENTLE_FESTIVALS, i + 1).arriveMs &&
+          p.overMs === raw(GENTLE_FESTIVALS, i + 1).overMs,
       ),
-    "G2: festival 1 is slower and kinder than the table; festival 8 is the table exactly",
+    "G2: festival 1 is slower and kinder than the table; festival 9 is the table exactly (RULE CHANGE 2026-12-19, was 8)",
   );
   assert(
-    JSON.stringify(grid[0]!.map((p) => p.accuracyGoal)) === "[0.7,0.73,0.76]" &&
-      accuracyGoalOf(8, 1) === 0.9 &&
+    JSON.stringify(grid[0]!.map((p) => p.accuracyGoal)) === "[0.55,0.58,0.61]" &&
+      accuracyGoalOf(10, 1) === 0.9 &&
+      accuracyGoalOf(9, 1) < 0.9 &&
       grid.flat().every((p) => p.accuracyGoal <= 0.9) &&
       grid.every((row, e) =>
         row.every(
@@ -318,7 +326,7 @@ console.log("E. The stages");
             (e === 0 || p.accuracyGoal >= grid[e - 1]![s]!.accuracyGoal),
         ),
       ),
-    "G3: the second star asks 70 / 73 / 76 % in festival 1 and climbs to 90 %, never falling",
+    "G3: the second star asks 55 / 58 / 61 % in festival 1 and climbs to 90 % at festival 10, never falling (RULE CHANGE 2026-12-19, was 70 / 73 / 76 and 90 % at 8)",
     grid.map((r) => r.map((p) => p.accuracyGoal)),
   );
   const rises = (pick: (p: Pace) => number) =>
@@ -338,6 +346,43 @@ console.log("E. The stages");
   assert(
     three / N >= 0.45,
     `G5: Burger stage 3, a tap each 1.2 s: three stars in ${Math.round((three / N) * 100)}% of rounds (it was 28% before the gentle start)`,
+  );
+
+  // RULE CHANGE 2026-12-19: one customer may leave in the first four festivals and the round still earns its third star
+  const fest = (n: number) => FESTIVAL_EVENTS[n - 1]!;
+  const probe = (n: number, lost: number) => {
+    const round = fest(n).round!(paceOfStage(fest(n), 3), 7);
+    const run = playRound(round, 400);
+    const state = { ...run.state, lost };
+    return { round, stars: resultOf(round, state, 0).stars };
+  };
+  assert(
+    lostAllowedOf(1) === 1 &&
+      lostAllowedOf(LENIENT_FESTIVALS) === 1 &&
+      lostAllowedOf(LENIENT_FESTIVALS + 1) === 0,
+    "G6: one customer may leave in the first four festivals, none from the fifth (it tightens as the festivals pass)",
+  );
+  const early = probe(2, 1);
+  const late = probe(5, 1);
+  assert(
+    early.stars === 3 && (early.round.pace.lostAllowed ?? 0) === 1 && probe(2, 2).stars === 2,
+    "G7: in festival 2 one customer who left still gives three stars, two give two",
+    { early: early.stars, two: probe(2, 2).stars },
+  );
+  assert(
+    late.stars === 2 && probe(5, 0).stars === 3 && (late.round.pace.lostAllowed ?? 0) === 0,
+    "G8: from festival 5 any customer who left keeps the round at two stars (the old rule)",
+    { late: late.stars, none: probe(5, 0).stars },
+  );
+  let three2 = 0;
+  for (let k = 1; k <= N; k++) {
+    const round = fest(2).round!(paceOfStage(fest(2), 3), k);
+    const run = playRound(round, 1200);
+    if (resultOf(round, run.state, rivalPlan(round, k).final).stars === 3) three2++;
+  }
+  assert(
+    three2 / N >= 0.8,
+    `G9: festival 2 stage 3 (the screenshot's round), a tap each 1.2 s: three stars in ${Math.round((three2 / N) * 100)}% of rounds`,
   );
 }
 

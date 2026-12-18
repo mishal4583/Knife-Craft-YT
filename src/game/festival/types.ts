@@ -66,6 +66,11 @@ export type Pace = {
   rivalSlips: number;
   /** The accuracy the second and third stars ask for (0-1). */
   accuracyGoal: number;
+  /**
+   * How many customers may walk away and the round still earns its third star (RULE CHANGE developer 2026-12-19, "make the festival little easy to score 3 stars in early festivals"):
+   * 1 in the first festivals, 0 after (`tiers.ts` `lostAllowedOf`). Unset reads as 0, the old rule.
+   */
+  lostAllowed?: number;
 };
 
 export type RoundConfig = {

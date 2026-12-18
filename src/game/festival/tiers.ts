@@ -79,15 +79,25 @@ const STATIONS = [
  * THE GENTLE START (developer 2026-12-07: "it is little hard to get three stars in the festival ... the customers are coming so fast ... this is the first festival, so make it little
  * easy and gradually increase the difficulty as the festivals pass": a player needed three tries for 3 stars in stage 2 and stage 3 (11 customers) stayed at one star with 85 % perfect).
  * Festival 1 gets the most relief and it fades to none at festival GENTLE_FESTIVALS (7): customers walk up further apart and wait longer, food stays at its best and before it spoils
- * longer, and the "cook it perfectly" goal for the second star starts at 70 % (it was 90 % everywhere) and climbs to 90 % by the eighth festival. The rival, the customer counts, the
+ * longer, and the "cook it perfectly" goal for the second star starts at 70 % (it was 90 % everywhere) and climbs to 90 % by the eighth festival. RULE CHANGE 2026-12-19: see `accuracyGoalOf` and
+ * GENTLE_FESTIVALS (now 9): the goal starts at 55 % and the relief lasts to festival 9. The rival, the customer counts, the
  * burners and plates and the pay are untouched, and every later festival is exactly as hard as before; `gentle(e)` only falls, so nothing eases from one festival to the next.
  */
-export const GENTLE_FESTIVALS = 7;
+export const GENTLE_FESTIVALS = 9;
 export const gentle = (event: number): number =>
   Math.max(0, (GENTLE_FESTIVALS - Math.max(1, event)) / (GENTLE_FESTIVALS - 1));
-/** The second star's accuracy goal: 70 % in the first festival's first stage, +3 points a festival and +3 a stage, never above 90 %. */
+/**
+ * The second star's accuracy goal. RULE CHANGE (developer 2026-12-19, a phone screenshot of festival 2's third stage: 12 of 12 served, none wasted, the rival beaten 2778 to 1994 and
+ * 78 % perfect, which stayed at ONE star because the goal was 79 %: "make the festival little easy to score 3 stars in early festivals and gradually increase the difficulty"):
+ * 55 % in the first festival's first stage (was 70 %), +4 points a festival and +3 a stage, never above 90 %, which is reached at festival 10 (was 8). The same goal is the third
+ * star's accuracy, so both stars are easier early; nobody left unserved is still the third star's other half.
+ */
 export const accuracyGoalOf = (event: number, stage: number): number =>
-  Math.min(0.9, Math.round((0.7 + 0.03 * (event - 1) + 0.03 * (stage - 1)) * 100) / 100);
+  Math.min(0.9, Math.round((0.55 + 0.04 * (event - 1) + 0.03 * (stage - 1)) * 100) / 100);
+
+/** How many customers may leave and the round still earns its third star: one in the first four festivals (RULE CHANGE 2026-12-19), none after, so it tightens as the festivals pass. */
+export const LENIENT_FESTIVALS = 4;
+export const lostAllowedOf = (event: number): number => (event <= LENIENT_FESTIVALS ? 1 : 0);
 
 /** The pace of a stage (1-3) of an event number (1-15), both clamped. */
 export function stagePace(event: number, stage: number): Pace {
@@ -99,9 +109,11 @@ export function stagePace(event: number, stage: number): Pace {
     ...base,
     arriveMs: Math.round(base.arriveMs * (1 + 0.4 * g)),
     patienceMs: Math.round(base.patienceMs * (1 + 0.25 * g)),
-    readyMs: Math.round(base.readyMs * (1 + 0.25 * g)),
+    // (the window food stays at its best, the "perfect" window, grows by 40 % in festival 1, was 25 %: perfect cooks are what the stars ask for)
+    readyMs: Math.round(base.readyMs * (1 + 0.4 * g)),
     overMs: Math.round(base.overMs * (1 + 0.25 * g)),
     accuracyGoal: accuracyGoalOf(e, s + 1),
+    lostAllowed: lostAllowedOf(e),
   };
   const stations = STATIONS.find((row) => e <= row.to)!.stages[s]!;
   return {
