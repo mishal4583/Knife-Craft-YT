@@ -181,16 +181,76 @@ const hired = (s: SaveData) => A.hireAssistant(s);
       A.beatById("finale")!.when(fin, LAST_CAMPAIGN_LEVEL + 1),
     A.assistantBeatFor(fin)?.id,
   );
+  // RULE CHANGE (developer 2026-12-18, "paige conversation is too much ... show only important and very important pop ups and do not remove the essentials"; docs/planning/PAIGE-LESS-TALK-PLAN-2026-12-18.md): the cheer every ten services (30 to 80) is gone; the chests of Level 10 and 20 stay.
   const ms = A.ASSISTANT_BEATS.filter((b) => b.id.startsWith("milestone:"));
   check(
-    "C9 a cheer every ten services from the 30th (the 10th and 20th have their chests), none on the last ones",
-    ms.length >= 6 && // 30, 40, 50, 60, 70, 80 in the 91-level campaign
-      ms.every(
-        (b) =>
-          Number(b.id.split(":")[1]) % 10 === 0 &&
-          Number(b.id.split(":")[1]) < LAST_CAMPAIGN_LEVEL - 1,
-      ),
+    "C9 (RULE CHANGE 2026-12-18) no milestone cheers any more: the optional 'N services done' bubbles are gone, the chests stay",
+    ms.length === 0 && !A.ASSISTANT_BEATS.some((b) => /services done/i.test(b.lines[0]!.text)),
     ms.length,
+  );
+  // New guard: every beat declares a tier, and only the two real tiers exist.
+  const tiers = A.ASSISTANT_BEATS.map((b) => (b as { tier?: string }).tier);
+  check(
+    "C10 (2026-12-18) every beat declares a tier, 'very' or 'important', and nothing else is said",
+    tiers.every((t) => t === "very" || t === "important"),
+    A.ASSISTANT_BEATS.filter((b) => !["very", "important"].includes(b.tier)).map((b) => b.id),
+  );
+  const VERY = [
+    "meet",
+    "meet-late",
+    "first-pay",
+    "restock",
+    "check-delivery",
+    "fridge-sort",
+    "second-floor",
+    "stockroom-sort",
+    "sauce-daily",
+    "fridge-check",
+    "system:staff",
+    "system:cuisines",
+    "system:expansion",
+    "finale",
+  ];
+  check(
+    "C11 (2026-12-18) the ESSENTIALS are all still there and tiered 'very' (introduction, first pay, food short, the required routine games, the Second Floor, the staff, the kitchen, the finale)",
+    VERY.every((id) => A.beatById(id)?.tier === "very"),
+    VERY.filter((id) => A.beatById(id)?.tier !== "very"),
+  );
+  const CUT = [
+    "stock-up",
+    "ads-optional",
+    "steak-knife",
+    "fish-board",
+    "system:fridge-freshness",
+    "system:dine-in",
+    "system:takeaway",
+    "system:full-operation",
+    "system:established",
+    "system:master",
+    "system:grand-service",
+  ];
+  check(
+    "C12 (2026-12-18) the optional tips are gone: no knife / board / ads / later-system tips, no rival-chef beats, no 'new-machine' or 'polish' reminders",
+    CUT.every((id) => !A.beatById(id)) &&
+      !A.ASSISTANT_BEATS.some((b) => /^(rival:|floor-nudge:(new-machine|polish):)/.test(b.id)),
+  );
+  check(
+    "C13 (2026-12-18) at most 14 beats can be said on a whole campaign for a player short of money (it was 36): the volume stays low",
+    (() => {
+      let st = hired(at(1));
+      let count = 0;
+      for (let n = 1; n <= LAST_CAMPAIGN_LEVEL + 1; n++) {
+        const base = at(n);
+        st = { ...base, business: st.business } as SaveData;
+        for (let v = 0; v < 3; v++) {
+          const b = A.assistantBeatFor(st);
+          if (!b) break;
+          count++;
+          st = A.markAssistantSeen(st, b.id);
+        }
+      }
+      return count <= 14;
+    })(),
   );
 }
 
@@ -216,20 +276,10 @@ const hired = (s: SaveData) => A.hireAssistant(s);
   const coffee = { level: 1, lastCollectAt: 0 };
   const drinks = { level: 1, lastCollectAt: 0 };
 
-  // I1: the milestone cheers say what is true: N services are DONE when they fire (they fired one level early), and nobody "becomes a chef".
-  const ms = A.ASSISTANT_BEATS.filter((b) => b.id.startsWith("milestone:"));
+  // I1: (was: the milestone cheers say what is true) RULE CHANGE (developer 2026-12-18, "paige conversation is too much ... show only important and very important pop ups and do not remove the essentials"; docs/planning/PAIGE-LESS-TALK-PLAN-2026-12-18.md): the cheers are gone, so there is nothing to say untruly.
   check(
-    "I1 a milestone cheer fires only when its N services are really done (not on the level about to be played), for two levels, and says 'N services done'",
-    ms.every((b) => {
-      const n = Number(b.id.split(":")[1]);
-      return (
-        !b.when(at(n), n) &&
-        b.when(at(n + 1), n + 1) &&
-        b.when(at(n + 2), n + 2) &&
-        !b.when(at(n + 3), n + 3) &&
-        b.lines[0]!.text.startsWith(`${n} services done`)
-      );
-    }),
+    "I1 (RULE CHANGE 2026-12-18) there are no milestone cheers to say anything untrue",
+    !A.ASSISTANT_BEATS.some((b) => b.id.startsWith("milestone:")),
   );
   const said = [
     ...A.ASSISTANT_BEATS.flatMap((b) => b.lines.map((l) => l.text)),
@@ -316,20 +366,22 @@ const hired = (s: SaveData) => A.hireAssistant(s);
     seenIntro(withFloor(16, 400_000)),
     "floor-nudge:first-machine:14",
   );
-  const gaveAt27 = A.markAssistantSeen(
-    withFloor(30, 400_000, { coffee, drinks }),
-    "floor-nudge:new-machine:27",
-  );
-  const gaveAt28 = A.markAssistantSeen(
-    withFloor(30, 400_000, { coffee, drinks }),
-    "floor-nudge:new-machine:28",
-  );
+  // RULE CHANGE (developer 2026-12-18, "paige conversation is too much ... show only important and very important pop ups and do not remove the essentials"; docs/planning/PAIGE-LESS-TALK-PLAN-2026-12-18.md): the late 'new-machine' reminders (and their gaps) are gone; what is left is the early push and a cap of FLOOR_NUDGE_MAX in the whole game.
+  const gaveThree = [
+    "floor-nudge:first-machine:14",
+    "floor-nudge:first-machine:16",
+    "floor-nudge:first-machine:18",
+  ].reduce((st, id) => A.markAssistantSeen(st, id), seenIntro(withFloor(20, 400_000)));
   check(
-    "I9 never two reminders in a row; before Level 20 with fewer than two machines every second level; after that one every third level",
+    "I9 (RULE CHANGE 2026-12-18) never two reminders in a row; before Level 20 with fewer than two machines every second level; at most FLOOR_NUDGE_MAX (3) in the whole game",
     nudge(gaveAt15, 16) === null &&
       nudge(gaveAt14, 16) !== null &&
-      nudge(gaveAt27, 30) !== null &&
-      nudge(gaveAt28, 30) === null,
+      A.FLOOR_NUDGE_MAX === 3 &&
+      A.assistantOf(gaveThree).seen.filter((x) => x.startsWith(A.FLOOR_NUDGE_PREFIX)).length ===
+        3 &&
+      A.ASSISTANT_BEATS.filter((b) => b.id.startsWith(A.FLOOR_NUDGE_PREFIX)).every(
+        (b) => !b.when(gaveThree, Number(b.id.split(":")[2])),
+      ),
   );
   check(
     "I10 a player with two machines is not pushed to 'add a second machine'; the second-machine reminder stops at Level 20",
@@ -361,15 +413,16 @@ const hired = (s: SaveData) => A.hireAssistant(s);
         );
       })(),
   );
-  const guide = (s: SaveData) => G.guideStepsApplying(s).map((x) => x.id);
+  const guide = (s: SaveData) =>
+    G.guideStepsApplying(s)
+      .filter(G.popsUp)
+      .map((x) => x.id);
   check(
-    "I12 the guide card also says 'Add a second machine' (one machine, the money for another, before Level 20) and goes away with two machines, with short money or from Level 20",
-    guide(rich1).includes("floor-machine2") &&
-      !guide(richLate).includes("floor-machine2") &&
-      !guide(withFloor(16, 40_000, { coffee })).includes("floor-machine2") &&
-      !guide(withFloor(EARLY_TWO_MACHINES_BY_LEVEL, 400_000, { coffee })).includes(
-        "floor-machine2",
-      ),
+    "I12 (RULE CHANGE 2026-12-18) the guide CARD no longer pops up 'Add a second machine' (the Pre-Service Check asks for every machine; the step stays a goal in the notebook); the first machine stays",
+    !guide(rich1).includes("floor-machine2") &&
+      G.guideStepsApplying(rich1).some((x) => x.id === "floor-machine2") &&
+      !guide(withFloor(16, 400_000, { coffee })).includes("floor-machine2") &&
+      guide(rich0).includes("floor-machine"),
     guide(rich1),
   );
   const rel = read("src/game/restaurant/floorAdvice.ts").replace(/\/\*[\s\S]*?\*\//g, "");
@@ -429,25 +482,14 @@ const hired = (s: SaveData) => A.hireAssistant(s);
       !says("system:cuisines", withChef, cu),
   );
 
-  const es = from("established");
+  // I16 / I17: RULE CHANGE (developer 2026-12-18, "paige conversation is too much ... show only important and very important pop ups and do not remove the essentials"; docs/planning/PAIGE-LESS-TALK-PLAN-2026-12-18.md): "Aim to be No. 1" and the steak / fish tips are gone, so there is nothing to keep true.
   check(
-    "I16 'Aim to be No. 1' is said only while the restaurant is not No. 1",
-    says("system:established", hired(at(es)), es) === cityRanking(hired(at(es))).rank > 1 &&
-      /still: \(save\) => cityRanking\(save\)\.rank > 1/.test(
-        read("src/game/restaurant/assistant.ts"),
-      ),
+    "I16 (RULE CHANGE 2026-12-18) the 'Aim to be No. 1' tip is gone (the ranking card says it)",
+    !A.beatById("system:established"),
   );
-
-  const k15 = hired(at(15));
-  const b16 = hired(at(16));
-  const allKnives: SaveData = { ...k15, ownedKnifeIds: KNIFE_CATALOG.map((k) => k.id) };
-  const allBoards: SaveData = { ...b16, ownedBoardIds: BOARD_CATALOG.map((b) => b.id) };
   check(
-    "I17 the steak and fish tips send the player to the Market only while it sells a better knife or board he does not own",
-    says("steak-knife", k15, 15) &&
-      !says("steak-knife", allKnives, 15) &&
-      says("fish-board", b16, 16) &&
-      !says("fish-board", allBoards, 16),
+    "I17 (RULE CHANGE 2026-12-18) the steak and fish tips are gone (the Pre-Service Check asks for the REQUIRED knife and board)",
+    !A.beatById("steak-knife") && !A.beatById("fish-board"),
   );
 
   const shelfAt = A.ASSISTANT_BEATS.find((b) => b.id === "stockroom-sort")!;
@@ -523,8 +565,8 @@ const hired = (s: SaveData) => A.hireAssistant(s);
   );
   const all = A.ASSISTANT_BEATS.flatMap((b) => b.lines.map((l) => l.text)).join(" ");
   check(
-    "E2 nothing she says promises money or says an ad is needed",
-    !/\$\d|free money|you must|need to watch|required/i.test(all) && /optional/i.test(all),
+    "E2 nothing she says promises money or says an ad is needed (RULE CHANGE 2026-12-18: the 'ads are optional' bubble is gone, each ad button says what it gives)",
+    !/\$\d|free money|you must|need to watch|required/i.test(all),
   );
   check(
     "E3 the Market's pointer no longer tells a new player to hire first (the hires are in the service)",

@@ -26,8 +26,14 @@ const store: Record<string, string> = {};
 
 const { DEFAULT_SAVE, SaveManager } = await import("../src/game/SaveManager.ts");
 type SaveData = import("../src/game/SaveManager.ts").SaveData;
-const { REMIND_EVERY_LEVELS, guideStepDue, guideStepFor, guideStepsApplying, markGuideSeen } =
-  await import("../src/game/restaurant/restaurantGuide.ts");
+const {
+  REMIND_EVERY_LEVELS,
+  guideStepDue,
+  guideStepFor,
+  guideStepsApplying,
+  markGuideSeen,
+  popsUp,
+} = await import("../src/game/restaurant/restaurantGuide.ts");
 const { STATIONS } = await import("../src/game/restaurant/secondFloor.ts");
 const { achievementsFor } = await import("../src/game/progression/achievements.ts");
 
@@ -132,6 +138,78 @@ console.log("A2. Early purchase goals (developer 2026-10-30: things to do throug
   assert(
     !ids(saveAt(2, { credits: 5_000_000 })).some((i) => i.startsWith("knife:")),
     "G3: nothing before Level 3",
+  );
+}
+
+console.log(
+  'A3. Only the essentials pop up (RULE CHANGE developer 2026-12-18, "paige conversation is too much")',
+);
+{
+  // The card that pops up over the Kitchen offers only what the player needs; the optional steps stay in guideStepsApplying (the notebook's goals) but never pop up.
+  const rich = saveAt(30, { credits: 5_000_000 });
+  const applying = guideStepsApplying(rich).map((x) => x.id);
+  const popping = guideStepsApplying(rich)
+    .filter(popsUp)
+    .map((x) => x.id);
+  assert(
+    applying.some((i) => i.startsWith("knife:")) &&
+      applying.some((i) => i.startsWith("board:")) &&
+      applying.includes("blacksmith") &&
+      applying.some((i) => i.startsWith("rank:")),
+    "P1: the optional steps (knife, board, Blacksmith, ranking) still apply, so the notebook still lists them",
+    applying,
+  );
+  assert(
+    !popping.some(
+      (i) =>
+        i.startsWith("knife:") ||
+        i.startsWith("board:") ||
+        i.startsWith("rank:") ||
+        i === "blacksmith" ||
+        i === "floor-machine2" ||
+        i === "prep-cook-cuts" ||
+        i === "staff-first" ||
+        i === "cleaner" ||
+        i === "supplier",
+    ),
+    "P2: none of the optional steps pops up as the guide card",
+    popping,
+  );
+  const essentials = [
+    ["achievements", collected(11, { credits: 100_000 }).credits > 0],
+    ["floor-machine", true],
+    ["kitchen:", true],
+    ["staff:", true],
+  ] as const;
+  assert(
+    [
+      "achievements",
+      "achievements-intro",
+      "floor-machine",
+      "floor-server",
+      "cleaning-supplies",
+    ].every((id) => popsUp({ id } as never)) &&
+      ["kitchen:growing-kitchen", "fridge:small", "staff:prep-cook"].every((id) =>
+        popsUp({ id } as never),
+      ) &&
+      essentials.length === 4,
+    "P3: every essential step still pops up (money waiting, the Achievements intro, the first machine, the Floor Server, a kitchen tier, a full fridge, the staff, cleaning supplies)",
+  );
+  // the card is shown at most once a level, so over a whole campaign it stays a handful
+  let st = saveAt(1, { credits: 5_000_000 });
+  let cards = 0;
+  for (let n = 2; n <= 92; n++) {
+    st = { ...saveAt(n, { credits: 5_000_000 }), business: st.business };
+    const g = guideStepFor(st);
+    if (g) {
+      cards++;
+      st = markGuideSeen(st, g);
+    }
+  }
+  assert(
+    cards <= 40,
+    "P4: a rich player who buys nothing sees at most 40 cards in the whole campaign (it was 87)",
+    cards,
   );
 }
 

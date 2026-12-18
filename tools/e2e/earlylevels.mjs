@@ -77,7 +77,8 @@ try {
   await shot(page, "earlylevels-1-level3");
   check(
     "E1 Level 3: Paige says the order arrived and to unpack the delivery",
-    !!b1 && /order arrived/i.test(b1.text) && /Fridge Sort/.test(b1.text),
+    // (stale since the developer's 2026-11-11 split of the delivery check and the sorting: the check-delivery tip says "look it over for bad food"; the Fridge Sort tip comes a level later)
+    !!b1 && /order arrived/i.test(b1.text) && /bad food/i.test(b1.text),
     b1,
   );
 

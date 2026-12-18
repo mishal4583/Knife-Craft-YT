@@ -249,19 +249,14 @@ console.log("F. Cleaned is cleaned");
   );
 }
 
-console.log("G. L15 / L16 tips");
+console.log("G. L15 / L16 tips (RULE CHANGE developer 2026-12-18: gone)");
 {
-  const steak = beatById("steak-knife");
-  const fish = beatById("fish-board");
+  // RULE CHANGE (developer 2026-12-18, "paige conversation is too much ... show only important and very important pop ups"; docs/planning/PAIGE-LESS-TALK-PLAN-2026-12-18.md):
+  // the steak and fish tips (a better knife or board in the Market) were optional upsells, so Paige no longer says them. The Pre-Service Check still asks for the REQUIRED knife and
+  // board (required-tools-qa), and the Market and the notebook still list a better knife or board as a goal.
   assert(
-    !!steak &&
-      !!fish &&
-      steak.go === "shop" &&
-      fish.go === "shop" &&
-      steak.lines[0]!.text.length <= MAX_LINE_CHARS &&
-      fish.lines[0]!.text.length <= MAX_LINE_CHARS &&
-      assistantBeatFor(saveAt(15, 0, ["system:fridge-freshness"]))?.id !== undefined,
-    "G1: Level 15 (steak) and 16 (fish) get a short Paige tip that opens the Market, with no money in it",
+    !beatById("steak-knife") && !beatById("fish-board"),
+    "G1: Level 15 (steak) and 16 (fish) get no optional Paige tip any more (the required knife and board are asked by the Pre-Service Check)",
   );
 }
 

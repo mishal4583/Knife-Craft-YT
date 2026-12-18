@@ -32,17 +32,8 @@ import {
   rivalLine,
   templateLine,
 } from "../src/game/restaurant/rivalChefs.ts";
-import {
-  ASSISTANT_BEATS,
-  MAX_LINE_CHARS,
-  assistantBeatFor,
-  assistantOf,
-  markAssistantSeen,
-  putOffAt,
-  withBeatPutOff,
-} from "../src/game/restaurant/assistant.ts";
+import { ASSISTANT_BEATS, putOffAt, withBeatPutOff } from "../src/game/restaurant/assistant.ts";
 import { restaurantLevelOf } from "../src/game/restaurant/restaurantMenu.ts";
-import { paigeChecklist } from "../src/game/restaurant/paigeTasks.ts";
 import { celebrationFor } from "../src/game/restaurant/celebrations.ts";
 import { RANKING_NEWS_FROM_LEVEL } from "../src/game/config/earlyLevels.ts";
 
@@ -155,12 +146,15 @@ console.log("B. The copy is playful, never an insult");
   assert(new Set(all).size === all.length, "B7: no line is repeated word for word");
 }
 
-console.log("C. Paige's rival beats");
+console.log("C. Paige's rival beats (RULE CHANGE developer 2026-12-18: gone)");
 {
+  // RULE CHANGE (developer 2026-12-18, "paige conversation is too much ... show only important and very important pop ups"; docs/planning/PAIGE-LESS-TALK-PLAN-2026-12-18.md):
+  // the nine `rival:*` bubbles were optional chatter, so Paige no longer says them. The rival chefs still speak where the player chooses to look: the City Ranking card, the Progress
+  // "Next: pass ..." line, the daily dare popup and the celebration when a rival is passed (sections D and F). C4 to C8 tested the bubble's timing and copy and are retired with it.
   const beats = ASSISTANT_BEATS.filter((b) => b.id.startsWith("rival:"));
   assert(
-    beats.length === FEATURED_RIVALS.length && beats.length >= 10 && beats.length <= 16,
-    "C1: one beat for each featured rival (a dozen or so, not all 49)",
+    beats.length === 0,
+    "C1: Paige has no rival-chef bubbles any more (the ranking card, the dare and the celebration carry the rivals)",
     beats.length,
   );
   const featuredLevels = FEATURED_RIVALS.map(
@@ -168,47 +162,14 @@ console.log("C. Paige's rival beats");
   ).sort((a, b) => a - b);
   const gaps = featuredLevels.slice(1).map((l, i) => l - featuredLevels[i]!);
   assert(
-    gaps.every((g) => g >= 3),
-    "C2: featured rivals are at least 3 levels apart (it never nags)",
+    gaps.every((g) => g >= 3) && FEATURED_RIVALS.length >= 10 && FEATURED_RIVALS.length <= 16,
+    "C2: the featured rivals stay a dozen or so, at least 3 levels apart",
     featuredLevels,
   );
   assert(
     featuredLevels.every((l) => l > RANKING_NEWS_FROM_LEVEL),
     "C3: the first featured rival comes after the ranking news opens",
     featuredLevels,
-  );
-  const mamas = beats.find((b) => b.id === "rival:harbor-grill")!;
-  const m = RIVALS.find((r) => r.id === "harbor-grill")!;
-  const completedFor = (level: number) => level - 1;
-  assert(
-    mamas.when(at(completedFor(m.passedAtLevel)), m.passedAtLevel) &&
-      !mamas.when(at(completedFor(m.passedAtLevel + 1)), m.passedAtLevel + 1) &&
-      !mamas.when(at(completedFor(m.passedAtLevel - 3)), m.passedAtLevel - 3),
-    "C4: it shows in the level that passes the rival (and the one before it when they are already the next), not after and not long before",
-  );
-  assert(
-    cityRanking(at(completedFor(m.passedAtLevel))).next?.id === "harbor-grill",
-    "C5: at that level the rival really is the next to pass",
-  );
-  // the ranking news gate: a featured rival below Level 8 would not speak (none is, but the rule is in the function)
-  const asEarly = beats.every((b) => !b.when(at(3), 3));
-  assert(asEarly, "C6: nothing rival-related is said before the ranking news (Level 8)");
-  const emoji = /\p{Extended_Pictographic}/gu;
-  const bad = beats.flatMap((b) =>
-    b.lines.flatMap((l) => [
-      ...(l.text.length > MAX_LINE_CHARS ? [`${b.id}: ${l.text.length} chars`] : []),
-      ...((l.text.match(emoji) ?? []).length > 1 ? [`${b.id}: emoji`] : []),
-      ...(!/^[\x20-\x7e’]+$/.test(l.text) ? [`${b.id}: not plain English`] : []),
-    ]),
-  );
-  assert(
-    bad.length === 0 && beats.every((b) => b.lines.length === 2 && b.go === "rack"),
-    "C7: two plain-English lines, sent to Progress",
-    bad,
-  );
-  assert(
-    beats.every((b) => b.priority < 50),
-    "C8: a rival beat never outranks a teaching tip",
   );
 }
 
@@ -412,143 +373,72 @@ console.log("H. Respect lines and the template path (audit Batch 4, developer 20
   );
 }
 
-console.log("I. Paige's Later on a rival message (audit Batch 4, developer 2026-11-23)");
+console.log(
+  "I. Paige's Later (audit Batch 4, developer 2026-11-23; the mechanism only since 2026-12-18)",
+);
 {
-  const rivalBeat = ASSISTANT_BEATS.filter((b) => b.id.startsWith("rival:"));
+  // RULE CHANGE (developer 2026-12-18, "paige conversation is too much ... show only important and very important pop ups"; docs/planning/PAIGE-LESS-TALK-PLAN-2026-12-18.md): the rival
+  // messages were the ONLY beats that offered Later, and they are gone. I1 now says no beat offers Later; the mechanism (put off / put off at / the host button / App's save path) stays
+  // for any future beat and is tested with a stand-in beat id. I3 to I10 (the flow of the rival message itself: when it is offered, Later, answered, Tips Off) are retired with the message.
   assert(
-    rivalBeat.length > 0 && rivalBeat.every((b) => b.later === true),
-    "I1: every rival message offers Later",
+    ASSISTANT_BEATS.every((b) => !b.later),
+    "I1: no beat offers Later any more (the rival messages were the only ones)",
+  );
+  const id = "test:later-stand-in";
+  const level = restaurantLevelOf(at(30).levelProgress);
+  const found = at(30);
+  const put = withBeatPutOff(
+    { ...found, business: { ...found.business, guideSeen: ["rank:climb@8", "market@6"] } },
+    id,
   );
   assert(
-    ASSISTANT_BEATS.filter((b) => !b.id.startsWith("rival:")).every((b) => !b.later),
-    "I2: no other beat changed (Later is only on the rival messages)",
+    putOffAt(put, id, level) && !putOffAt(found, id, level),
+    "I4: Later puts a beat off at this level",
   );
-  const mamas = rivalBeat.find((b) => b.id === "rival:harbor-grill")!;
-  const rival = RIVALS.find((r) => r.id === "harbor-grill")!;
-  const lvl = rival.passedAtLevel;
-  // a save where this rival is the next one to pass, Paige hired with tips on
-  const base = (completed: number): SaveData => ({
-    ...at(completed),
-    // every other tip is already given, so the rival message is the one offered
-    business: {
-      ...at(completed).business,
-      assistant: {
-        hired: true,
-        seen: ASSISTANT_BEATS.filter(
-          (b) => !b.hire && b.id !== "rival:harbor-grill" && !b.id.startsWith("floor-nudge:"),
-        ).map((b) => b.id),
-      },
-    },
-  });
-  let found: SaveData | null = null;
-  for (let c = 0; c < 140 && !found; c++) {
-    const s = base(c);
-    const l = restaurantLevelOf(s.levelProgress);
-    if (
-      l >= rival.passedAtLevel - 1 &&
-      l <= rival.passedAtLevel &&
-      mamas.when(s, l) &&
-      assistantBeatFor(s)?.id === mamas.id
-    )
-      found = s;
+  assert(
+    put.business.guideSeen?.includes("rank:climb@8") &&
+      put.business.guideSeen?.includes("market@6") &&
+      put.business.guideSeen?.includes(`later:${id}@${level}`),
+    "I11: it is kept in the existing guideSeen list next to the Guide's own entries",
+  );
+  assert(
+    withBeatPutOff(put, id).business.guideSeen?.filter((e) => e.startsWith(`later:${id}@`))
+      .length === 1,
+    "I12: a second Later replaces the first (one entry per beat)",
+  );
+  const many = Array.from({ length: 80 }, (_, i) => `later:rival:x${i}@${i}`);
+  assert(
+    (
+      withBeatPutOff({ ...found, business: { ...found.business, guideSeen: many } }, id).business
+        .guideSeen ?? []
+    ).length <= 60,
+    "I13: the list stays short (at most 60 entries)",
+  );
+  assert(
+    Object.keys(put.business).sort().join() ===
+      Object.keys({ ...found.business, guideSeen: [] })
+        .sort()
+        .join(),
+    "I14: no new save field (only the existing guideSeen list changes)",
+  );
+  const oldSave = {
+    ...found,
+    business: { ...found.business, guideSeen: undefined },
+  } as unknown as SaveData;
+  let threw = false;
+  try {
+    putOffAt(oldSave, id, level);
+    withBeatPutOff(oldSave, id);
+  } catch {
+    threw = true;
   }
-  assert(!!found, "I3: (setup) there is a moment when the rival message is the one offered");
-  if (found) {
-    const level = restaurantLevelOf(found.levelProgress);
-    const later = withBeatPutOff(found, mamas.id);
-    assert(
-      putOffAt(later, mamas.id, level) && !putOffAt(found, mamas.id, level),
-      "I4: Later puts the message off at this level",
-    );
-    assert(
-      assistantBeatFor(later)?.id !== mamas.id,
-      "I5: put off at this level, it is not offered again at this level",
-    );
-    assert(
-      !assistantOf(later).seen.includes(mamas.id) &&
-        JSON.stringify(assistantOf(later).seen) === JSON.stringify(assistantOf(found).seen),
-      "I6: Later does not count it as given (it is not in the saved tips, so not in the notebook)",
-    );
-    // RULE CHANGE (developer 2026-11-28): the notebook is a checklist of jobs, so a message is never a line in it, put off or answered.
-    const book = paigeChecklist(later);
-    assert(
-      [...book.todo, ...book.done].every((t) => t.text !== mamas.lines[0]!.text),
-      "I7: and it is not a line in her notebook",
-    );
-    // the next level: the same rule offers it again, while its own window lasts
-    const nextLevelWhen = mamas.when(later, level + 1);
-    assert(
-      // RULE CHANGE (developer 2026-11-29): the window is now how much Reputation is still to go, not a span of two levels
-      nextLevelWhen === mamas.when({ ...found }, level + 1),
-      "I8: on the next level it is offered again exactly when its own window still applies",
-    );
-    const answered = markAssistantSeen(later, mamas.id);
-    assert(
-      assistantOf(answered).seen.includes(mamas.id) && assistantBeatFor(answered)?.id !== mamas.id,
-      "I9: once answered (Got it / Go there) it is given for good",
-    );
-    // tips off silences it whatever Later says
-    const quiet = {
-      ...found,
-      business: { ...found.business, assistant: { hired: true, seen: [], tipsOff: true } },
-    };
-    assert(
-      assistantBeatFor(quiet) === null || assistantBeatFor(quiet)?.id !== mamas.id,
-      "I10: 'Tips: Off' still silences it",
-    );
-    // persistence: the existing guideSeen list, the other entries kept, no new field
-    const withGuide: SaveData = {
-      ...found,
-      business: { ...found.business, guideSeen: ["rank:climb@8", "market@6"] },
-    };
-    const put = withBeatPutOff(withGuide, mamas.id);
-    assert(
-      put.business.guideSeen?.includes("rank:climb@8") &&
-        put.business.guideSeen?.includes("market@6") &&
-        put.business.guideSeen?.includes(`later:${mamas.id}@${level}`),
-      "I11: it is kept in the existing guideSeen list next to the Guide's own entries",
-    );
-    assert(
-      withBeatPutOff(put, mamas.id).business.guideSeen?.filter((e) =>
-        e.startsWith(`later:${mamas.id}@`),
-      ).length === 1,
-      "I12: a second Later replaces the first (one entry per message)",
-    );
-    const many = Array.from({ length: 80 }, (_, i) => `later:rival:x${i}@${i}`);
-    assert(
-      (
-        withBeatPutOff({ ...found, business: { ...found.business, guideSeen: many } }, mamas.id)
-          .business.guideSeen ?? []
-      ).length <= 60,
-      "I13: the list stays short (at most 60 entries)",
-    );
-    const keysBefore = Object.keys(found.business).sort().join();
-    assert(
-      Object.keys(put.business).sort().join() ===
-        Object.keys({ ...found.business, guideSeen: [] })
-          .sort()
-          .join() && keysBefore.length > 0,
-      "I14: no new save field (only the existing guideSeen list changes)",
-    );
-    const oldSave = {
-      ...found,
-      business: { ...found.business, guideSeen: undefined },
-    } as unknown as SaveData;
-    let threw = false;
-    try {
-      putOffAt(oldSave, mamas.id, level);
-      withBeatPutOff(oldSave, mamas.id);
-    } catch {
-      threw = true;
-    }
-    assert(!threw, "I15: an old save with no guideSeen list never throws");
-  }
+  assert(!threw, "I15: an old save with no guideSeen list never throws");
   const host = code("src/components/kc/assistant/AssistantHost.tsx");
   assert(
     /data-testid="assistant-later"/.test(host) &&
       /beat\.later && counts && onLater/.test(host) &&
       /const timed = counts && !active\?\.beat\.later/.test(host),
-    "I16: the bubble shows a Later button on those messages, and the timer no longer counts them as given",
+    "I16: the bubble shows a Later button on a beat that offers it, and the timer no longer counts it as given",
   );
   const app2 = code("src/App.tsx");
   assert(

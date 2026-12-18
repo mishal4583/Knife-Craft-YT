@@ -85,7 +85,8 @@ console.log("2. Paige is a popup");
     /shadow-\[0_0_0_200vmax/.test(host),
     "2b: what she points at is left bright by a spotlight (no blur there), with the ring on it",
   );
-  const long = ["fridge-sort", "second-floor", "steak-knife"].map(
+  // RULE CHANGE (developer 2026-12-18, "paige conversation is too much"): the steak-knife tip is gone, so the stock-the-shelves tip stands in for the long-line check.
+  const long = ["fridge-sort", "second-floor", "stockroom-sort"].map(
     (id) => beatById(id)!.lines[0]!.text.length,
   );
   assert(

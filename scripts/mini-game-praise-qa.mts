@@ -20,6 +20,7 @@ import {
   PRAISE_STARS,
   isPraiseId,
   praiseBeat,
+  praiseDue,
   praiseLine,
   type PraiseGame,
 } from "../src/game/restaurant/miniGamePraise.ts";
@@ -116,6 +117,37 @@ console.log("B. Deterministic, and what the bubble gets");
       !beat.target,
     "B6: the beat is one celebration bubble (success tone), nothing to press but OK, and its id marks it as praise, not a tip",
     beat,
+  );
+}
+
+console.log('C. Less praise (RULE CHANGE developer 2026-12-18, "paige conversation is too much")');
+{
+  // She used to praise EVERY perfect round. Now: the first perfect round of each game in a session, then only every third one in a row (the "on fire" line).
+  const none = new Set<PraiseGame>();
+  const sauceDone = new Set<PraiseGame>(["sauce"]);
+  assert(
+    GAMES.every((g) => praiseDue(g, 1, none)),
+    "C1: the first perfect round of each game is praised",
+  );
+  assert(
+    !praiseDue("sauce", 1, sauceDone) && !praiseDue("sauce", 2, sauceDone),
+    "C2: the next perfect rounds of a game already praised are not (one and two in a row)",
+  );
+  assert(
+    praiseDue("sauce", PRAISE_STREAK, sauceDone) &&
+      !praiseDue("sauce", PRAISE_STREAK + 1, sauceDone) &&
+      praiseDue("sauce", PRAISE_STREAK * 2, sauceDone),
+    "C3: every third perfect round in a row is praised again (the 'on fire' line)",
+  );
+  assert(
+    praiseBeat({ game: "sauce", stars: 3, streak: 1, given: 0 })?.tier === "important",
+    "C4: a praise is an 'important' bubble (never 'very')",
+  );
+  const app = read("src/App.tsx");
+  assert(
+    /if \(!praiseDue\(game, run\.streak, run\.games\)\) return;/.test(app) &&
+      /run\.games\.add\(game\)/.test(app),
+    "C5: App asks praiseDue before praising and remembers the game for the session (no save field)",
   );
 }
 

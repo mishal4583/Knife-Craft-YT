@@ -366,13 +366,35 @@ export function guideStepDue(step: GuideStep, seen: readonly string[], level: nu
   return level >= Math.max(...last.map((e) => e.level)) + REMIND_EVERY_LEVELS;
 }
 
+/**
+ * RULE CHANGE (developer 2026-12-18, "paige conversation is too much ... show only important and very important pop ups and do not remove the essentials"; plan
+ * docs/planning/PAIGE-LESS-TALK-PLAN-2026-12-18.md): the CARD that pops up over the Kitchen offers only what the player needs: money waiting, the first machine and its Floor Server,
+ * the kitchen tier, a full fridge, the staff the game needs, cleaning supplies that ran out, and the one-off Achievements intro. The optional steps (a better knife or board, the
+ * Blacksmith, the Prep Cook's cuts, a first helper, the Cleaner, the supplier contract, a second machine, the ranking) are no longer popped up. They stay in `guideStepsApplying`,
+ * which Paige's notebook reads as its list of goals: the player still finds them there, when they open it.
+ */
+export const GUIDE_CARD_STEPS: readonly string[] = [
+  "achievements",
+  "achievements-intro",
+  "floor-machine",
+  "floor-server",
+  "kitchen:", // `kitchen:<tier id>`
+  "fridge:", // `fridge:<fridge id>`
+  "staff:", // `staff:<role>` (the Prep Cook, the cuisines' chefs ...)
+  "cleaning-supplies",
+];
+
+/** Whether a step may pop up as the guide card (the others are only goals in the notebook). */
+export const popsUp = (step: GuideStep): boolean =>
+  GUIDE_CARD_STEPS.some((k) => (k.endsWith(":") ? step.id.startsWith(k) : step.id === k));
+
 /** The step to offer now, or null (nothing applies, or everything was put off lately). */
 export function guideStepFor(save: SaveData): GuideStep | null {
   const level = restaurantLevelOf(save.levelProgress);
   const seen = save.business.guideSeen ?? [];
   for (const rule of RULES) {
     const step = rule(save, level);
-    if (step && guideStepDue(step, seen, level)) return step;
+    if (step && popsUp(step) && guideStepDue(step, seen, level)) return step;
   }
   return null;
 }

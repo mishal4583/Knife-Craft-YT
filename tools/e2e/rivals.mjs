@@ -1,8 +1,7 @@
 // Chef Pride, Phase 2 (developer 2026-11-23: rival chefs with a voice), restaurant build:
 //   1. Restaurant Progress shows the next rival's chef under "Next: pass ..." from Level 8 ("Chef Xxx: ..."), and nothing below Level 8;
 //   2. the Kitchen's rank card shows the chef's line on a tall window (390x844) and not on a short one (360x640: the card stays two lines);
-//   3. Paige (hired, tips on) tells the player about a FEATURED rival just before the level that passes them: two short lines, "Go there" opens Progress;
-//      once said it does not come back (a reload of the same save shows it no more);
+//   3. (RULE CHANGE 2026-12-18) Paige no longer tells the player about a featured rival (it was optional chatter); the chef is on the rank card and Progress;
 //   4. no sideways scroll and no overlap with the shortcut column at 320x568, 390x844 and 1280x720; no console errors.
 // Prints PASS/FAIL per check and exits 1 on any failure.
 import { MOVED_IN_BUSINESS, launch, boot, seedSave, sleep, shot, readSave } from "./harness.mjs";
@@ -139,41 +138,18 @@ for (let i = 0; i < 14 && !beat; i++) {
   );
 }
 await shot(page, "rivals-paige");
+// RULE CHANGE (developer 2026-12-18, "paige conversation is too much ... show only important and very important pop ups"; docs/planning/PAIGE-LESS-TALK-PLAN-2026-12-18.md):
+// Paige no longer says the rival-chef message, so 3a to 3d (the bubble, its second line, "Go there", the seen mark and the reload) are retired and this one checks the new rule:
+// at the level that passes a featured rival she does NOT bring it up, and nothing marks it as given.
 check(
-  "3a Paige says who is next and that their chef is talking big (line 1)",
-  !!beat && /Harbor Grill is next, and Chef Nils is talking big\./.test(beat),
+  "3 Paige does not bring up the rival chef any more (the ranking card and Progress carry them)",
+  !beat || !/is next, and .* is talking big/.test(beat),
   beat,
 );
-await click(page, '[data-testid="assistant-next"]');
-await sleep(600);
-const line2 = await page.evaluate(
-  () => document.querySelector('[data-testid="assistant-text"]')?.textContent ?? null,
-);
-check(
-  "3a2 then what the chef says (line 2)",
-  /^"The sea is rough\. Dinner service will be rougher\."$/.test(line2 ?? ""),
-  line2,
-);
-await click(page, '[data-testid="assistant-go"]');
-await sleep(1200);
-check(
-  "3b 'Go there' opens Progress",
-  await page.evaluate(() => !!document.querySelector('[data-testid="city-rank-hero"]')),
-);
-const seen = (await readSave(page))?.business?.assistant?.seen ?? [];
-check("3c the message is marked as given", seen.includes("rival:harbor-grill"), seen);
-await page.reload({ waitUntil: "networkidle0" });
-await sleep(4000);
-const again = await page.evaluate(
-  () =>
-    document.querySelector('[data-testid="assistant-host"]')?.innerText.replace(/\s+/g, " ") ??
-    null,
-);
-check(
-  "3d after a reload it does not come back",
-  !again || !/Harbor Grill is next/.test(again),
-  again,
-);
+{
+  const seen = (await readSave(page))?.business?.assistant?.seen ?? [];
+  check("3c nothing is marked as a rival message", !seen.some((x) => x.startsWith("rival:")), seen);
+}
 
 // ---- 4. fits ----
 for (const [w, h] of [

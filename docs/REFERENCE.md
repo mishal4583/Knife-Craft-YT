@@ -3430,6 +3430,18 @@ Step 6 (clips): `tools/e2e/feelclip.mjs [portrait|wide] [level]` and `docs/youtu
 - **The Cleaner** (`cleanliness.ts cleanerRound`): the Server and the Prep Cook do their own chores; a Cleaner on duty does everything else in their areas (spills too) and washes the sink by hand (kitchen area, dish soap). `teamNeeds` names what stops them; the Pre-Service Check shows it with Buy. This replaces "spills stay the player's" and "washes only at closing" wherever older text says so.
 - **Sauce remake** (`sauceStation.ts remakeOf` / `finishRemake`): still one sauce a level; the same sauce may be made again while it has under three stars and pays only the improvement (state `bottledSauce`, `bottledStars`). Oil: `oilSafe` mirrors `splits`; the screen asks for non-oil items first, tags the oil "whisk" when unsafe, and holding it never repeats into a split.
 
+## Paige talks less: two tiers (developer 2026-12-18)
+
+**Rule:** Paige's bubbles and the guide card show only what the player needs. `AssistantBeat.tier` is `"very"` (carry on: the introduction, first pay, food short, the required routine games, the Second Floor's opening, the staff / cuisine chef / kitchen tips, the finale) or `"important"` (a feature opens: Cleanliness, the Sauce Station, the Menu, the first two machine reminders, a mini-game praise). `assistant-qa` C10 fails a beat with no tier, C11 pins the essentials, C12 pins what is cut, C13 caps a whole campaign at 14 bubbles for a player short of money (it was 36).
+
+**Cut:** the ads-are-optional, steak-knife, fish-board and stock-up bubbles; the system tips for fridge freshness, dine-in, takeaway, full operation, established, master and grand service; the milestone cheers (30 to 80); the rival-chef beats; the `new-machine` and `polish` Second Floor reminders, and any reminder after `FLOOR_NUDGE_MAX` (3). The rival chefs still speak on the City Ranking card, Progress, the dare popup and the passed-rival celebration.
+
+**Guide card:** `restaurantGuide.ts` `GUIDE_CARD_STEPS` / `popsUp` decide what pops up over the Kitchen. `guideStepsApplying` is NOT filtered: Paige's notebook (paigeTasks.ts) reads it for its goals, so the optional steps are still there when the player opens the notebook.
+
+**Praise:** `miniGamePraise.ts` `praiseDue(game, streak, praised)`: the first perfect round of each game in a session, then every third in a row. `App.tsx` keeps the praised games in `praiseRun.current.games` (nothing saved).
+
+Plan: `docs/planning/PAIGE-LESS-TALK-PLAN-2026-12-18.md`.
+
 ## Required Floor Servers and equip step (developer 2026-12-18)
 
 `REQUIRED_UPGRADES` has `{kind:"server", id:"server-1"|"server-2", level, count}`: server 1 at L18 ($1,200, `staffPrice`), server 2 at L26 ($6,000); owned when `floor.servers >= count` (or a branch is built). One required purchase a service, so each comes the service after its machine (L17 Pizza, L25 Ice Cream). `buyRequiredUpgrade` hires through `hireFloorStaff`, which takes `{onCredit}` (no money, no ledger entry, the price owed). `requiredTools.ts` `toolEquipNeedFor` / `equipRequiredTool`: the check asks to equip the dearest owned bought knife or board when the free starter is still in hand (only after the schedule has asked for that kind); free, no ledger. Guards: `required-upgrades-qa` H, `required-tools-qa` G.

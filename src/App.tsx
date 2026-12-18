@@ -418,6 +418,7 @@ import {
   PRAISE_STARS,
   isPraiseId,
   praiseBeat,
+  praiseDue,
   type PraiseGame,
 } from "@/game/restaurant/miniGamePraise";
 import { AssistantProvider, type AssistantApi } from "@/components/kc/assistant/AssistantContext";
@@ -1067,7 +1068,8 @@ export function App() {
   const [paigeOpen, setPaigeOpen] = useState(false);
   // Paige's praise for a perfect mini-game round (restaurant/miniGamePraise.ts): held until the player is back on a home screen, then said once.
   const [paigePraise, setPaigePraise] = useState<AssistantBeat | null>(null);
-  const praiseRun = useRef({ streak: 0, given: 0 });
+  // `games`: the mini-games she has already praised this session (miniGamePraise.ts praiseDue: once each, then only every third perfect round in a row)
+  const praiseRun = useRef({ streak: 0, given: 0, games: new Set<PraiseGame>() });
   const businessSessionRef = useRef<ServiceSession | null>(null);
   // One id per play session (level/daily/endless start) + whether it reached a
   // completion — so an interstitial only follows a finished session, never a
@@ -1639,8 +1641,10 @@ export function App() {
     run.streak += 1;
     const cur = saveRef.current;
     if (!RESTAURANT_MODE || !cur || !assistantHired(cur) || assistantOf(cur).tipsOff) return;
+    if (!praiseDue(game, run.streak, run.games)) return;
     const beat = praiseBeat({ game, stars, streak: run.streak, given: run.given });
     if (!beat) return;
+    run.games.add(game);
     run.given += 1;
     setPaigePraise(beat);
   }

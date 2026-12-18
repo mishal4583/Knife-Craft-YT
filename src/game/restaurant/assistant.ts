@@ -15,6 +15,11 @@
  * WHAT SHE SAYS MUST BE TRUE (developer 2026-11-28: "upgrade your kitchen" was said with the kitchen at its last tier): a beat that tells the
  * player to do or buy something asks the save whether it can still be done, not only what level it is.
  *
+ * RULE CHANGE (developer 2026-12-18, "paige conversation is too much ... show only important and very important pop ups and do not remove the essentials"; plan
+ * docs/planning/PAIGE-LESS-TALK-PLAN-2026-12-18.md): every beat declares a TIER, "very" (the first pay, food running short, a routine game the game requires, the staff and
+ * kitchen the game needs, the finale) or "important" (a feature opening, the first Second Floor reminders); nothing else is said. The optional tips (knife, board, ads, milestone
+ * cheers, rival chefs, the later system tips, endless machine reminders) are gone.
+ *
  * Pure and deterministic: no Math.random, no clock, nothing saved except `business.assistant`.
  */
 import type { SaveData } from "../SaveManager";
@@ -25,14 +30,12 @@ import { flowSteps } from "../business/deliveryFlow";
 import { STOCKROOM_FIRST_LEVEL } from "../business/stockroomSort";
 import { SAUCE_FIRST_LEVEL, SAUCE_REQUIRED_FROM } from "../business/sauceStation";
 import { marketPlanFor } from "./marketPlan";
-import { YOUTUBE_OPENING } from "../config/youtubeOpening";
-import { setsWaiting, stockroomSortOf } from "../business/stockroomSort";
 import {
   EARLY_TWO_MACHINES_BY_LEVEL,
   SECOND_FLOOR_RESERVE_CENTS,
   SECOND_FLOOR_FROM_LEVEL,
 } from "../config/earlyLevels";
-import { FLOOR_ADVICE_KINDS, floorAdvice, type FloorAdviceKind } from "./floorAdvice";
+import { floorAdvice, type FloorAdviceKind } from "./floorAdvice";
 import { STATIONS, secondFloorOf } from "./secondFloor";
 import {
   LAST_CAMPAIGN_LEVEL,
@@ -41,20 +44,10 @@ import {
   type RestaurantSystemId,
 } from "./restaurantProgression";
 import { restaurantLevelOf } from "./restaurantMenu";
-import { RANKING_NEWS_FROM_LEVEL } from "../config/earlyLevels";
-import { RIVALS, cityRanking, toPass } from "./cityRanking";
-import { KNIFE_CATALOG } from "../knives/knifeDefinitions";
-import { getKnifePurchaseState } from "../knives/KnifeManager";
-import { BOARD_CATALOG } from "../boards/boardDefinitions";
-import { getBoardPurchaseState } from "../boards/BoardManager";
 import { nextKitchenUpgrade } from "../kitchen/nextKitchenUpgrade";
 import { restaurantStaffOf } from "./staffRequirements";
-import { FEATURED_RIVALS, chefCallName } from "./rivalChefs";
 
 export const ASSISTANT_NAME = "Paige";
-
-/** Paige brings up the next rival when this much Reputation, about a level's worth, still stands between. */
-const RIVAL_BEAT_WITHIN = 70;
 
 /** The poses cut from the generated sheets (public/business/assistant/pose-<pose>.webp). */
 export type PaigePose =
@@ -106,8 +99,13 @@ export type AssistantState = {
 
 export type AssistantLine = { text: string; pose: PaigePose };
 
+/** How much a beat matters (developer 2026-12-18): "very" = the player needs it to carry on; "important" = a feature opens or a first nudge. No other beat exists. */
+export type AssistantTier = "very" | "important";
+
 export type AssistantBeat = {
   id: string;
+  /** Its tier (assistant-qa fails a beat without one). */
+  tier: AssistantTier;
   /** One or two bubbles, each at most MAX_LINE_CHARS. */
   lines: readonly AssistantLine[];
   /** A ring (and arrow) on a real button: a CSS selector of a `data-nav` on the bottom bar. Missing on screen = the bubble shows without it. */
@@ -134,50 +132,35 @@ const within = (level: number, from: number) => level >= from && level < from + 
 
 const completed = (save: SaveData) => save.levelProgress.completedLevelIds.length;
 
-/** A knife dearer than the one in use that the Market sells now (not owned, its level reached). */
-const betterKnifeOnSale = (save: SaveData): boolean => {
-  const mine = KNIFE_CATALOG.find((k) => k.id === save.equippedKnifeId)?.price ?? 0;
-  return KNIFE_CATALOG.some((k) => {
-    const s = getKnifePurchaseState(save, k.id);
-    return k.price > mine && (s === "affordable" || s === "tooExpensive");
-  });
-};
-/** The same for a cutting board. */
-const betterBoardOnSale = (save: SaveData): boolean => {
-  const mine = BOARD_CATALOG.find((b) => b.id === save.equippedBoardId)?.price ?? 0;
-  return BOARD_CATALOG.some((b) => {
-    const s = getBoardPurchaseState(b.id, save);
-    return b.price > mine && (s === "affordable" || s === "tooExpensive");
-  });
-};
-
-/** A system's id → (what Paige says, where she sends the player). One line each; they match what the unlock card and the guide teach. */
+/**
+ * A system's id → (what Paige says, where she sends the player). One line each; they match what the unlock card and the guide teach. Only the systems the player must act on
+ * (RULE CHANGE developer 2026-12-18): the menu, the Prep Cook, the cuisine's chef and the kitchen upgrade. The Fridge freshness, dine-in, takeaway, full-operation, established,
+ * master and grand-service tips are gone (the Fridge Check tip, the unlock cards and the guide say what is needed).
+ */
 const SYSTEM_TIPS: Partial<
   Record<
     RestaurantSystemId,
-    { text: string; pose: PaigePose; go?: string; still?: (save: SaveData) => boolean }
+    {
+      text: string;
+      pose: PaigePose;
+      tier: AssistantTier;
+      go?: string;
+      still?: (save: SaveData) => boolean;
+    }
   >
 > = {
   menu: {
     text: "Your menu is open! Pick what guests can order.",
     pose: "explain",
+    tier: "important",
     go: "business-menu",
-  },
-  "fridge-freshness": {
-    text: "Food goes off now. Don't buy more than you can use.",
-    pose: "tip",
-    go: "business-refrigerator",
-  },
-  "dine-in": {
-    text: "Guests eat at tables now! Keep plates stocked and wash up.",
-    pose: "explain",
-    go: "inventory-supplies",
   },
   // Level 27: the Server and the Cashier have been on the team since Level 1-2, so "you can hire a team now" was wrong. What is true: the services get busy
   // and the Prep Cook is needed from Level 30 (staffRequirements.ts).
   staff: {
     text: "Services are getting busy. A Prep Cook will soon be needed. See Staff.",
     pose: "thumbs",
+    tier: "very",
     go: "business-staff",
     still: (save) => !(save.business.staff.hiredRoles as readonly string[]).includes("prep-cook"),
   },
@@ -185,34 +168,18 @@ const SYSTEM_TIPS: Partial<
   cuisines: {
     text: "A new cuisine! Indian dishes need an Indian Chef. Hire one in Staff.",
     pose: "surprised",
+    tier: "very",
     go: "business-staff",
     still: (save) => !restaurantStaffOf(save).specialists.includes("indian-chef"),
-  },
-  takeaway: {
-    text: "Takeaway orders are open. A Cashier packs the bags.",
-    pose: "explain",
-    go: "business-staff",
-  },
-  "full-operation": {
-    text: "Your restaurant is bigger now. Keep it clean and well stocked.",
-    pose: "clipboard",
-    go: "business-cleanliness",
   },
   expansion: {
     text: "Time to grow! Upgrade your kitchen for more room.",
     pose: "cheer",
+    tier: "very",
     go: "business-kitchen-upgrades",
     // never with every tier built
     still: (save) => nextKitchenUpgrade(save)?.state === "available",
   },
-  established: {
-    text: "An established restaurant! Aim to be No. 1 in the city.",
-    pose: "cheer",
-    go: "rack",
-    still: (save) => cityRanking(save).rank > 1,
-  },
-  master: { text: "Master level. Keep your standards high!", pose: "thumbs" },
-  "grand-service": { text: "Grand Service. The last stretch. You've got this!", pose: "clap" },
 };
 
 const systemBeats = (): AssistantBeat[] =>
@@ -223,6 +190,7 @@ const systemBeats = (): AssistantBeat[] =>
     return [
       {
         id: `system:${s.id}`,
+        tier: tip.tier,
         lines: [{ text: tip.text, pose: tip.pose }],
         ...(tip.go ? { go: tip.go } : {}),
         priority: 50,
@@ -231,35 +199,6 @@ const systemBeats = (): AssistantBeat[] =>
     ];
   });
 
-/**
- * A cheer every ten services from the 30th (developer 2026-11-11: "at some level Paige says you became a chef": wrong. The line fired one level EARLY, on the level
- * about to be played, and "becoming a real chef" is not what happens at Service 80). It now fires once N services are really DONE (`completed`), and says what is true
- * at that point. Services 10 and 20 have their own chests and cards (milestoneChests.ts), so they are not repeated here.
- */
-const MILESTONE_LINES: Readonly<Record<number, string>> = {
-  30: "30 services done! This is a real restaurant now.",
-  40: "40 services done! Your kitchen is busier every day.",
-  50: "50 services done! Over halfway there. Look how far you have come!",
-  60: "60 services done! Guests come back for your cooking.",
-  70: "70 services done! Your restaurant runs like clockwork.",
-  80: "80 services done! The finish line is in sight.",
-};
-const milestoneBeats = (): AssistantBeat[] =>
-  Object.entries(MILESTONE_LINES)
-    .filter(([n]) => Number(n) < LAST_CAMPAIGN_LEVEL - 1)
-    .map(([n, text]) => ({
-      id: `milestone:${n}`,
-      lines: [{ text, pose: "cheer" }],
-      tone: "success",
-      priority: 20,
-      when: (save: SaveData) => completed(save) >= Number(n) && completed(save) < Number(n) + 2,
-    }));
-
-/**
- * THE RIVAL CHEFS (Chef Pride plan, Phase 2, developer 2026-11-23): a few rival restaurants (the FEATURED ones in rivalChefs.ts, spaced several levels apart) get one
- * Paige message, just before the level that passes them: who is next and what their chef says. Once each (`seen`); only from the ranking news (Level 8) and only while that
- * rival really is the next to pass; she says it in two short lines and sends the player to Progress. "Tips: Off" and the Kitchen-only rule are the host's, as for every beat.
- */
 /**
  * "Later" on a beat (audit Batch 4): the player put it off at a level. Kept in the EXISTING `business.guideSeen` list as `later:<beat id>@<level>`, the same short
  * "id@level" entries the Restaurant Guide's own Later uses (no new save field). A beat that was put off at this level is not offered again at this level.
@@ -285,40 +224,19 @@ export function withBeatPutOff(save: SaveData, beatId: string): SaveData {
   };
 }
 
-const rivalBeats = (): AssistantBeat[] =>
-  FEATURED_RIVALS.flatMap((chef) => {
-    const rival = RIVALS.find((r) => r.id === chef.id);
-    if (!rival) return [];
-    return [
-      {
-        id: `rival:${chef.id}`,
-        lines: [
-          {
-            text: `${rival.name} is next, and ${chefCallName(chef)} is talking big.`,
-            pose: "point",
-          },
-          { text: `"${chef.dare}"`, pose: "think" },
-        ],
-        go: "rack",
-        priority: 36,
-        later: true,
-        when: (save: SaveData, level: number) =>
-          !putOffAt(save, `rival:${chef.id}`, level) &&
-          level >= RANKING_NEWS_FROM_LEVEL &&
-          // (about one level's worth of Reputation to go: a level number no longer says when)
-          cityRanking(save).next?.id === rival.id &&
-          toPass(cityRanking(save)) <= RIVAL_BEAT_WITHIN,
-      },
-    ];
-  });
-
 /**
  * THE SECOND FLOOR REMINDERS (developer 2026-11-11; restaurant/floorAdvice.ts decides when): "Paige reminds the player to visit the Second Floor and buy machines when
  * there is more than enough money". One beat per level and kind, so the same tip can come again on a later level; at most one every level (never two in a row), and
  * only one every three levels once the player owns two machines or is past Level 20 (the first two machines are pushed harder). They are not kept in the notebook.
+ * RULE CHANGE (developer 2026-12-18): only the first-machine and second-machine reminders remain, and at most FLOOR_NUDGE_MAX of them in the whole game: the Pre-Service Check
+ * now asks for every machine and Floor Server by its set level, so an endless "buy a machine / polish" nudge was just noise (`new-machine` and `polish` are gone).
  */
+export const FLOOR_NUDGE_MAX = 3;
+const NUDGE_KINDS: readonly FloorAdviceKind[] = ["first-machine", "second-machine"];
 export const FLOOR_NUDGE_PREFIX = "floor-nudge:";
-const NUDGE_TEXT: Record<FloorAdviceKind, { lines: readonly AssistantLine[]; from: number }> = {
+const NUDGE_TEXT: Partial<
+  Record<FloorAdviceKind, { lines: readonly AssistantLine[]; from: number }>
+> = {
   "first-machine": {
     from: SECOND_FLOOR_FROM_LEVEL + 3,
     lines: [
@@ -336,20 +254,6 @@ const NUDGE_TEXT: Record<FloorAdviceKind, { lines: readonly AssistantLine[]; fro
       { text: "You have enough for another cheap machine. Visit the Second Floor!", pose: "point" },
     ],
   },
-  "new-machine": {
-    from: SECOND_FLOOR_FROM_LEVEL + 3,
-    lines: [
-      { text: "You have cash to spare! Buy a new machine and polish it.", pose: "cheer" },
-      { text: "The Second Floor earns while you cook. Go upstairs!", pose: "point" },
-    ],
-  },
-  polish: {
-    from: SECOND_FLOOR_FROM_LEVEL + 3,
-    lines: [
-      { text: "Cash to spare! Polish your machines for more income.", pose: "tip" },
-      { text: "Each polish step makes a machine earn more. Go upstairs!", pose: "point" },
-    ],
-  },
 };
 
 /** The level a nudge was given at (the number at the end of its id), or 0. */
@@ -358,11 +262,12 @@ const nudgeLevel = (id: string): number =>
 
 const floorNudgeBeats = (): AssistantBeat[] => {
   const out: AssistantBeat[] = [];
-  for (const kind of FLOOR_ADVICE_KINDS) {
-    const { lines, from } = NUDGE_TEXT[kind];
+  for (const kind of NUDGE_KINDS) {
+    const { lines, from } = NUDGE_TEXT[kind]!;
     for (let n = from; n <= LAST_CAMPAIGN_LEVEL; n++)
       out.push({
         id: `${FLOOR_NUDGE_PREFIX}${kind}:${n}`,
+        tier: "important",
         lines,
         go: "second-floor",
         tone: "success",
@@ -374,6 +279,7 @@ const floorNudgeBeats = (): AssistantBeat[] => {
           const given = assistantOf(save)
             .seen.map(nudgeLevel)
             .filter((l) => l > 0);
+          if (given.length >= FLOOR_NUDGE_MAX) return false;
           const last = given.length ? Math.max(...given) : 0;
           // Never two levels in a row; one every three levels after the first two machines (or after Level 20).
           const pushHard =
@@ -389,6 +295,7 @@ const floorNudgeBeats = (): AssistantBeat[] => {
 export const ASSISTANT_BEATS: readonly AssistantBeat[] = [
   {
     id: "meet",
+    tier: "very",
     hire: true,
     lines: [
       { text: "Hi, I'm Paige, your assistant!", pose: "wave" },
@@ -400,6 +307,7 @@ export const ASSISTANT_BEATS: readonly AssistantBeat[] = [
   {
     // A player who is already past the first service meets her too (a catch-up introduction, decision D3).
     id: "meet-late",
+    tier: "very",
     hire: true,
     lines: [
       { text: "Hi, I'm Paige! I can guide you from here.", pose: "wave" },
@@ -410,6 +318,7 @@ export const ASSISTANT_BEATS: readonly AssistantBeat[] = [
   },
   {
     id: "first-pay",
+    tier: "very",
     lines: [
       { text: "You earned your first cash! Well done!", pose: "cheer" },
       { text: "Cash buys more food. Visit the Market.", pose: "point" },
@@ -421,25 +330,9 @@ export const ASSISTANT_BEATS: readonly AssistantBeat[] = [
     when: (save) => completed(save) === 1,
   },
   {
-    // YouTube build only (developer 2026-12-05): the opening buys no tableware or kitchen supplies, and "Stock the shelves" sorts only what the player bought, so after the first
-    // pay Paige points at the Market's plates, cutlery and kitchen goods. A tip, never required: no delivery, no shelf to sort.
-    id: "stock-up",
-    lines: [
-      { text: "Guests need plates and cutlery, too.", pose: "tip" },
-      { text: "Buy some in the Market, then sort the shelves!", pose: "point" },
-    ],
-    target: MARKET_TAB,
-    go: "shop",
-    priority: 65,
-    when: (save) =>
-      YOUTUBE_OPENING &&
-      completed(save) === 1 &&
-      setsWaiting(save) === 0 &&
-      (stockroomSortOf(save).rounds ?? 0) === 0,
-  },
-  {
     // Level 2 on: the next service needs food the fridge does not have.
     id: "restock",
+    tier: "very",
     lines: [{ text: "Running low on food? The Market has what you need.", pose: "point" }],
     target: MARKET_TAB,
     go: "shop",
@@ -452,6 +345,7 @@ export const ASSISTANT_BEATS: readonly AssistantBeat[] = [
     // Developer 2026-11-11: the delivery check opens at Level 3 and the sorting one level later; each tip comes only while its step really waits
     // (a tip that sent the player to an Inventory with nothing to do was a bug).
     id: "check-delivery",
+    tier: "very",
     lines: [
       { text: "Your order arrived! Look it over for bad food.", pose: "tip" },
       {
@@ -467,6 +361,7 @@ export const ASSISTANT_BEATS: readonly AssistantBeat[] = [
   },
   {
     id: "fridge-sort",
+    tier: "very",
     lines: [
       { text: "Checked food goes into the fridge. Sort it onto the right shelves!", pose: "tip" },
       { text: "Drop each piece where it belongs. Do it before service.", pose: "explain" },
@@ -480,6 +375,7 @@ export const ASSISTANT_BEATS: readonly AssistantBeat[] = [
   {
     // Developer 2026-11-08: the Second Floor is introduced only when the player can pay the first machine and still has money to carry on.
     id: "second-floor",
+    tier: "very",
     lines: [
       { text: "The Second Floor is open! Machines earn while you rest.", pose: "cheer" },
       { text: "You can afford your first machine. Take a look!", pose: "point" },
@@ -493,22 +389,8 @@ export const ASSISTANT_BEATS: readonly AssistantBeat[] = [
       save.credits >= STATIONS[0]!.price + SECOND_FLOOR_RESERVE_CENTS,
   },
   {
-    // Developer 2026-11-08: a small moment at the first steak and the first fish; it only points at the Market (no discount, no money).
-    id: "steak-knife",
-    lines: [{ text: "Steak is tough! A better knife in the Market helps.", pose: "tip" }],
-    go: "shop",
-    priority: 45,
-    when: (save, level) => within(level, 15) && betterKnifeOnSale(save),
-  },
-  {
-    id: "fish-board",
-    lines: [{ text: "Fish is delicate. Look at the Market's boards.", pose: "tip" }],
-    go: "shop",
-    priority: 45,
-    when: (save, level) => within(level, 16) && betterBoardOnSale(save),
-  },
-  {
     id: "cleaning",
+    tier: "important",
     lines: [{ text: "A clean kitchen keeps guests happy. Check Cleanliness.", pose: "clipboard" }],
     go: "business-cleanliness",
     priority: 54,
@@ -516,6 +398,7 @@ export const ASSISTANT_BEATS: readonly AssistantBeat[] = [
   },
   {
     id: "stockroom-sort",
+    tier: "very",
     lines: [
       {
         text: "Put the new supplies on the shelves before service. It's a quick game!",
@@ -532,6 +415,7 @@ export const ASSISTANT_BEATS: readonly AssistantBeat[] = [
   {
     // Developer 2026-11-10: the Sauce Station opens at Level 7 (the Simple Garden Salad), before Level 20.
     id: "sauce-station",
+    tier: "important",
     lines: [
       { text: "Make a salad dressing! Mix it, whisk it, bottle it.", pose: "cheer" },
       { text: "It's in Inventory. Stars give you Hype!", pose: "tip" },
@@ -543,6 +427,7 @@ export const ASSISTANT_BEATS: readonly AssistantBeat[] = [
   {
     // Developer 2026-11-11: from Level 10 one Sauce Station round a day is part of the routine before service (deliveryFlow.ts).
     id: "sauce-daily",
+    tier: "very",
     lines: [
       { text: "From now on, make a sauce each day before you open.", pose: "explain" },
       {
@@ -558,6 +443,7 @@ export const ASSISTANT_BEATS: readonly AssistantBeat[] = [
   },
   {
     id: "fridge-check",
+    tier: "very",
     lines: [
       { text: "Before you close, check the fridge. Bin the spoiled food!", pose: "think" },
       { text: "Food that is almost old goes 'Use next'. Fresh food stays.", pose: "tip" },
@@ -567,21 +453,11 @@ export const ASSISTANT_BEATS: readonly AssistantBeat[] = [
     priority: 52,
     when: (_save, level) => within(level, restaurantSystem("fridge-freshness").firstLevel),
   },
-  {
-    id: "ads-optional",
-    lines: [
-      { text: "Some bonuses come with a short ad.", pose: "explain" },
-      { text: "They're always optional. You never need one.", pose: "thumbs" },
-    ],
-    priority: 30,
-    when: (_save, level) => level >= 6 && level < 9,
-  },
   ...systemBeats(),
-  ...milestoneBeats(),
   ...floorNudgeBeats(),
-  ...rivalBeats(),
   {
     id: "finale",
+    tier: "very",
     lines: [
       { text: "You did it! What a restaurant you built.", pose: "clap" },
       { text: "Thank you for cooking with me. I'm so proud!", pose: "cheer" },

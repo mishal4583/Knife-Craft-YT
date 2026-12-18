@@ -71,6 +71,18 @@ export type PraiseInput = {
   given: number;
 };
 
+/**
+ * RULE CHANGE (developer 2026-12-18, "paige conversation is too much"): she no longer praises EVERY perfect round. A three-star round is praised the first time for each game in a
+ * session, and then only on every third perfect round in a row (the "on fire" line). `praised` is the games already praised this session (App keeps it in a ref; nothing is saved).
+ */
+export function praiseDue(
+  game: PraiseGame,
+  streak: number,
+  praised: ReadonlySet<PraiseGame>,
+): boolean {
+  return !praised.has(game) || (streak >= PRAISE_STREAK && streak % PRAISE_STREAK === 0);
+}
+
 /** The id of a praise beat (`praise:<game>:<n>`); the host and the app tell it from a tip by this prefix. */
 export const PRAISE_PREFIX = "praise:";
 export const isPraiseId = (id: string): boolean => id.startsWith(PRAISE_PREFIX);
@@ -96,6 +108,7 @@ export function praiseBeat(input: PraiseInput): AssistantBeat | null {
   if (!line) return null;
   return {
     id: `${PRAISE_PREFIX}${input.game}:${Math.max(0, Math.floor(input.given))}`,
+    tier: "important",
     lines: [line],
     tone: "success",
     priority: 100,
