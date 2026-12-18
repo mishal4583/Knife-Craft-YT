@@ -16,11 +16,21 @@ import { purchaseKitchenUpgrade } from "../kitchen/KitchenUpgradeManager";
 import { SHORT } from "./floorGoal";
 import { takeOnCredit } from "./supplierCredit";
 import { isRestaurantSave, kitchenTierBenefit, kitchenTierPrice } from "./restaurantInvestments";
-import { buyStation, machinePrice, secondFloorOf, stationDef, type StationId } from "./secondFloor";
+import {
+  buyStation,
+  hireFloorStaff,
+  machinePrice,
+  secondFloorOf,
+  staffPrice,
+  stationDef,
+  type StationId,
+} from "./secondFloor";
 
 export type RequiredUpgrade =
   | { kind: "kitchen"; id: string; level: number }
-  | { kind: "machine"; id: StationId; level: number };
+  | { kind: "machine"; id: StationId; level: number }
+  /** A Floor Server: `count` is how many the floor must have hired (the first two machines are self-serve; each server runs two more). */
+  | { kind: "server"; id: "server-1" | "server-2"; level: number; count: 1 | 2 };
 
 /** In the order they are asked for. `level` is the first service that cannot start without the item. */
 export const REQUIRED_UPGRADES: readonly RequiredUpgrade[] = [
@@ -28,9 +38,14 @@ export const REQUIRED_UPGRADES: readonly RequiredUpgrade[] = [
   { kind: "machine", id: "coffee", level: 12 },
   { kind: "machine", id: "drinks", level: 14 },
   { kind: "machine", id: "pizza", level: 17 },
+  // RULE CHANGE (developer 2026-12-18, "the game asks to purchase machines way before ... but it is not asking to hire staffs required"): the third
+  // machine (Pizza) is the first that is not self-serve, so a Floor Server is required the service after it, and the second server after the fifth
+  // machine (Ice Cream, L25). One required purchase a service, so each comes the service AFTER its machine.
+  { kind: "server", id: "server-1", level: 18, count: 1 },
   { kind: "kitchen", id: "established-kitchen", level: 20 },
   { kind: "machine", id: "burger", level: 22 },
   { kind: "machine", id: "iceCream", level: 25 },
+  { kind: "server", id: "server-2", level: 26, count: 2 },
   { kind: "machine", id: "hotFood", level: 29 },
   { kind: "kitchen", id: "neighborhood-cafe", level: 36 },
   { kind: "kitchen", id: "flourishing-cafe", level: 52 },
@@ -43,14 +58,20 @@ export const REQUIRED_NOTICE_SERVICES = 3;
 export function ownsUpgrade(save: SaveData, u: RequiredUpgrade): boolean {
   if (u.kind === "kitchen") return save.ownedKitchenUpgradeIds.includes(u.id);
   const floor = secondFloorOf(save);
+  if (u.kind === "server") return (floor.branch ?? 0) > 0 || (floor.servers ?? 0) >= u.count;
   return (floor.branch ?? 0) > 0 || !!floor.stations[u.id];
 }
 
 export function upgradeName(u: RequiredUpgrade): string {
+  if (u.kind === "server") return "Floor Server";
   return u.kind === "kitchen" ? (findKitchenUpgrade(u.id)?.name ?? u.id) : `${SHORT[u.id]} machine`;
 }
 
 export function upgradePrice(save: SaveData, u: RequiredUpgrade): number {
+  if (u.kind === "server") {
+    const floor = secondFloorOf(save);
+    return staffPrice("server", floor.servers ?? 0, floor.branch);
+  }
   if (u.kind === "machine") return machinePrice(stationDef(u.id), secondFloorOf(save).branch);
   const def = findKitchenUpgrade(u.id);
   return def ? kitchenTierPrice(def, save) : 0;
@@ -58,6 +79,7 @@ export function upgradePrice(save: SaveData, u: RequiredUpgrade): number {
 
 /** The one line that says what the item gives. */
 export function upgradeGives(u: RequiredUpgrade): string {
+  if (u.kind === "server") return "Runs the pickup counter for 2 more machines, for good";
   if (u.kind === "machine") return "Earns money upstairs while you cook";
   return kitchenTierBenefit(u.id) ?? "A bigger, better kitchen";
 }
@@ -178,6 +200,10 @@ export function buyRequiredUpgrade(
     if (!r.ok) return { ok: false, reason: r.reason === "insufficientFunds" ? r.reason : "failed" };
     next = onCredit ? takeOnCredit(r.save, r.price) : r.save;
     kitchenPaid = onCredit ? 0 : r.price;
+  } else if (u.kind === "server") {
+    const r = hireFloorStaff(save, "server", now, { onCredit });
+    if (!r.ok) return { ok: false, reason: r.reason === "insufficientFunds" ? r.reason : "failed" };
+    next = r.save;
   } else {
     const r = buyStation(save, u.id, Math.max(reached, level), now, { onCredit });
     if (!r.ok) return { ok: false, reason: r.reason === "insufficientFunds" ? r.reason : "failed" };

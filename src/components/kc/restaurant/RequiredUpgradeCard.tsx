@@ -19,6 +19,7 @@ export function RequiredUpgradeCard({
 }) {
   const [failed, setFailed] = useState(false);
   const kitchen = need.upgrade.kind === "kitchen";
+  const staff = need.upgrade.kind === "server";
   const buy = (onCredit: boolean) => setFailed(!onBuy(onCredit));
 
   return (
@@ -29,10 +30,14 @@ export function RequiredUpgradeCard({
       data-item={need.upgrade.id}
     >
       <p className="flex items-center gap-1.5 font-ui text-[11px] font-extrabold uppercase tracking-[0.12em] text-copper">
-        {kitchen ? "🏠 Your kitchen must grow" : "⚙️ Your second floor must grow"}
+        {kitchen
+          ? "🏠 Your kitchen must grow"
+          : staff
+            ? "🤵 Your second floor needs staff"
+            : "⚙️ Your second floor must grow"}
         <InfoTip label="Why this is needed">
-          Bigger bookings need a bigger restaurant. Bought once, it stays. If you are short, build
-          it now and it is paid from what you earn next.
+          Bigger bookings need a bigger restaurant. Bought once, it stays. If you are short, take it
+          now and it is paid from what you earn next.
         </InfoTip>
       </p>
       <p className="mt-0.5 font-display text-[17px] font-extrabold leading-snug text-walnut-dark">
@@ -47,7 +52,7 @@ export function RequiredUpgradeCard({
           data-testid="psc-upgrade-buy"
           onClick={() => buy(false)}
         >
-          {kitchen ? "Build" : "Buy"} · {formatUsd(need.price)}
+          {kitchen ? "Build" : staff ? "Hire" : "Buy"} · {formatUsd(need.price)}
         </KButton>
       ) : (
         <p className="mt-1 font-ui text-[12.5px] font-bold text-tomato">

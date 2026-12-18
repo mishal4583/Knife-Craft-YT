@@ -390,8 +390,8 @@ const PANS: Partial<Record<FoodId, Rect>> = {
 };
 /** The Sauce Station's bottles. */
 const SAUCES: Partial<Record<FoodId, Rect>> = {
-  ketchup: [102, 724, 142, 134],
-  mustard: [246, 724, 142, 134],
+  ketchup: [1428, 744, 142, 116],
+  mustard: [1572, 744, 142, 116],
 };
 /** Every food with a place in the landscape stall (a new festival's food needs one: festival-save-qa C1). */
 export const WIDE_PLACES: readonly FoodId[] = [
@@ -491,20 +491,21 @@ export function wideLayout(counts: Counts, width: number = WIDE.w): FestivalLayo
     ledges: [m(0, 488, 505, 10), m(0, 682, 505, 10)],
     shelf: null,
     pantry: m(976, 350, 822, 513),
-    sauces: m(98, 690, 346, 170),
+    sauces: m(1424, 726, 346, 134),
     lockedSlots,
     rack: [powersFrom - 4, 0, 3 * 74 + 2 * 4 + 8, 78],
     plateStand: m(998, 728, 176, 132),
     props: [
       { art: "planter", box: m(0, 296, 74, 94) },
       { art: "planter", box: m(1744, 292, 75, 64) },
-      { art: "mayo", box: m(390, 722, 50, 118) },
-      { art: "napkins", box: m(1416, 742, 78, 100) },
-      { art: "salt-pepper", box: m(1506, 766, 72, 74) },
-      { art: "spatula", box: m(1580, 752, 52, 88) },
-      { art: "tongs", box: m(1612, 752, 52, 88) },
-      { art: "box", box: m(1670, 792, 102, 64) },
-      { art: "box", box: m(1674, 740, 94, 60) },
+      // (developer 2026-12-18: the Sauce Station and the decorative items swapped sides: the sauces stand at the right now, the napkins, salt and boxes at the left)
+      { art: "mayo", box: m(1718, 762, 34, 80) },
+      { art: "napkins", box: m(98, 742, 78, 100) },
+      { art: "salt-pepper", box: m(188, 766, 72, 74) },
+      { art: "spatula", box: m(262, 752, 52, 88) },
+      { art: "tongs", box: m(294, 752, 52, 88) },
+      { art: "box", box: m(352, 792, 102, 64) },
+      { art: "box", box: m(356, 740, 94, 60) },
     ],
     // (under the customers' chins, over the counter's edge and clear of the grill)
     hint: [W / 2 - 150, 191, 300, 25],

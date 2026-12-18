@@ -837,7 +837,13 @@ export function collectFloor(save: SaveData, now: number): FloorResult {
  * Hires a permanent Floor Server or Floor Cleaner (one-time price, no wages; all-or-nothing). What the floor earned so far
  * is banked first at the old staffing (and counts toward the price), so the hire only changes the hours from `now` on.
  */
-export function hireFloorStaff(save: SaveData, role: FloorStaffRole, now: number): FloorResult {
+export function hireFloorStaff(
+  save: SaveData,
+  role: FloorStaffRole,
+  now: number,
+  /** A REQUIRED Floor Server a player is short for (requiredUpgrades.ts only): no money moves, the price is owed and repaid from earnings. */
+  opts: { onCredit?: boolean } = {},
+): FloorResult {
   const def = FLOOR_STAFF[role];
   const floor0 = secondFloorOf(save);
   const have = role === "server" ? floor0.servers : floor0.cleaners;
@@ -846,7 +852,9 @@ export function hireFloorStaff(save: SaveData, role: FloorStaffRole, now: number
   if ((have ?? 0) >= def.max) return { ok: false, reason: "fullTeam" };
   const price = staffPrice(role, have ?? 0, floor0.branch);
   const banked = bankFloor(save, now);
-  const paid = debitWallet(banked, price);
+  const paid = opts.onCredit
+    ? { ok: true as const, save: takeOnCredit(banked, price) }
+    : debitWallet(banked, price);
   if (!paid.ok) return { ok: false, reason: "insufficientFunds" };
   const floor = secondFloorOf(paid.save);
   const next = withFloor(paid.save, {
@@ -858,7 +866,9 @@ export function hireFloorStaff(save: SaveData, role: FloorStaffRole, now: number
   return {
     ok: true,
     amount: price,
-    save: appendLedgerEntry(next, "automation-purchase", -price, `hire-${role}`),
+    save: opts.onCredit
+      ? next
+      : appendLedgerEntry(next, "automation-purchase", -price, `hire-${role}`),
   };
 }
 

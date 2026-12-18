@@ -312,7 +312,7 @@ import { consumeCampaignOrderStock } from "@/game/restaurant/campaignStock";
 import { purchaseParts } from "@/game/restaurant/purchaseParts";
 import { servicePlanFor, servicePlanNeedsSheet } from "@/game/restaurant/preServiceCheck";
 import { buyRequiredUpgrade, withRequiredCounted } from "@/game/restaurant/requiredUpgrades";
-import { buyRequiredTool } from "@/game/restaurant/requiredTools";
+import { buyRequiredTool, equipRequiredTool } from "@/game/restaurant/requiredTools";
 import { buyNeededFridge, newFridgeDiscountRewardId } from "@/game/restaurant/fridgeUpgradeNeed";
 import { runInspectorVisit } from "@/game/restaurant/healthInspector";
 import {
@@ -3032,6 +3032,25 @@ export function App() {
       kind: result.need.kind,
       level: plan.levelNumber,
       equipped: result.equipped ? 1 : 0,
+    });
+    return true;
+  }
+  /**
+   * The Pre-Service Check's "equip it" (requiredTools.ts `equipRequiredTool`, developer 2026-12-18): a bought knife or board that is owned but not in hand is put in
+   * hand on the LATEST save. Free: no money moves and no ledger entry.
+   */
+  function equipRequiredToolNow(): boolean {
+    const latest = saveRef.current;
+    const level = serviceCheckRef.current ? getLevel(serviceCheckRef.current) : undefined;
+    const plan = latest && level ? servicePlanFor(latest, level) : null;
+    if (!latest || !plan?.toolEquip) return false;
+    const result = equipRequiredTool(latest, plan.levelNumber);
+    if (!result.ok) return false;
+    persist(result.save);
+    sendAnalyticsEvent("required_tool_equipped", {
+      item: result.need.id,
+      kind: result.need.kind,
+      level: plan.levelNumber,
     });
     return true;
   }
@@ -6273,6 +6292,7 @@ export function App() {
             onLetInspectorIn={letInspectorIn}
             onBuyUpgrade={buyRequiredNow}
             onBuyRequiredTool={buyRequiredToolNow}
+            onEquipRequiredTool={equipRequiredToolNow}
             onBuyFridge={buyNeededFridgeNow}
             onBuyFridgeWithAd={buyNeededFridgeWithAd}
             cleanlinessAction={cleanlinessAction}

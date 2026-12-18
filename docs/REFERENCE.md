@@ -3430,6 +3430,10 @@ Step 6 (clips): `tools/e2e/feelclip.mjs [portrait|wide] [level]` and `docs/youtu
 - **The Cleaner** (`cleanliness.ts cleanerRound`): the Server and the Prep Cook do their own chores; a Cleaner on duty does everything else in their areas (spills too) and washes the sink by hand (kitchen area, dish soap). `teamNeeds` names what stops them; the Pre-Service Check shows it with Buy. This replaces "spills stay the player's" and "washes only at closing" wherever older text says so.
 - **Sauce remake** (`sauceStation.ts remakeOf` / `finishRemake`): still one sauce a level; the same sauce may be made again while it has under three stars and pays only the improvement (state `bottledSauce`, `bottledStars`). Oil: `oilSafe` mirrors `splits`; the screen asks for non-oil items first, tags the oil "whisk" when unsafe, and holding it never repeats into a split.
 
+## Required Floor Servers and equip step (developer 2026-12-18)
+
+`REQUIRED_UPGRADES` has `{kind:"server", id:"server-1"|"server-2", level, count}`: server 1 at L18 ($1,200, `staffPrice`), server 2 at L26 ($6,000); owned when `floor.servers >= count` (or a branch is built). One required purchase a service, so each comes the service after its machine (L17 Pizza, L25 Ice Cream). `buyRequiredUpgrade` hires through `hireFloorStaff`, which takes `{onCredit}` (no money, no ledger entry, the price owed). `requiredTools.ts` `toolEquipNeedFor` / `equipRequiredTool`: the check asks to equip the dearest owned bought knife or board when the free starter is still in hand (only after the schedule has asked for that kind); free, no ledger. Guards: `required-upgrades-qa` H, `required-tools-qa` G.
+
 ## Required upgrades (2026-12-08)
 
 Schedule and rules: `docs/planning/REQUIRED-UPGRADES-PLAN-2026-12-08.md`. Wiring:

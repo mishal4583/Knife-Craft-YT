@@ -32,8 +32,8 @@ import { SupplyBottle } from "./SupplyBottle";
 import { CoverActions, type CoverAdOutcome } from "./CoverActions";
 import { FridgeNeedCard } from "./FridgeNeedCard";
 import { RequiredUpgradeCard } from "./RequiredUpgradeCard";
-import { RequiredToolCard } from "./RequiredToolCard";
-import type { ToolNeed, ToolSoon } from "@/game/restaurant/requiredTools";
+import { RequiredToolCard, RequiredToolEquipCard } from "./RequiredToolCard";
+import type { ToolEquipNeed, ToolNeed, ToolSoon } from "@/game/restaurant/requiredTools";
 import { neededText, type UpgradeNeed, type UpgradeSoon } from "@/game/restaurant/requiredUpgrades";
 import { HealthInspectorCard } from "./HealthInspectorCard";
 import type { InspectorView } from "@/game/restaurant/healthInspector";
@@ -156,7 +156,9 @@ export function PreServiceCheck({
   onBuyUpgrade = () => false,
   toolNeed = null,
   toolSoon = null,
+  toolEquip = null,
   onBuyRequiredTool = () => false,
+  onEquipRequiredTool = () => false,
   onBuyFridge = () => false,
   onBuyFridgeWithAd = async () => ({ ok: false, reason: "nothingToCover" }),
   owed = 0,
@@ -232,7 +234,9 @@ export function PreServiceCheck({
   /** The knife or board this service cannot start without, asked only of a rich player (requiredTools.ts), and the next one coming. */
   toolNeed?: ToolNeed | null;
   toolSoon?: ToolSoon | null;
+  toolEquip?: ToolEquipNeed | null;
   onBuyRequiredTool?: () => boolean;
+  onEquipRequiredTool?: () => boolean;
   onBuyFridge?: () => boolean;
   onBuyFridgeWithAd?: () => Promise<CoverAdOutcome>;
   /** What the restaurant owes its supplier (supplierCredit.ts), cents. */
@@ -303,6 +307,7 @@ export function PreServiceCheck({
     !fridgeNeed?.required &&
     !upgradeNeed &&
     !toolNeed &&
+    !toolEquip &&
     inspector?.status !== "due";
   const staffMissing = staff.filter((r) => !r.met);
   const urgentIngredientRows = stock?.missingRows.length ?? 0;
@@ -325,6 +330,7 @@ export function PreServiceCheck({
     // a required kitchen or machine is its own card below: the badge must not say READY over a blocked START
     !!upgradeNeed,
     !!toolNeed,
+    !!toolEquip,
   ].filter(Boolean).length;
   const jumpToRoutineSection = (id: string) => {
     document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "center" });
@@ -346,19 +352,26 @@ export function PreServiceCheck({
       ? () => jumpToRoutineSection("psc-upgrade-need")
       : toolNeed
         ? () => jumpToRoutineSection("psc-tool-need")
-        : stockBlocks
-          ? canBuy && onBuyAllInMarket && stock && !stock.ready && stock.affordable && !fridgeShort
-            ? onBuyAllInMarket
-            : () => jumpToRoutineSection("psc-ingredients")
-          : sup && !sup.ready
-            ? () => jumpToRoutineSection("psc-supplies")
-            : kit && !kit.ready
-              ? () => jumpToRoutineSection("psc-tools")
-              : fridgeNeed?.required
-                ? () => jumpToRoutineSection("psc-fridge-need")
-                : inspector?.status === "due"
-                  ? () => jumpToRoutineSection("psc-inspector")
-                  : null;
+        : toolEquip
+          ? () => jumpToRoutineSection("psc-tool-equip")
+          : stockBlocks
+            ? canBuy &&
+              onBuyAllInMarket &&
+              stock &&
+              !stock.ready &&
+              stock.affordable &&
+              !fridgeShort
+              ? onBuyAllInMarket
+              : () => jumpToRoutineSection("psc-ingredients")
+            : sup && !sup.ready
+              ? () => jumpToRoutineSection("psc-supplies")
+              : kit && !kit.ready
+                ? () => jumpToRoutineSection("psc-tools")
+                : fridgeNeed?.required
+                  ? () => jumpToRoutineSection("psc-fridge-need")
+                  : inspector?.status === "due"
+                    ? () => jumpToRoutineSection("psc-inspector")
+                    : null;
   return (
     <div
       className="absolute inset-0 z-40 flex items-end justify-center"
@@ -571,6 +584,13 @@ export function PreServiceCheck({
               🔜 {toolSoon.name} · {formatUsd(toolSoon.price)} ·{" "}
               {neededText(toolSoon.inServices).toLowerCase()}
             </p>
+          ) : null}
+          {toolEquip ? (
+            <RequiredToolEquipCard
+              key={toolEquip.id}
+              need={toolEquip}
+              onEquip={onEquipRequiredTool}
+            />
           ) : null}
           {inspector ? (
             <HealthInspectorCard
@@ -1395,18 +1415,24 @@ export function PreServiceCheck({
                   : upgradeNeed
                     ? upgradeNeed.upgrade.kind === "kitchen"
                       ? "🏠 Build it to start"
-                      : "⚙️ Buy it to start"
+                      : upgradeNeed.upgrade.kind === "server"
+                        ? "🤵 Hire to start"
+                        : "⚙️ Buy it to start"
                     : toolNeed
                       ? toolNeed.kind === "knife"
                         ? "🔪 Buy the knife to start"
                         : "🪵 Buy the board to start"
-                      : stockOrSuppliesShort
-                        ? "🛒 Restock to start"
-                        : staffMissing.length > 0
-                          ? "👥 Hire staff to start"
-                          : fridgeNeed?.required
-                            ? "❄️ Buy the fridge to start"
-                            : "🕵️ Let the inspector in"}
+                      : toolEquip
+                        ? toolEquip.kind === "knife"
+                          ? "🔪 Equip the knife to start"
+                          : "🪵 Equip the board to start"
+                        : stockOrSuppliesShort
+                          ? "🛒 Restock to start"
+                          : staffMissing.length > 0
+                            ? "👥 Hire staff to start"
+                            : fridgeNeed?.required
+                              ? "❄️ Buy the fridge to start"
+                              : "🕵️ Let the inspector in"}
               </KButton>
             </div>
           )}

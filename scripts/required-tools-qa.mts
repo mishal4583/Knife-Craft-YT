@@ -15,6 +15,8 @@ import {
   buyRequiredTool,
   cheapestUnowned,
   paidToolsOwned,
+  equipRequiredTool,
+  toolEquipNeedFor,
   toolNeedFor,
   toolRequiredIn,
   toolSoonFor,
@@ -284,11 +286,11 @@ console.log("F. The screens and App");
   const psc = read("src/components/kc/restaurant/PreServiceCheck.tsx");
   const app = read("src/App.tsx");
   assert(
-    /!upgradeNeed &&\s+!toolNeed &&\s+inspector/.test(psc) &&
+    /!upgradeNeed &&\s+!toolNeed &&\s+!toolEquip &&\s+inspector/.test(psc) &&
       /<RequiredToolCard/.test(psc) &&
       /psc-tool-soon/.test(psc) &&
       /psc-tool-need/.test(psc),
-    "F3: START waits for it; the card and the countdown are on the check",
+    "F3: START waits for it; the card and the countdown are on the check (RULE CHANGE 2026-12-18: START also waits for the equip step, `!toolEquip`)",
   );
   assert(
     /plan\.toolNeed/.test(app) &&
@@ -297,6 +299,38 @@ console.log("F. The screens and App");
       /onBuyRequiredTool=\{buyRequiredToolNow\}/.test(app) &&
       /onBuyRequiredTool/.test(read("src/components/kc/restaurant/ServiceCheckLayer.tsx")),
     "F4: App buys it on the latest save and writes the Market's own ledger entry, one per purchase",
+  );
+}
+
+console.log("G. Equip (RULE CHANGE developer 2026-12-18: a bought tool must be in hand)");
+{
+  const board = BOARD_CATALOG.find((b) => b.price > 0)!;
+  const owned = at(FIRST, dollars(100_000), {
+    ownedBoardIds: [...at(FIRST).ownedBoardIds, board.id],
+  });
+  const need = toolEquipNeedFor(owned, FIRST);
+  assert(
+    need?.kind === "board" && need.id === board.id,
+    "G1: a bought board is owned but the starter is in hand: the check asks to equip it",
+    need,
+  );
+  assert(
+    toolEquipNeedFor(at(FIRST), FIRST) === null && toolEquipNeedFor(owned, FIRST - 1) === null,
+    "G2: nothing owned, or the schedule has not asked yet: no equip step",
+  );
+  const done = equipRequiredTool(owned, FIRST);
+  assert(
+    done.ok &&
+      done.save.equippedBoardId === board.id &&
+      done.save.credits === owned.credits &&
+      toolEquipNeedFor(done.save, FIRST) === null,
+    "G3: equipping is free, puts it in hand and the step is gone",
+  );
+  const level = getLevel(`level-${FIRST}`);
+  const plan = level ? servicePlanFor(owned, level) : null;
+  assert(
+    !!plan?.toolEquip && servicePlanNeedsSheet(plan),
+    "G4: the service plan carries the equip step and opens the sheet",
   );
 }
 

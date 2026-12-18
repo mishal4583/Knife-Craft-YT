@@ -232,7 +232,8 @@
 .fest-saucerack span {
   position: absolute;
   left: 50%;
-  top: -10px;
+  /* inside the rack (it stands under the pans at the right, so its ribbon cannot hang over them) */
+  top: 3px;
   transform: translateX(-50%);
   padding: 2px 14px 3px;
   border: 2.5px solid #ffcb5c;
@@ -1059,9 +1060,10 @@ img.fest-inline,
 }
 /* the sauces are bottles standing in their rack (known by their colour, as in the picture; each keeps its spoken name) */
 .fest-wide .fest-saucebottle .fest-tray-food {
-  top: 2px;
+  /* the bottle stands in the lower part of its box: the rack's ribbon is across the top of it (the box stays tall for a finger) */
+  top: 32%;
   width: 100%;
-  height: calc(100% - 11px);
+  height: calc(68% - 11px);
   object-fit: contain;
   object-position: 50% 100%;
 }
@@ -1101,6 +1103,10 @@ img.fest-inline,
   width: 100%;
   object-fit: contain;
   object-position: 50% 100%;
+}
+.fest-slot-sauce .fest-slot-pic {
+  top: 32%;
+  height: 62%;
 }
 .fest-slot-plate .fest-slot-pic {
   top: 40%;

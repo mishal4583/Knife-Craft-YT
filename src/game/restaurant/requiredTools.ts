@@ -201,3 +201,39 @@ export function buyRequiredTool(
   }
   return { ok: true, save: next, need, spent: save.credits - next.credits, equipped };
 }
+
+/**
+ * EQUIP (developer 2026-12-18, "the game is asking to purchase cutting boards and knifes but it is not asking to equip it"): once the schedule has asked for a
+ * tool of a kind, owning a bought one is not enough: the one in hand must be a bought one, not the free starter. When a bought knife or board is owned (from the
+ * Market, say) but the free starter is still in hand, the Pre-Service Check asks the player to equip the dearest one they own. Free, one tap, START waits.
+ * A bought tool in hand (any) is never asked to be swapped: the player's own choice stands.
+ */
+export type ToolEquipNeed = { kind: ToolKind; id: string; name: string };
+
+export function toolEquipNeedFor(save: SaveData, level: number): ToolEquipNeed | null {
+  if (!isRestaurantSave(save)) return null;
+  for (const kind of ["board", "knife"] as const) {
+    const first = REQUIRED_TOOLS.find((e) => e.kind === kind);
+    if (!first || first.level > level) continue;
+    const held =
+      kind === "knife" ? findKnife(save.equippedKnifeId) : findBoard(save.equippedBoardId);
+    if (held && held.price > 0) continue;
+    const best = catalog(kind)
+      .filter((t) => ownsTool(save, kind, t.id))
+      .sort((a, b) => b.price - a.price)[0];
+    if (best) return { kind, id: best.id, name: best.name };
+  }
+  return null;
+}
+
+export type ToolEquipResult =
+  { ok: true; save: SaveData; need: ToolEquipNeed } | { ok: false; reason: "noNeed" | "failed" };
+
+/** Puts the owned tool the service at `level` asks for in hand (no money, no ledger entry). */
+export function equipRequiredTool(save: SaveData, level: number): ToolEquipResult {
+  const need = toolEquipNeedFor(save, level);
+  if (!need) return { ok: false, reason: "noNeed" };
+  const e = need.kind === "knife" ? equipKnife(save, need.id) : equipBoard(need.id, save);
+  if (!e.ok) return { ok: false, reason: "failed" };
+  return { ok: true, save: e.save, need };
+}

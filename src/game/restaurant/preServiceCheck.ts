@@ -49,7 +49,14 @@ import {
   type UpgradeNeed,
   type UpgradeSoon,
 } from "./requiredUpgrades";
-import { toolNeedFor, toolSoonFor, type ToolNeed, type ToolSoon } from "./requiredTools";
+import {
+  toolEquipNeedFor,
+  toolNeedFor,
+  toolSoonFor,
+  type ToolEquipNeed,
+  type ToolNeed,
+  type ToolSoon,
+} from "./requiredTools";
 import { inspectorAt, type InspectorView } from "./healthInspector";
 import type { IngredientId } from "../definitions";
 import { serviceShape, staffRequirementsFor, type StaffRequirement } from "./staffRequirements";
@@ -109,6 +116,8 @@ export type ServicePlan = {
   toolNeed: ToolNeed | null;
   /** The next required knife or board, a few services ahead (only for a player who is rich enough for it). */
   toolSoon: ToolSoon | null;
+  /** A bought knife or board is owned but the free starter is in hand (requiredTools.ts `toolEquipNeedFor`); it blocks START until it is equipped. */
+  toolEquip: ToolEquipNeed | null;
   /** The health inspector at the door, or this level's visit (healthInspector.ts); "due" blocks START until he is let in. */
   inspector: InspectorView | null;
   progress: LevelProgress;
@@ -242,6 +251,7 @@ export function servicePlanFor(
     upgradeSoon: upgradeSoonFor(save, n),
     toolNeed: toolNeedFor(save, n, todayCost, !!upgradeNeed),
     toolSoon: toolSoonFor(save, n, todayCost),
+    toolEquip: toolEquipNeedFor(save, n),
     inspector: inspectorAt(save, level, n),
     progress,
     day: restaurantDayOf(save).day,
@@ -289,6 +299,8 @@ export function servicePlanNeedsSheet(plan: ServicePlan | null): boolean {
   if (plan.upgradeNeed) return true;
   // A required knife or board, for a player who is rich enough (requiredTools.ts).
   if (plan.toolNeed) return true;
+  // A bought knife or board that is not in hand yet (requiredTools.ts).
+  if (plan.toolEquip) return true;
   // The health inspector is at the door (healthInspector.ts).
   if (plan.inspector?.status === "due") return true;
   // The bigger fridge (fridgeUpgradeNeed.ts): required, or within reach with the ad's discount.

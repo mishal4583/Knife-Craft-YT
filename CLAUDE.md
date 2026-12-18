@@ -306,7 +306,7 @@ Release zip: the CONTENTS of `dist/` →
 - **Menu price cap:** a dish sells for at most 1.5 × its suggested price
   (`menuPriceCap`; old saves read at the cap).
 - **Required upgrades** (RULE CHANGE, developer 2026-12-08; `restaurant/requiredUpgrades.ts`, the exception to "the campaign never requires a
-  Business system"): every kitchen tier and every Second Floor machine must be owned by its set service (L11 to L70; RULE CHANGE developer 2026-12-11: the Growing Kitchen moved from L10 to L11, a player who buys nothing optional could not keep $500 for food at L10); the Pre-Service Check blocks
+  Business system"; RULE CHANGE developer 2026-12-18: the two Floor Servers are required too, at L18 and L26, and a bought knife or board must be equipped, `requiredTools.ts`): every kitchen tier and every Second Floor machine must be owned by its set service (L11 to L70; RULE CHANGE developer 2026-12-11: the Growing Kitchen moved from L10 to L11, a player who buys nothing optional could not keep $500 for food at L10); the Pre-Service Check blocks
   START. One a service; short of money it is built now and paid from earnings (supplier credit); never an ad. Guard: `required-upgrades-qa`
   (F proves a player who buys nothing optional can pay each one), `tools/e2e/requiredupgrades.mjs`.
 - **Never negative:** credits, inventory, capacity, menu price, equipment

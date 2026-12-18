@@ -240,7 +240,8 @@ try {
         ...MOVED_IN_BUSINESS,
         ...ROUTINE_DONE_DAY_1,
         staff: { hiredRoles: ["server", "cashier"] },
-        secondFloor: { stations: { coffee: station, drinks: station, pizza: station } },
+        // RULE CHANGE (developer 2026-12-18): the third machine needs a Floor Server, asked for at Level 18; this save has hired it, so the next item asked is the kitchen
+        secondFloor: { servers: 1, stations: { coffee: station, drinks: station, pizza: station } },
       },
     }),
   );

@@ -5,6 +5,7 @@
 //   D never stuck: short of money it is built now and paid from earnings (no money, no entry); a franchise never asks again
 //   E the screens are wired (the check blocks START, says what is coming, the Kitchen and Second Floor count down)
 //   F a player who buys nothing optional can pay for every item when it is asked for
+//   H (RULE CHANGE 2026-12-18) a Floor Server is required after the 3rd and 5th machine: asked, paid or on credit, then never again
 //   G the whole campaign with the gate on: nobody is ever stopped, not even a player with an empty wallet before every level
 // Run: npx tsx scripts/required-upgrades-qa.mts
 import fs from "node:fs";
@@ -93,11 +94,23 @@ console.log("A. The schedule");
   );
   assert(
     REQUIRED_UPGRADES.every((u) =>
-      u.kind === "machine"
-        ? u.level > stationDef(u.id).unlockLevel
-        : u.level > KITCHEN_UPGRADE_CATALOG.find((k) => k.id === u.id)!.unlockLevel,
+      u.kind === "server"
+        ? true
+        : u.kind === "machine"
+          ? u.level > stationDef(u.id).unlockLevel
+          : u.level > KITCHEN_UPGRADE_CATALOG.find((k) => k.id === u.id)!.unlockLevel,
     ),
-    "A4: each is on sale at least one service before it is asked for",
+    "A4: each is on sale at least one service before it is asked for (RULE CHANGE 2026-12-18: a Floor Server has no unlock level, so it is checked in A5)",
+  );
+  // RULE CHANGE (developer 2026-12-18, "the game asks to purchase machines ... but it is not asking to hire staffs required"): a Floor Server is required
+  // the service AFTER the machine that is not self-serve (the 3rd machine) and after the 5th machine.
+  const servers = REQUIRED_UPGRADES.filter((u) => u.kind === "server");
+  const machineLevels = machines.map((u) => u.level);
+  assert(
+    servers.length === 2 &&
+      servers[0]!.level === machineLevels[2]! + 1 &&
+      servers[1]!.level === machineLevels[4]! + 1,
+    "A5: a Floor Server is required the service after the 3rd and the 5th machine",
   );
 }
 
@@ -251,8 +264,8 @@ console.log("E. The screens");
   const read = (p: string) => fs.readFileSync(p, "utf8");
   const psc = read("src/components/kc/restaurant/PreServiceCheck.tsx");
   assert(
-    // RULE CHANGE (developer 2026-12-15, required knives and boards): START also waits for a required tool, so `!toolNeed &&` may stand between the two (required-tools-qa).
-    /!upgradeNeed &&\s+(!toolNeed &&\s+)?inspector/.test(psc) &&
+    // RULE CHANGE (developer 2026-12-15, required knives and boards): START also waits for a required tool, so `!toolNeed &&` may stand between the two (required-tools-qa). RULE CHANGE (developer 2026-12-18): and for the equip step, `!toolEquip &&`.
+    /!upgradeNeed &&\s+(!toolNeed &&\s+)?(!toolEquip &&\s+)?inspector/.test(psc) &&
       /<RequiredUpgradeCard/.test(psc) &&
       /psc-upgrade-soon/.test(psc),
     "E1: START waits for it; the card and the countdown are on the check",
@@ -321,6 +334,58 @@ for (const profile of ["diligent", "broke"] as const) {
     },
   );
   console.log(`    ${profile}: ends with ${$(s.credits)}, owes ${$(supplierCreditOf(s).owed)}`);
+}
+
+console.log("H. The Floor Server (RULE CHANGE developer 2026-12-18)");
+{
+  const s1 = REQUIRED_UPGRADES.find((u) => u.kind === "server" && u.id === "server-1")!;
+  const before = upTo(s1.level);
+  const floorB = secondFloorOf(before);
+  assert(
+    Object.keys(floorB.stations).length === 3 && (floorB.servers ?? 0) === 0,
+    "H1: with the 3rd machine owned and no server, the floor has 3 machines and 0 servers",
+  );
+  const need = upgradeNeedFor(
+    { ...before, business: { ...before.business, expansion: { paidLevel: 0 } } },
+    s1.level,
+  );
+  assert(
+    need?.upgrade.kind === "server" && need.name === "Floor Server" && need.price === dollars(1200),
+    "H2: the check asks for the first Floor Server at $1,200",
+    need,
+  );
+  const bought = buy(
+    { ...before, business: { ...before.business, expansion: { paidLevel: 0 } } },
+    s1.level,
+  );
+  const afterFloor = bought.ok ? secondFloorOf(bought.save) : null;
+  assert(
+    bought.ok &&
+      afterFloor?.servers === 1 &&
+      bought.save.credits === before.credits - dollars(1200) &&
+      ownsUpgrade(bought.save, s1) &&
+      upgradeNeedFor(bought.save, s1.level) === null,
+    "H3: paid, the server is hired, the wallet drops by the price and it is not asked again",
+  );
+  const poor = {
+    ...before,
+    credits: dollars(10),
+    business: { ...before.business, expansion: { paidLevel: 0 } },
+  };
+  const credit = buy(poor, s1.level, true);
+  assert(
+    credit.ok &&
+      secondFloorOf(credit.save).servers === 1 &&
+      credit.save.credits === dollars(10) &&
+      supplierCreditOf(credit.save).owed === dollars(1200),
+    "H4: short of money it is hired on credit: no money moves, the price is owed",
+  );
+  const s2 = REQUIRED_UPGRADES.find((u) => u.kind === "server" && u.id === "server-2")!;
+  const full = upTo(s2.level + 1);
+  assert(
+    (secondFloorOf(full).servers ?? 0) === 2 && ownsUpgrade(full, s2),
+    "H5: following the schedule the floor ends with both servers",
+  );
 }
 
 console.log(
