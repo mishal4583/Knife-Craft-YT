@@ -11,11 +11,18 @@ import { CLEANING_FROM_LEVEL } from "@/game/config/cleaningStart";
 import { cleanlinessOf } from "@/game/restaurant/cleanliness";
 import { PaintedPic } from "./ChoreTiles";
 import { RESTAURANT_MODE } from "@/game/config/restaurantMode";
-import { FESTIVAL_FIRST_LEVEL } from "@/game/festival/events";
+import { FESTIVAL_EVENTS, FESTIVAL_FIRST_LEVEL } from "@/game/festival/events";
 import { waitingFestival } from "@/game/festival/schedule";
 import { masteryShort } from "@/game/progression/miniGameMastery";
 import { YOUTUBE_OPENING } from "@/game/config/youtubeOpening";
 import { miniGamePoster, miniGamePosterDue, miniGamesCoach } from "@/game/poster/posterData";
+import {
+  previewFestival,
+  previewForItem,
+  previewMiniGame,
+  upNext,
+  type UpNextItem,
+} from "@/game/poster/upNext";
 import { CoachMarks } from "./poster/lazyPoster";
 import { offerPoster, warmPoster } from "./poster/posterBus";
 import { warmGameArt } from "@/game/preloadArt";
@@ -53,6 +60,8 @@ export function MiniGamesSheet({
   const has = useMiniGameArt();
   const views = useMemo(() => miniGameViews(save, level), [save, level]);
   const open = views.filter((v) => v.state !== "locked").length;
+  // UP NEXT (developer 2026-12-18, plan POSTERS-NEXT-UP): what is still to come, in services; a locked tile opens its preview poster
+  const upNextItems = useMemo(() => upNext(save, level), [save, level]);
   const closeRef = useRef<HTMLButtonElement>(null);
   // Two sections (developer 2026-11-22: Cleaning is a section of its own under this button, apart from the games and from Business).
   const [section, setSection] = useState<"games" | "cleaning">("games");
@@ -109,6 +118,38 @@ export function MiniGamesSheet({
   const painted = has("name-ribbon") && has("pill-ready") && has("pill-locked");
   const tabsPainted = has("tab-on") && has("tab-off");
   const festival = RESTAURANT_MODE && section === "games";
+  // a tap on an open game: its poster while it is new, then the game (the same for a tile and for the strip's "play before" row)
+  const playTile = (v: MiniGameView) => {
+    // the board's pictures come while the poster and the how-to are on screen
+    warmGameArt(v.entry.id);
+    const play = () => {
+      onClose();
+      go(v.entry.screen);
+    };
+    if (
+      miniGamePosterDue(save, v.entry.id, level) &&
+      offerPoster({ data: miniGamePoster(save, v.entry.id, level), kind: "tap", onGo: play })
+    )
+      return;
+    play();
+  };
+  // a tap on something still locked: its preview poster (no button; the X closes it)
+  const peek = (data: ReturnType<typeof previewMiniGame> | null) => {
+    if (data) offerPoster({ data, kind: "peek", onGo: () => {} });
+  };
+  const stripTap = (item: UpNextItem) => {
+    if (item.mustPlay) {
+      if (item.kind === "festival") {
+        onClose();
+        go("festival");
+        return;
+      }
+      const v = views.find((x) => x.entry.id === item.id);
+      if (v) playTile(v);
+      return;
+    }
+    peek(previewForItem(save, item, level));
+  };
 
   return (
     <>
@@ -205,105 +246,110 @@ export function MiniGamesSheet({
                 "land:grid land:grid-cols-[minmax(0,1fr)_clamp(160px,23%,180px)] land:grid-rows-[auto_minmax(0,1fr)] land:gap-x-3",
             )}
           >
-            <div
-              role="tablist"
-              aria-label="Mini-games sections"
-              data-testid="minigames-tabs"
-              className={cn(
-                "flex shrink-0 gap-1.5",
-                !tabsPainted &&
-                  "rounded-full border-[3px] border-[#ffd36b] bg-[linear-gradient(180deg,#fff1cc,#f4d391)] p-[3px] shadow-[0_0_0_2px_#a4611a,0_3px_5px_rgba(60,20,0,0.3)]",
-              )}
-            >
-              {(
-                [
-                  { id: "games", icon: "🎮", label: "Mini-games", badge: null },
-                  { id: "cleaning", icon: "🧹", label: "Cleaning", badge: cleaningWaiting },
-                  // The Collection Book (retention Batch 4, developer 2026-12-11): the way in for the normal game, YouTube build only. It opens the Book, not a section.
-                  ...(RESTAURANT_MODE && YOUTUBE_OPENING
-                    ? ([
-                        {
-                          id: "collection",
-                          icon: "📖",
-                          label: "Collection",
-                          badge: openableChests(save),
-                        },
-                      ] as const)
-                    : []),
-                ] as const
-              ).map((t) => {
-                const on = section === t.id;
-                return (
-                  <button
-                    key={t.id}
-                    type="button"
-                    role="tab"
-                    aria-selected={on}
-                    data-testid={`minigames-tab-${t.id}`}
-                    onClick={() => {
-                      if (t.id === "collection") {
-                        onClose();
-                        go("collection");
-                      } else setSection(t.id);
-                    }}
-                    aria-label={t.id === "collection" ? "Collection" : undefined}
-                    className={cn(
-                      "press relative flex h-12 items-center justify-center gap-2 rounded-full font-display text-[15px] font-black",
-                      // the Mini-games half takes the bar, as in the mock-up; Cleaning keeps its place beside it
-                      t.id === "games"
-                        ? "flex-[1.5] land:flex-[2.2]"
-                        : t.id === "collection"
-                          ? "w-12 flex-none min-[520px]:w-auto min-[520px]:flex-1"
-                          : "flex-1",
-                      "min-w-0 whitespace-nowrap [@media(max-width:359px)]:gap-1 [@media(max-width:359px)]:text-[13px]",
-                      on
-                        ? "text-[#fff6df] [text-shadow:0_1px_2px_rgba(30,0,40,0.75)]"
-                        : "text-[#4a2410]",
-                      on &&
-                        !tabsPainted &&
-                        "bg-[linear-gradient(180deg,#8d2bb0,#521170)] shadow-[inset_0_2px_0_rgba(255,255,255,0.28)]",
-                    )}
-                  >
-                    {tabsPainted ? <Stretched name={on ? "tab-on" : "tab-off"} /> : null}
-                    {t.id === "games" && has("icon-gamepad") ? (
-                      <img
-                        src={mgUrl("icon-gamepad")}
-                        alt=""
-                        aria-hidden
-                        draggable={false}
-                        className="relative h-[28px] w-[42px] shrink-0 object-contain [@media(max-width:359px)]:w-[30px]"
-                      />
-                    ) : t.id === "cleaning" ? (
-                      <span
-                        aria-hidden
-                        className="relative grid h-[28px] w-[28px] shrink-0 place-items-center"
-                      >
-                        <PaintedPic name="broom" fallback={t.icon} />
-                      </span>
-                    ) : (
-                      <span aria-hidden className="relative text-[20px] leading-none">
-                        {t.icon}
-                      </span>
-                    )}
-                    <span
+            <div className="flex shrink-0 flex-col gap-2">
+              <div
+                role="tablist"
+                aria-label="Mini-games sections"
+                data-testid="minigames-tabs"
+                className={cn(
+                  "flex shrink-0 gap-1.5",
+                  !tabsPainted &&
+                    "rounded-full border-[3px] border-[#ffd36b] bg-[linear-gradient(180deg,#fff1cc,#f4d391)] p-[3px] shadow-[0_0_0_2px_#a4611a,0_3px_5px_rgba(60,20,0,0.3)]",
+                )}
+              >
+                {(
+                  [
+                    { id: "games", icon: "🎮", label: "Mini-games", badge: null },
+                    { id: "cleaning", icon: "🧹", label: "Cleaning", badge: cleaningWaiting },
+                    // The Collection Book (retention Batch 4, developer 2026-12-11): the way in for the normal game, YouTube build only. It opens the Book, not a section.
+                    ...(RESTAURANT_MODE && YOUTUBE_OPENING
+                      ? ([
+                          {
+                            id: "collection",
+                            icon: "📖",
+                            label: "Collection",
+                            badge: openableChests(save),
+                          },
+                        ] as const)
+                      : []),
+                  ] as const
+                ).map((t) => {
+                  const on = section === t.id;
+                  return (
+                    <button
+                      key={t.id}
+                      type="button"
+                      role="tab"
+                      aria-selected={on}
+                      data-testid={`minigames-tab-${t.id}`}
+                      onClick={() => {
+                        if (t.id === "collection") {
+                          onClose();
+                          go("collection");
+                        } else setSection(t.id);
+                      }}
+                      aria-label={t.id === "collection" ? "Collection" : undefined}
                       className={cn(
-                        "relative",
-                        t.id === "collection" && "hidden min-[520px]:inline",
+                        "press relative flex h-12 items-center justify-center gap-2 rounded-full font-display text-[15px] font-black",
+                        // the Mini-games half takes the bar, as in the mock-up; Cleaning keeps its place beside it
+                        t.id === "games"
+                          ? "flex-[1.5] land:flex-[2.2]"
+                          : t.id === "collection"
+                            ? "w-12 flex-none min-[520px]:w-auto min-[520px]:flex-1"
+                            : "flex-1",
+                        "min-w-0 whitespace-nowrap [@media(max-width:359px)]:gap-1 [@media(max-width:359px)]:text-[13px]",
+                        on
+                          ? "text-[#fff6df] [text-shadow:0_1px_2px_rgba(30,0,40,0.75)]"
+                          : "text-[#4a2410]",
+                        on &&
+                          !tabsPainted &&
+                          "bg-[linear-gradient(180deg,#8d2bb0,#521170)] shadow-[inset_0_2px_0_rgba(255,255,255,0.28)]",
                       )}
                     >
-                      {t.label}
-                    </span>
-                    {t.badge ? (
+                      {tabsPainted ? <Stretched name={on ? "tab-on" : "tab-off"} /> : null}
+                      {t.id === "games" && has("icon-gamepad") ? (
+                        <img
+                          src={mgUrl("icon-gamepad")}
+                          alt=""
+                          aria-hidden
+                          draggable={false}
+                          className="relative h-[28px] w-[42px] shrink-0 object-contain [@media(max-width:359px)]:w-[30px]"
+                        />
+                      ) : t.id === "cleaning" ? (
+                        <span
+                          aria-hidden
+                          className="relative grid h-[28px] w-[28px] shrink-0 place-items-center"
+                        >
+                          <PaintedPic name="broom" fallback={t.icon} />
+                        </span>
+                      ) : (
+                        <span aria-hidden className="relative text-[20px] leading-none">
+                          {t.icon}
+                        </span>
+                      )}
                       <span
-                        data-testid={`minigames-tab-badge-${t.id}`}
-                        className="relative grid h-6 min-w-6 place-items-center rounded-full bg-tomato px-1.5 font-ui text-[12px] font-black text-ivory"
+                        className={cn(
+                          "relative",
+                          t.id === "collection" && "hidden min-[520px]:inline",
+                        )}
                       >
-                        {t.badge}
+                        {t.label}
                       </span>
-                    ) : null}
-                  </button>
-                );
-              })}
+                      {t.badge ? (
+                        <span
+                          data-testid={`minigames-tab-badge-${t.id}`}
+                          className="relative grid h-6 min-w-6 place-items-center rounded-full bg-tomato px-1.5 font-ui text-[12px] font-black text-ivory"
+                        >
+                          {t.badge}
+                        </span>
+                      ) : null}
+                    </button>
+                  );
+                })}
+              </div>
+              {section === "games" && upNextItems.length > 0 ? (
+                <UpNextStrip items={upNextItems} onTap={stripTap} />
+              ) : null}
             </div>
 
             {RESTAURANT_MODE ? (
@@ -318,6 +364,7 @@ export function MiniGamesSheet({
                       onClose();
                       go("festival");
                     }}
+                    onPeek={() => peek(previewFestival(save, FESTIVAL_EVENTS[0]!, level))}
                   />
                 </div>
               ) : null
@@ -333,24 +380,8 @@ export function MiniGamesSheet({
                       opensText={u.when(v.entry.firstLevel)}
                       has={has}
                       mastery={v.state === "locked" ? null : masteryShort(save, v.entry.id)}
-                      onPlay={() => {
-                        // the board's pictures come while the poster and the how-to are on screen
-                        warmGameArt(v.entry.id);
-                        const play = () => {
-                          onClose();
-                          go(v.entry.screen);
-                        };
-                        if (
-                          miniGamePosterDue(save, v.entry.id, level) &&
-                          offerPoster({
-                            data: miniGamePoster(save, v.entry.id, level),
-                            kind: "tap",
-                            onGo: play,
-                          })
-                        )
-                          return;
-                        play();
-                      }}
+                      onPlay={() => playTile(v)}
+                      onPeek={() => peek(previewMiniGame(save, v.entry.id, level))}
                     />
                   </li>
                 ))}
@@ -488,6 +519,7 @@ function Tile({
   has,
   mastery,
   onPlay,
+  onPeek,
 }: {
   view: MiniGameView;
   tone: keyof typeof CARD_FILL;
@@ -496,6 +528,8 @@ function Tile({
   /** The Mastery chip (miniGameMastery.ts): null for a locked game or one with no mastery. */
   mastery: string | null;
   onPlay: () => void;
+  /** A tap on a locked game: its preview poster. */
+  onPeek: () => void;
 }) {
   const { entry, state, text, waiting } = view;
   const locked = state === "locked";
@@ -516,14 +550,16 @@ function Tile({
       data-tone={tone}
       data-art={icon && ribbon && pill ? "1" : "0"}
       data-waiting={waiting ? "1" : undefined}
-      aria-disabled={!ready || undefined}
+      aria-disabled={(!ready && !locked) || undefined}
       aria-label={
-        locked ? `${entry.name}, locked, opens ${opensText}` : `${entry.name}, ${text ?? ""}`
+        locked
+          ? `${entry.name}, locked, opens ${opensText}. Tap to preview`
+          : `${entry.name}, ${text ?? ""}`
       }
-      onClick={ready ? onPlay : undefined}
+      onClick={ready ? onPlay : locked ? onPeek : undefined}
       className={cn(
         "relative flex min-h-[132px] w-full flex-1 flex-col items-center justify-end rounded-[18px] px-1.5 pb-1.5 pt-1 text-center transition-transform [container-type:inline-size]",
-        ready ? "press" : "cursor-default",
+        ready || locked ? "press" : "cursor-default",
       )}
     >
       {glow ? (
@@ -631,6 +667,68 @@ function Tile({
 }
 
 /**
+ * THE UP-NEXT STRIP (developer 2026-12-18, plan docs/planning/POSTERS-NEXT-UP-PLAN-2026-12-18.md): under the tabs, the next one or two things to come: a required game that can be
+ * played now ("Play before Level 6"), or what is still locked and how many services are left, with a bar of the services played toward it. Real counts only, no clock. A tap opens
+ * the thing's poster (a preview with no button while it is locked) or, for a required game, plays it as its tile does. Gone once nothing is left to come.
+ */
+function UpNextStrip({
+  items,
+  onTap,
+}: {
+  items: readonly UpNextItem[];
+  onTap: (item: UpNextItem) => void;
+}) {
+  return (
+    <ul data-testid="upnext-strip" className="m-0 flex list-none flex-col gap-1.5 p-0">
+      {items.map((item, i) => (
+        <li key={item.key} className={cn(i > 0 && "[@media(max-height:430px)]:hidden")}>
+          <button
+            type="button"
+            data-testid={`upnext-${item.key}`}
+            data-must={item.mustPlay ? "1" : undefined}
+            aria-label={`${item.name}, ${item.text}`}
+            onClick={() => onTap(item)}
+            className={cn(
+              "press flex min-h-12 w-full items-center gap-2 rounded-[14px] border-2 px-3 py-1.5 text-left shadow-sm",
+              item.mustPlay ? "border-[#e0762a] bg-[#ffe9c4]" : "border-[#d9ae62] bg-[#fff6df]",
+            )}
+          >
+            <span className="min-w-0 flex-1">
+              <span className="block truncate font-display text-[13.5px] font-black leading-tight text-[#4a2410]">
+                {item.mustPlay ? "⭐ " : "🔒 "}
+                {item.name}
+              </span>
+              <span className="block truncate font-ui text-[12px] font-bold leading-tight text-[#7a4a22]">
+                {item.text}
+              </span>
+            </span>
+            {item.bar ? (
+              <span
+                role="img"
+                aria-label={`${item.bar.on} of ${item.bar.of} services`}
+                data-testid={`upnext-bar-${item.key}`}
+                data-lit={item.bar.on}
+                className="flex shrink-0 gap-[3px]"
+              >
+                {Array.from({ length: item.bar.of }, (_, k) => (
+                  <i
+                    key={k}
+                    className={cn(
+                      "block h-2.5 w-3.5 rounded-[3px] border border-[#a4611a]",
+                      k < item.bar!.on ? "bg-[#f0a52a]" : "bg-[#f3dfb5]",
+                    )}
+                  />
+                ))}
+              </span>
+            ) : null}
+          </button>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/**
  * The Festival Fast Food Competition (developer 2026-11-27): a panel of its own beside the games (it is a whole mode, not one more tile): tall at
  * the right of a window on its side, a banner above the cards on an upright one (developer 2026-11-28, the mock-up). It opens at
  * FESTIVAL_FIRST_LEVEL; a star and the waiting festival's name show while an open one has never been played. It pays no money.
@@ -641,12 +739,15 @@ function FestivalCard({
   opensText,
   has,
   onPlay,
+  onPeek,
 }: {
   save: SaveData;
   level: number;
   opensText: string;
   has: (name: string) => boolean;
   onPlay: () => void;
+  /** A tap while it is locked: the first festival's preview poster. */
+  onPeek: () => void;
 }) {
   const wide = useLandscape();
   const locked = level < FESTIVAL_FIRST_LEVEL;
@@ -669,17 +770,13 @@ function FestivalCard({
       data-state={locked ? "locked" : "ready"}
       data-art={scene && frame && ribbon && button ? "1" : "0"}
       data-waiting={waiting ? "1" : undefined}
-      aria-disabled={locked || undefined}
       aria-label={
         locked
-          ? `Festival Competition, locked, opens ${opensText}`
+          ? `Festival Competition, locked, opens ${opensText}. Tap to preview`
           : `Festival Competition, ${status}`
       }
-      onClick={locked ? undefined : onPlay}
-      className={cn(
-        "relative block h-[124px] w-full text-center [container-type:size] land:h-full",
-        locked ? "cursor-default" : "press",
-      )}
+      onClick={locked ? onPeek : onPlay}
+      className="press relative block h-[124px] w-full text-center [container-type:size] land:h-full"
     >
       {/* the fair, inside the frame: upright a wide banner, on its side the tall panel under the frame's arch */}
       <span

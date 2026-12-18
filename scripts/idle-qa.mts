@@ -472,6 +472,15 @@ function floorSave(now: number): SaveData {
       /collectFloor\(current, Date\.now\(\)\)/.test(app),
   );
   check(
+    "W4b once the floor and table rows are taken and no ad is offered, the welcome-back sheet closes (it used to stay as $0.00 'Waiting for you')",
+    /function afterWelcomeCollect\(/.test(app) &&
+      /next\.amount <= 0 && \(next\.floorWaiting \?\? 0\) <= 0 && \(next\.tableWaiting \?\? 0\) <= 0/.test(
+        app,
+      ) &&
+      /afterWelcomeCollect\(b, \{ floorWaiting: 0 \}\)/.test(app) &&
+      /afterWelcomeCollect\(b, \{ tableWaiting: 0 \}\)/.test(app),
+  );
+  check(
     "W5 Closing Time names what waits on the Second Floor (collecting it stays optional; Close does not wait for it)",
     /data-testid="closing-floor"/.test(closing) &&
       /disabled=\{left > 0 \|\| tableCash > 0\}/.test(closing),

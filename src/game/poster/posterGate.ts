@@ -9,7 +9,8 @@
  *    at most POSTER_PUSH_CAP a session, and POSTER_PUSH_GAP_MS apart. One that loses the gate is DROPPED, never queued, so the player never meets old news.
  * The numbers are a first proposal, to be tuned from the analytics (`poster_shown` / `poster_cta` / `poster_closed`, per placement).
  */
-export type PosterKind = "tap" | "push";
+/** "peek": a tap on something locked (a preview): allowed whenever nothing else is up, and again on every tap (it starts nothing, so a re-read is harmless). */
+export type PosterKind = "tap" | "push" | "peek";
 
 export const POSTER_PUSH_CAP = 3;
 export const POSTER_PUSH_GAP_MS = 90_000;
@@ -40,6 +41,7 @@ export function createPosterGate(
   return {
     canShow(id, kind, now, calm) {
       if (openId !== null) return false;
+      if (kind === "peek") return true;
       if (shown.has(id)) return false;
       if (kind === "tap") return true;
       return (

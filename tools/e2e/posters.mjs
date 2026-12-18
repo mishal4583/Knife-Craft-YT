@@ -19,6 +19,7 @@
 //       purse and the first rival's face; its button opens the festival list; the X closes it and it does not come back this session; at Level 12 it never shows
 //       moment later, with the week bar at 2 of 7; its button starts another run
 //   P17 a second run the same day shows no poster (at most one a day)
+//   P15b (2026-12-18) at Level 6 the required Burger Festival's next-up poster comes by itself and its button opens the festival list
 // Screenshots: out/posters-*.png. Prints PASS/FAIL per check and exits 1 on any failure.
 import {
   MOVED_IN_BUSINESS,
@@ -101,7 +102,8 @@ const tapPlay = async () => {
 };
 
 // P1 the festival poster (the fifteen painted heroes exist since 2026-12-14): a festival never entered shows its poster over the list
-await open(saveAt(12));
+// RULE CHANGE (developer 2026-12-18, plan POSTERS-NEXT-UP): from Level 12 the Car Park's own poster is pushed on a calm Kitchen ("Now open"), so the seeds that test something else at Level 12 have played the Car Park.
+await open(saveAt(12, { business: { firstPlays: ["car-park"] } }));
 await openList();
 const savedFest = JSON.stringify(await stored());
 // P3 is read here: the festival list is open but no poster is due yet, so the lazy chunk must not have been requested (the festival poster, opened next, is the first one)
@@ -559,7 +561,8 @@ async function calmKitchen() {
     await sleep(600);
   }
 }
-await open(saveAt(6));
+// RULE CHANGE (developer 2026-12-18): at Level 6 the Burger Festival is REQUIRED, so its next-up poster comes first there (checked below); the Festival-opens poster is the one a save at Level 5 gets
+await open(saveAt(5, { business: { firstPlays: ["fridge-sort"] } }));
 await calmKitchen();
 await page.waitForSelector(q("poster"), { timeout: 12000 }).catch(() => {});
 const unlock = (await has("poster"))
@@ -584,10 +587,18 @@ await page.click(q("minigames-shortcut")).catch(() => {});
 await open(saveAt(6));
 await calmKitchen();
 await page.waitForSelector(q("poster"), { timeout: 12000 }).catch(() => {});
+const nextUpPoster = (await has("poster"))
+  ? await page.evaluate(() => ({
+      id: document.querySelector('[data-testid="poster"]').dataset.poster,
+      kicker: document.querySelector(".kc-poster-kicker")?.textContent?.trim(),
+      badge: document.querySelector('[data-testid="poster-badge"]')?.textContent?.trim(),
+      go: document.querySelector('[data-testid="poster-go"]')?.textContent?.trim(),
+    }))
+  : null;
 await page.click(q("poster-go")).catch(() => {});
 await sleep(1500);
 const onList = await has("festival-play-burger");
-await open(saveAt(12));
+await open(saveAt(12, { business: { firstPlays: ["car-park"] } }));
 await calmKitchen();
 await sleep(3500);
 const lateUnlock = await has("poster");
@@ -603,6 +614,15 @@ check(
     onList &&
     !lateUnlock,
   { unlock, unlockBack, onList, lateUnlock },
+);
+check(
+  'P15b at Level 6 the REQUIRED Burger Festival\'s next-up poster comes by itself ("Before your next service", the Must play tag, a Play now button) and its button goes straight to the festival list',
+  nextUpPoster?.id === "next-festival-burger" &&
+    nextUpPoster.kicker === "Before your next service" &&
+    nextUpPoster.badge === "Must play" &&
+    nextUpPoster.go === "Play now" &&
+    onList,
+  nextUpPoster,
 );
 
 check(

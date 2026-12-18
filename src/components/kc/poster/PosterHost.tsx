@@ -42,7 +42,8 @@ export function PosterHost({
 }: {
   calm: boolean;
   unlock: PosterData | null;
-  onUnlockGo: () => void;
+  /** The button of the unlock / next-up poster: `target` is the screen it names (posterData.ts `target`), undefined for the Festival's own. */
+  onUnlockGo: (target: string | undefined) => void;
 }) {
   const offer = usePosterOffer();
   const goRef = useRef(onUnlockGo);
@@ -54,7 +55,7 @@ export function PosterHost({
     if (!unlock) return;
     warmPoster(unlock.hero.file);
     const t = window.setTimeout(() => {
-      offerPoster({ data: unlock, kind: "push", onGo: () => goRef.current() });
+      offerPoster({ data: unlock, kind: "push", onGo: () => goRef.current(unlock.target) });
     }, 1500);
     return () => window.clearTimeout(t);
     // the poster is identified by its id; the latest button callback is read through the ref

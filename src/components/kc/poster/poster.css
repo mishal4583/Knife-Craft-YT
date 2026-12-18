@@ -1137,3 +1137,23 @@
     animation: none;
   }
 }
+
+/* A preview poster (the subject is not open yet): a calm gold line where the button would be, never a button (plan POSTERS-NEXT-UP, 2026-12-18) */
+.kc-poster-soon {
+  width: min(232px, 82%);
+  min-height: 52px;
+  margin: 2px 0 0;
+  display: grid;
+  place-items: center;
+  padding: 6px 10px;
+  border: 3px solid #a4611a;
+  border-radius: 16px;
+  background: linear-gradient(180deg, #ffe9a8, #e9b54f);
+  box-shadow: 0 4px 0 #7a4410;
+  color: #4a2410;
+  font-family: var(--font-display);
+  font-size: 16px;
+  font-weight: 900;
+  line-height: 1.15;
+  text-align: center;
+}

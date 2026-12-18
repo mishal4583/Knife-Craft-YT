@@ -2,7 +2,7 @@
 // restaurant build, real browser: business/miniGames.ts + components/kc/MiniGamesSheet.tsx + Kitchen.tsx + ScreensRouter.tsx.
 // The shelf's rules are proved by scripts/mini-games-qa.mts; this checks the screen that shows them.
 //   M1 Level 20: the 🎮 button opens a sheet of eight game logos, all open
-//   M2 Level 5: only the games of its level are open; a locked tile says how many services are left (never a level number) and a tap on it does nothing
+//   M2 Level 5: only the games of its level are open; a locked tile says how many services are left (never a level number) and a tap on it opens its preview poster (RULE CHANGE 2026-12-18, was "does nothing"; plan POSTERS-NEXT-UP): a Soon tag, no button, no game starts
 //   M3 Dessert Run opens from the sheet at the player's level and Back returns to the Kitchen
 //   M4 Kitchen Dispatch the same
 //   M5 Fridge Check (free play) the same
@@ -133,18 +133,31 @@ const lockedIds = t5.filter((t) => t.state === "locked").map((t) => t.id);
 const openIds = t5.filter((t) => t.state !== "locked").map((t) => t.id);
 const dessert5 = t5.find((t) => t.id === "dessert-run");
 await page.click('[data-testid="minigame-dessert-run"]');
-await sleep(400);
+await sleep(600);
 const stillSheet = Boolean(await page.$(SHEET));
+// RULE CHANGE (developer 2026-12-18): the tap opens the game's preview poster: a Soon tag, a plain line, NO button; the X puts it away
+const previewUp = await page.evaluate(() => ({
+  poster: !!document.querySelector('[data-testid="poster"]'),
+  badge: document.querySelector('[data-testid="poster-badge"]')?.textContent?.trim() ?? null,
+  soon: !!document.querySelector('[data-testid="poster-soon"]'),
+  go: !!document.querySelector('[data-testid="poster-go"]'),
+}));
+await page.click('[data-testid="poster-close"]').catch(() => {});
+await sleep(300);
 check(
-  "M2 Level 5: only the games of its level are open; a locked tile says how many services are left (never a level number) and a tap on it does nothing",
+  "M2 Level 5: only the games of its level are open; a locked tile says how many services are left (never a level number) and a tap on it opens its preview poster (Soon, no button) and starts no game",
   // RULE CHANGE (developer 2026-11-28): Stock the shelves opens at Level 2 (was 6).
   JSON.stringify(openIds.sort()) === JSON.stringify(["fridge-sort", "inspection", "stockroom"]) &&
     lockedIds.length === 5 &&
     /opens in \d+ services?/.test(dessert5.text) &&
     !/Level/.test(dessert5.text) &&
     stillSheet &&
+    previewUp.poster &&
+    previewUp.badge === "Soon" &&
+    previewUp.soon &&
+    !previewUp.go &&
     !(await page.$('[data-testid="dessert-run-game"]')),
-  { openIds, lockedIds, dessert: dessert5.text, stillSheet },
+  { openIds, lockedIds, dessert: dessert5.text, stillSheet, previewUp },
 );
 await shot(page, "minigames-5");
 

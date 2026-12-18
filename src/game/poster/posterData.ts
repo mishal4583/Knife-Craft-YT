@@ -42,7 +42,7 @@ export type PosterFact = {
 };
 
 /** Where a poster is shown; sent with every poster analytics event so each placement can be judged on its own (plan section 6). */
-export type PosterPlacement = "festival" | "minigame" | "unlock";
+export type PosterPlacement = "festival" | "minigame" | "unlock" | "preview" | "next-up";
 
 export type PosterData = {
   /** Stable id, also the analytics id: "festival-burger". */
@@ -67,6 +67,13 @@ export type PosterData = {
   facts: readonly PosterFact[];
   /** The one big button. */
   cta: string;
+  /**
+   * A PREVIEW (developer 2026-12-18, plan docs/planning/POSTERS-NEXT-UP-PLAN-2026-12-18.md): the subject is not open yet, so the poster has NO button; this plain line stands where it
+   * would be. Only set by `upNext.ts`; the X and Esc close it as always.
+   */
+  soon?: string;
+  /** Where the button goes when it is not the usual place (a screen id such as "festival" or "dessert-run"); `upNext.ts` sets it for the "next up" poster. */
+  target?: string;
 };
 
 /** Short copy by design (ui-copy-qa): a line is at most this many characters. */

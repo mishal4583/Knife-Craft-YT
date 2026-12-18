@@ -86,6 +86,7 @@ import { PosterHost } from "@/components/kc/poster/PosterHost";
 import { TourHost } from "@/components/kc/poster/TourHost";
 import { usePosterOpen } from "@/components/kc/poster/posterBus";
 import { unlockPoster } from "@/game/poster/posterData";
+import { nextUpPoster } from "@/game/poster/upNext";
 import { KITCHEN_SKIN_SRC } from "@/components/kc/KitchenBackground";
 import { kitchenUpgradeOrDefault } from "@/game/kitchen/kitchenUpgradeDefinitions";
 import { giftStreakState, streakRewardOnTake } from "@/game/daily/giftStreak";
@@ -2284,12 +2285,29 @@ export function App() {
     if (!r.ok) return;
     AudioManager.playSfx("coin");
     persist(r.save);
-    setAdBonus((b) => (b ? { ...b, floorWaiting: 0 } : b));
+    setAdBonus((b) => afterWelcomeCollect(b, { floorWaiting: 0 }));
   }
   function collectWelcomeTables() {
     if (adBonusBusyRef.current) return;
     collectTableCash();
-    setAdBonus((b) => (b ? { ...b, tableWaiting: 0 } : b));
+    setAdBonus((b) => afterWelcomeCollect(b, { tableWaiting: 0 }));
+  }
+  /**
+   * After a free row is taken: once nothing is left to collect and there is no ad offer, the sheet
+   * would only say "$0.00 · Waiting for you" (developer 2026-12-18: "the cash is collected but still
+   * not disappearing"), so it closes. With an ad offer it stays, for the ad.
+   */
+  function afterWelcomeCollect(
+    b: AdBonusSheetState | null,
+    taken: { floorWaiting?: 0; tableWaiting?: 0 },
+  ): AdBonusSheetState | null {
+    if (!b) return b;
+    const next = { ...b, ...taken };
+    if (next.amount <= 0 && (next.floorWaiting ?? 0) <= 0 && (next.tableWaiting ?? 0) <= 0) {
+      adBonusOfferRef.current = null;
+      return null;
+    }
+    return next;
   }
 
   /** The daily gift's free "Take": one "daily-reward" entry, no ad. */
@@ -5749,7 +5767,8 @@ export function App() {
     !paigeOpen &&
     !pointedTab &&
     !paigeNotebook
-      ? unlockPoster(save, restaurantLevelOf(save.levelProgress))
+      ? (nextUpPoster(save, restaurantLevelOf(save.levelProgress)) ??
+        unlockPoster(save, restaurantLevelOf(save.levelProgress)))
       : null;
   const hirePaige = () => {
     const cur = saveRef.current;
@@ -6616,7 +6635,11 @@ export function App() {
           onClose={() => setPaigeNotebook(false)}
         />
       ) : null}
-      <PosterHost calm={pushCalm} unlock={unlockData} onUnlockGo={() => go("festival")} />
+      <PosterHost
+        calm={pushCalm}
+        unlock={unlockData}
+        onUnlockGo={(target) => go((target ?? "festival") as ScreenId)}
+      />
       <TourHost />
     </GameShell>
   );

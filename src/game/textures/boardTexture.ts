@@ -90,7 +90,65 @@ export function boardArtFor(id: string, onReady?: () => void): HTMLImageElement 
   return null;
 }
 
-/** Draws the board's picture so its face lands exactly on the board's quad (`q`): the same scale across (width / 848 at the far edge, width / 984 at the near edge) and down (face height / 860). */
+/**
+ * Each painted board has its OWN outline (developer 2026-12-18, "the board shape have issues"): the edges curve, and the walnut and maple faces are wider at the far edge than marble, copper,
+ * herb, slate, oak and butcher block (up to 60 px of 1024). One scale for every picture left the glow, the tint and the sparkles of the cutting stage (which follow the board's quad) hanging
+ * off the wood. So the picture is drawn in thin horizontal strips, each stretched so the picture's own left and right edge land exactly on the quad's edges at that height. The edges are
+ * measured once per picture from its transparency (the rounded corners stay rounded: rows above `EDGE_FROM` and below `EDGE_TO` reuse the nearest measured row).
+ */
+const EDGE_FROM = 48;
+const EDGE_TO = 838;
+const STRIP = 2;
+type EdgeRow = { l: number; r: number };
+const edgeCache = new WeakMap<object, EdgeRow[] | null>();
+
+/** The picture's left / right edge for every row from EDGE_FROM to EDGE_TO (index 0 = EDGE_FROM), or null where it cannot be read (the old straight scale is used then). */
+function measureEdges(img: CanvasImageSource): EdgeRow[] | null {
+  if (edgeCache.has(img)) return edgeCache.get(img) ?? null;
+  let rows: EdgeRow[] | null = null;
+  try {
+    if (typeof document !== "undefined") {
+      const c = document.createElement("canvas");
+      c.width = BOARD_ART.W;
+      c.height = BOARD_ART.H;
+      const cx = c.getContext("2d", { willReadFrequently: true });
+      if (cx) {
+        cx.drawImage(img, 0, 0, BOARD_ART.W, BOARD_ART.H);
+        const data = cx.getImageData(0, 0, BOARD_ART.W, BOARD_ART.H).data;
+        const raw: EdgeRow[] = [];
+        for (let y = EDGE_FROM; y <= EDGE_TO; y++) {
+          let l = -1;
+          let r = -1;
+          for (let x = 0; x < BOARD_ART.W; x++) {
+            if (data[(y * BOARD_ART.W + x) * 4 + 3]! > 128) {
+              if (l < 0) l = x;
+              r = x;
+            }
+          }
+          raw.push(l < 0 ? { l: BOARD_ART.W * 0.1, r: BOARD_ART.W * 0.9 } : { l, r: r + 1 });
+        }
+        // a small moving average, so a ragged pixel never makes a wobble
+        rows = raw.map((_, i) => {
+          let l = 0;
+          let r = 0;
+          let n = 0;
+          for (let k = Math.max(0, i - 4); k <= Math.min(raw.length - 1, i + 4); k++) {
+            l += raw[k]!.l;
+            r += raw[k]!.r;
+            n++;
+          }
+          return { l: l / n, r: r / n };
+        });
+      }
+    }
+  } catch {
+    rows = null; // a tainted or unreadable picture: the straight scale below
+  }
+  edgeCache.set(img, rows);
+  return rows;
+}
+
+/** Draws the board's picture so its face lands exactly on the board's quad (`q`): down, face height / 860; across, strip by strip so the picture's own edges meet the quad's edges (see above). */
 export function paintBoardArt(
   ctx: CanvasRenderingContext2D,
   w: number,
@@ -98,17 +156,41 @@ export function paintBoardArt(
   img: CanvasImageSource,
 ): void {
   const q = boardQuad(w, h);
-  const kx = (q.xb1 - q.xb0) / BOARD_ART.FACE_BOT_W;
   const ky = (q.yb - q.yt) / BOARD_ART.FACE_H;
-  const cx = (q.xb0 + q.xb1) / 2;
   ctx.clearRect(0, 0, w, h);
-  ctx.drawImage(
-    img,
-    cx - (BOARD_ART.W / 2) * kx,
-    q.yt - BOARD_ART.FACE_TOP_Y * ky,
-    BOARD_ART.W * kx,
-    BOARD_ART.H * ky,
-  );
+  const edges = measureEdges(img);
+  const yOf = (sy: number) => q.yt + (sy - BOARD_ART.FACE_TOP_Y) * ky;
+  if (!edges) {
+    // (the earlier straight scale: the picture's nominal face over the quad)
+    const kx = (q.xb1 - q.xb0) / BOARD_ART.FACE_BOT_W;
+    const cx = (q.xb0 + q.xb1) / 2;
+    ctx.drawImage(img, cx - (BOARD_ART.W / 2) * kx, yOf(0), BOARD_ART.W * kx, BOARD_ART.H * ky);
+    return;
+  }
+  // the quad's edges at the picture's row `sy` (a straight line from the far edge to the near edge, carried on past both ends)
+  const t = (sy: number) => (sy - BOARD_ART.FACE_TOP_Y) / BOARD_ART.FACE_H;
+  const qL = (sy: number) => q.xt0 + (q.xb0 - q.xt0) * t(sy);
+  const qR = (sy: number) => q.xt1 + (q.xb1 - q.xt1) * t(sy);
+  for (let sy = 0; sy < BOARD_ART.H; sy += STRIP) {
+    const mid = Math.min(BOARD_ART.H - 1, sy + STRIP / 2);
+    const e = edges[Math.min(edges.length - 1, Math.max(0, Math.round(mid) - EDGE_FROM))]!;
+    const dl = qL(mid);
+    const dr = qR(mid);
+    const k = (dr - dl) / (e.r - e.l);
+    const sh = Math.min(STRIP, BOARD_ART.H - sy);
+    // a hair of overlap between strips, so no seam shows
+    ctx.drawImage(
+      img,
+      0,
+      sy,
+      BOARD_ART.W,
+      sh,
+      dl - e.l * k,
+      yOf(sy),
+      BOARD_ART.W * k,
+      sh * ky + 0.6,
+    );
+  }
 }
 
 /** Returns the board's logical quad in pixels — the SAME geometry the texture was painted from, so gameplay math (guides, cut clipping) lines up with what's drawn. */

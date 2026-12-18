@@ -175,20 +175,27 @@ export function Poster({
           <p className="kc-poster-line" data-testid="poster-line">
             {data.line}
           </p>
-          <button
-            type="button"
-            className="kc-poster-go"
-            data-testid="poster-go"
-            style={art("button-green")}
-            onClick={() => {
-              AudioManager.playSfx("tap");
-              buzz(18);
-              sendAnalyticsEvent("poster_cta", { id: data.id, placement: data.placement });
-              onGo();
-            }}
-          >
-            <span>{data.cta}</span>
-          </button>
+          {data.soon ? (
+            // a preview: nothing to start yet, so no button that would lie; the X and Esc close it
+            <p className="kc-poster-soon" data-testid="poster-soon" role="status">
+              {data.soon}
+            </p>
+          ) : (
+            <button
+              type="button"
+              className="kc-poster-go"
+              data-testid="poster-go"
+              style={art("button-green")}
+              onClick={() => {
+                AudioManager.playSfx("tap");
+                buzz(18);
+                sendAnalyticsEvent("poster_cta", { id: data.id, placement: data.placement });
+                onGo();
+              }}
+            >
+              <span>{data.cta}</span>
+            </button>
+          )}
         </div>
       </section>
     </div>
