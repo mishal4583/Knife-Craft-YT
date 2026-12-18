@@ -58,6 +58,59 @@ function facePath(
   ctx.closePath();
 }
 
+// ── The painted board sprites (developer 2026-12-18, "improve the visual looks of cutting boards and make it premium and realistic") ──────────────────────────────
+// Each board has one painted picture, `public/boards/board-<id>.webp` (1024 x 1000, a transparent background): the playing face is a trapezoid 848 px wide at y=20 and
+// 984 px wide at y=880, and below it come the slab (the board's thickness) and a soft shadow. It is drawn onto the SAME full-screen board texture, so the board's quad (gameplay
+// math), its nudge tween and every other user of the board stay exactly as they were. Until the picture has arrived (or if it never does) the painted fallback below is used.
+export const BOARD_ART = {
+  W: 1024,
+  H: 1000,
+  FACE_TOP_Y: 20,
+  FACE_TOP_W: 848,
+  FACE_BOT_W: 984,
+  FACE_H: 860,
+} as const;
+
+export const boardArtUrl = (id: string, small = false): string =>
+  `${import.meta.env.BASE_URL}boards/board-${id}${small ? "-512" : ""}.webp`;
+
+const artCache = new Map<string, HTMLImageElement | "failed">();
+
+/** The board's picture once it has loaded, else null; the first call starts the fetch and `onReady` runs when it arrives (never if it fails: the painted board stays). */
+export function boardArtFor(id: string, onReady?: () => void): HTMLImageElement | null {
+  const hit = artCache.get(id);
+  if (hit === "failed") return null;
+  if (hit) return hit.complete && hit.naturalWidth > 0 ? hit : null;
+  if (typeof Image === "undefined") return null;
+  const img = new Image();
+  artCache.set(id, img);
+  img.onload = () => onReady?.();
+  img.onerror = () => artCache.set(id, "failed");
+  img.src = boardArtUrl(id);
+  return null;
+}
+
+/** Draws the board's picture so its face lands exactly on the board's quad (`q`): the same scale across (width / 848 at the far edge, width / 984 at the near edge) and down (face height / 860). */
+export function paintBoardArt(
+  ctx: CanvasRenderingContext2D,
+  w: number,
+  h: number,
+  img: CanvasImageSource,
+): void {
+  const q = boardQuad(w, h);
+  const kx = (q.xb1 - q.xb0) / BOARD_ART.FACE_BOT_W;
+  const ky = (q.yb - q.yt) / BOARD_ART.FACE_H;
+  const cx = (q.xb0 + q.xb1) / 2;
+  ctx.clearRect(0, 0, w, h);
+  ctx.drawImage(
+    img,
+    cx - (BOARD_ART.W / 2) * kx,
+    q.yt - BOARD_ART.FACE_TOP_Y * ky,
+    BOARD_ART.W * kx,
+    BOARD_ART.H * ky,
+  );
+}
+
 /** Returns the board's logical quad in pixels — the SAME geometry the texture was painted from, so gameplay math (guides, cut clipping) lines up with what's drawn. */
 export function computeBoardQuad(w: number, h: number): BoardQuad {
   return boardQuad(w, h);
@@ -66,7 +119,7 @@ export function computeBoardQuad(w: number, h: number): BoardQuad {
 /** Phase 9 — the face's material treatment. "grain" (default, vertical wood-grain stripes) or a per-board alternative; see paintBoardTexture's own dispatch. */
 export type BoardTexturePattern = "grain" | "marble" | "copper" | "herb";
 
-/** Paints the full board (contact shadow, edge slab, gradient face, material pattern, light pool) into `ctx`, sized `w`x`h`. `tone` is [light, mid, dark] hex strings — the player's board skin. `pattern`/`accent` (Phase 9) vary the face's material detail per board — everything else (geometry, shadow, light pool) stays identical across every board. */
+/** Paints the full board (contact shadow, edge slab, gradient face, material pattern, light pool) into `ctx`, sized `w`x`h`. `tone` is [light, mid, dark] hex strings — the player's board skin. `art` (the board's painted picture, when it has loaded) replaces all of it. `pattern`/`accent` (Phase 9) vary the face's material detail per board — everything else (geometry, shadow, light pool) stays identical across every board. */
 export function paintBoardTexture(
   ctx: CanvasRenderingContext2D,
   w: number,
@@ -74,7 +127,12 @@ export function paintBoardTexture(
   tone: readonly [string, string, string],
   pattern: BoardTexturePattern = "grain",
   accent?: string,
+  art?: CanvasImageSource | null,
 ): void {
+  if (art) {
+    paintBoardArt(ctx, w, h, art);
+    return;
+  }
   const q = boardQuad(w, h);
   const corner = BOARD_GEOMETRY.CORNER_FRAC * w;
   const edge = BOARD_GEOMETRY.EDGE_FRAC * h;

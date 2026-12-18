@@ -227,7 +227,12 @@ import {
   type RecipeCompletedPayload,
   type StartPreparationConfig,
 } from "../events";
-import { computeBoardQuad, paintBoardTexture, type BoardQuad } from "../textures/boardTexture";
+import {
+  boardArtFor,
+  computeBoardQuad,
+  paintBoardTexture,
+  type BoardQuad,
+} from "../textures/boardTexture";
 import { paintTomatoTexture, tomatoTextureSize } from "../textures/tomatoTexture";
 import {
   getPlatingArrangement,
@@ -4410,6 +4415,10 @@ export class PreparationScene extends Phaser.Scene {
       this.board.visual.tone,
       this.board.visual.pattern,
       this.board.visual.accent,
+      // The painted picture of this board once it has arrived; it is fetched in the background the first time, and the board is redrawn then (only if still the same board).
+      boardArtFor(this.board.id, () => {
+        if (this.sys?.isActive() && this.textures) this.redrawBoard();
+      }),
     );
     tex.refresh();
 

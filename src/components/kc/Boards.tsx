@@ -1,4 +1,6 @@
+import { useState } from "react";
 import type { BoardDefinition } from "@/game/boards/boardTypes";
+import { boardArtUrl } from "@/game/textures/boardTexture";
 
 /**
  * Phase 15 — the old standalone Boards screen (buy + equip in one place)
@@ -8,8 +10,28 @@ import type { BoardDefinition } from "@/game/boards/boardTypes";
  * reusable visual code, not a screen.
  */
 
-/** A small CSS thumbnail of the board's tone/pattern/accent — the real material identity lives in the actual gameplay board (textures/boardTexture.ts); this is just a legible card preview, not a second rendering system. */
+/** The board's painted picture (the same art the cutting scene draws, `public/boards/board-<id>-512.webp`); if it cannot load, a small CSS thumbnail of the board's tone/pattern/accent stands in. */
 export function BoardPreview({ board, size = 92 }: { board: BoardDefinition; size?: number }) {
+  const [broken, setBroken] = useState(false);
+  if (!broken) {
+    return (
+      <img
+        src={boardArtUrl(board.id, true)}
+        alt=""
+        aria-hidden
+        draggable={false}
+        width={size}
+        height={Math.round(size * 0.9766)}
+        onError={() => setBroken(true)}
+        style={{ width: size, height: size * 0.9766, objectFit: "contain" }}
+        className="select-none drop-shadow-[0_3px_4px_rgba(0,0,0,0.25)]"
+      />
+    );
+  }
+  return <BoardPreviewCss board={board} size={size} />;
+}
+
+function BoardPreviewCss({ board, size }: { board: BoardDefinition; size: number }) {
   const [a, b, c] = board.visual.tone;
   const { pattern, accent } = board.visual;
   return (
