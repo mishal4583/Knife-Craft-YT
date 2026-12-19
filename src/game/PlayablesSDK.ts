@@ -14,6 +14,7 @@
  * off at boot.
  */
 
+import { noteRewardedAdEnded } from "./ads/adPacing";
 import { BUILD_VERSION } from "./config/buildVersion";
 
 type BridgeStateHandler<T> = (value: T) => void;
@@ -774,5 +775,7 @@ export async function requestRewardedAd(
     }
   });
   ad.end();
+  // A rewarded ad the player chose to watch leaves the next interstitial a quiet spell (ads/adPacing.ts).
+  if (result.status === "rewarded" || result.status === "not-rewarded") noteRewardedAdEnded();
   return result;
 }

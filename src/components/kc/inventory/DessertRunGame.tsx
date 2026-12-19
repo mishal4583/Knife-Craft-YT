@@ -463,6 +463,8 @@ export function DessertRunGame({
             title={phase === "won" ? "Dessert served!" : "The kitchen is jammed"}
             sub={`Dessert ${pick.ladderLevel} of 50 · ${state?.dessert.short ?? ""}`}
             stars={phase === "won" ? stars : null}
+            // a required first plate carries no ad break (ads/adBreaks.ts)
+            {...(required ? {} : { adGame: "dessert-run" })}
             statsTestId="dr-result"
             stats={
               phase === "won"
@@ -548,8 +550,9 @@ export function DessertRunGame({
                 onClick: () => setPicking(true),
                 testId: "dr-levels",
                 icon: "list",
+                leaves: true,
               },
-              { label: "Leave", onClick: onExit, testId: "dr-leave", icon: "exit" },
+              { label: "Leave", onClick: onExit, testId: "dr-leave", icon: "exit", leaves: true },
             ]}
           />
         ) : null}

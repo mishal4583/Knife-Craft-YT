@@ -1,4 +1,5 @@
 import { useId, type ReactNode } from "react";
+import { requestGameLeaveBreak } from "@/game/ads/adBreaks";
 import { cn } from "@/lib/utils";
 import { useLandscape } from "@/components/kc/game/layoutMode";
 import { posterUrl } from "@/components/kc/poster/posterArt";
@@ -160,6 +161,8 @@ export type ResultAction = {
   icon?: ResultIcon;
   hidden?: boolean;
   disabled?: boolean;
+  /** The tap LEAVES this result for another screen (never a retry, never "Next ..."): after a win it may run the game's one ad break (`ads/adBreaks.ts`). */
+  leaves?: boolean;
 };
 
 export type ResultStat = {
@@ -175,12 +178,23 @@ export type ResultHero =
   | { kind: "paige"; pose: PaigePose }
   | { kind: "none" };
 
-function Btn({ action, kind }: { action: ResultAction; kind: "primary" | "secondary" }) {
+function Btn({
+  action,
+  kind,
+  onLeave,
+}: {
+  action: ResultAction;
+  kind: "primary" | "secondary";
+  onLeave?: (() => void) | undefined;
+}) {
   if (action.hidden) return null;
   return (
     <button
       type="button"
-      onClick={action.onClick}
+      onClick={() => {
+        if (action.leaves) onLeave?.();
+        action.onClick();
+      }}
       disabled={action.disabled}
       data-testid={action.testId}
       className={cn("rc-btn press", kind === "primary" ? "rc-btn-primary" : "rc-btn-secondary")}
@@ -210,6 +224,7 @@ export function ResultCard({
   primary,
   actions,
   row,
+  adGame,
 }: {
   testId: string;
   /** Extra data-* attributes (the game's own: phase, stars, ...). */
@@ -239,8 +254,11 @@ export function ResultCard({
   actions?: readonly ResultAction[] | undefined;
   /** Two small cream buttons side by side at the foot. */
   row?: readonly ResultAction[] | undefined;
+  /** Names the game when its `leaves` buttons may run an ad break after a WIN (ads/adBreaks.ts). Absent: this card never asks for one (a routine game, a required first play). */
+  adGame?: string | undefined;
 }) {
   const wide = useLandscape();
+  const onLeave = adGame && tone === "win" ? () => requestGameLeaveBreak(adGame) : undefined;
   const attrs: Record<string, string | number | boolean | undefined> = {};
   for (const [k, v] of Object.entries(data ?? {})) attrs[`data-${k}`] = v;
   const picture =
@@ -343,14 +361,14 @@ export function ResultCard({
               ) : null}
               {extra}
               <div className="rc-buttons">
-                {primary ? <Btn action={primary} kind="primary" /> : null}
+                {primary ? <Btn action={primary} kind="primary" onLeave={onLeave} /> : null}
                 {actions?.map((a, i) => (
-                  <Btn key={i} action={a} kind="secondary" />
+                  <Btn key={i} action={a} kind="secondary" onLeave={onLeave} />
                 ))}
                 {row && row.some((a) => !a.hidden) ? (
                   <div className="rc-row">
                     {row.map((a, i) => (
-                      <Btn key={i} action={a} kind="secondary" />
+                      <Btn key={i} action={a} kind="secondary" onLeave={onLeave} />
                     ))}
                   </div>
                 ) : null}

@@ -284,6 +284,14 @@ check(
   { tease },
 );
 
+// 4d (interstitial pacing, developer 2026-12-19; ads/adPacing.ts): a new player's first service asks YouTube for NO interstitial (5 finished services and a 4-minute-old session first)
+const askedInterstitials = await page.evaluate(
+  () => (window.__yt?.ads ?? []).filter((a) => a === "i").length,
+);
+check("4d no interstitial was requested after the very first service", askedInterstitials === 0, {
+  askedInterstitials,
+});
+
 // ---------- 6. After Level 1: the guide leads on, in order (developer 2026-12-05: "no further instructions to go to Ingredients -> purchase until Level 2") ----------
 const handFor = () =>
   page.evaluate(() =>

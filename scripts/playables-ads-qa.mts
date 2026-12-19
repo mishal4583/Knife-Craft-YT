@@ -507,21 +507,38 @@ Date.now = realDateNow;
 }
 
 // ===== E: interstitial gate =====
-// RULE CHANGE (developer 2026-11-19, Playgama Bridge Required step 7): the game adds NO timer or counter of its own (it used to wait for 3 completed
-// levels and 150 s between ads). The Bridge decides when an ad shows; the gate only stops mistakes: a repeated transition, another ad in the way, no ads API.
+// RULE CHANGE (developer 2026-12-19, YouTube / Mediacube fork): this build paces its own interstitials (ads/adPacing.ts; YouTube publishes no frequency limit and Mediacube says
+// not before level 4-5). Until then (2026-11-19, Playgama Bridge Required step 7) the gate counted nothing and every natural break asked. The pacing itself is proven in
+// ad-pacing-qa; here: the gate still passes a settled, paced sequence and still stops the mistakes it always stopped.
 {
-  const fresh = (): InterstitialPolicyState => ({ handled: new Set() });
-  const base = { adActive: false, available: true };
+  const fresh = (): InterstitialPolicyState => ({
+    handled: new Set(),
+    shown: 0,
+    lastShownAt: null,
+  });
+  const base = {
+    adActive: false,
+    available: true,
+    sessionStartedAt: 0,
+    services: 12,
+    lastRewardedAt: null,
+    won: null,
+  };
   let st = fresh();
   const shows: boolean[] = [];
+  // six natural breaks, ten minutes apart in a settled session: the first three ask, the session cap (3) stops the rest
   for (let i = 1; i <= 6; i++) {
-    const r = decideInterstitial(st, { ...base, transitionId: `t${i}` });
+    const r = decideInterstitial(st, {
+      ...base,
+      transitionId: `t${i}`,
+      now: (i * 10 + 5) * 60_000,
+    });
     st = r.state;
     shows.push(r.decision.show);
   }
   assert(
-    JSON.stringify(shows) === JSON.stringify([true, true, true, true, true, true]),
-    "E: every natural break asks the Bridge for an interstitial, however soon after the last one and however few levels are done (the Bridge's own delay decides)",
+    JSON.stringify(shows) === JSON.stringify([true, true, true, false, false, false]),
+    "E: a settled session's well-spaced breaks ask until the session cap (3), then stop",
   );
   const policySource = read("src/game/ads/interstitialPolicy.ts")
     .replace(/\/\*[\s\S]*?\*\//g, "")
@@ -530,19 +547,29 @@ Date.now = realDateNow;
     !/Date\.now|performance\.now|setTimeout|COOLDOWN|MIN_COMPLETED|completedLevels|lastAdSettled/.test(
       policySource,
     ),
-    "E2: the policy has no clock, no timer, no level counter and no cooldown of its own (Playgama: 'do not add your own timers or counters')",
+    "E2: the policy file itself has no clock, no timer and no counter constants: the pacing numbers live in adPacing.ts (ad-pacing-qa), the clock is read there once",
   );
   st = fresh();
-  const dup1 = decideInterstitial(st, { ...base, transitionId: "same" });
-  const dup2 = decideInterstitial(dup1.state, { ...base, transitionId: "same" });
+  const dup1 = decideInterstitial(st, { ...base, transitionId: "same", now: 20 * 60_000 });
+  const dup2 = decideInterstitial(dup1.state, { ...base, transitionId: "same", now: 20 * 60_000 });
   assert(
     dup1.decision.show &&
       !dup2.decision.show &&
       (dup2.decision as { reason: string }).reason === "duplicate",
     "E3: the same transition (re-render, repeat click, back/forward) is handled once",
   );
-  const act = decideInterstitial(fresh(), { ...base, transitionId: "a", adActive: true });
-  const un = decideInterstitial(fresh(), { ...base, transitionId: "u", available: false });
+  const act = decideInterstitial(fresh(), {
+    ...base,
+    transitionId: "a",
+    adActive: true,
+    now: 20 * 60_000,
+  });
+  const un = decideInterstitial(fresh(), {
+    ...base,
+    transitionId: "u",
+    available: false,
+    now: 20 * 60_000,
+  });
   assert(
     !act.decision.show && !un.decision.show,
     "E5: never while another ad is active; never without the SDK ads API",

@@ -54,6 +54,7 @@ import {
   type AdBonusOffer,
 } from "@/game/ads/adBonuses";
 import { maybeShowInterstitial } from "@/game/ads/interstitialPolicy";
+import { setAdServicesDone } from "@/game/ads/adPacing";
 import {
   commitReplayBonus,
   isReplayBonusClaimed,
@@ -1115,6 +1116,10 @@ export function App() {
   // While a platform ad is in flight the game is muted (AudioManager) and a
   // shield swallows every tap, so nothing underneath can take input.
   useEffect(() => onAdActiveChange(setAdActive), []);
+  // The interstitial pacing (ads/adPacing.ts) counts finished services; the break sites below also set it from the save they hold, because this lags a render.
+  useEffect(() => {
+    if (save) setAdServicesDone(save.levelProgress.completedLevelIds.length);
+  }, [save]);
 
   // Platform score: the restaurant's total Reputation (developer 2026-11-29), sent when the save loads and whenever it changes (PlayablesSDK
   // sends a number only once, and only where there is a leaderboard). The classic build keeps its score: campaign levels completed.
@@ -2729,6 +2734,7 @@ export function App() {
     // yesterday's queue (or its seeded rand stream) into the new day.
     businessRandRef.current = null;
     setBusinessServiceSession(null);
+    setAdServicesDone(withFine.levelProgress.completedLevelIds.length);
     maybeShowInterstitial(
       `business-day:${withFine.business.calendar.businessDay}`,
       AD_PLACEMENT.businessDayEnd,
@@ -4125,6 +4131,7 @@ export function App() {
     // The interstitial is requested first and the Bridge decides if and when it really shows (developer 2026-11-19, Playgama Bridge step 7: the game
     // adds no timer of its own). The first clear's "+50%" offer for an ad (ads/adBonuses.ts) is opt-in and follows either way: the sheet waits for
     // Level Complete's card, and the player sees it once any interstitial has closed.
+    setAdServicesDone(finalSave.levelProgress.completedLevelIds.length);
     maybeShowInterstitial(`level-finish:${level.id}:${playSessionRef.current.id}`);
     // FLOOD (developer 2026-11-02): a first clear sends a surge of guests upstairs. The free part lands on the Pickup
     // Counter at once; the ad adds the bigger part. Players without a machine keep the plain "+50%" offer.
@@ -6118,6 +6125,7 @@ export function App() {
               levelAbandoned();
               // A finished session (never a mid-level quit) is a natural break.
               if (playSessionRef.current.completed) {
+                setAdServicesDone(save.levelProgress.completedLevelIds.length);
                 maybeShowInterstitial(
                   `${sessionMode === "campaign" ? "level-finish" : `${sessionMode}-exit`}:${activeLevel.id}:${playSessionRef.current.id}`,
                 );

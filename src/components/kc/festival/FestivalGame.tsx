@@ -1329,6 +1329,10 @@ export function FestivalGame({
           ) : null}
           <ResultCard
             testId="fest-result"
+            // a finished festival (its last stage won) that is not the required first one may run the one ad break (ads/adBreaks.ts)
+            {...(result.won && after === null && event.id !== REQUIRED_FESTIVAL.id
+              ? { adGame: "festival" }
+              : {})}
             data={{ won: result.won }}
             tone={result.won ? "win" : "fail"}
             emblem={`fest-${event.id}`}
@@ -1451,8 +1455,15 @@ export function FestivalGame({
                 onClick: ui(onList),
                 testId: "fest-to-list",
                 icon: "list",
+                leaves: true,
               },
-              { label: "Kitchen", onClick: ui(onExit), testId: "fest-to-kitchen", icon: "exit" },
+              {
+                label: "Kitchen",
+                onClick: ui(onExit),
+                testId: "fest-to-kitchen",
+                icon: "exit",
+                leaves: true,
+              },
             ]}
           />
         </>

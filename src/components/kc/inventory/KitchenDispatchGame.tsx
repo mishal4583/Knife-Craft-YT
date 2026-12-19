@@ -1012,6 +1012,8 @@ export function KitchenDispatchGame({
               </span>
             }
             stars={phase === "won" ? stars : null}
+            // the first win is the required first play: no ad break there (ads/adBreaks.ts)
+            {...(firstWin ? {} : { adGame: "van" })}
             statsTestId="kd-result"
             stats={
               phase === "won"
@@ -1081,6 +1083,7 @@ export function KitchenDispatchGame({
                     onClick: onExit,
                     testId: "kd-done",
                     icon: "check",
+                    leaves: true,
                   }
                 : phase === "won" && !finished
                   ? {
@@ -1128,8 +1131,9 @@ export function KitchenDispatchGame({
                 onClick: () => setPicking(true),
                 testId: "kd-levels",
                 icon: "list",
+                leaves: true,
               },
-              { label: "Leave", onClick: onExit, testId: "kd-leave", icon: "exit" },
+              { label: "Leave", onClick: onExit, testId: "kd-leave", icon: "exit", leaves: true },
             ]}
           />
         ) : null}
