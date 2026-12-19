@@ -180,10 +180,8 @@ const s2 = await readSave(page);
 const note2 = (await has("kd-finished"))
   ? (await text("kd-finished")).replace(/\s+/g, " ").trim()
   : null;
-const restartHidden = await page.$eval(
-  q("kd-restart"),
-  (e) => e.hidden || getComputedStyle(e).display === "none",
-);
+// RULE CHANGE (result card, 2026-12-19): a hidden result button is no longer in the DOM at all
+const restartHidden = !(await has("kd-restart"));
 check(
   "V2 the second clear counts two, is saved, and the card says the level is finished and what opens the next; no Next dispatch, no Play it again; no money moves",
   won2 &&

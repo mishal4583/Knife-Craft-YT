@@ -1005,15 +1005,7 @@ export function KitchenDispatchGame({
               src: kdUrl(phase === "won" ? "win" : "fail"),
               testId: "kd-picture",
             }}
-            title={
-              phase === "won"
-                ? "All dispatched!"
-                : phase === "lost"
-                  ? passed
-                    ? "Van finished"
-                    : "Time is up"
-                  : "Paused"
-            }
+            title={phase === "won" ? "All dispatched!" : passed ? "Van finished" : "Time is up"}
             sub={
               <span data-testid="kd-card-level">
                 Level {playLevel} · {vanLevelLine(playLevel)}
@@ -1110,6 +1102,17 @@ export function KitchenDispatchGame({
                     : undefined
             }
             actions={[
+              {
+                // after a first win "Done" is the main button, and one more dispatch is still allowed
+                label: "Next dispatch",
+                onClick: () => {
+                  setBoardNo((n) => n + 1);
+                  setAttempt(0);
+                },
+                testId: "kd-next",
+                icon: "play",
+                hidden: !(phase === "won" && firstWin && !finished),
+              },
               {
                 label: phase === "won" ? "Play it again" : "Restart",
                 onClick: () => setAttempt((a) => a + 1),

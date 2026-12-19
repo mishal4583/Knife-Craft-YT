@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { useId, type ReactNode } from "react";
 import { cn } from "@/lib/utils";
 import { useLandscape } from "@/components/kc/game/layoutMode";
 import { posterUrl } from "@/components/kc/poster/posterArt";
@@ -117,6 +117,8 @@ export function ResultIconSvg({ name, className }: { name: ResultIcon; className
 
 /** One painted star (a rounded five-pointed one, drawn): gold when earned, a dull cream hollow when not. */
 function Star({ on, big, n }: { on: boolean; big?: boolean; n: number }) {
+  // its own gradient id: two cards, or a hidden first star, never leave another star without a fill
+  const gid = `rc-g-${useId().replace(/\W/g, "")}`;
   return (
     <svg
       viewBox="0 0 48 46"
@@ -125,14 +127,14 @@ function Star({ on, big, n }: { on: boolean; big?: boolean; n: number }) {
       style={{ animationDelay: `${0.18 + n * 0.14}s` }}
     >
       <defs>
-        <linearGradient id={`rc-g${on ? "1" : "0"}`} x1="0" y1="0" x2="0" y2="1">
+        <linearGradient id={gid} x1="0" y1="0" x2="0" y2="1">
           <stop offset="0" stopColor={on ? "#fff08a" : "#efe3c4"} />
           <stop offset="1" stopColor={on ? "#f2a81d" : "#d3c19a"} />
         </linearGradient>
       </defs>
       <polygon
         points="24,3.5 30,16.5 44.5,18 33.5,27.8 36.8,42 24,34.6 11.2,42 14.5,27.8 3.5,18 18,16.5"
-        fill={`url(#rc-g${on ? "1" : "0"})`}
+        fill={`url(#${gid})`}
         stroke={on ? "#b8741a" : "#bda97e"}
         strokeWidth="3"
         strokeLinejoin="round"

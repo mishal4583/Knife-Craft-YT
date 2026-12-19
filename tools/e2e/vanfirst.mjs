@@ -1,16 +1,17 @@
 // THE VAN'S FIRST PLAY (developer 2026-12-03, a Playgama player report: "I don't know how Unload the Van works, I played more than 20 rounds of level 15 and nothing
-// is changing"). Restaurant build, real browser, Level 15 with the van still a required play:
+// is changing"). Restaurant build, real browser, Level 14 (was 15 until 2026-12-18) with the van still a required play:
 //   V1 the van opens with a how-to card (plain words), and the clock does NOT run behind it
 //   V2 "Got it" starts the clock; the hint stays away while the player is busy
 //   V3 after a quiet spell a crate that can leave glows, and the line says so; a move puts it away
-//   V4 the first win says what comes next (Level 15 is ready, leave the van, Open for service); the save has the van as played; "Done" leaves
-//   V5 a SECOND win (practice) does not repeat that, and says more van levels open as restaurant levels do
+//   V4 the first win says what comes next (Level 14 is ready, leave the van, Open for service); the save has the van as played; "Done" leaves
+//   V5 a SECOND win (practice) does not repeat that, and says the level is finished (two clears a level)
 //   V6 no console errors
 // Prints PASS/FAIL per check and exits 1 on any failure. Screenshots: out/vanfirst-*.png.
 import { execSync } from "node:child_process";
 import { readSave } from "./harness.mjs";
 import {
   MOVED_IN_BUSINESS,
+  REQUIRED_PLAYS_DONE,
   PAIGE_QUIET,
   launch,
   seedSave,
@@ -31,7 +32,9 @@ const saveAt = (n) =>
     business: {
       ...MOVED_IN_BUSINESS,
       assistant: PAIGE_QUIET,
-      firstPlays: ["stockroom", "inspection", "fridge-sort", "fridge-check", "car-park"],
+      // RULE CHANGE (developer 2026-12-18): the Burger Festival and the Sauce Station are played before Level 15 too
+      ...REQUIRED_PLAYS_DONE,
+      firstPlays: [...REQUIRED_PLAYS_DONE.firstPlays, "sauce"],
     },
     levelProgress: {
       currentLevelId: `level-${n}`,
@@ -145,13 +148,15 @@ async function cellPoint(cols, cx, cy) {
     y: box.y + ((st.gy + ((cy + 0.5) * st.gh) / cols) / st.h) * box.height,
   };
 }
-/** Presses the crate's top-left cell and drags the finger along `cells` (top-left cells, one after another), then lets go. */
+/** Presses the crate's lower/right middle cell (its top-left cell can sit under the notice scroll on a Level 14 board) and drags the finger along `cells` (top-left cells, one after another), then lets go. */
 async function dragAlong(b, brick, cells, { release = true } = {}) {
-  const start = await cellPoint(b.cols, brick.x, brick.y);
+  const ox = Math.floor(brick.w / 2);
+  const oy = Math.floor(brick.h / 2);
+  const start = await cellPoint(b.cols, brick.x + ox, brick.y + oy);
   await page.mouse.move(start.x, start.y);
   await page.mouse.down();
   for (const [x, y] of cells) {
-    const p = await cellPoint(b.cols, x, y);
+    const p = await cellPoint(b.cols, x + ox, y + oy);
     await page.mouse.move(p.x, p.y, { steps: 3 });
     await sleep(40);
   }
@@ -163,7 +168,27 @@ async function dragOneOut() {
   for (const brick of b.bricks) {
     const path = pathOut(b, brick);
     if (!path) continue;
-    await dragAlong(b, brick, path.slice(1));
+    let cells = path.slice(1);
+    if (cells.length === 0) {
+      // the crate already stands at its gate (a Level 14 board): step it aside and back, which lets it go out
+      const free = (x, y) => {
+        if (x < 0 || y < 0 || x + brick.w > b.cols || y + brick.h > b.cols) return false;
+        const hit = (o) => x < o.x + o.w && o.x < x + brick.w && y < o.y + o.h && o.y < y + brick.h;
+        return !b.walls.some(hit) && !b.bricks.some((o) => o.id !== brick.id && hit(o));
+      };
+      const side = [
+        [1, 0],
+        [-1, 0],
+        [0, 1],
+        [0, -1],
+      ].find(([sx, sy]) => free(brick.x + sx, brick.y + sy));
+      if (!side) continue;
+      cells = [
+        [brick.x + side[0], brick.y + side[1]],
+        [brick.x, brick.y],
+      ];
+    }
+    await dragAlong(b, brick, cells);
     await sleep(250);
     return { id: brick.id, steps: path.length - 1 };
   }
@@ -194,7 +219,8 @@ function easyMove(b) {
 }
 
 // V1
-await open(15);
+// RULE CHANGE (developer 2026-12-18): the van is required before Level 14 now (it opened at 15), so the first play is at Level 14
+await open(14);
 const guideUp = await page.$('[data-testid="kd-guide"]').then(Boolean);
 const guideText = guideUp ? (await text("kd-guide")).replace(/\s+/g, " ") : "";
 const t1 = await seconds();
@@ -243,7 +269,7 @@ check(
   "V4 the first win says what comes next, and the save has the van as played",
   phase === "won" &&
     firstWin &&
-    /Level 15 is ready/.test(firstText) &&
+    /Level 14 is ready/.test(firstText) &&
     /Open for service/.test(firstText) &&
     (saved?.business?.firstPlays ?? []).includes("kitchen-dispatch"),
   { phase, firstText, firstPlays: saved?.business?.firstPlays },
@@ -262,11 +288,12 @@ for (let guard = 0; guard < 40 && (await crates()) > 0; guard++) {
 await sleep(1500);
 const phase5 = await data("phase");
 const repeat = await page.$('[data-testid="kd-first-win"]').then(Boolean);
-const more = await page.$('[data-testid="kd-more-levels"]').then(Boolean);
+// RULE CHANGE (van clears, 2 a level): the second clear finishes the level, so the card says it is finished (what opens the next level) instead of "more van levels open as ..."
+const finishedCard = await page.$('[data-testid="kd-finished"]').then(Boolean);
 check(
-  "V5 a second win is practice: no 'ready' line again, and it says more van levels open as restaurant levels do",
-  phase5 === "won" && !repeat && more,
-  { phase5, repeat, more },
+  "V5 a second win is practice: no 'ready' line again, and the card says the level is finished",
+  phase5 === "won" && !repeat && finishedCard,
+  { phase5, repeat, finishedCard },
 );
 await shot(page, "vanfirst-4-second-win");
 
