@@ -83,6 +83,50 @@ check(
   },
 );
 
+// 2b (player hooks H1, developer 2026-12-19): the first cut opens with the challenge: the picked name, the ask and the first rival chef's dare. It takes no taps itself (the knife is never blocked).
+await sleep(800);
+const bet = await page.evaluate(() => {
+  const b = document.querySelector('[data-testid="opening-bet"]');
+  if (!b) return null;
+  const card = b.querySelector("button");
+  const r = card?.getBoundingClientRect();
+  const top = r ? document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2) : null;
+  return {
+    text: b.innerText.replace(/\s+/g, " "),
+    wrapper: getComputedStyle(b).pointerEvents,
+    // really on top and on screen (a card hidden under the dining-room layer would still be in the page)
+    visible: !!card && !!top && card.contains(top) && !!r && r.top >= 0 && r.bottom <= innerHeight,
+    opacity: card ? Number(getComputedStyle(card).opacity) : 0,
+    topEl: top
+      ? `${top.tagName}.${String(top.className).slice(0, 80)} [${top.closest("[data-testid]")?.getAttribute("data-testid")}]`
+      : null,
+    rect: r
+      ? [Math.round(r.x), Math.round(r.y), Math.round(r.width), Math.round(r.height), innerHeight]
+      : null,
+  };
+});
+check(
+  "2b the first cut opens with the challenge: the picked name, 'Can you put it on the map?' and Chef Bea's dare; the wrapper takes no taps",
+  !!bet &&
+    /Golden Ladle opens today\./.test(bet.text) &&
+    /Can you put it on the map\?/.test(bet.text) &&
+    /Chef Bea of Corner Toast Co\./.test(bet.text) &&
+    /Toast is easy/.test(bet.text) &&
+    bet.wrapper === "none" &&
+    bet.visible &&
+    bet.opacity > 0.9,
+  bet,
+);
+await shot(page, "ytopening-2b-challenge");
+// The Level Complete card is on screen only a few seconds: watch the page for its rival line from here on.
+await page.evaluate(() => {
+  window.__tease = "";
+  new MutationObserver(() => {
+    const m = /Next to beat:[^\n]*/.exec(document.body.innerText);
+    if (m) window.__tease = m[0].replace(/\s+/g, " ");
+  }).observe(document.body, { subtree: true, childList: true, characterData: true });
+});
+
 // ---------- 3. Cut and serve: the Server and the Cashier are hired AT their moment (developer 2026-12-05) ----------
 const played = await playToReport(page);
 await clickButton(page, /^Continue$/);
@@ -220,6 +264,9 @@ check(
   end,
 );
 await shot(page, "ytopening-after-serve");
+// 4c (player hooks H1): the Level Complete notes carry ONE line from the next rival (Noodle Nook's chef), no rank number
+const tease = await page.evaluate(() => window.__tease ?? "");
+
 for (let i = 0; i < 3; i++) {
   await clickButton(page, /^(Keep going|Got it|OK|Later|Not now)/).catch(() => null);
   await sleep(1200);
@@ -229,6 +276,13 @@ const done = await readSave(page);
 check("4b Level 1 is complete", done.levelProgress.completedLevelIds.length >= 1, {
   completed: done.levelProgress.completedLevelIds,
 });
+check(
+  "4c the first Level Complete card names the next rival and dares in their chef's voice (no rank row yet)",
+  /^Next to beat: Chef Ken of Noodle Nook\. “My noodles are long\. Your patience had better be longer\.”$/.test(
+    tease,
+  ),
+  { tease },
+);
 
 // ---------- 6. After Level 1: the guide leads on, in order (developer 2026-12-05: "no further instructions to go to Ingredients -> purchase until Level 2") ----------
 const handFor = () =>

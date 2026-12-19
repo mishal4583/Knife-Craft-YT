@@ -357,6 +357,8 @@ import {
 } from "@/game/restaurant/serviceSupplies";
 import { closeServiceReport, serviceReportLines } from "@/game/restaurant/serviceReport";
 import { comebackPreview } from "@/game/restaurant/comebackPreview";
+import { openingBet, rivalTease } from "@/game/restaurant/openingHook";
+import { OpeningBetBanner } from "@/components/kc/OpeningBetBanner";
 import {
   serviceResultsOf,
   rateService,
@@ -923,6 +925,8 @@ export function App() {
   const [openingPhase, setOpeningPhase] = useState<"idle" | "buy" | "start">("idle");
   /** Set for the one onSelectLevel call that starts the YouTube opening: Level 1 begins without its Pre-Service Check sheet. */
   const openingSkipCheckRef = useRef(false);
+  /** The first-minute challenge (restaurant/openingHook.ts) is over Level 1's first cut: set when the YouTube opening starts it, cleared when it fades. */
+  const [openingBetOn, setOpeningBetOn] = useState(false);
   /** Level 1's kitchen, laid under the intro so its outro dissolves into it (W4). */
   const [introPlate, setIntroPlate] = useState(false);
   const [storyEvent, setStoryEvent] = useState<StoryFlushResult>(null);
@@ -4568,6 +4572,8 @@ export function App() {
                     }`,
                   ]
                 : []),
+              // Player hooks H1 (restaurant/openingHook.ts): in the first services, one line from the NEXT rival to pass (the rank itself is news from service 8).
+              rivalTease(finalSave, n),
               // Retention Batch 1: one true next goal (comebackPreview.ts, read from the save, writes nothing).
               ...(() => {
                 const c = comebackPreview(finalSave);
@@ -5114,6 +5120,7 @@ export function App() {
     openingSkipCheckRef.current = true;
     onSelectLevel(LEVELS[0]!.id);
     openingSkipCheckRef.current = false;
+    setOpeningBetOn(true);
     // Runs on the phase and the save only: the two functions it calls are re-made every render and always read the latest save.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [openingPhase, save]);
@@ -6375,6 +6382,9 @@ export function App() {
       ) : null}
       {showIntro ? <CinematicIntro onDone={completeIntro} /> : null}
       {askRestaurantName ? <RestaurantNameCard initial="" onSave={setRestaurantName} /> : null}
+      {openingBetOn && save && openingBet(save) ? (
+        <OpeningBetBanner bet={openingBet(save)!} onDone={() => setOpeningBetOn(false)} />
+      ) : null}
       {storyEvent?.kind === "finale" ? (
         <StoryOverlay sequence={FINALE} onDone={finishFinale} />
       ) : null}
