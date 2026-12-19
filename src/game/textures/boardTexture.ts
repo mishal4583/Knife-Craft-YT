@@ -102,6 +102,59 @@ const STRIP = 2;
 type EdgeRow = { l: number; r: number };
 const edgeCache = new WeakMap<object, EdgeRow[] | null>();
 
+/**
+ * The board's front slab (its thickness below the playing face), as the LAST painted picture drew it, in scene px relative to the quad's bottom edge: `dy` how far below `yb` the
+ * wood ends, `dl` / `dr` how far the slab's bottom corners sit outside (negative: inside) the quad's bottom corners. The cutting stage's glow reads it so its edge runs round the
+ * WHOLE board, slab included (developer 2026-12-19, "the cutting board bottom edge have some issues": the glow ran along the top of the slab and left a dull grey band under it).
+ * All zeros until a picture has been painted (the painted fallback board has its own thin slab, which the old glow already covered well enough).
+ */
+export type BoardSlab = { dy: number; dl: number; dr: number };
+let lastSlab: BoardSlab = { dy: 0, dl: 0, dr: 0 };
+export const boardSlab = (): BoardSlab => lastSlab;
+/** The lowest row of the picture that is solid wood, and its left / right (a thin shadow below it is not part of the board). */
+const SLAB_ALPHA = 200;
+const slabCache = new WeakMap<object, { row: number; l: number; r: number } | null>();
+function measureSlab(img: CanvasImageSource): { row: number; l: number; r: number } | null {
+  if (slabCache.has(img)) return slabCache.get(img) ?? null;
+  let out: { row: number; l: number; r: number } | null = null;
+  try {
+    if (typeof document !== "undefined") {
+      const c = document.createElement("canvas");
+      c.width = BOARD_ART.W;
+      c.height = BOARD_ART.H;
+      const cx = c.getContext("2d", { willReadFrequently: true });
+      if (cx) {
+        cx.drawImage(img, 0, 0, BOARD_ART.W, BOARD_ART.H);
+        const data = cx.getImageData(0, 0, BOARD_ART.W, BOARD_ART.H).data;
+        const span = (y: number) => {
+          let l = -1;
+          let r = -1;
+          for (let x = 0; x < BOARD_ART.W; x++) {
+            if (data[(y * BOARD_ART.W + x) * 4 + 3]! > SLAB_ALPHA) {
+              if (l < 0) l = x;
+              r = x;
+            }
+          }
+          return l < 0 ? null : { l, r: r + 1 };
+        };
+        // the slab's bottom row is the lowest one that is still nearly as wide as the face (the last rows narrow with the rounded corners, which the glow rounds itself: reading them
+        // pulled the glow's bottom corners inwards, a long way on the marble board)
+        const ref = span(EDGE_TO);
+        if (ref) {
+          for (let y = BOARD_ART.H - 1; y > EDGE_TO && !out; y--) {
+            const e = span(y);
+            if (e && e.r - e.l >= (ref.r - ref.l) * 0.93) out = { row: y + 1, l: e.l, r: e.r };
+          }
+        }
+      }
+    }
+  } catch {
+    out = null;
+  }
+  slabCache.set(img, out);
+  return out;
+}
+
 /** The picture's left / right edge for every row from EDGE_FROM to EDGE_TO (index 0 = EDGE_FROM), or null where it cannot be read (the old straight scale is used then). */
 function measureEdges(img: CanvasImageSource): EdgeRow[] | null {
   if (edgeCache.has(img)) return edgeCache.get(img) ?? null;
@@ -161,6 +214,7 @@ export function paintBoardArt(
   const edges = measureEdges(img);
   const yOf = (sy: number) => q.yt + (sy - BOARD_ART.FACE_TOP_Y) * ky;
   if (!edges) {
+    lastSlab = { dy: 0, dl: 0, dr: 0 };
     // (the earlier straight scale: the picture's nominal face over the quad)
     const kx = (q.xb1 - q.xb0) / BOARD_ART.FACE_BOT_W;
     const cx = (q.xb0 + q.xb1) / 2;
@@ -191,6 +245,20 @@ export function paintBoardArt(
       sh * ky + 0.6,
     );
   }
+  // where the slab ends, for the stage's glow (the last strips carry the edges of the last measured row, so the same scale reaches the bottom row)
+  const end = measureSlab(img);
+  if (end) {
+    const last = edges[edges.length - 1]!;
+    const mid = Math.min(BOARD_ART.H - 1, end.row);
+    const dl = qL(mid);
+    const dr = qR(mid);
+    const k = (dr - dl) / (last.r - last.l);
+    lastSlab = {
+      dy: Math.max(0, yOf(end.row) - q.yb),
+      dl: dl - last.l * k + end.l * k - qL(BOARD_ART.FACE_TOP_Y + BOARD_ART.FACE_H),
+      dr: dl - last.l * k + end.r * k - qR(BOARD_ART.FACE_TOP_Y + BOARD_ART.FACE_H),
+    };
+  } else lastSlab = { dy: 0, dl: 0, dr: 0 };
 }
 
 /** Returns the board's logical quad in pixels — the SAME geometry the texture was painted from, so gameplay math (guides, cut clipping) lines up with what's drawn. */
@@ -215,6 +283,7 @@ export function paintBoardTexture(
     paintBoardArt(ctx, w, h, art);
     return;
   }
+  lastSlab = { dy: 0, dl: 0, dr: 0 };
   const q = boardQuad(w, h);
   const corner = BOARD_GEOMETRY.CORNER_FRAC * w;
   const edge = BOARD_GEOMETRY.EDGE_FRAC * h;

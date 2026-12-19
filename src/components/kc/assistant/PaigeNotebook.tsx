@@ -4,6 +4,13 @@ import { cn } from "@/lib/utils";
 import { ASSISTANT_NAME } from "@/game/restaurant/assistant";
 import { paigeChecklist, type PaigeTask } from "@/game/restaurant/paigeTasks";
 import type { SaveData } from "@/game/SaveManager";
+import { REPUTATION } from "@/game/restaurant/reputation";
+import { cityRanking } from "@/game/restaurant/cityRanking";
+import { chefCallName, rivalChefOf } from "@/game/restaurant/rivalChefs";
+import { chefRecordOf } from "@/game/restaurant/chefRecord";
+import { restaurantLevelOf } from "@/game/restaurant/restaurantMenu";
+import { dareProgressText, dareToday, type DareView } from "@/game/restaurant/skillChallenges";
+import { useToday } from "../useToday";
 import { useLandscape } from "../game/layoutMode";
 import { PaigePiece, paigeUrl } from "./PaigeArt";
 import { Slice3, Slice9 } from "./NotebookSlices";
@@ -14,7 +21,9 @@ import "./notebook.css";
  * PAIGE'S NOTEBOOK (developer 2026-11-28, from their mock-up): a CHECKLIST of real jobs (game/restaurant/paigeTasks.ts). "Recently Completed"
  * holds today's ticks, which go when the day closes; "Next to Do" holds what waits now. Each arrow opens the place where the job is done.
  * "Tips: On / Off" stops her popping up by herself; the notebook always works. Presentation only: the app saves the switch and moves screens.
- * It wears Codex's painted pieces (notebookArt.ts) once they are all here; until then it is drawn plainly (notebook.css). Every word is
+ * TODAY'S DARE (developer 2026-12-19, "add a section for dare in the paige notebook, to view what the dare is, progress of the dare and all those necessary things"): the day's dare
+ * (restaurant/skillChallenges.ts) as a card above the lists: who dares, what it asks, how it counts, the progress, the prize and the dares won so far; an offered one is taken (or
+ * "Not today") right here, the same answer as the Kitchen's. The section is absent while no dare is open. It wears Codex's painted pieces (notebookArt.ts) once they are all here; until then it is drawn plainly (notebook.css). Every word is
  * still written by the code.
  */
 export function PaigeNotebook({
@@ -22,15 +31,20 @@ export function PaigeNotebook({
   tipsOff,
   onTips,
   onGo,
+  onDare,
   onClose,
 }: {
   save: SaveData;
   tipsOff: boolean;
   onTips: (on: boolean) => void;
   onGo: (task: PaigeTask) => void;
+  /** Take today's dare, or "Not today" (the app's own answer, saved and measured as in the Kitchen). */
+  onDare?: (action: "take" | "decline") => void;
   onClose: () => void;
 }) {
   useEscapeClose(onClose);
+  const today = useToday();
+  const dare = dareToday(chefRecordOf(save), today, restaurantLevelOf(save.levelProgress));
   const { done, todo } = paigeChecklist(save);
   const art = useNotebookArt();
   const wide = useLandscape();
@@ -45,6 +59,7 @@ export function PaigeNotebook({
     <div
       data-testid="paige-notebook"
       data-art={art ? "1" : "0"}
+      data-dare={dare ? "1" : "0"}
       className={cn("pn-scrim anim-up", art && "pn-art")}
     >
       <div role="dialog" aria-label={`${ASSISTANT_NAME}'s notebook`} className="pn-book">
@@ -108,6 +123,27 @@ export function PaigeNotebook({
           </div>
 
           <div className="pn-scroll">
+            {dare ? (
+              <section
+                className="pn-group pn-group-todo pn-group-dare"
+                data-testid="paige-dare"
+                data-dare={dare.dare.id}
+                data-status={dare.status}
+              >
+                <h3 className="pn-ribbon">
+                  {art ? <Slice3 piece="ribbon-todo" /> : null}
+                  <span className="pn-medal" aria-hidden="true">
+                    ⚔️
+                  </span>
+                  Today&apos;s Dare
+                </h3>
+                <div className="pn-panel">
+                  {art ? <Slice9 piece="panel-todo" corner={30} /> : null}
+                  <DareCard save={save} view={dare} onDare={onDare} />
+                </div>
+              </section>
+            ) : null}
+
             <section className="pn-group pn-group-done" data-testid="paige-done">
               <h3 className="pn-ribbon">
                 {art ? (
@@ -167,6 +203,109 @@ export function PaigeNotebook({
     </div>
   );
   return host ? createPortal(screen, host) : screen;
+}
+
+/** How the dare counts, in a few words (a dare never says "plate": task-gating-qa). */
+function dareHow(view: DareView): string {
+  const { dare } = view;
+  if (dare.id === "kitchen-chaos")
+    return "Only surprise orders count. A slip starts the run again.";
+  const runs = dare.goal > 1 ? " A slip starts the run again." : "";
+  if (dare.hook === "plate") return `Counts dishes you cut yourself, not the Prep Cook's.${runs}`;
+  if (dare.hook === "service") return "Counts when you finish a service.";
+  return "Counts when today's business day closes.";
+}
+
+function DareCard({
+  save,
+  view,
+  onDare,
+}: {
+  save: SaveData;
+  view: DareView;
+  onDare: ((action: "take" | "decline") => void) | undefined;
+}) {
+  const { dare, status } = view;
+  const next = cityRanking(save).next;
+  const chef = next ? rivalChefOf(next.id) : undefined;
+  const won = chefRecordOf(save).daresWon;
+  const steps = dare.goal > 1;
+  const pct = Math.round((view.progress / dare.goal) * 100);
+  return (
+    <div className="pn-dare">
+      <div className="pn-dare-card" data-testid="paige-dare-card">
+        <p className="pn-dare-kicker">
+          {chef ? `${chefCallName(chef)} dares you` : "A dare for today"}
+          <span className="pn-dare-chip" data-testid="paige-dare-status" data-status={status}>
+            {status === "offered"
+              ? "On offer"
+              : status === "accepted"
+                ? "Taken"
+                : status === "won"
+                  ? "Won"
+                  : "Skipped"}
+          </span>
+        </p>
+        <p className="pn-dare-title">
+          <span aria-hidden="true">{dare.icon}</span> {dare.title}
+        </p>
+        <p className="pn-dare-ask" data-testid="paige-dare-ask">
+          {dare.ask}
+        </p>
+        {status === "won" ? (
+          <p className="pn-dare-note pn-dare-won" data-testid="paige-dare-won">
+            ★ Dare won! +{REPUTATION.DARE} Reputation. A new one tomorrow.
+          </p>
+        ) : status === "declined" ? (
+          <p className="pn-dare-note">Skipped for today. A new dare tomorrow.</p>
+        ) : (
+          <>
+            {steps ? (
+              <div className="pn-dare-progress" data-testid="paige-dare-progress">
+                <span className="pn-dare-bar" aria-hidden="true">
+                  <span style={{ width: `${status === "accepted" ? pct : 0}%` }} />
+                </span>
+                <span className="pn-dare-count">
+                  {status === "accepted"
+                    ? dareProgressText(view)
+                    : `0 of ${dare.goal} ${dare.unit}`}
+                </span>
+              </div>
+            ) : (
+              <p className="pn-dare-count" data-testid="paige-dare-progress">
+                {status === "accepted" ? "Not done yet" : "One try is enough"}
+              </p>
+            )}
+            <p className="pn-dare-how">{dareHow(view)}</p>
+            <p className="pn-dare-prize">★ Win: +{REPUTATION.DARE} Reputation</p>
+          </>
+        )}
+        {status === "offered" && onDare ? (
+          <div className="pn-dare-actions">
+            <button
+              type="button"
+              data-testid="paige-dare-take"
+              onClick={() => onDare("take")}
+              className="pn-dare-btn pn-dare-take press"
+            >
+              Take the dare
+            </button>
+            <button
+              type="button"
+              data-testid="paige-dare-decline"
+              onClick={() => onDare("decline")}
+              className="pn-dare-btn press"
+            >
+              Not today
+            </button>
+          </div>
+        ) : null}
+        <p className="pn-dare-total" data-testid="paige-dare-total">
+          Dares won so far: {won}
+        </p>
+      </div>
+    </div>
+  );
 }
 
 function Row({

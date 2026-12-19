@@ -54,6 +54,7 @@ import { landscapeGameArt } from "@/game/landscapeArt";
 import { tourDue } from "@/game/poster/tourData";
 import { useGameTour } from "../poster/tourBus";
 import { fitCard } from "../common/useFitScale";
+import { ResultCard } from "../common/ResultCard";
 
 /**
  * DELIVERY INSPECTION — the screen (rules: business/deliveryInspection.ts, plan: docs/planning/DELIVERY-INSPECTION-MINIGAME-PLAN-2026-11-08.md).
@@ -965,102 +966,91 @@ function Round({
       ) : null}
 
       {phase === "done" && result ? (
-        <div
-          className="absolute inset-0 z-40 flex items-center justify-center overflow-hidden bg-black/70 p-5"
-          data-testid="insp-result"
-          data-stars={result.stars}
-        >
-          <div
-            ref={fitCard}
-            className="kc-fit relative m-auto w-full max-w-[340px] px-[22px] pb-[50px] pt-[96px] text-center land:pb-[40px] land:pt-[80px]"
-          >
-            <span
-              aria-hidden
-              className="pointer-events-none absolute inset-0"
-              style={{
-                borderStyle: "solid",
-                borderWidth: "82px 17px 19px 17px",
-                borderImage: `url(${import.meta.env.BASE_URL}business/fridge-sort/result-panel.webp) 124 26 29 26 fill / 82px 17px 19px 17px stretch`,
-              }}
-            />
-            <p className="absolute inset-x-0 top-[34px] font-display text-[20px] font-extrabold text-[#fff3d6] [text-shadow:0_2px_3px_rgba(90,20,10,0.8)]">
-              {result.timedOut
-                ? "Time's up"
-                : result.stars === 3
-                  ? "Sharp eyes!"
-                  : result.stars > 0
-                    ? "Delivery checked!"
-                    : "Look closer next time"}
-            </p>
-            <p
-              className="relative flex items-center justify-center gap-1.5"
-              aria-label={`${result.stars} of 3 stars`}
-            >
-              {[1, 2, 3].map((n) => (
-                <Art
-                  key={n}
-                  name={n <= result.stars ? "star-full" : "star-empty"}
-                  className={cn("h-[46px] w-auto", n === 2 && "-translate-y-1")}
-                />
-              ))}
-            </p>
-            <p
-              className="relative mt-2 font-ui text-[15px] font-black text-walnut-dark"
-              data-testid="insp-final-score"
-            >
-              {result.score.toLocaleString("en-US")}
-              {result.effects.newBest ? (
-                <span className="ml-1.5 text-copper">new best!</span>
-              ) : null}
-            </p>
-            <p className="relative mt-0.5 font-ui text-[12.5px] font-bold text-walnut/70">
-              Found {result.found} of {total}
-              {wrongs > 0 ? ` · ${wrongs} wrong` : ""}
-            </p>
-            {practice ? (
-              <p className="relative mt-1 font-ui text-[12.5px] font-bold text-walnut/65">
+        <ResultCard
+          testId="insp-result"
+          data={{ stars: result.stars }}
+          tone={result.stars > 0 ? "win" : "fail"}
+          emblem="mg-inspection"
+          hero={{ kind: "paige", pose: result.stars > 0 ? "cheer" : "oops" }}
+          title={
+            result.timedOut
+              ? "Time's up"
+              : result.stars === 3
+                ? "Sharp eyes!"
+                : result.stars > 0
+                  ? "Delivery checked!"
+                  : "Look closer next time"
+          }
+          sub={result.effects.newBest ? "New best!" : undefined}
+          stars={result.stars}
+          stats={[
+            {
+              icon: "target",
+              label: "Score",
+              text: result.score.toLocaleString("en-US"),
+              testId: "insp-final-score",
+            },
+            {
+              icon: "check",
+              label: "Found",
+              text: `${result.found} of ${total}${wrongs > 0 ? ` · ${wrongs} wrong` : ""}`,
+            },
+          ]}
+          reward={
+            practice
+              ? null
+              : `${result.effects.hype > 0 ? `+${result.effects.hype} Hype` : "No Hype this time"}${
+                  result.effects.pin ? " · new Sharp Eye pin!" : ""
+                }`
+          }
+          rewardTestId="insp-reward"
+          notes={[
+            practice ? (
+              <span key="p">
                 {isFirst ? firstRoundLine(result.stars) : "Extra round: no reward"}
-              </p>
-            ) : (
-              <p
-                className="relative mt-1 font-ui text-[13px] font-extrabold text-olive"
-                data-testid="insp-reward"
-              >
-                {result.effects.hype > 0 ? `⚡ +${result.effects.hype} Hype` : "No Hype this time"}
-                {result.effects.pin ? ` · 🎖️ new Sharp Eye pin!` : ""}
-              </p>
-            )}
-            {!practice && result.effects.pin ? (
-              <PinArt
-                n={Math.max(1, pinsOf(save))}
-                className="relative mx-auto mt-1 h-[48px] w-[48px]"
-              />
-            ) : null}
-            {!practice && result.effects.streak >= 2 ? (
-              <p className="relative mt-1 font-ui text-[12.5px] font-extrabold text-copper">
-                🔥 {result.effects.streak} perfect inspections in a row
-              </p>
-            ) : null}
-            <div className="relative mt-3 grid gap-2">
-              {pendingInspections(save, level) > 0 ? (
-                <SortButton onClick={onNext} testId="insp-next">
-                  Next inspection · {pendingInspections(save, level)}
-                </SortButton>
-              ) : null}
-              {unpackOffered(save, level) ? (
-                <SortButton onClick={onUnpack} testId="insp-unpack">
-                  Fridge Sort
-                </SortButton>
-              ) : null}
-              <SortButton quiet onClick={onExit} testId="insp-done">
-                Done
-              </SortButton>
-              <SortButton quiet onClick={onAgain} testId="insp-again">
-                Play again
-              </SortButton>
-            </div>
-          </div>
-        </div>
+              </span>
+            ) : null,
+            !practice && result.effects.streak >= 2 ? (
+              <span key="s">{result.effects.streak} perfect inspections in a row</span>
+            ) : null,
+          ].filter(Boolean)}
+          extra={
+            !practice && result.effects.pin ? (
+              <PinArt n={Math.max(1, pinsOf(save))} className="mx-auto mt-2 h-[48px] w-[48px]" />
+            ) : null
+          }
+          primary={
+            pendingInspections(save, level) > 0
+              ? {
+                  label: `Next inspection · ${pendingInspections(save, level)}`,
+                  onClick: onNext,
+                  testId: "insp-next",
+                  icon: "play",
+                }
+              : unpackOffered(save, level)
+                ? { label: "Fridge Sort", onClick: onUnpack, testId: "insp-unpack", icon: "play" }
+                : { label: "Done", onClick: onExit, testId: "insp-done", icon: "check" }
+          }
+          actions={[
+            {
+              label: "Fridge Sort",
+              onClick: onUnpack,
+              testId: "insp-unpack",
+              icon: "list",
+              hidden: !(pendingInspections(save, level) > 0 && unpackOffered(save, level)),
+            },
+          ]}
+          row={[
+            {
+              label: "Done",
+              onClick: onExit,
+              testId: "insp-done",
+              icon: "exit",
+              hidden: !(pendingInspections(save, level) > 0 || unpackOffered(save, level)),
+            },
+            { label: "Play again", onClick: onAgain, testId: "insp-again", icon: "retry" },
+          ]}
+        />
       ) : null}
     </div>
   );

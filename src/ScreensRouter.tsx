@@ -700,7 +700,9 @@ export function ScreensRouter({
                         "dessert-run",
                       )}
                       onPlayed={() => requiredGamePlayed("dessert-run")}
-                      onWon={(stars) => freePlayWon("dessert-run", stars)}
+                      onWon={(stars, ladder) =>
+                        freePlayWon("dessert-run", stars, undefined, ladder)
+                      }
                       ads={gameAds}
                       onExit={() => leaveTo("restaurant-map")}
                     />

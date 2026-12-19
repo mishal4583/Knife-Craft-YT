@@ -149,8 +149,8 @@ assert(bladeTier(1, true) === 2 && bladeTier(20, true) === 3, "T2: Fever is at l
     "R3: combo glow — a warm aura over the blade, embers rising off the edge from ×10",
   );
   assert(
-    last.flash && last.star && /ray\(0, L \* 1\.4/.test(fx),
-    "R4: perfect / last slice — the blade flashes and a lens-flare star pops at the tip",
+    last.flash && last.star && /streak\(L \* 1\.5, L \* 0\.06/.test(fx) && !/ray\(/.test(fx),
+    'R4: perfect / last slice — the blade flashes and a flash pops at the tip: glow, a thin streak, a ring and eight sparks, no four-pointed star (RULE CHANGE developer 2026-12-19, "remove the ai logo type effect")',
   );
   assert(
     /lineBetween\(x, top, x, y - r \* 0\.6\)/.test(fx),

@@ -9,6 +9,7 @@ import { useTurnUpright } from "@/components/kc/common/useTurnUpright";
 import { dessertRunFor, ladderLevelFor } from "@/game/business/dessertRunContent";
 import { DESSERTS, DESSERT_LADDER } from "@/game/business/dessertGallery";
 import { dessertsOpenAt, levelOpeningDessert } from "@/game/business/miniGameLevels";
+import { dessertClearedOf, dessertFrontier } from "@/game/business/dessertProgress";
 import { LevelPicker } from "./LevelPicker";
 import { useUnlockText } from "@/components/kc/navLevel";
 import {
@@ -23,6 +24,7 @@ import {
   type RunState,
 } from "@/game/business/dessertRun";
 import { GameAdButton } from "@/components/kc/ads/GameAdButton";
+import { ResultCard } from "@/components/kc/common/ResultCard";
 import { NO_GAME_ADS, PASS_AFTER_TRIES, keepGoingDue, type GameAdsApi } from "@/game/ads/gameAds";
 import { drawRun, laneAt, type DrawView } from "./dessertRunDraw";
 import { RUN_WIDE, drawRunWide, laneAtWide } from "./dessertRunWide";
@@ -64,8 +66,8 @@ export function DessertRunGame({
   /** The optional "send two waiters back" on a jam (ads/gameAds.ts `dessert_run_help`): from the second jam, then every other, once a round. */
   ads?: GameAdsApi;
   onExit: () => void;
-  /** A round won, with its stars. */
-  onWon?: (stars: number) => void;
+  /** A round won, with its stars and the dessert's place on the list (1-50), which the save keeps (business/dessertProgress.ts). */
+  onWon?: (stars: number, ladderLevel: number) => void;
   /** The first plate is still a required play (business/requiredPlays.ts `dessert-run`, before Level 15): after two jams a pass is offered. */
   required?: boolean;
   /** A plate was won (the required play is recorded by the app). */
@@ -82,15 +84,19 @@ export function DessertRunGame({
   const helpedRef = useRef(false);
   const day = save.business.calendar.businessDay;
   useGameTour("dessert-run", true, tourDue(save, "dessert-run"));
-  const [round, setRound] = useState(0);
+  // Opens on the first dessert not yet won (developer 2026-12-19: a restart used to bring back the dessert already finished, with the next one locked)
+  const [round, setRound] = useState(() => dessertFrontier(save, level) - ladderLevelFor(level));
   const pick = useMemo(() => dessertRunFor(level, day, round), [level, day, round]);
+  const pickRef = useRef(pick);
+  pickRef.current = pick;
+  const cleared = dessertClearedOf(save);
   /** The dessert picker (developer 2026-11-26): every dessert up to the player's own, or the farthest "Next dessert" reached in this visit, can be chosen. The round waits behind it. */
   const [picking, setPicking] = useState(false);
   const [reached, setReached] = useState(0);
   useEffect(() => {
     setReached((r) => Math.max(r, pick.ladderLevel));
   }, [pick]);
-  const openUpTo = Math.max(dessertsOpenAt(level), reached);
+  const openUpTo = Math.max(dessertsOpenAt(level), reached, Math.min(50, cleared + 1));
   /** What opens a locked tile, in the game's own words (services in the restaurant game, developer 2026-10-30). */
   const unlock = useUnlockText();
   const chooseDessert = (ladder: number) => {
@@ -205,7 +211,7 @@ export function DessertRunGame({
           setPhase(state.phase);
           if (state.phase === "won") {
             AudioManager.playSfx("gameWin");
-            wonRef.current?.(starsForPeakWaiting(state.peakWaiting));
+            wonRef.current?.(starsForPeakWaiting(state.peakWaiting), pickRef.current.ladderLevel);
             playedRef.current?.();
           } else if (state.phase === "jam") {
             jamsRef.current += 1;
@@ -443,104 +449,137 @@ export function DessertRunGame({
           </button>
         </header>
 
-        {phase !== "play" || paused ? (
+        {phase !== "play" ? (
+          <ResultCard
+            testId="dr-overlay"
+            data={{ phase }}
+            tone={phase === "won" ? "win" : "fail"}
+            emblem="mg-dessert-run"
+            hero={{
+              kind: "picture",
+              src: artUrl(phase === "won" ? "win" : "jam"),
+              testId: "dr-picture",
+            }}
+            title={phase === "won" ? "Dessert served!" : "The kitchen is jammed"}
+            sub={`Dessert ${pick.ladderLevel} of 50 · ${state?.dessert.short ?? ""}`}
+            stars={phase === "won" ? stars : null}
+            statsTestId="dr-result"
+            stats={
+              phase === "won"
+                ? [
+                    {
+                      icon: "people",
+                      text: `${state?.peakWaiting ?? 0} waiting at once`,
+                    },
+                  ]
+                : undefined
+            }
+            notes={
+              phase === "jam"
+                ? [
+                    passed
+                      ? "The ad served the plate. It counts as done, with no stars."
+                      : "Every spot is waiting. Same plate, one tap away.",
+                  ]
+                : undefined
+            }
+            extra={
+              phase === "jam" ? (
+                <>
+                  {required && !passed && jamsRef.current >= PASS_AFTER_TRIES ? (
+                    <GameAdButton
+                      key={`pass-${jamsRef.current}`}
+                      ads={ads}
+                      spot="dessert_run_pass"
+                      title="serve this plate"
+                      note="Counts as done · no stars"
+                      onRewarded={() => setPassed(true)}
+                    />
+                  ) : null}
+                  {!helpedRef.current &&
+                  keepGoingDue(jamsRef.current) &&
+                  stateRef.current &&
+                  canSendWaitersBack(stateRef.current) ? (
+                    <GameAdButton
+                      key={`jam-${jamsRef.current}`}
+                      ads={ads}
+                      spot="dessert_run_help"
+                      title="send two waiters back"
+                      note="Frees two spots · the plate stays as it is"
+                      onRewarded={() => {
+                        helpedRef.current = true;
+                        if (stateRef.current) sendWaitersBack(stateRef.current);
+                      }}
+                    />
+                  ) : null}
+                </>
+              ) : null
+            }
+            primary={
+              phase === "won"
+                ? {
+                    label: "Next dessert",
+                    onClick: () => {
+                      setRound((r) => r + 1);
+                      setAttempt(0);
+                    },
+                    testId: "dr-next",
+                    icon: "play",
+                  }
+                : {
+                    label: "Try again",
+                    onClick: () => setAttempt((a) => a + 1),
+                    testId: "dr-restart",
+                    icon: "retry",
+                  }
+            }
+            actions={[
+              {
+                label: "Play it again",
+                onClick: () => setAttempt((a) => a + 1),
+                testId: "dr-restart",
+                icon: "retry",
+                hidden: phase !== "won",
+              },
+            ]}
+            row={[
+              {
+                label: "All desserts",
+                onClick: () => setPicking(true),
+                testId: "dr-levels",
+                icon: "list",
+              },
+              { label: "Leave", onClick: onExit, testId: "dr-leave", icon: "exit" },
+            ]}
+          />
+        ) : null}
+        {paused && phase === "play" ? (
           <div
             className="absolute inset-0 z-20 grid place-items-center bg-[#321d13]/60 p-5"
             data-testid="dr-overlay"
-            data-phase={paused && phase === "play" ? "paused" : phase}
+            data-phase="paused"
           >
             <div className="w-full max-w-sm rounded-[28px] border-2 border-[#e6c579] bg-[#fff4dc] p-5 text-center shadow-2xl">
-              {phase === "play" ? (
-                <p className="text-3xl" aria-hidden="true">
-                  ⏸️
-                </p>
-              ) : (
-                <img
-                  src={artUrl(phase === "won" ? "win" : "jam")}
-                  alt=""
-                  aria-hidden="true"
-                  data-testid="dr-picture"
-                  className="mx-auto h-32 w-auto [@media(max-height:480px)]:h-20"
-                />
-              )}
-              <h2 className="mt-2 text-2xl font-black">
-                {phase === "won"
-                  ? "Dessert served!"
-                  : phase === "jam"
-                    ? "The kitchen is jammed"
-                    : "Paused"}
-              </h2>
-              {phase === "won" ? (
-                <p className="mt-2 text-sm font-bold" data-testid="dr-result">
-                  <span aria-label={`${stars} stars`}>{"⭐".repeat(stars)}</span>
-                  <br />
-                  {state?.peakWaiting ?? 0} waiting at once
-                </p>
-              ) : phase === "jam" ? (
-                <p className="mt-2 text-sm">
-                  {passed
-                    ? "The ad served the plate. It counts as done, with no stars."
-                    : "Every spot is waiting. Same plate, one tap away."}
-                </p>
-              ) : null}
-              {phase === "jam" && required && !passed && jamsRef.current >= PASS_AFTER_TRIES ? (
-                <GameAdButton
-                  key={`pass-${jamsRef.current}`}
-                  ads={ads}
-                  spot="dessert_run_pass"
-                  title="serve this plate"
-                  note="Counts as done · no stars"
-                  onRewarded={() => setPassed(true)}
-                />
-              ) : null}
-              {phase === "jam" &&
-              !helpedRef.current &&
-              keepGoingDue(jamsRef.current) &&
-              stateRef.current &&
-              canSendWaitersBack(stateRef.current) ? (
-                <GameAdButton
-                  key={`jam-${jamsRef.current}`}
-                  ads={ads}
-                  spot="dessert_run_help"
-                  title="send two waiters back"
-                  note="Frees two spots · the plate stays as it is"
-                  onRewarded={() => {
-                    helpedRef.current = true;
-                    if (stateRef.current) sendWaitersBack(stateRef.current);
-                  }}
-                />
-              ) : null}
+              <p className="text-3xl" aria-hidden="true">
+                ⏸️
+              </p>
+              <h2 className="mt-2 text-2xl font-black">Paused</h2>
               <div className="mt-4 grid gap-2">
-                {phase === "play" ? (
-                  <button
-                    type="button"
-                    onClick={() => setPaused(false)}
-                    data-testid="dr-resume"
-                    className="min-h-12 rounded-2xl bg-[#557b47] p-3 font-bold text-white"
-                  >
-                    Resume
-                  </button>
-                ) : null}
-                {phase === "won" ? (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setRound((r) => r + 1);
-                      setAttempt(0);
-                    }}
-                    data-testid="dr-next"
-                    className="min-h-12 rounded-2xl bg-[#557b47] p-3 font-bold text-white"
-                  >
-                    Next dessert
-                  </button>
-                ) : null}
+                <button
+                  type="button"
+                  onClick={() => setPaused(false)}
+                  data-testid="dr-resume"
+                  className="min-h-12 rounded-2xl bg-[#557b47] p-3 font-bold text-white"
+                >
+                  Resume
+                </button>
                 <button
                   type="button"
                   onClick={() => setAttempt((a) => a + 1)}
                   data-testid="dr-restart"
-                  className={`min-h-12 rounded-2xl p-3 font-bold ${phase === "jam" ? "bg-[#557b47] text-white" : "border border-[#cfb58a]"}`}
+                  className="min-h-12 rounded-2xl border border-[#cfb58a] p-3 font-bold"
                 >
-                  {phase === "jam" ? "Try again" : phase === "won" ? "Play it again" : "Restart"}
+                  Restart
                 </button>
                 <div className="grid grid-cols-2 gap-2">
                   <button

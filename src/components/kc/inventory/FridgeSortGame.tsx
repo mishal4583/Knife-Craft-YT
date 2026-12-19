@@ -8,6 +8,7 @@ import { PointerHand } from "@/components/kc/common/PointerHand";
 import { INGREDIENT_EMOJI } from "@/game/knives/knifeDefinitions";
 import type { SaveData } from "@/game/SaveManager";
 import { firstRoundLine, type PlayedRound } from "@/game/business/firstPlayReward";
+import { ResultCard } from "../common/ResultCard";
 import { Art, Plaque, SortButton, StarBar } from "./sort/SortParts";
 import { clock, fsUrl } from "./sort/sortUtils";
 import {
@@ -1244,92 +1245,61 @@ export function FridgeSortGame({
 
       {/* the result */}
       {phase === "done" && result ? (
-        <div
-          className="absolute inset-0 z-40 flex items-center justify-center overflow-hidden bg-black/70 p-5"
-          data-testid="sort-result"
-          data-stars={result.stars}
-        >
-          <div
-            ref={fitCard}
-            className="kc-fit relative m-auto w-full max-w-[340px] px-[22px] pb-[50px] pt-[96px] text-center land:pb-[40px] land:pt-[80px]"
-          >
-            <span
-              aria-hidden
-              className="pointer-events-none absolute inset-0"
-              style={{
-                borderStyle: "solid",
-                borderWidth: "82px 17px 19px 17px",
-                borderImage: `url(${fsUrl("result-panel")}) 124 26 29 26 fill / 82px 17px 19px 17px stretch`,
-              }}
-            />
-            <p className="absolute inset-x-0 top-[34px] font-display text-[20px] font-extrabold text-[#fff3d6] [text-shadow:0_2px_3px_rgba(90,20,10,0.8)]">
-              {result.stars === 3
-                ? "Perfectly sorted!"
-                : result.stars > 0
-                  ? "Unpacked!"
-                  : "Time's up"}
-            </p>
-            <p
-              className="relative flex items-center justify-center gap-1.5"
-              aria-label={`${result.stars} of 3 stars`}
-            >
-              {[1, 2, 3].map((n) => (
-                <Art
-                  key={n}
-                  name={n <= result.stars ? "star-full" : "star-empty"}
-                  className={cn("h-[46px] w-auto", n === 2 && "-translate-y-1")}
-                />
-              ))}
-            </p>
-            <p
-              className="relative mt-2 font-ui text-[15px] font-black text-walnut-dark"
-              data-testid="sort-final-score"
-            >
-              {result.score.toLocaleString("en-US")}
-              {result.effects.newBest ? (
-                <span className="ml-1.5 text-copper">new best!</span>
-              ) : null}
-            </p>
-            {practice ? (
-              <p className="relative mt-1 font-ui text-[12.5px] font-bold text-walnut/65">
+        <ResultCard
+          testId="sort-result"
+          data={{ stars: result.stars }}
+          tone={result.stars > 0 ? "win" : "fail"}
+          emblem="mg-fridge-sort"
+          hero={{ kind: "paige", pose: result.stars > 0 ? "cheer" : "oops" }}
+          title={
+            result.stars === 3 ? "Perfectly sorted!" : result.stars > 0 ? "Unpacked!" : "Time's up"
+          }
+          sub={result.effects.newBest ? "New best!" : undefined}
+          stars={result.stars}
+          stats={[
+            {
+              icon: "target",
+              label: "Score",
+              text: result.score.toLocaleString("en-US"),
+              testId: "sort-final-score",
+            },
+          ]}
+          reward={
+            practice
+              ? null
+              : `${result.effects.hype > 0 ? `+${result.effects.hype} Hype` : "No Hype this time"}${
+                  result.effects.magnet ? " · new fridge magnet!" : ""
+                }`
+          }
+          rewardTestId="sort-reward"
+          notes={[
+            practice ? (
+              <span key="p">
                 {isFirst ? firstRoundLine(result.stars) : "Extra round: no reward"}
-              </p>
-            ) : (
-              <p
-                className="relative mt-1 font-ui text-[13px] font-extrabold text-olive"
-                data-testid="sort-reward"
-              >
-                {result.effects.hype > 0 ? `⚡ +${result.effects.hype} Hype` : "No Hype this time"}
-                {result.effects.magnet ? " · 🧲 new fridge magnet!" : ""}
-              </p>
-            )}
-            {!practice && (result.effects.bigHype ?? 0) > 0 ? (
-              <p
-                className="relative mt-1 font-ui text-[13px] font-extrabold text-copper"
-                data-testid="sort-big-delivery"
-              >
-                🎉 Whole delivery unpacked ({result.effects.baskets} baskets): ⚡ +
+              </span>
+            ) : null,
+            !practice && (result.effects.bigHype ?? 0) > 0 ? (
+              <span key="b" data-testid="sort-big-delivery">
+                Whole delivery unpacked ({result.effects.baskets} baskets): +
                 {result.effects.bigHype} Hype
-              </p>
-            ) : null}
-            {!practice && roundFor(save, playerLevel) && (result.effects.baskets ?? 0) > 0 ? (
-              <p
-                className="relative mt-1 font-ui text-[12.5px] font-bold text-walnut-dark"
-                data-testid="sort-chain"
-              >
-                🧺 {basketsLeft(save, playerLevel)} more basket
-                {basketsLeft(save, playerLevel) === 1 ? "" : "s"}: finish them all for ⚡ +
+              </span>
+            ) : null,
+            !practice && roundFor(save, playerLevel) && (result.effects.baskets ?? 0) > 0 ? (
+              <span key="c" data-testid="sort-chain">
+                {basketsLeft(save, playerLevel)} more basket
+                {basketsLeft(save, playerLevel) === 1 ? "" : "s"}: finish them all for +
                 {bigDeliveryHype((result.effects.baskets ?? 0) + basketsLeft(save, playerLevel))}{" "}
                 Hype
-              </p>
-            ) : null}
-            {!practice && (result.effects.freshened?.length ?? 0) > 0 ? (
-              <p
-                className="relative mt-1 flex flex-wrap items-center justify-center gap-1 font-ui text-[12.5px] font-extrabold text-walnut-dark"
+              </span>
+            ) : null,
+            !practice && (result.effects.freshened?.length ?? 0) > 0 ? (
+              <span
+                key="f"
+                className="inline-flex flex-wrap items-center gap-1"
                 data-testid="sort-fresh"
               >
                 <span>
-                  🧊 Stays fresh +{result.effects.freshDays} day
+                  Stays fresh +{result.effects.freshDays} day
                   {result.effects.freshDays === 1 ? "" : "s"}:
                 </span>
                 {result.effects.freshened!.slice(0, 6).map((id) => (
@@ -1340,30 +1310,33 @@ export function FridgeSortGame({
                     className="h-[1.6em] w-[1.6em]"
                   />
                 ))}
-              </p>
-            ) : null}
-            {!practice && result.effects.magnet ? (
+              </span>
+            ) : null,
+          ].filter(Boolean)}
+          extra={
+            !practice && result.effects.magnet ? (
               <Art
                 name={`magnet-${String(Math.max(1, magnetsOf(save))).padStart(2, "0")}`}
-                className="relative mx-auto mt-1 h-[52px] w-[52px]"
+                className="mx-auto mt-2 h-[52px] w-[52px]"
               />
-            ) : null}
-            <div className="relative mt-3 grid gap-2">
-              {roundFor(save, playerLevel) ? (
-                <SortButton onClick={nextCrate} testId="sort-next">
-                  Next crate
-                </SortButton>
-              ) : null}
-              <SortButton quiet={!!roundFor(save, playerLevel)} onClick={onExit} testId="sort-done">
-                Done
-              </SortButton>
-              {/* Practice as often as you like (developer 2026-11-07: it could only be replayed once): same crate, no reward */}
-              <SortButton quiet onClick={again} testId="sort-again">
-                {practice ? "Play again" : "Play again"}
-              </SortButton>
-            </div>
-          </div>
-        </div>
+            ) : null
+          }
+          primary={
+            roundFor(save, playerLevel)
+              ? { label: "Next crate", onClick: nextCrate, testId: "sort-next", icon: "play" }
+              : { label: "Done", onClick: onExit, testId: "sort-done", icon: "check" }
+          }
+          row={[
+            { label: "Play again", onClick: again, testId: "sort-again", icon: "retry" },
+            {
+              label: "Done",
+              onClick: onExit,
+              testId: "sort-done",
+              icon: "exit",
+              hidden: !roundFor(save, playerLevel),
+            },
+          ]}
+        />
       ) : null}
 
       {hasPrepCook && phase === "ready" ? (

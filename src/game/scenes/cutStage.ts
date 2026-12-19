@@ -1,6 +1,6 @@
 import Phaser from "phaser";
 import { CUT_THEMES, LEGEND, STAGE_LOOKS, type CutThemeId } from "../config/cutThemes";
-import type { BoardQuad } from "../textures/boardTexture";
+import { boardSlab, type BoardQuad } from "../textures/boardTexture";
 
 /**
  * THE CUTTING STAGE (developer 2026-12-07; colours and timing in config/cutThemes.ts): the dressed-up board of a good run. A dark tint over the player's
@@ -64,6 +64,8 @@ export class CutStage {
   private swirls: Phaser.GameObjects.Image | null = null;
   private sprigs: Phaser.GameObjects.Image[] = [];
   private sparks: Phaser.GameObjects.Image[] = [];
+  private moteAt: Pt[] = [];
+  private moteRise = 0;
   private size = "";
   private theme: CutThemeId = "garden";
   private alpha = { shade: 0, rim: 0, swirl: 0, leaf: 0 };
@@ -92,22 +94,30 @@ export class CutStage {
 
   /** The layers that follow the board's shape. */
   private build(q: BoardQuad): void {
-    const key = [q.xt0, q.xt1, q.yt, q.xb0, q.xb1, q.yb].map(Math.round).join("-");
+    // The glow runs round the WHOLE board, the front slab included (developer 2026-12-19, "the cutting board bottom edge have some issues": it used to stop at the top of the slab and
+    // leave a dull band of wood under the light). `slab` is what the board's picture measured (boardTexture.ts).
+    const slab = boardSlab();
+    const key = [q.xt0, q.xt1, q.yt, q.xb0, q.xb1, q.yb, slab.dy, slab.dl, slab.dr]
+      .map(Math.round)
+      .join("-");
     if (key === this.size) return;
     this.clearBoardLayers();
     this.size = key;
-    const left = Math.min(q.xt0, q.xb0);
-    const bw = Math.max(q.xt1, q.xb1) - left;
+    const xb0 = q.xb0 + slab.dl;
+    const xb1 = q.xb1 + slab.dr;
+    const left = Math.min(q.xt0, xb0);
+    const bw = Math.max(q.xt1, xb1) - left;
     const bh = q.yb - q.yt;
+    const fh = bh + slab.dy;
     const w = bw + PAD * 2;
-    const h = bh + PAD * 2;
+    const h = fh + PAD * 2;
     const x = (v: number) => v - left + PAD;
     const corner = bw * 0.045;
     const face: Pt[] = [
       [x(q.xt0), PAD],
       [x(q.xt1), PAD],
-      [x(q.xb1), PAD + bh],
-      [x(q.xb0), PAD + bh],
+      [x(xb1), PAD + fh],
+      [x(xb0), PAD + fh],
     ];
     const at = (img: Phaser.GameObjects.Image, depth: number) =>
       img
@@ -123,7 +133,7 @@ export class CutStage {
       ctx.fill();
       // the middle stays a little lighter, under the food
       ctx.globalCompositeOperation = "destination-out";
-      const g = ctx.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, bw * 0.55);
+      const g = ctx.createRadialGradient(w / 2, PAD + bh / 2, 0, w / 2, PAD + bh / 2, bw * 0.55);
       g.addColorStop(0, "rgba(0,0,0,0.45)");
       g.addColorStop(1, "rgba(0,0,0,0)");
       ctx.fillStyle = g;
@@ -151,7 +161,7 @@ export class CutStage {
     });
     const swirlKey = this.paint(`kc-stage-swirl-${key}`, w, h, (ctx) => {
       const cx = w / 2;
-      const cy = h / 2;
+      const cy = PAD + bh / 2; // (the playing face's middle, not the slab's)
       const rx = bw * 0.4;
       const ry = bh * 0.43;
       ctx.fillStyle = "#fff";
@@ -191,30 +201,35 @@ export class CutStage {
     this.rimCore = at(this.scene.add.image(0, 0, coreKey), DEPTH.RIM + 0.1);
     this.swirls = this.scene.add
       .image((q.xt0 + q.xt1) / 2, q.yt + bh / 2, swirlKey)
+      .setOrigin(0.5, (PAD + bh / 2) / h)
       .setDepth(DEPTH.SWIRL)
       .setAlpha(0)
       .setVisible(false);
 
-    const sparkKey = this.paint("kc-stage-spark", 64, 64, (ctx) => {
-      const g = ctx.createRadialGradient(32, 32, 0, 32, 32, 18);
-      g.addColorStop(0, "rgba(255,255,255,0.95)");
-      g.addColorStop(1, "rgba(255,255,255,0)");
-      ctx.fillStyle = g;
+    // The light motes (developer 2026-12-19, "remove the ai logo type effect and add something better": the four-pointed twinkles looked like an AI logo): soft round orbs of
+    // light, a bright pinpoint inside a warm halo, that drift up the board and fade in and out like embers or fireflies (`update`). No points, no rays.
+    const sparkKey = this.paint("kc-stage-mote", 64, 64, (ctx) => {
+      const halo = ctx.createRadialGradient(32, 32, 0, 32, 32, 32);
+      halo.addColorStop(0, "rgba(255,255,255,0.55)");
+      halo.addColorStop(0.3, "rgba(255,255,255,0.22)");
+      halo.addColorStop(1, "rgba(255,255,255,0)");
+      ctx.fillStyle = halo;
       ctx.fillRect(0, 0, 64, 64);
-      ctx.fillStyle = "#fff";
-      ctx.beginPath();
-      ctx.moveTo(32, 0);
-      ctx.quadraticCurveTo(35, 29, 64, 32);
-      ctx.quadraticCurveTo(35, 35, 32, 64);
-      ctx.quadraticCurveTo(29, 35, 0, 32);
-      ctx.quadraticCurveTo(29, 29, 32, 0);
-      ctx.fill();
+      const core = ctx.createRadialGradient(32, 32, 0, 32, 32, 9);
+      core.addColorStop(0, "rgba(255,255,255,1)");
+      core.addColorStop(0.55, "rgba(255,255,255,0.85)");
+      core.addColorStop(1, "rgba(255,255,255,0)");
+      ctx.fillStyle = core;
+      ctx.fillRect(0, 0, 64, 64);
     });
-    this.sparks = SPARK_AT.slice(0, SPARKS).map(([u, v, s]) =>
+    this.moteAt = SPARK_AT.slice(0, SPARKS).map(([u, v]) => [left + bw * u, q.yt + bh * v]);
+    this.moteRise = bh * 0.09;
+    this.sparks = SPARK_AT.slice(0, SPARKS).map(([, , s], i) =>
       this.scene.add
-        .image(left + bw * u, q.yt + bh * v, sparkKey)
-        .setDisplaySize(bw * 0.075 * s, bw * 0.075 * s)
+        .image(this.moteAt[i]![0], this.moteAt[i]![1], sparkKey)
+        .setDisplaySize(bw * 0.07 * s, bw * 0.07 * s)
         .setDepth(DEPTH.SPARK)
+        .setBlendMode(Phaser.BlendModes.ADD)
         .setVisible(false),
     );
   }
@@ -315,10 +330,14 @@ export class CutStage {
       const on = i < look.sparkles && s.strength > 0;
       sp.setVisible(on);
       if (!on) return;
-      const tw = 0.5 + 0.5 * Math.sin(now / 180 + i * 1.9);
-      sp.setAlpha(0.35 + 0.65 * tw)
-        .setTint(legend ? LEGEND.core : t.core)
-        .setAngle(tw * 14);
+      // each mote climbs slowly from where it sits and fades in and out as it goes (its own pace and phase)
+      const life = (now / (3200 + i * 260) + i * 0.37) % 1;
+      const home = this.moteAt[i];
+      if (home)
+        sp.setPosition(home[0] + Math.sin(life * 6.28 + i) * 4, home[1] - life * this.moteRise);
+      sp.setAlpha(Math.sin(Math.PI * life) * (0.55 + 0.45 * Math.sin(now / 210 + i * 1.9))).setTint(
+        legend ? LEGEND.core : t.core,
+      );
     });
 
     if (a.leaf > 0.01 && !this.sprigs.length) {

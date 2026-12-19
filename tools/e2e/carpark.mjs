@@ -226,11 +226,57 @@ await open(22);
   await shot(page, "carpark-5-won");
   const save = await readSave(page);
   const cp = save?.business?.carPark ?? {};
+  // RULE CHANGE (developer 2026-12-19, the shared result card): the stars are painted ones on the card, no longer "⭐" letters in the text.
+  const starsShown = await page
+    .$eval('[data-testid="carpark-result-stars"]', (e) => Number(e.dataset.stars))
+    .catch(() => -1);
   check(
     "P7a a clean run: the lot is clear, three stars",
-    /The lot is clear/.test(t) && /⭐⭐⭐/.test(t) && cp.stars === 3 && cp.rounds === 1,
+    /The lot is clear/.test(t) && starsShown === 3 && cp.stars === 3 && cp.rounds === 1,
     cp,
   );
+  // RC1 (developer 2026-12-19, the shared result card): the card is fitted whole into every window, with no sideways scroll, every button 48 px, and the
+  // medallion and the three stars inside the card; photographs of each size go to out/resultcard-*.png.
+  for (const [w, h] of [
+    [320, 568],
+    [390, 844],
+    [844, 390],
+    [1280, 720],
+  ]) {
+    await page.setViewport({ width: w, height: h, deviceScaleFactor: 1 });
+    await sleep(700);
+    const fit = await page.evaluate(() => {
+      const card = document.querySelector('[data-testid="carpark-result"] .rc-card');
+      if (!card) return null;
+      const r = card.getBoundingClientRect();
+      const btns = [...card.querySelectorAll(".rc-btn")].map(
+        (b) => b.getBoundingClientRect().height,
+      );
+      const emblem = card.querySelector(".rc-emblem")?.getBoundingClientRect();
+      return {
+        inside:
+          r.left >= -1 && r.right <= innerWidth + 1 && r.top >= -1 && r.bottom <= innerHeight + 1,
+        small: btns.filter((x) => x < 47.5).length,
+        buttons: btns.length,
+        sideways: document.documentElement.scrollWidth > innerWidth,
+        emblemIn: !!emblem && emblem.top >= -1,
+        stars: card.querySelectorAll(".rc-star").length,
+      };
+    });
+    await shot(page, `resultcard-${w}x${h}`);
+    check(
+      `RC1 the result card at ${w} x ${h}: inside the window, 48 px buttons, no sideways scroll, medallion and three stars`,
+      !!fit &&
+        fit.inside &&
+        fit.small === 0 &&
+        fit.buttons >= 1 &&
+        !fit.sideways &&
+        fit.emblemIn &&
+        fit.stars === 3,
+      fit,
+    );
+  }
+  await page.setViewport({ width: 390, height: 844, deviceScaleFactor: 1 });
   check(
     "P7b the business day is done and money and stock are untouched",
     cp.doneDay === save.business.calendar.businessDay &&

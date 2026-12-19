@@ -1,3 +1,4 @@
+import { ResultCard } from "@/components/kc/common/ResultCard";
 import { FestivalMark } from "../poster/FestivalMark";
 import { formatUsd } from "@/game/money";
 import type { FestivalReward } from "@/game/festival/rewards";
@@ -1319,120 +1320,81 @@ export function FestivalGame({
       ) : null}
 
       {phase === "result" && result ? (
-        <div className="fest-veil" data-testid="fest-result" data-won={result.won}>
+        <>
           {result.won ? (
             // (clipped, so the falling picture never makes the cards' layer scroll)
-            <span className="fest-confetti-box">
+            <span className="fest-confetti-box" style={{ zIndex: 31 }}>
               <img src={festivalUrl(UI_ART.confetti)} alt="" className="fest-confetti" />
             </span>
           ) : null}
-          <section className="fest-card fest-split">
-            <div className="fest-col">
-              {result.won ? (
-                <img src={festivalUrl(UI_ART.firstTrophy)} alt="" className="fest-trophy" />
-              ) : null}
-              <h2 className="fest-title">
-                {!result.won
-                  ? "So close!"
-                  : after !== null
-                    ? `Stage ${stage} won!`
-                    : "You win the festival!"}
-              </h2>
-              <p className="fest-quote">
-                {chefName}: “{result.won ? lines.beaten : lines.won}”
-              </p>
-              <p className="fest-versus" data-testid="fest-result-scores">
-                <strong>{result.score}</strong> <span>vs</span> <strong>{result.rival}</strong>
-              </p>
-              <p
-                className="fest-stars"
-                role="img"
-                aria-label={`${result.stars} of 3 stars`}
-                data-testid="fest-result-stars"
-                data-stars={result.stars}
-              >
-                {[1, 2, 3].map((n) => (
-                  <img
-                    key={n}
-                    src={festivalUrl(UI_ART.star)}
-                    alt=""
-                    className={n <= result.stars ? "" : "off"}
-                  />
-                ))}
-              </p>
-              {result.won && reward && (reward.prize || reward.hype || reward.reputation) ? (
-                <p className="fest-reward" data-testid="fest-reward">
-                  {[
+          <ResultCard
+            testId="fest-result"
+            data={{ won: result.won }}
+            tone={result.won ? "win" : "fail"}
+            emblem={`fest-${event.id}`}
+            hero={
+              result.won && after === null
+                ? { kind: "picture", src: festivalUrl(UI_ART.firstTrophy) }
+                : { kind: "paige", pose: result.won ? "cheer" : "oops" }
+            }
+            title={
+              !result.won
+                ? "So close!"
+                : after !== null
+                  ? `Stage ${stage} won!`
+                  : "You win the festival!"
+            }
+            sub={
+              <span data-testid="fest-result-scores">
+                {result.score} <span className="rc-vs">vs</span> {result.rival}
+              </span>
+            }
+            stars={result.stars}
+            reward={
+              result.won && reward && (reward.prize || reward.hype || reward.reputation)
+                ? [
                     reward.prize ? `+${formatUsd(reward.prize)} prize` : "",
                     reward.hype ? `+${reward.hype} Hype` : "",
                     reward.reputation ? `+${reward.reputation} reputation` : "",
                   ]
                     .filter(Boolean)
-                    .join(" · ")}
-                </p>
-              ) : null}
-              <dl className="fest-stats">
-                <div>
-                  <dt>Served</dt>
-                  <dd>
-                    {result.served}/{result.orders}
-                  </dd>
-                </div>
-                <div>
-                  <dt>Perfect</dt>
-                  <dd>{Math.round(result.accuracy * 100)}%</dd>
-                </div>
-                <div>
-                  <dt>Best combo</dt>
-                  <dd>x{result.bestCombo}</dd>
-                </div>
-                <div>
-                  <dt>Wasted</dt>
-                  <dd>{result.wasted}</dd>
-                </div>
-              </dl>
-            </div>
-            <div className="fest-col">
-              {result.won ? null : (
-                <p className="fest-tip" data-testid="fest-tip">
-                  💡{" "}
+                    .join(" · ")
+                : null
+            }
+            rewardTestId="fest-reward"
+            stats={[
+              { label: "Served", text: `${result.served}/${result.orders}` },
+              { label: "Perfect", text: `${Math.round(result.accuracy * 100)}%` },
+              { label: "Best combo", text: `x${result.bestCombo}` },
+              { label: "Wasted", text: result.wasted },
+            ]}
+            notes={[
+              <span key="q">
+                {chefName}: “{result.won ? lines.beaten : lines.won}”
+              </span>,
+              result.won ? null : (
+                <span key="t" data-testid="fest-tip">
                   {result.lost > 0
                     ? "Serve whoever has waited longest first."
                     : result.wasted > 0
                       ? "Take food off as soon as the bell shows."
                       : "Serve one after another to build a combo."}
-                </p>
-              )}
-              {result.won && after !== null ? (
-                <>
-                  <p className="fest-new" data-testid="fest-unlocked">
-                    Stage {after}: {rivalOf(event.rivals[stageIndex(after)]).chefName} ·{" "}
-                    {newsLine(event, after)}
-                  </p>
-                  <button
-                    type="button"
-                    className="fest-primary"
-                    onClick={ui(() => onStage(after))}
-                    data-testid="fest-next"
-                  >
-                    Next rival
-                  </button>
-                </>
-              ) : null}
-              {result.won && stage === FESTIVAL_STAGES && nextNote ? (
-                <p className="fest-new" data-testid="fest-next-festival">
-                  🔓 {nextNote}
-                </p>
-              ) : null}
-              <button
-                type="button"
-                className={result.won && after !== null ? "fest-secondary" : "fest-primary"}
-                onClick={ui(onAgain)}
-                data-testid="fest-again"
-              >
-                {result.won ? "Play again" : "Try again"}
-              </button>
-              {!result.won && stage !== null && onBoost ? (
+                </span>
+              ),
+              result.won && after !== null ? (
+                <span key="u" data-testid="fest-unlocked">
+                  Stage {after}: {rivalOf(event.rivals[stageIndex(after)]).chefName} ·{" "}
+                  {newsLine(event, after)}
+                </span>
+              ) : null,
+              result.won && stage === FESTIVAL_STAGES && nextNote ? (
+                <span key="n" data-testid="fest-next-festival">
+                  {nextNote}
+                </span>
+              ) : null,
+            ].filter(Boolean)}
+            extra={
+              !result.won && stage !== null && onBoost ? (
                 <>
                   {/* the "try again with help" is every festival's (developer 2026-12-17); only the PASS stays the required festival's */}
                   {keepGoingDue(losses) ? (
@@ -1457,28 +1419,43 @@ export function FestivalGame({
                     />
                   ) : null}
                 </>
-              ) : null}
-              <div className="fest-row">
-                <button
-                  type="button"
-                  className="fest-secondary"
-                  onClick={ui(onList)}
-                  data-testid="fest-to-list"
-                >
-                  All festivals
-                </button>
-                <button
-                  type="button"
-                  className="fest-secondary"
-                  onClick={ui(onExit)}
-                  data-testid="fest-to-kitchen"
-                >
-                  Kitchen
-                </button>
-              </div>
-            </div>
-          </section>
-        </div>
+              ) : null
+            }
+            primary={
+              result.won && after !== null
+                ? {
+                    label: "Next rival",
+                    onClick: ui(() => onStage(after)),
+                    testId: "fest-next",
+                    icon: "play",
+                  }
+                : {
+                    label: result.won ? "Play again" : "Try again",
+                    onClick: ui(onAgain),
+                    testId: "fest-again",
+                    icon: "retry",
+                  }
+            }
+            actions={[
+              {
+                label: "Play again",
+                onClick: ui(onAgain),
+                testId: "fest-again",
+                icon: "retry",
+                hidden: !(result.won && after !== null),
+              },
+            ]}
+            row={[
+              {
+                label: "All festivals",
+                onClick: ui(onList),
+                testId: "fest-to-list",
+                icon: "list",
+              },
+              { label: "Kitchen", onClick: ui(onExit), testId: "fest-to-kitchen", icon: "exit" },
+            ]}
+          />
+        </>
       ) : null}
     </div>
   );

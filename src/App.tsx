@@ -19,6 +19,7 @@ import {
   type CollectionItem,
 } from "@/game/collection/collection";
 import { withFreePlayWin, type FreePlayGame } from "@/game/restaurant/playHype";
+import { withDessertCleared } from "@/game/business/dessertProgress";
 import { applyFestivalResult, NO_REWARD } from "@/game/festival/rewards";
 import {
   REPUTATION,
@@ -1424,8 +1425,13 @@ export function App() {
     const current = saveRef.current;
     if (!RESTAURANT_MODE || !current) return;
     // a van level can be cleared twice (business/vanClears.ts): the clear is counted here, with the win
+    // …and a dessert won is kept as the farthest one reached (business/dessertProgress.ts), so Dessert Run opens on the next one after a restart
     const counted =
-      game === "kitchen-dispatch" && level !== undefined ? withVanClear(current, level) : current;
+      game === "kitchen-dispatch" && level !== undefined
+        ? withVanClear(current, level)
+        : game === "dessert-run" && level !== undefined
+          ? withDessertCleared(current, level)
+          : current;
     const paid = withFreePlayWin(counted, game, stars);
     const next = msLeft === undefined ? paid : withBadgeEvent(paid, { kind: "timed-win", msLeft });
     if (next !== current) persist(next);
@@ -6632,6 +6638,7 @@ export function App() {
           tipsOff={assistantApi.tipsOff}
           onTips={paigeTips}
           onGo={openPaigeTask}
+          onDare={(action) => handleDare(action)}
           onClose={() => setPaigeNotebook(false)}
         />
       ) : null}

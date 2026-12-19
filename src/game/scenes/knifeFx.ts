@@ -287,8 +287,9 @@ export class KnifeFx {
   }
 
   /**
-   * A star that pops at the tip: four long thin rays and four short ones over
-   * a soft glow — a lens flare. `big` for Perfect Slice and the last cut.
+   * The flash that pops at the tip of the blade (developer 2026-12-19, "remove the ai logo type effect and add something better": the four-pointed star looked like an AI logo): a
+   * soft glow with a bright core, one thin horizontal streak (the way light flares along a blade), a ring that opens and eight short sparks thrown outward. `big` for Perfect
+   * Slice and the last cut.
    */
   private star(at: Pt, tier: BladeTier, big = false): void {
     const s = this.scene;
@@ -299,30 +300,35 @@ export class KnifeFx {
     g.fillCircle(0, 0, L * 0.7);
     g.fillStyle(0xffffff, 0.45);
     g.fillCircle(0, 0, L * 0.28);
-    const ray = (a: number, len: number, wide: number, alpha: number) => {
-      const c = Math.cos(a);
-      const sn = Math.sin(a);
+    const streak = (len: number, thick: number, alpha: number) => {
       g.fillStyle(0xffffff, alpha);
-      g.fillTriangle(c * len, sn * len, -sn * wide, c * wide, sn * wide, -c * wide);
-      g.fillTriangle(-c * len, -sn * len, -sn * wide, c * wide, sn * wide, -c * wide);
+      g.fillEllipse(0, 0, len * 2, thick * 2);
     };
-    ray(0, L * 1.4, L * 0.07, 0.95);
-    ray(Math.PI / 2, L * 1.4, L * 0.07, 0.95);
-    ray(Math.PI / 4, L * 0.6, L * 0.05, 0.6);
-    ray(-Math.PI / 4, L * 0.6, L * 0.05, 0.6);
-    g.setScale(0.15).setRotation(-0.25);
+    streak(L * 1.5, L * 0.06, 0.9);
+    streak(L * 0.9, L * 0.15, 0.25);
+    g.lineStyle(Math.max(1.5, L * 0.05), warm, 0.85);
+    g.strokeCircle(0, 0, L * 0.5);
+    g.lineStyle(Math.max(1.5, L * 0.045), 0xffffff, 0.9);
+    for (let i = 0; i < 8; i++) {
+      const a = (i * Math.PI) / 4 + Math.PI / 8;
+      g.lineBetween(
+        Math.cos(a) * L * 0.62,
+        Math.sin(a) * L * 0.62,
+        Math.cos(a) * L * (i % 2 ? 0.86 : 1.05),
+        Math.sin(a) * L * (i % 2 ? 0.86 : 1.05),
+      );
+    }
+    g.setScale(0.25);
     s.tweens.add({
       targets: g,
       scale: 1,
-      rotation: 0.2,
       duration: 170,
-      ease: Phaser.Math.Easing.Back.Out,
+      ease: Phaser.Math.Easing.Cubic.Out,
       onComplete: () =>
         s.tweens.add({
           targets: g,
           alpha: 0,
-          scale: 0.7,
-          rotation: 0.5,
+          scale: 1.25,
           duration: big ? 420 : 300,
           onComplete: () => g.destroy(),
         }),
@@ -422,8 +428,9 @@ export class KnifeFx {
       this.glow.fillCircle(c.x, c.y, line * 2.6);
       this.glow.fillTriangle(c.x - f * 1.6, c.y, c.x, c.y - line * 0.8, c.x, c.y + line * 0.8);
       this.glow.fillTriangle(c.x + f * 1.6, c.y, c.x, c.y - line * 0.8, c.x, c.y + line * 0.8);
-      this.glow.fillTriangle(c.x, c.y - f, c.x - line * 0.8, c.y, c.x + line * 0.8, c.y);
-      this.glow.fillTriangle(c.x, c.y + f * 0.6, c.x - line * 0.8, c.y, c.x + line * 0.8, c.y);
+      // (no vertical rays: with them the head of the glint was a four-pointed star, the "AI logo" look the developer asked to remove, 2026-12-19; a soft halo instead)
+      this.glow.fillStyle(0xffffff, 0.18 * fade);
+      this.glow.fillCircle(c.x, c.y, line * 5.5);
     }
     // Perfect Slice / the last cut: the whole blade flashes white.
     const fk = (now - this.flashT) / (still ? KNIFE_FX.FLASH_MS * 0.5 : KNIFE_FX.FLASH_MS);

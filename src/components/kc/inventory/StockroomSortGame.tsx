@@ -40,6 +40,7 @@ import { landscapeGameArt } from "@/game/landscapeArt";
 import { tourDue } from "@/game/poster/tourData";
 import { useGameTour } from "../poster/tourBus";
 import { fitCard } from "../common/useFitScale";
+import { ResultCard } from "../common/ResultCard";
 import { TimeUpCard } from "@/components/kc/ads/TimeUpCard";
 import { NO_GAME_ADS, SORT_EXTRA_SECONDS, type GameAdsApi } from "@/game/ads/gameAds";
 
@@ -1167,125 +1168,84 @@ export function StockroomSortGame({
       ) : null}
 
       {phase === "done" && result ? (
-        <div
-          className="absolute inset-0 z-40 flex items-center justify-center overflow-hidden bg-black/70 p-5"
-          data-testid="stock-result"
-          data-stars={result.stars}
-        >
-          <div
-            ref={fitCard}
-            className="kc-fit relative m-auto w-full max-w-[340px] px-[22px] pb-[50px] pt-[96px] text-center land:pb-[40px] land:pt-[80px]"
-          >
-            <span
-              aria-hidden
-              className="pointer-events-none absolute inset-0"
-              style={{
-                borderStyle: "solid",
-                borderWidth: "82px 17px 19px 17px",
-                borderImage: `url(${fsUrl("result-panel")}) 124 26 29 26 fill / 82px 17px 19px 17px stretch`,
-              }}
-            />
-            <p className="absolute inset-x-0 top-[34px] font-display text-[20px] font-extrabold text-[#fff3d6] [text-shadow:0_2px_3px_rgba(90,20,10,0.8)]">
-              {result.stars === 3
-                ? "Perfectly stocked!"
-                : result.stars > 0
-                  ? "Stocked!"
-                  : "Time's up"}
-            </p>
-            <p
-              className="relative flex items-center justify-center gap-1.5"
-              aria-label={`${result.stars} of 3 stars`}
-            >
-              {[1, 2, 3].map((n) => (
-                <Art
-                  key={n}
-                  name={n <= result.stars ? "star-full" : "star-empty"}
-                  className={cn("h-[46px] w-auto", n === 2 && "-translate-y-1")}
-                />
-              ))}
-            </p>
-            <p
-              className="relative mt-2 font-ui text-[15px] font-black text-walnut-dark"
-              data-testid="stock-final-score"
-            >
-              {result.score.toLocaleString("en-US")}
-              {result.effects.newBest ? (
-                <span className="ml-1.5 text-copper">new best!</span>
-              ) : null}
-            </p>
-            <p className="relative mt-0.5 font-ui text-[12.5px] font-bold text-walnut/70">
-              {result.stocked} of {sets} sets stocked
-            </p>
-            {practice ? (
-              <p className="relative mt-1 font-ui text-[12.5px] font-bold text-walnut/65">
+        <ResultCard
+          testId="stock-result"
+          data={{ stars: result.stars }}
+          tone={result.stars > 0 ? "win" : "fail"}
+          emblem="mg-stockroom"
+          hero={{ kind: "paige", pose: result.stars > 0 ? "cheer" : "oops" }}
+          title={
+            result.stars === 3 ? "Perfectly stocked!" : result.stars > 0 ? "Stocked!" : "Time's up"
+          }
+          sub={result.effects.newBest ? "New best!" : undefined}
+          stars={result.stars}
+          stats={[
+            {
+              icon: "target",
+              label: "Score",
+              text: result.score.toLocaleString("en-US"),
+              testId: "stock-final-score",
+            },
+            { icon: "check", label: "Stocked", text: `${result.stocked} of ${sets} sets` },
+          ]}
+          reward={
+            practice
+              ? null
+              : `${result.effects.hype > 0 ? `+${result.effects.hype} Hype` : "No Hype this time"}${
+                  result.effects.badge ? " · new shelf badge!" : ""
+                }`
+          }
+          rewardTestId="stock-reward"
+          notes={[
+            practice ? (
+              <span key="p">
                 {isFirst ? firstRoundLine(result.stars) : "Extra round: no reward"}
-              </p>
-            ) : (
-              <p
-                className="relative mt-1 font-ui text-[13px] font-extrabold text-olive"
-                data-testid="stock-reward"
-              >
-                {result.effects.hype > 0 ? `⚡ +${result.effects.hype} Hype` : "No Hype this time"}
-                {result.effects.badge ? " · 🏅 new shelf badge!" : ""}
-              </p>
-            )}
-            {!practice && (result.effects.bigHype ?? 0) > 0 ? (
-              <p
-                className="relative mt-1 font-ui text-[13px] font-extrabold text-copper"
-                data-testid="stock-big-delivery"
-              >
-                🎉 Whole delivery stocked ({result.effects.boards} shelves): ⚡ +
-                {result.effects.bigHype} Hype
-              </p>
-            ) : null}
-            {!practice && roundFor(save, playerLevel) && (result.effects.boards ?? 0) > 0 ? (
-              <p
-                className="relative mt-1 font-ui text-[12.5px] font-bold text-walnut-dark"
-                data-testid="stock-chain"
-              >
-                🗄️ {boardsLeft(save, playerLevel)} more shelf
-                {boardsLeft(save, playerLevel) === 1 ? "" : "ves"}: finish them all for ⚡ +
+              </span>
+            ) : null,
+            !practice && (result.effects.bigHype ?? 0) > 0 ? (
+              <span key="b" data-testid="stock-big-delivery">
+                Whole delivery stocked ({result.effects.boards} shelves): +{result.effects.bigHype}{" "}
+                Hype
+              </span>
+            ) : null,
+            !practice && roundFor(save, playerLevel) && (result.effects.boards ?? 0) > 0 ? (
+              <span key="c" data-testid="stock-chain">
+                {boardsLeft(save, playerLevel)} more shelf
+                {boardsLeft(save, playerLevel) === 1 ? "" : "ves"}: finish them all for +
                 {bigDeliveryHype((result.effects.boards ?? 0) + boardsLeft(save, playerLevel))} Hype
-              </p>
-            ) : null}
-            {!practice && result.effects.badge ? (
+              </span>
+            ) : null,
+          ].filter(Boolean)}
+          extra={
+            !practice && result.effects.badge ? (
               <SrArt
                 name={`badge-${String(Math.max(1, badgesOf(save))).padStart(2, "0")}`}
-                className="relative mx-auto mt-1 h-[52px] w-[52px] object-contain"
+                className="mx-auto mt-2 h-[52px] w-[52px] object-contain"
               />
-            ) : null}
-            {result.stars > 0 ? (
-              <span
-                className="absolute right-3 top-[88px] w-[76px] -rotate-12 opacity-90"
-                aria-hidden
-              >
-                <SrArt name="stamp" className="w-full" />
-                <span className="absolute inset-0 grid place-items-center font-display text-[11px] font-black uppercase tracking-wide text-[#b4361f]">
-                  Stocked
-                </span>
-              </span>
-            ) : null}
-            <div className="relative mt-3 grid gap-2">
-              {!practice && roundFor(save, playerLevel) ? (
-                <SortButton onClick={nextBoard} testId="stock-next">
-                  Next shelf
-                </SortButton>
-              ) : null}
-              <SortButton
-                quiet={!practice && !!roundFor(save, playerLevel)}
-                onClick={onExit}
-                testId="stock-done"
-              >
-                Done
-              </SortButton>
-              {!practice ? (
-                <SortButton quiet onClick={again} testId="stock-again">
-                  Play again
-                </SortButton>
-              ) : null}
-            </div>
-          </div>
-        </div>
+            ) : null
+          }
+          primary={
+            !practice && roundFor(save, playerLevel)
+              ? { label: "Next shelf", onClick: nextBoard, testId: "stock-next", icon: "play" }
+              : { label: "Done", onClick: onExit, testId: "stock-done", icon: "check" }
+          }
+          row={[
+            {
+              label: "Done",
+              onClick: onExit,
+              testId: "stock-done",
+              icon: "exit",
+              hidden: practice || !roundFor(save, playerLevel),
+            },
+            {
+              label: "Play again",
+              onClick: again,
+              testId: "stock-again",
+              icon: "retry",
+              hidden: practice,
+            },
+          ]}
+        />
       ) : null}
 
       {hasPrepCook && phase === "ready" ? (

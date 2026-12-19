@@ -737,3 +737,195 @@
 .kc-reduced-motion .pn-switch span {
   transition: none;
 }
+
+/* ── today's dare (developer 2026-12-19): a card above the lists, in the to-do's colours ── */
+.pn-dare {
+  padding: 16px 8px 8px;
+}
+.pn-dare-card {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 8px 10px 8px;
+  border-radius: 12px;
+  background: #fffaec;
+  box-shadow: 0 1px 3px rgba(120, 80, 30, 0.18);
+  color: #4a2c14;
+}
+.pn-dare-kicker {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 0;
+  font-family: var(--font-ui);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: #b0601a;
+}
+.pn-dare-chip {
+  flex: none;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: #f3d9a0;
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  color: #6a3d12;
+}
+.pn-dare-chip[data-status="accepted"] {
+  background: #d6e8a8;
+  color: #2f5e12;
+}
+.pn-dare-chip[data-status="won"] {
+  background: #4a9b27;
+  color: #fff;
+}
+.pn-dare-chip[data-status="declined"] {
+  background: #e6dccb;
+  color: #7a6a52;
+}
+.pn-dare-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 18px;
+  font-weight: 900;
+  line-height: 1.15;
+}
+.pn-dare-ask {
+  margin: 0;
+  font-family: var(--font-hand);
+  font-size: 17px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+.pn-dare-progress {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 2px;
+}
+.pn-dare-bar {
+  flex: 1;
+  height: 10px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: rgba(120, 80, 30, 0.18);
+}
+.pn-dare-bar span {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(#e8941f, #b96a0c);
+  transition: width 0.3s ease;
+}
+.pn-dare-count {
+  margin: 0;
+  font-family: var(--font-ui);
+  font-size: 12.5px;
+  font-weight: 800;
+  color: #6b4a22;
+}
+.pn-dare-how,
+.pn-dare-total {
+  margin: 0;
+  font-family: var(--font-ui);
+  font-size: 12.5px;
+  font-weight: 700;
+  line-height: 1.25;
+  color: #7a6040;
+}
+.pn-dare-prize {
+  margin: 0;
+  font-family: var(--font-ui);
+  font-size: 12.5px;
+  font-weight: 800;
+  color: #b0601a;
+}
+.pn-dare-note {
+  margin: 2px 0 0;
+  font-family: var(--font-hand);
+  font-size: 17px;
+  font-weight: 700;
+  line-height: 1.2;
+  color: #6b5a34;
+}
+.pn-dare-won {
+  color: #2f6e14;
+}
+.pn-dare-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 4px;
+}
+.pn-dare-btn {
+  flex: 1;
+  min-height: 48px;
+  border: 2px solid #e1bf7e;
+  border-radius: 999px;
+  background: #fff3d6;
+  font-family: var(--font-display);
+  font-size: 15px;
+  font-weight: 900;
+  color: #5a3414;
+}
+.pn-dare-take {
+  border-color: #f0c466;
+  background: linear-gradient(#e8941f, #b96a0c);
+  color: #fffbef;
+  text-shadow: 0 1px 0 rgba(0, 0, 0, 0.3);
+}
+.pn-dare-total {
+  margin-top: 2px;
+  font-size: 11.5px;
+  opacity: 0.85;
+}
+.pn-group-dare .pn-medal {
+  background: #b0301f;
+}
+.pn-group-dare .pn-ribbon {
+  background: linear-gradient(#d8452c, #a02012);
+}
+.pn-art .pn-group-dare .pn-ribbon {
+  background: none;
+}
+.pn-art .pn-dare {
+  padding: 15px 10px 10px;
+}
+/* a phone on its side: the dare is a third column and its card scrolls */
+@media (max-height: 460px) {
+  [data-orient="landscape"] .pn-page .pn-scroll:has(.pn-group-dare) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  [data-orient="landscape"] .pn-scroll:has(.pn-group-dare) .pn-ribbon {
+    height: 30px;
+    padding: 0 22px 0 46px;
+    font-size: 13px;
+  }
+  [data-orient="landscape"] .pn-scroll:has(.pn-group-dare) .pn-spark {
+    display: none;
+  }
+  [data-orient="landscape"] .pn-group-dare .pn-dare-how,
+  [data-orient="landscape"] .pn-group-dare .pn-dare-total {
+    display: none;
+  }
+  [data-orient="landscape"] .pn-group-dare .pn-dare-btn {
+    min-height: 48px;
+    font-size: 14px;
+  }
+  [data-orient="landscape"] .pn-group-dare .pn-dare {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 12px 6px 6px;
+  }
+  .pn-dare-card {
+    gap: 2px;
+    padding: 6px 8px;
+  }
+  .pn-dare-title {
+    font-size: 16px;
+  }
+}

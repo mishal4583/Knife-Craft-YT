@@ -147,7 +147,10 @@ console.log("D. the buttons and the empty screens");
 {
   const insp = read("src/components/kc/inventory/DeliveryInspectionGame.tsx");
   assert(
-    /\{unpackOffered\(save, level\) \? \(/.test(insp) &&
+    /unpackOffered\(save, level\)/.test(insp) &&
+      /testId: "insp-unpack"/.test(
+        insp,
+      ) /* RULE CHANGE 2026-12-19: the buttons are `ResultCard` actions now */ &&
       !/piecesWaiting\(save\) > 0 && pendingInspections/.test(insp),
     "D1: the inspection's result card asks unpackOffered",
   );

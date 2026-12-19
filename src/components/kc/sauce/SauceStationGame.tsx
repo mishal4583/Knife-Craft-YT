@@ -93,6 +93,7 @@ import { landscapeGameArt } from "@/game/landscapeArt";
 import { tourDue } from "@/game/poster/tourData";
 import { useGameTour } from "../poster/tourBus";
 import { fitCard } from "../common/useFitScale";
+import { ResultCard } from "../common/ResultCard";
 
 /**
  * SAUCE STATION — the screen (rules: business/sauceStation.ts, plan: docs/planning/SAUCE-STATION-MINIGAME-PLAN-2026-11-08.md).
@@ -2107,97 +2108,42 @@ function ResultPanel({
 }) {
   const e = result.effects;
   return (
-    <div
-      className="absolute inset-0 z-40 flex items-center justify-center overflow-hidden bg-black/70 p-5"
-      data-testid="sauce-result"
-      data-stars={result.stars}
-    >
-      <div
-        ref={fitCard}
-        className="kc-fit relative m-auto w-full max-w-[340px] px-[22px] pb-[50px] pt-[96px] text-center land:pb-[40px] land:pt-[80px]"
-      >
-        <span
-          aria-hidden
-          className="pointer-events-none absolute inset-0"
-          style={{
-            borderStyle: "solid",
-            borderWidth: "82px 17px 19px 17px",
-            borderImage: `url(${import.meta.env.BASE_URL}business/fridge-sort/result-panel.webp) 124 26 29 26 fill / 82px 17px 19px 17px stretch`,
-          }}
-        />
-        <p className="absolute inset-x-0 top-[34px] font-display text-[20px] font-extrabold text-[#fff3d6] [text-shadow:0_2px_3px_rgba(90,20,10,0.8)]">
-          {result.stars === 3
-            ? "Master saucier!"
-            : result.stars > 0
-              ? "Sauce bottled!"
-              : "Back to the pantry"}
-        </p>
-        <p
-          className="relative flex items-center justify-center gap-1.5"
-          aria-label={`${result.stars} of 3 stars`}
-        >
-          {[1, 2, 3].map((n) => (
-            <Art
-              key={n}
-              name={n <= result.stars ? "star-full" : "star-empty"}
-              className={cn("h-[46px] w-auto", n === 2 && "-translate-y-1")}
-            />
-          ))}
-        </p>
-        <p
-          className="relative mt-2 font-ui text-[15px] font-black text-walnut-dark"
-          data-testid="sauce-final-score"
-        >
-          {result.score.toLocaleString("en-US")}
-          {e.newBest ? <span className="ml-1.5 text-copper">new best!</span> : null}
-        </p>
-        <p className="relative mt-0.5 font-ui text-[12.5px] font-bold text-walnut/70">
-          {sauce.name} · {matchPct}% match
-          {result.bottleStars === null ? " · not bottled" : ""}
-        </p>
-        {result.reasons.length > 0 ? (
-          <div
-            className="relative mx-auto mt-1.5 w-fit max-w-full rounded-xl bg-[#7a2a1d]/10 px-2.5 py-1.5 text-left"
-            data-testid="sauce-why"
-          >
-            <p className="font-ui text-[11px] font-black uppercase tracking-wide text-[#8a3a22]">
-              Why not 3 stars
-            </p>
-            {result.reasons.map((r) => (
-              <p key={r} className="font-ui text-[12.5px] font-bold leading-snug text-walnut-dark">
-                {r}
-              </p>
-            ))}
-          </div>
-        ) : null}
-        {practice ? (
-          <p className="relative mt-1 font-ui text-[12.5px] font-bold text-walnut/65">
-            Extra round: no reward, not added to the shelf
-          </p>
-        ) : (
-          <p
-            className="relative mt-1 font-ui text-[13px] font-extrabold text-olive"
-            data-testid="sauce-reward"
-          >
-            {e.hype > 0 ? `⚡ +${e.hype} Hype` : "No Hype this time"}
-            {e.pin ? " · 🎖️ new Saucier pin!" : ""}
-          </p>
-        )}
-        {!practice && e.pin ? (
-          <Sprite
-            sheet="pins"
-            index={Math.min(11, Math.max(0, pins - 1))}
-            emoji="🎖️"
-            className="relative mx-auto mt-1 h-[48px]"
-          />
-        ) : null}
-        {/* Says plainly whether this round put the sauce on the shelf (developer 2026-11-17: "I made 2 sauces and still it is not showing in the shelf") */}
-        {!practice ? (
-          <p
-            className={cn(
-              "relative mt-1 flex items-center justify-center gap-1.5 font-ui text-[13px] font-extrabold",
-              result.stars === 0 ? "text-tomato" : "text-copper",
-            )}
+    <ResultCard
+      testId="sauce-result"
+      data={{ stars: result.stars }}
+      tone={result.stars > 0 ? "win" : "fail"}
+      emblem="mg-sauce"
+      hero={{ kind: "paige", pose: result.stars > 0 ? "cheer" : "oops" }}
+      title={
+        result.stars === 3
+          ? "Master saucier!"
+          : result.stars > 0
+            ? "Sauce bottled!"
+            : "Back to the pantry"
+      }
+      sub={`${e.newBest ? "New best! · " : ""}${sauce.name} · ${matchPct}% match${result.bottleStars === null ? " · not bottled" : ""}`}
+      stars={result.stars}
+      stats={[
+        {
+          icon: "target",
+          label: "Score",
+          text: result.score.toLocaleString("en-US"),
+          testId: "sauce-final-score",
+        },
+      ]}
+      reward={
+        practice
+          ? null
+          : `${e.hype > 0 ? `+${e.hype} Hype` : "No Hype this time"}${e.pin ? " · new Saucier pin!" : ""}`
+      }
+      rewardTestId="sauce-reward"
+      notes={[
+        practice ? <span key="p">Extra round: no reward, not added to the shelf</span> : null,
+        // Says plainly whether this round put the sauce on the shelf (developer 2026-11-17: "I made 2 sauces and still it is not showing in the shelf")
+        !practice ? (
+          <span
+            key="shelf"
+            className="inline-flex items-center gap-1.5"
             data-testid="sauce-shelf-note"
             data-shelved={e.shelved ? "1" : "0"}
           >
@@ -2205,40 +2151,74 @@ function ResultPanel({
               <SauceIcon index={sauceIndex(sauce.id)} emoji={sauce.icon} className="h-8" />
             ) : null}
             {e.mastered
-              ? "🥇 Mastered: gold seal on your Sauce Shelf!"
+              ? "Mastered: gold seal on your Sauce Shelf!"
               : e.shelved
-                ? "✓ Added to your Sauce Shelf!"
+                ? "Added to your Sauce Shelf!"
                 : result.stars === 0 && !alreadyMade
                   ? "Not on the shelf: it needs 1 star"
                   : "Already on your Sauce Shelf"}
-          </p>
-        ) : null}
-        {!practice && e.streak >= 2 ? (
-          <p className="relative mt-1 font-ui text-[12.5px] font-extrabold text-copper">
-            🔥 {e.streak} perfect sauces in a row
-          </p>
-        ) : null}
-        <div className="relative mt-3 grid gap-2">
-          {!practice && left > 0 ? (
-            <SortButton onClick={onNext} testId="sauce-next">
-              {result.stars === 0 ? "Try again · new batch" : `Next sauce · ${left} left`}
-            </SortButton>
+          </span>
+        ) : null,
+        !practice && e.streak >= 2 ? (
+          <span key="st">{e.streak} perfect sauces in a row</span>
+        ) : null,
+      ].filter(Boolean)}
+      extra={
+        <>
+          {result.reasons.length > 0 ? (
+            <div
+              className="mx-auto mt-2 w-full rounded-xl bg-[#7a2a1d]/10 px-2.5 py-1.5 text-left"
+              data-testid="sauce-why"
+            >
+              <p className="font-ui text-[11px] font-black uppercase tracking-wide text-[#8a3a22]">
+                Why not 3 stars
+              </p>
+              {result.reasons.map((r) => (
+                <p key={r} className="font-ui text-[12.5px] font-bold leading-snug text-[#4a2c14]">
+                  {r}
+                </p>
+              ))}
+            </div>
           ) : null}
-          {!practice && left === 0 && onRemake ? (
-            <SortButton onClick={onRemake} testId="sauce-again">
-              ↻ Make it again
-            </SortButton>
+          {!practice && e.pin ? (
+            <Sprite
+              sheet="pins"
+              index={Math.min(11, Math.max(0, pins - 1))}
+              emoji="🎖️"
+              className="mx-auto mt-1 h-[48px]"
+            />
           ) : null}
           {!practice && left === 0 && onWatchAd ? <RoundsAdButton onWatch={onWatchAd} /> : null}
-          <SortButton quiet={!practice && left > 0} onClick={onShelf} testId="sauce-shelf-btn">
-            Sauce Shelf
-          </SortButton>
-          <SortButton quiet={left > 0} onClick={onExit} testId="sauce-done">
-            Done
-          </SortButton>
-        </div>
-      </div>
-    </div>
+        </>
+      }
+      primary={
+        !practice && left > 0
+          ? {
+              label: result.stars === 0 ? "Try again · new batch" : `Next sauce · ${left} left`,
+              onClick: onNext,
+              testId: "sauce-next",
+              icon: "play",
+            }
+          : !practice && left === 0 && onRemake
+            ? {
+                label: "Make it again",
+                onClick: onRemake,
+                testId: "sauce-again",
+                icon: "retry",
+              }
+            : { label: "Sauce Shelf", onClick: onShelf, testId: "sauce-shelf-btn", icon: "list" }
+      }
+      row={[
+        {
+          label: "Sauce Shelf",
+          onClick: onShelf,
+          testId: "sauce-shelf-btn",
+          icon: "list",
+          hidden: !((!practice && left > 0) || (!practice && left === 0 && onRemake)),
+        },
+        { label: "Done", onClick: onExit, testId: "sauce-done", icon: "exit" },
+      ]}
+    />
   );
 }
 

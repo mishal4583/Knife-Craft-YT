@@ -1192,8 +1192,9 @@ try {
           "read before the save moves on",
         );
         assert.ok(
+          // RULE CHANGE (developer 2026-12-19, the shared result card): the done button is a `ResultCard` action (`testId: "kd-done"`), the first-win note keeps its attribute.
           game.includes('data-testid="kd-first-win"') &&
-            game.includes('data-testid="kd-done"') &&
+            game.includes('testId: "kd-done"') &&
             game.includes("Open for service"),
         );
         assert.ok(

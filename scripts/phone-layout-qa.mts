@@ -53,21 +53,14 @@ console.log("A. Overlays that fit a short screen");
     bad,
   );
 
+  // RULE CHANGE (developer 2026-12-19, the shared result card): the five games' RESULT cards are no longer drawn here; they end through `ResultCard`, which fits itself
+  // whole into its room with `FitInBox` (never scrolls). `result-card-qa` guards that every game uses it; the guides and pause cards below stay as they were.
   const plain = [
-    [
-      "src/components/kc/inventory/FridgeSortGame.tsx",
-      ["sort-guide", "sort-paused", "sort-result"],
-    ],
-    [
-      "src/components/kc/inventory/StockroomSortGame.tsx",
-      ["stock-guide", "stock-paused", "stock-result"],
-    ],
-    [
-      "src/components/kc/sauce/SauceStationGame.tsx",
-      ["sauce-guide", "sauce-paused", "sauce-result"],
-    ],
-    ["src/components/kc/inventory/DeliveryInspectionGame.tsx", ["insp-paused", "insp-result"]],
-    ["src/components/kc/restaurant/FridgeCheckGame.tsx", ["fc-paused", "fc-result"]],
+    ["src/components/kc/inventory/FridgeSortGame.tsx", ["sort-guide", "sort-paused"]],
+    ["src/components/kc/inventory/StockroomSortGame.tsx", ["stock-guide", "stock-paused"]],
+    ["src/components/kc/sauce/SauceStationGame.tsx", ["sauce-guide", "sauce-paused"]],
+    ["src/components/kc/inventory/DeliveryInspectionGame.tsx", ["insp-paused"]],
+    ["src/components/kc/restaurant/FridgeCheckGame.tsx", ["fc-paused"]],
   ] as const;
   const notScrolling: string[] = [];
   for (const [f, ids] of plain) {

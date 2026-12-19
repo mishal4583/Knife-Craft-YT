@@ -23,6 +23,7 @@ import { landscapeGameArt } from "@/game/landscapeArt";
 import { tourDue } from "@/game/poster/tourData";
 import { useGameTour } from "../poster/tourBus";
 import { fitCard } from "../common/useFitScale";
+import { ResultCard } from "../common/ResultCard";
 
 type Phase = "playing" | "paused" | "failed" | "won";
 const art = (name: string) => `${import.meta.env.BASE_URL}business/carpark/${name}.webp`;
@@ -502,83 +503,86 @@ export function CarParkGame({
         </Overlay>
       ) : null}
       {phase === "failed" && passed ? (
-        <Overlay title="Lot cleared!" icon="🎉">
-          <p>The ad cleared it for you. No stars this time.</p>
-          <button
-            className="mt-4 w-full rounded-xl bg-[#397c46] px-4 py-3 font-black text-white"
-            onClick={onExit}
-          >
-            Back to the kitchen
-          </button>
-        </Overlay>
+        <ResultCard
+          testId="carpark-result"
+          data={{ phase: "passed" }}
+          emblem="mg-car-park"
+          hero={{ kind: "paige", pose: "thumbs" }}
+          title="Lot cleared!"
+          notes={["The ad cleared it for you. No stars this time."]}
+          primary={{ label: "Back to the kitchen", onClick: onExit, icon: "exit" }}
+        />
       ) : null}
       {phase === "failed" && !passed ? (
-        <Overlay
+        <ResultCard
+          testId="carpark-result"
+          data={{ phase: "failed" }}
+          tone="fail"
+          emblem="mg-car-park"
+          hero={{ kind: "picture", src: art("neighbour-angry") }}
           title="The neighbour called a tow truck!"
-          icon="📣"
-          picture={art("neighbour-angry")}
-        >
-          <p>Three honks. Take a breath and try the same lot again.</p>
-          {continued || !keepGoingDue(fails) ? null : (
-            <GameAdButton
-              key={`continue-${fails}`}
-              ads={ads}
-              spot="car_park_continue"
-              title="3 more honks"
-              note="Keep this lot as it is now"
-              onRewarded={keepGoing}
-            />
-          )}
-          {fails >= PASS_AFTER_TRIES ? (
-            <GameAdButton
-              key={`pass-${fails}`}
-              ads={ads}
-              spot="car_park_pass"
-              title="clear this lot"
-              note="Counts as done · no stars"
-              onRewarded={() => setPassed(true)}
-            />
-          ) : null}
-          <button
-            className="mt-4 w-full rounded-xl bg-[#397c46] px-4 py-3 font-black text-white"
-            onClick={retry}
-          >
-            Try again
-          </button>
-          <button
-            className="mt-2 w-full rounded-xl border border-[#b68b58] px-4 py-3 font-bold"
-            onClick={onExit}
-          >
-            Leave
-          </button>
-        </Overlay>
+          notes={["Three honks. Take a breath and try the same lot again."]}
+          extra={
+            <>
+              {continued || !keepGoingDue(fails) ? null : (
+                <GameAdButton
+                  key={`continue-${fails}`}
+                  ads={ads}
+                  spot="car_park_continue"
+                  title="3 more honks"
+                  note="Keep this lot as it is now"
+                  onRewarded={keepGoing}
+                />
+              )}
+              {fails >= PASS_AFTER_TRIES ? (
+                <GameAdButton
+                  key={`pass-${fails}`}
+                  ads={ads}
+                  spot="car_park_pass"
+                  title="clear this lot"
+                  note="Counts as done · no stars"
+                  onRewarded={() => setPassed(true)}
+                />
+              ) : null}
+            </>
+          }
+          primary={{ label: "Try again", onClick: retry, icon: "retry" }}
+          actions={[{ label: "Leave", onClick: onExit, icon: "exit" }]}
+        />
       ) : null}
       {phase === "won" ? (
-        <Overlay title="The lot is clear!" icon="🎉">
-          <div className="text-3xl">{"⭐".repeat(starsFor(honks, towUsed))}</div>
-          <p>
-            {honks === 0 && !towUsed
-              ? "No honks. The neighbour is happy!"
-              : `${honks} honk${honks === 1 ? "" : "s"}${towUsed ? " · tow used" : ""}`}
-          </p>
-          {honks || towUsed ? (
-            <button
-              onClick={() => setShowWhy((v) => !v)}
-              className="mt-1 text-sm font-bold text-[#98612d]"
-            >
-              Why not 3 stars? ⌄
-            </button>
-          ) : null}
-          {showWhy ? (
-            <p className="text-sm">Three stars need a clean lot with no honks and no tow.</p>
-          ) : null}
-          <button
-            className="mt-4 w-full rounded-xl bg-[#397c46] px-4 py-3 font-black text-white"
-            onClick={onExit}
-          >
-            Back to the kitchen
-          </button>
-        </Overlay>
+        <ResultCard
+          testId="carpark-result"
+          data={{ phase: "won" }}
+          emblem="mg-car-park"
+          hero={{ kind: "paige", pose: "cheer" }}
+          title="The lot is clear!"
+          stars={starsFor(honks, towUsed)}
+          stats={[
+            {
+              icon: "bolt",
+              text:
+                honks === 0 && !towUsed
+                  ? "No honks"
+                  : `${honks} honk${honks === 1 ? "" : "s"}${towUsed ? " · tow used" : ""}`,
+            },
+          ]}
+          notes={[
+            honks === 0 && !towUsed ? "The neighbour is happy!" : null,
+            showWhy ? "Three stars need a clean lot with no honks and no tow." : null,
+          ].filter(Boolean)}
+          extra={
+            honks || towUsed ? (
+              <button
+                onClick={() => setShowWhy((v) => !v)}
+                className="mt-2 min-h-12 w-full text-sm font-bold text-[#98612d]"
+              >
+                Why not 3 stars?
+              </button>
+            ) : null
+          }
+          primary={{ label: "Back to the kitchen", onClick: onExit, icon: "exit" }}
+        />
       ) : null}
     </main>
   );

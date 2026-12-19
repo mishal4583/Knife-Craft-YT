@@ -1,4 +1,5 @@
 import { GameAdButton } from "@/components/kc/ads/GameAdButton";
+import { ResultCard } from "@/components/kc/common/ResultCard";
 import {
   NO_GAME_ADS,
   keepGoingDue,
@@ -993,74 +994,66 @@ export function KitchenDispatchGame({
           );
         })}
 
-        {phase !== "play" || paused ? (
-          <div
-            className="absolute inset-0 z-20 grid place-items-center bg-[#2b1a10]/65 p-5"
-            data-testid="kd-overlay"
-            data-phase={paused && phase === "play" ? "paused" : phase}
-          >
-            <div
-              className={`w-full rounded-[28px] border-2 border-[#e6c579] bg-[#fff4dc] p-4 text-center shadow-2xl ${wide ? "max-w-[min(88%,420px)]" : "max-w-[88%]"}`}
-            >
-              {phase === "play" ? (
-                <p className="text-3xl" aria-hidden="true">
-                  ⏸️
-                </p>
-              ) : (
-                <img
-                  src={kdUrl(phase === "won" ? "win" : "fail")}
-                  alt=""
-                  aria-hidden="true"
-                  data-testid="kd-picture"
-                  className="mx-auto h-auto max-h-44 w-auto max-w-full [@media(max-height:480px)]:max-h-20"
-                />
-              )}
-              <h2 className="mt-1 text-2xl font-black">
-                {phase === "won"
-                  ? "All dispatched!"
-                  : phase === "lost"
-                    ? passed
-                      ? "Van finished"
-                      : "Time is up"
-                    : "Paused"}
-              </h2>
-              <p className="text-xs font-bold text-[#8a5a2c]" data-testid="kd-card-level">
+        {phase !== "play" ? (
+          <ResultCard
+            testId="kd-overlay"
+            data={{ phase }}
+            tone={phase === "won" ? "win" : "fail"}
+            emblem="mg-kitchen-dispatch"
+            hero={{
+              kind: "picture",
+              src: kdUrl(phase === "won" ? "win" : "fail"),
+              testId: "kd-picture",
+            }}
+            title={
+              phase === "won"
+                ? "All dispatched!"
+                : phase === "lost"
+                  ? passed
+                    ? "Van finished"
+                    : "Time is up"
+                  : "Paused"
+            }
+            sub={
+              <span data-testid="kd-card-level">
                 Level {playLevel} · {vanLevelLine(playLevel)}
-              </p>
-              {phase === "won" ? (
-                <p className="mt-1 text-sm font-bold" data-testid="kd-result">
-                  <span aria-label={`${stars} stars`}>{"⭐".repeat(stars)}</span>
-                  <br />
-                  {clock(secondsLeft)} left · {round.moves} {round.moves === 1 ? "move" : "moves"}
-                </p>
-              ) : phase === "lost" ? (
-                <p className="mt-1 text-sm">
-                  {passed
-                    ? "The ad finished the van. It counts as done, with no stars."
-                    : `${cratesLeft(round)} crates were left. Same counter, one tap away.`}
-                </p>
-              ) : null}
-              {phase === "won" && firstWin ? (
-                <p
-                  className="mt-2 rounded-xl bg-[#e3efd0] p-2 text-sm font-bold text-[#3b5a2c]"
-                  data-testid="kd-first-win"
-                >
+              </span>
+            }
+            stars={phase === "won" ? stars : null}
+            statsTestId="kd-result"
+            stats={
+              phase === "won"
+                ? [
+                    { icon: "clock", text: `${clock(secondsLeft)} left` },
+                    {
+                      icon: "moves",
+                      text: `${round.moves} ${round.moves === 1 ? "move" : "moves"}`,
+                    },
+                  ]
+                : undefined
+            }
+            notes={[
+              phase === "lost" ? (
+                passed ? (
+                  "The ad finished the van. It counts as done, with no stars."
+                ) : (
+                  `${cratesLeft(round)} crates were left. Same counter, one tap away.`
+                )
+              ) : phase === "won" && firstWin ? (
+                <span data-testid="kd-first-win">
                   That counts! Level {level} is ready: leave the van, then open the Kitchen and tap
                   &quot;Open for service&quot;.
-                </p>
+                </span>
               ) : phase === "won" && finished ? (
-                <p
-                  className="mt-2 rounded-xl bg-[#e3efd0] p-2 text-sm font-bold text-[#3b5a2c]"
-                  data-testid="kd-finished"
-                >
-                  {finishedNote}
-                </p>
+                <span data-testid="kd-finished">{finishedNote}</span>
               ) : phase === "won" && playLevel === openUpTo && openUpTo < lastLevel ? (
-                <p className="mt-2 text-xs font-bold text-[#7a5a3a]" data-testid="kd-more-levels">
+                <span data-testid="kd-more-levels">
                   More van levels open as you finish restaurant levels in the Kitchen.
-                </p>
-              ) : null}
-              {phase === "lost" && !passed ? (
+                </span>
+              ) : null,
+            ].filter(Boolean)}
+            extra={
+              phase === "lost" && !passed ? (
                 <>
                   {extended || !keepGoingDue(lostRef.current) ? null : (
                     <GameAdButton
@@ -1087,49 +1080,88 @@ export function KitchenDispatchGame({
                     />
                   ) : null}
                 </>
-              ) : null}
+              ) : null
+            }
+            primary={
+              phase === "won" && firstWin
+                ? {
+                    label: "Done: leave the van",
+                    onClick: onExit,
+                    testId: "kd-done",
+                    icon: "check",
+                  }
+                : phase === "won" && !finished
+                  ? {
+                      label: "Next dispatch",
+                      onClick: () => {
+                        setBoardNo((n) => n + 1);
+                        setAttempt(0);
+                      },
+                      testId: "kd-next",
+                      icon: "play",
+                    }
+                  : phase === "lost" && !passed
+                    ? {
+                        label: "Try again",
+                        onClick: () => setAttempt((a) => a + 1),
+                        testId: "kd-restart",
+                        icon: "retry",
+                      }
+                    : undefined
+            }
+            actions={[
+              {
+                label: phase === "won" ? "Play it again" : "Restart",
+                onClick: () => setAttempt((a) => a + 1),
+                testId: "kd-restart",
+                icon: "retry",
+                // (the main button is "Try again" after a loss; "Play it again" stays below "Next dispatch")
+                hidden: passed || (phase === "won" && finished) || phase === "lost",
+              },
+            ]}
+            row={[
+              {
+                label: "All levels",
+                onClick: () => setPicking(true),
+                testId: "kd-levels",
+                icon: "list",
+              },
+              { label: "Leave", onClick: onExit, testId: "kd-leave", icon: "exit" },
+            ]}
+          />
+        ) : null}
+        {paused && phase === "play" ? (
+          <div
+            className="absolute inset-0 z-20 grid place-items-center bg-[#2b1a10]/65 p-5"
+            data-testid="kd-overlay"
+            data-phase="paused"
+          >
+            <div
+              className={`w-full rounded-[28px] border-2 border-[#e6c579] bg-[#fff4dc] p-4 text-center shadow-2xl ${wide ? "max-w-[min(88%,420px)]" : "max-w-[88%]"}`}
+            >
+              <p className="text-3xl" aria-hidden="true">
+                ⏸️
+              </p>
+              <h2 className="mt-1 text-2xl font-black">Paused</h2>
+              <p className="text-xs font-bold text-[#8a5a2c]" data-testid="kd-card-level">
+                Level {playLevel} · {vanLevelLine(playLevel)}
+              </p>
               <div className="mt-3 grid gap-2">
-                {phase === "play" ? (
-                  <button
-                    type="button"
-                    onClick={() => setPaused(false)}
-                    data-testid="kd-resume"
-                    className="min-h-12 rounded-2xl bg-[#557b47] p-3 font-bold text-white"
-                  >
-                    Resume
-                  </button>
-                ) : null}
-                {phase === "won" && firstWin ? (
-                  <button
-                    type="button"
-                    onClick={onExit}
-                    data-testid="kd-done"
-                    className="min-h-12 rounded-2xl bg-[#557b47] p-3 font-bold text-white"
-                  >
-                    Done: leave the van
-                  </button>
-                ) : null}
-                {phase === "won" && !finished ? (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setBoardNo((n) => n + 1);
-                      setAttempt(0);
-                    }}
-                    data-testid="kd-next"
-                    className={`min-h-12 rounded-2xl p-3 font-bold ${firstWin ? "border border-[#cfb58a]" : "bg-[#557b47] text-white"}`}
-                  >
-                    Next dispatch
-                  </button>
-                ) : null}
                 <button
                   type="button"
-                  hidden={passed || (phase === "won" && finished)}
+                  onClick={() => setPaused(false)}
+                  data-testid="kd-resume"
+                  className="min-h-12 rounded-2xl bg-[#557b47] p-3 font-bold text-white"
+                >
+                  Resume
+                </button>
+                <button
+                  type="button"
                   onClick={() => setAttempt((a) => a + 1)}
                   data-testid="kd-restart"
-                  className={`min-h-12 rounded-2xl p-3 font-bold ${phase === "lost" ? "bg-[#557b47] text-white" : "border border-[#cfb58a]"}`}
+                  className="min-h-12 rounded-2xl border border-[#cfb58a] p-3 font-bold"
                 >
-                  {phase === "lost" ? "Try again" : phase === "won" ? "Play it again" : "Restart"}
+                  Restart
                 </button>
                 <div className="grid grid-cols-2 gap-2">
                   <button

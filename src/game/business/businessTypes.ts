@@ -262,6 +262,8 @@ export type BusinessState = {
   badges?: import("../progression/skillBadges").BadgeState;
   /** Dessert Run and Unload the Van: which of them paid their Hype on this game day (restaurant/playHype.ts). */
   playHype?: { day: number; ids: string[] };
+  /** Dessert Run: the farthest dessert of the list (1-50) the player has won; "Next dessert" survives a restart (business/dessertProgress.ts). No money. Absent = none. */
+  dessertCleared?: number;
   /**
    * Paige, the personal assistant (restaurant/assistant.ts): hired (free, no wage, no ledger entry), the tips she has given and "Tips: Off".
    * Absent = not hired. Never holds money.

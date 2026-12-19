@@ -44,6 +44,7 @@ import { landscapeGameArt } from "@/game/landscapeArt";
 import { tourDue } from "@/game/poster/tourData";
 import { useGameTour } from "../poster/tourBus";
 import { fitCard } from "../common/useFitScale";
+import { ResultCard } from "../common/ResultCard";
 
 /**
  * FRIDGE CHECK — the screen of the closing-night inspection (rules: restaurant/fridgeCheck.ts, plan: docs/planning/FRIDGE-CHECK-MINIGAME-PLAN-2026-11-06.md).
@@ -894,122 +895,104 @@ function Round({
 
       {/* the result */}
       {phase === "done" && result ? (
-        <div
-          className="absolute inset-0 z-40 flex items-center justify-center overflow-hidden bg-black/70 p-5"
-          data-testid="fc-result"
-          data-stars={result.stars}
-        >
-          <div
-            ref={fitCard}
-            className="kc-fit relative m-auto w-full max-w-[340px] px-[22px] pb-[50px] pt-[96px] text-center land:pb-[40px] land:pt-[80px]"
-          >
-            <span
-              aria-hidden
-              className="pointer-events-none absolute inset-0"
-              style={{
-                borderStyle: "solid",
-                borderWidth: "82px 17px 19px 17px",
-                borderImage: `url(${fsUrl("result-panel")}) 124 26 29 26 fill / 82px 17px 19px 17px stretch`,
-              }}
-            />
-            <p className="absolute inset-x-0 top-[34px] font-display text-[20px] font-extrabold text-[#fff3d6] [text-shadow:0_2px_3px_rgba(90,20,10,0.8)]">
-              {result.timedOut
-                ? "Time's up"
-                : result.stars === 3
+        <ResultCard
+          testId="fc-result"
+          data={{ stars: result.stars }}
+          tone={result.stars > 0 ? "win" : "fail"}
+          emblem="mg-fridge-check"
+          hero={{ kind: "paige", pose: result.stars > 0 ? "cheer" : "oops" }}
+          title={
+            result.timedOut
+              ? "Time's up"
+              : result.stars === 3
+                ? isSort
+                  ? "Spotless fridge!"
+                  : "Perfectly wrapped!"
+                : result.stars > 0
                   ? isSort
-                    ? "Spotless fridge!"
-                    : "Perfectly wrapped!"
-                  : result.stars > 0
-                    ? isSort
-                      ? "Fridge checked!"
-                      : "Wrapped!"
-                    : "Check again tomorrow"}
-            </p>
-            <p
-              className="relative flex items-center justify-center gap-1.5"
-              aria-label={`${result.stars} of 3 stars`}
-            >
-              {[1, 2, 3].map((n) => (
-                <Art
-                  key={n}
-                  name={n <= result.stars ? "star-full" : "star-empty"}
-                  className={cn("h-[46px] w-auto", n === 2 && "-translate-y-1")}
-                />
-              ))}
-            </p>
-            <p
-              className="relative mt-2 font-ui text-[15px] font-black text-walnut-dark"
-              data-testid="fc-final-score"
-            >
-              {result.score.toLocaleString("en-US")}
-              {result.effects.newBest ? (
-                <span className="ml-1.5 text-copper">new best!</span>
-              ) : null}
-            </p>
-            <p className="relative mt-0.5 font-ui text-[12.5px] font-bold text-walnut/70">
-              {result.right} of {total} right
-            </p>
-            {practice ? (
-              <p className="relative mt-1 font-ui text-[12.5px] font-bold text-walnut/65">
+                    ? "Fridge checked!"
+                    : "Wrapped!"
+                  : "Check again tomorrow"
+          }
+          sub={result.effects.newBest ? "New best!" : undefined}
+          stars={result.stars}
+          stats={[
+            {
+              icon: "target",
+              label: "Score",
+              text: result.score.toLocaleString("en-US"),
+              testId: "fc-final-score",
+            },
+            { icon: "check", label: "Right", text: `${result.right} of ${total}` },
+          ]}
+          reward={
+            practice
+              ? null
+              : `${result.effects.hype > 0 ? `+${result.effects.hype} Hype` : "No Hype this time"}${
+                  result.effects.pin ? " · new freshness pin!" : ""
+                }`
+          }
+          rewardTestId="fc-reward"
+          notes={[
+            practice ? (
+              <span key="p">
                 {isFirst ? firstRoundLine(result.stars) : "Extra round: no reward"}
-              </p>
-            ) : (
-              <p
-                className="relative mt-1 font-ui text-[13px] font-extrabold text-olive"
-                data-testid="fc-reward"
-              >
-                {result.effects.hype > 0 ? `⚡ +${result.effects.hype} Hype` : "No Hype this time"}
-                {result.effects.pin ? " · 📍 new freshness pin!" : ""}
-              </p>
-            )}
-            {!practice && result.effects.streak >= 2 ? (
-              <p
-                className="relative mt-1 font-ui text-[12.5px] font-extrabold text-copper"
-                data-testid="fc-streak"
-              >
-                🔥 {result.effects.streak} perfect nights in a row
-              </p>
-            ) : null}
-            {isSort && throwOut.length > 0 ? (
-              <div className="relative mt-1.5" data-testid="fc-tonight">
-                <p className="font-ui text-[11.5px] font-bold text-walnut/70">
-                  Closing throws out tonight:
-                </p>
-                <p className="mt-0.5 flex flex-wrap items-center justify-center gap-1">
-                  {throwOut.slice(0, 6).map((c) => (
-                    <IngredientIcon
-                      key={c.id}
-                      id={c.id}
-                      fallback={<span>🥬</span>}
-                      className="!h-[30px] !w-[30px] object-contain"
-                    />
-                  ))}
-                </p>
-              </div>
-            ) : null}
-            {!practice && result.effects.pin ? (
-              <FcArt
-                name={`pin-${String(Math.max(1, pinsOf(save))).padStart(2, "0")}`}
-                className="relative mx-auto mt-1 h-[48px] w-auto object-contain"
-              />
-            ) : null}
-            <div className="relative mt-3 grid gap-2">
-              {canNext ? (
-                <SortButton onClick={() => onNext("wrap")} testId="fc-next">
-                  Next: Wrap and label
-                </SortButton>
+              </span>
+            ) : null,
+            !practice && result.effects.streak >= 2 ? (
+              <span key="s" data-testid="fc-streak">
+                {result.effects.streak} perfect nights in a row
+              </span>
+            ) : null,
+          ].filter(Boolean)}
+          extra={
+            <>
+              {isSort && throwOut.length > 0 ? (
+                <div className="mt-2" data-testid="fc-tonight">
+                  <p className="font-ui text-[11.5px] font-bold text-walnut/70">
+                    Closing throws out tonight:
+                  </p>
+                  <p className="mt-0.5 flex flex-wrap items-center justify-center gap-1">
+                    {throwOut.slice(0, 6).map((c) => (
+                      <IngredientIcon
+                        key={c.id}
+                        id={c.id}
+                        fallback={<span>🥬</span>}
+                        className="!h-[30px] !w-[30px] object-contain"
+                      />
+                    ))}
+                  </p>
+                </div>
               ) : null}
-              <SortButton quiet={canNext} onClick={onClose} testId="fc-done">
-                Done
-              </SortButton>
-              {!practice ? (
-                <SortButton quiet onClick={onAgain} testId="fc-again">
-                  Play again
-                </SortButton>
+              {!practice && result.effects.pin ? (
+                <FcArt
+                  name={`pin-${String(Math.max(1, pinsOf(save))).padStart(2, "0")}`}
+                  className="mx-auto mt-1 h-[48px] w-auto object-contain"
+                />
               ) : null}
-            </div>
-          </div>
-        </div>
+            </>
+          }
+          primary={
+            canNext
+              ? {
+                  label: "Next: Wrap and label",
+                  onClick: () => onNext("wrap"),
+                  testId: "fc-next",
+                  icon: "play",
+                }
+              : { label: "Done", onClick: onClose, testId: "fc-done", icon: "check" }
+          }
+          row={[
+            { label: "Done", onClick: onClose, testId: "fc-done", icon: "exit", hidden: !canNext },
+            {
+              label: "Play again",
+              onClick: onAgain,
+              testId: "fc-again",
+              icon: "retry",
+              hidden: practice,
+            },
+          ]}
+        />
       ) : null}
     </div>
   );
