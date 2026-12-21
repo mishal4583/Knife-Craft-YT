@@ -1,0 +1,401 @@
+/* THE INCOME / AD-BONUS CARD (developer 2026-12-21, from their Second Floor Income mock-up): a gold-framed cream card, a house over a green ribbon, a red close button, the amount in a gold
+   pill with the coins and the money sack beside it, a green main button and a cream "Later". Every class is `ab-`: nothing here styles another screen (css-scope-qa). Looks only. */
+.ab-veil {
+  position: absolute;
+  inset: 0;
+  z-index: 40;
+  display: flex;
+  flex-direction: column;
+  padding: 64px 12px 12px;
+}
+.ab-scrim {
+  position: absolute;
+  inset: 0;
+  border: 0;
+  background: radial-gradient(120% 90% at 50% 40%, rgba(43, 26, 16, 0.5), rgba(20, 10, 4, 0.78));
+  backdrop-filter: blur(3px);
+}
+.ab-fit {
+  position: relative;
+  flex: 1 1 0;
+  min-height: 0;
+}
+.ab-card {
+  position: relative;
+  width: 100%;
+  padding: 92px 16px 16px;
+  border-radius: 30px;
+  background: radial-gradient(120% 70% at 50% 0%, #fffdf4 0%, #fcefd0 62%, #f7e0ac 100%);
+  box-shadow:
+    0 0 0 3px #f1c45a,
+    0 0 0 6px #8a5a1c,
+    0 22px 44px rgba(0, 0, 0, 0.5),
+    inset 0 0 0 3px #fff7de,
+    inset 0 0 0 5px rgba(226, 170, 70, 0.6);
+  text-align: center;
+  color: #4a2c14;
+  animation: ab-in 0.32s cubic-bezier(0.2, 1.1, 0.3, 1) both;
+}
+.ab-compact {
+  padding-top: 64px;
+}
+@keyframes ab-in {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.94);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+/* the picture on top of the ribbon, with a warm glow behind it */
+.ab-emblem {
+  position: absolute;
+  top: -70px;
+  left: 50%;
+  z-index: 3;
+  display: grid;
+  place-items: center;
+  width: 150px;
+  height: 118px;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+.ab-glow {
+  position: absolute;
+  left: 50%;
+  top: 52%;
+  width: 230px;
+  max-width: none;
+  transform: translate(-50%, -50%);
+  opacity: 0.55;
+  mix-blend-mode: screen;
+  animation: ab-spin 30s linear infinite;
+}
+@keyframes ab-spin {
+  to {
+    transform: translate(-50%, -50%) rotate(360deg);
+  }
+}
+.ab-emblem-img {
+  position: relative;
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+  filter: drop-shadow(0 4px 6px rgba(70, 35, 5, 0.5));
+}
+.ab-emblem-icon {
+  width: 92px;
+  height: 92px;
+}
+.ab-ribbon {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: calc(100% + 28px);
+  min-height: 54px;
+  margin: -34px -14px 0;
+  padding: 4px 38px 6px;
+  border-radius: 8px;
+  background: linear-gradient(#59ad32 0%, #3a8a1f 55%, #2c7216 100%);
+  box-shadow:
+    0 3px 0 #1d5410,
+    0 6px 10px rgba(0, 0, 0, 0.3),
+    inset 0 2px 0 rgba(255, 255, 255, 0.35);
+  font-family: var(--font-display);
+  font-size: 26px;
+  font-weight: 900;
+  line-height: 1.05;
+  color: #fffdee;
+  text-shadow: 0 2px 0 rgba(20, 70, 10, 0.75);
+}
+.ab-ribbon::before,
+.ab-ribbon::after {
+  content: "";
+  position: absolute;
+  top: 9px;
+  z-index: -1;
+  width: 34px;
+  height: 100%;
+  background: linear-gradient(#2f7316, #1f5410);
+}
+.ab-ribbon::before {
+  left: -17px;
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%, 30% 50%);
+}
+.ab-ribbon::after {
+  right: -17px;
+  clip-path: polygon(0 0, 100% 0, 70% 50%, 100% 100%, 0 100%);
+}
+.ab-ribbon-text {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.ab-leaf {
+  position: absolute;
+  top: -8px;
+  width: 34px;
+  height: 40px;
+  background: no-repeat center / contain
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 46'%3E%3Cg stroke='%231f5a12' stroke-width='1.6' stroke-linejoin='round'%3E%3Cpath d='M4 30C2 18 10 8 26 6c0 14-8 24-22 24z' fill='%2362b83a'/%3E%3Cpath d='M18 40C14 30 20 20 34 20c1 11-6 20-16 20z' fill='%234fa22a'/%3E%3C/g%3E%3Cpath d='M6 29C13 21 19 15 24 9' stroke='%23d8f0a8' stroke-width='1.4' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");
+  filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.3));
+}
+.ab-leaf-l {
+  left: -16px;
+}
+.ab-leaf-r {
+  right: -16px;
+  transform: scaleX(-1);
+}
+/* the round red close button on the card's top corner (56 px, so it is still 48 px after a small shrink) */
+.ab-x {
+  position: absolute;
+  top: 20px;
+  right: -16px;
+  z-index: 4;
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  filter: drop-shadow(0 3px 4px rgba(0, 0, 0, 0.45));
+}
+.ab-x img {
+  display: block;
+  width: 52px;
+  height: 54px;
+  object-fit: contain;
+}
+.ab-x:disabled {
+  opacity: 0.45;
+}
+.ab-moon {
+  display: block;
+  width: 46px;
+  height: 46px;
+  margin: 12px auto 0;
+  object-fit: contain;
+  filter: drop-shadow(0 2px 3px rgba(120, 70, 10, 0.4));
+}
+/* the middle: the coins on the left, the words in the centre, the sack on the right */
+.ab-mid {
+  display: grid;
+  grid-template-columns: 74px minmax(0, 1fr) 74px;
+  align-items: center;
+  gap: 4px;
+  margin-top: 6px;
+}
+.ab-mid-plain,
+.ab-compact .ab-mid {
+  grid-template-columns: minmax(0, 1fr);
+}
+.ab-mid-plain {
+  margin-top: 14px;
+}
+.ab-compact .ab-side,
+.ab-compact .ab-moon {
+  display: none;
+}
+.ab-side {
+  position: relative;
+  height: 84px;
+  pointer-events: none;
+}
+.ab-side img {
+  position: absolute;
+  object-fit: contain;
+  filter: drop-shadow(0 3px 3px rgba(90, 50, 10, 0.35));
+}
+/* painted piece: fills its side; stand-in icons: a small pile (left) and one sack (right) */
+.ab-side-art img {
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.ab-side-coins .ab-coin-a {
+  left: 2px;
+  bottom: 4px;
+  width: 36px;
+  height: 36px;
+}
+.ab-side-coins .ab-coin-b {
+  left: 32px;
+  bottom: 0;
+  width: 38px;
+  height: 38px;
+}
+.ab-side-coins .ab-coin-c {
+  left: 16px;
+  bottom: 24px;
+  width: 38px;
+  height: 38px;
+}
+.ab-side-bag img {
+  left: 50%;
+  bottom: 2px;
+  width: 66px;
+  height: 66px;
+  transform: translateX(-50%);
+}
+.ab-kicker {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  margin: 0;
+  font-family: var(--font-ui);
+  font-size: 13.5px;
+  font-weight: 900;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #4a2c14;
+}
+.ab-kicker::before,
+.ab-kicker::after {
+  content: "";
+  flex: 1 1 0;
+  min-width: 8px;
+  height: 2px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, transparent, #d7a84a);
+}
+.ab-kicker::after {
+  transform: scaleX(-1);
+}
+.ab-amount {
+  margin: 6px 0 0;
+  padding: 4px 8px 5px;
+  border: 2px solid #e6bd5e;
+  border-radius: 999px;
+  background: linear-gradient(#fff6cf, #f8dd8d 80%, #f2cd6a);
+  box-shadow:
+    inset 0 2px 0 rgba(255, 255, 255, 0.7),
+    0 2px 4px rgba(150, 100, 20, 0.25);
+  font-family: var(--font-display);
+  font-size: 30px;
+  font-weight: 900;
+  line-height: 1.1;
+  white-space: nowrap;
+  color: #4a2c14;
+}
+.ab-amount-long {
+  font-size: 24px;
+}
+.ab-amount small {
+  font-family: var(--font-ui);
+  font-size: 0.55em;
+  font-weight: 900;
+  color: #6a3d0c;
+}
+.ab-line {
+  margin: 8px 0 0;
+  font-family: var(--font-hand);
+  font-size: 17px;
+  line-height: 1.2;
+  color: #6a4a2a;
+}
+.ab-note {
+  margin: 8px 0 0;
+  font-family: var(--font-ui);
+  font-size: 12.5px;
+  font-weight: 800;
+  color: #a0541a;
+}
+.ab-failed {
+  margin: 10px 0 0;
+  padding: 7px 12px;
+  border-radius: 12px;
+  background: rgba(138, 90, 28, 0.12);
+  font-family: var(--font-ui);
+  font-size: 12.5px;
+  font-weight: 800;
+  color: #6a4a2a;
+}
+.ab-buttons {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 14px;
+}
+.ab-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  width: 100%;
+  min-height: 52px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  font-family: var(--font-ui);
+  font-weight: 900;
+  line-height: 1.1;
+  cursor: pointer;
+}
+.ab-btn span {
+  text-wrap: balance;
+}
+.ab-btn img {
+  flex: none;
+  width: 34px;
+  height: 34px;
+  object-fit: contain;
+}
+.ab-btn-green {
+  border: 3px solid #f1c45a;
+  background: linear-gradient(#69c133 0%, #3c961d 55%, #2c7a13 100%);
+  box-shadow:
+    0 0 0 2px #1f5a0e,
+    0 4px 0 #1b4f0c,
+    0 8px 12px rgba(0, 0, 0, 0.3),
+    inset 0 2px 0 rgba(255, 255, 255, 0.4);
+  font-size: 17.5px;
+  color: #fffdee;
+  text-shadow: 0 2px 0 rgba(20, 70, 10, 0.7);
+}
+.ab-btn-gold {
+  border: 3px solid #fff0b0;
+  background: linear-gradient(#f6c64a 0%, #e09a1c 60%, #c47a10 100%);
+  box-shadow:
+    0 0 0 2px #8a5a1c,
+    0 4px 0 #7a4a10,
+    0 8px 12px rgba(0, 0, 0, 0.3),
+    inset 0 2px 0 rgba(255, 255, 255, 0.45);
+  font-size: 17.5px;
+  color: #fffdee;
+  text-shadow: 0 2px 0 rgba(110, 60, 5, 0.7);
+}
+.ab-btn-cream {
+  border: 2px solid #dcb865;
+  background: linear-gradient(#fffbee, #f6e6c2);
+  box-shadow:
+    0 2px 0 #cfa24c,
+    0 4px 8px rgba(120, 80, 30, 0.2);
+  font-size: 18px;
+  color: #5a3414;
+}
+.ab-btn:disabled {
+  opacity: 0.55;
+  filter: grayscale(0.4);
+}
+/* a rewarded-ad button: the Reputation line it also gives goes under the label (styles.css [data-ad-rep]) */
+.ab-btn[data-ad-rep] {
+  flex-wrap: wrap;
+  align-content: center;
+  row-gap: 0;
+}
+.kc-reduced-motion .ab-card,
+.kc-reduced-motion .ab-glow {
+  animation: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .ab-card,
+  .ab-glow {
+    animation: none;
+  }
+}

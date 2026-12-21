@@ -29,6 +29,20 @@ SOUNDS = {
     "voice-wow-2": (323707, 1.0, 0.8),
     "voice-wince-1": (445964, 1.2, 0.8),
     "voice-wince-2": (457341, 1.0, 0.8),
+    # developer 2026-12-21 ("instead of repeating only the yay sound add more sounds to the side characters"): twelve more recordings (Freesound CC0, docs/AUDIO-CREDITS.md),
+    # so a mood has 6 / 5 / 7 voices and a character does not always say the same thing.
+    "voice-hype-3": (162395, 1.1, 0.8),
+    "voice-hype-4": (274510, 1.1, 0.8),
+    "voice-hype-5": (620397, 1.0, 0.95),
+    "voice-hype-6": (161340, 0.8, 0.8),
+    "voice-wow-3": (398933, 1.2, 0.8),
+    "voice-wow-4": (801213, 0.9, 0.8),
+    "voice-wow-5": (558849, 0.5, 0.8),
+    "voice-wince-3": (170765, 0.8, 0.8),
+    "voice-wince-4": (88460, 0.8, 0.8),
+    "voice-wince-5": (457909, 1.1, 0.6),
+    "voice-wince-6": (124996, 1.1, 0.8),
+    "voice-wince-7": (801098, 0.8, 0.8),
 }
 
 

@@ -3291,7 +3291,7 @@ export class PreparationScene extends Phaser.Scene {
     )
       return;
     this.castAt = now;
-    AudioManager.playCastVoice(mood, this.cuts.length, CAST_VOICE_RATE[who] ?? 1);
+    AudioManager.playCastVoice(mood, this.cuts.length, CAST_VOICE_RATE[who] ?? 1, who);
     // The camera is zoomed in on the board (about its middle) while cutting, so a place on the SCREEN has to be turned into the camera's own: without this the head was pushed
     // 8 % further out and a third of it left the screen (developer 2026-12-07, a picture of Captain Carrot cut off at the mouth).
     const vis = this.visibleArea();

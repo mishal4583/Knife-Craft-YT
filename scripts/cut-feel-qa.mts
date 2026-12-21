@@ -474,13 +474,21 @@ console.log("K. Step 5b: the cast's voices (CC0 recordings)");
 {
   const files = Object.keys(FEEL_AUDIO_FILES);
   assert(
-    files.length === 6 && files.every((f) => f.startsWith("voice-")),
-    "K1: six voices (two a mood) and nothing else (RULE CHANGE 2026-12-18: the nine pack recordings and the pot's splash are gone)",
+    files.length === 18 &&
+      files.every((f) => f.startsWith("voice-")) &&
+      ["hype", "wow", "wince"].every(
+        (m) => files.filter((f) => f.startsWith(`voice-${m}-`)).length >= 5,
+      ),
+    'K1: eighteen voices (RULE CHANGE developer 2026-12-21, "add more sounds to the side characters": 6 cheers, 5 wows, 7 oops; was six, two a mood) and nothing else (RULE CHANGE 2026-12-18: the nine pack recordings and the pot\'s splash are gone)',
   );
   const missing = files.filter((f) => !fs.existsSync(`public/audio/${f}.mp3`));
   assert(missing.length === 0, "K2: every file is on disk", missing);
   const bytes = files.reduce((n, f) => n + fs.statSync(`public/audio/${f}.mp3`).size, 0);
-  assert(bytes < 150_000, "K3: they are small (under 150 KB in all)", bytes);
+  assert(
+    bytes < 220_000,
+    "K3: they are small (under 220 KB in all; was 150 KB for six voices, RULE CHANGE 2026-12-21)",
+    bytes,
+  );
   const credits = read("docs/AUDIO-CREDITS.md");
   assert(
     files.every((f) => credits.includes("`" + f + "`")),
@@ -489,8 +497,8 @@ console.log("K. Step 5b: the cast's voices (CC0 recordings)");
   const fetchPy = read("scripts/fetch-audio-sources.py");
   const listed = (fetchPy.match(/"feel", "\d+\.mp3"[^\n]*\(Freesound, CC0\)"/g) ?? []).length;
   assert(
-    listed === 6 && (fetchPy.match(/"feel", "\d+\.mp3"/g) ?? []).length === 6,
-    "K5: all six voice sources are listed as Freesound CC0 in the fetch script, each with its licence page",
+    listed === 18 && (fetchPy.match(/"feel", "\d+\.mp3"/g) ?? []).length === 18,
+    "K5: all eighteen voice sources are listed as Freesound CC0 in the fetch script, each with its licence page (RULE CHANGE 2026-12-21: was six)",
     listed,
   );
   const audio = read("src/game/AudioManager.ts");
@@ -502,11 +510,31 @@ console.log("K. Step 5b: the cast's voices (CC0 recordings)");
   );
   const scene = read("src/game/scenes/PreparationScene.ts");
   assert(
-    /AudioManager\.playCastVoice\(mood, this\.cuts\.length, CAST_VOICE_RATE\[who\] \?\? 1\)/.test(
+    /AudioManager\.playCastVoice\(mood, this\.cuts\.length, CAST_VOICE_RATE\[who\] \?\? 1, who\)/.test(
       scene,
     ),
-    "K7: the cast speaks with its reaction at its own pitch",
+    "K7: the cast speaks with its reaction at its own pitch, and its own habit of recording (RULE CHANGE 2026-12-21: `who` is passed)",
   );
+  const play = audio.slice(audio.indexOf("playCastVoice("), audio.indexOf("playPerfectThunk"));
+  assert(
+    /CAST_VOICES\[mood\]/.test(play) &&
+      /habit/.test(play) &&
+      /this\.lastCastVoice\[mood\]/.test(play) &&
+      !/Math\.random/.test(play),
+    "K9: a character leans to its own recording (a hash of its id, never a random), moved along by the cut count, and a mood never plays the same recording twice in a row (2026-12-21)",
+  );
+  for (const m of ["hype", "wow", "wince"]) {
+    const n = files.filter((f) => f.startsWith(`voice-${m}-`)).length;
+    const nums = files
+      .filter((f) => f.startsWith(`voice-${m}-`))
+      .map((f) => Number(f.split("-").pop()))
+      .sort((x, y) => x - y);
+    assert(
+      nums.every((v, i) => v === i + 1) && n >= 5,
+      `K10: the ${m} voices are numbered 1 to ${n} with no gap (the player picks by number)`,
+      nums,
+    );
+  }
   const rates = Object.values(CAST_VOICE_RATE);
   assert(
     CAST.every((c) => CAST_VOICE_RATE[c.id] !== undefined) &&

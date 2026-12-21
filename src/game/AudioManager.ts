@@ -28,6 +28,13 @@ const FILES: Record<
 > = { ...AUDIO_FILES, ...COMBO_HIT_FILES, ...FEEL_AUDIO_FILES };
 type AudioId = keyof typeof FILES;
 
+/** How many recorded voices each cast mood has (voice-<mood>-1 ... n in feelAudioFiles.ts). */
+const CAST_VOICES: Record<"hype" | "wow" | "wince", number> = {
+  hype: Object.keys(FEEL_AUDIO_FILES).filter((k) => k.startsWith("voice-hype-")).length,
+  wow: Object.keys(FEEL_AUDIO_FILES).filter((k) => k.startsWith("voice-wow-")).length,
+  wince: Object.keys(FEEL_AUDIO_FILES).filter((k) => k.startsWith("voice-wince-")).length,
+};
+
 type AudioContextCtor = typeof AudioContext;
 
 function resolveAudioContextCtor(): AudioContextCtor | null {
@@ -104,6 +111,12 @@ class AudioManagerImpl {
   private platformEnabled = true;
   private userSoundEnabled = true;
   private initialized = false;
+  /** The recording each cast mood played last (so one never repeats back to back). */
+  private lastCastVoice: Record<"hype" | "wow" | "wince", number> = {
+    hype: -1,
+    wow: -1,
+    wince: -1,
+  };
 
   private init(): void {
     if (this.initialized) return;
@@ -834,13 +847,20 @@ class AudioManagerImpl {
   }
 
   /**
-   * A cast character's voice (cut feel, developer 2026-12-06): one of two recorded vocal reactions for the mood (CC0, docs/AUDIO-CREDITS.md), played at the character's own pitch
-   * (`rate`: a low one for the knight, a high one for the professor) so six characters sound like six. `nth` alternates the two recordings.
+   * A cast character's voice (cut feel, developer 2026-12-06; more recordings 2026-12-21, "instead of repeating only the yay sound add more sounds to the side characters"): one of the
+   * recorded vocal reactions for the mood (CC0, docs/AUDIO-CREDITS.md; 6 cheers, 5 wows, 7 oops), played at the character's own pitch (`rate`: a low one for the knight, a high one for
+   * the professor). Which recording is the character's own habit (`who`, a hash, never a random) moved along by `nth`, and the same recording never plays twice in a row for a mood.
    */
-  playCastVoice(mood: "hype" | "wow" | "wince", nth: number, rate: number): void {
+  playCastVoice(mood: "hype" | "wow" | "wince", nth: number, rate: number, who = ""): void {
     if (!this.enabled) return;
     if (!this.ensureContext()) return;
-    const id = `voice-${mood}-${1 + (Math.abs(Math.floor(nth)) % 2)}` as AudioId;
+    const count = Math.max(1, CAST_VOICES[mood]);
+    let habit = 0;
+    for (let i = 0; i < who.length; i++) habit = (habit * 31 + who.charCodeAt(i)) >>> 0;
+    let pick = (habit + Math.abs(Math.floor(nth))) % count;
+    if (count > 1 && pick === this.lastCastVoice[mood]) pick = (pick + 1) % count;
+    this.lastCastVoice[mood] = pick;
+    const id = `voice-${mood}-${1 + pick}` as AudioId;
     this.play(id, { gain: 0.55, rate: Math.max(0.6, Math.min(1.4, rate)) });
   }
 

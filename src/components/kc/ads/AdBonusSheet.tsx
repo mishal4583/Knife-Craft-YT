@@ -1,7 +1,13 @@
-import { useRef } from "react";
-import { KButton, Modal } from "../common/primitives";
+import { useRef, type ReactNode } from "react";
+import { AudioManager } from "@/game/AudioManager";
 import { formatUsd, formatUsdChange } from "@/game/money";
 import type { AdBonusKind } from "@/game/ads/adBonuses";
+import { cn } from "@/lib/utils";
+import { FitInBox } from "../common/FitInBox";
+import { useEscapeClose } from "../common/useEscapeClose";
+import { posterUrl } from "../poster/posterArt";
+import { KIND_ICON, hasIncomeArt, iconUrl, incomeArtUrl } from "./incomeArt";
+import "./adBonusSheet.css";
 
 /** Where the sheet is in its flow (App.tsx runs it; this only shows it). */
 export type AdBonusPhase = "offer" | "waiting" | "done" | "failed";
@@ -32,23 +38,85 @@ export type AdBonusSheetState = {
 /** A tap that lands within this time of the sheet opening is ignored (never an ad by accident). */
 export const ARM_MS = 600;
 
-const COPY: Record<AdBonusKind, { icon: string; kicker: string; line: string }> = {
-  floating_cash: { icon: "💰", kicker: "Found cash", line: "Watch a short ad to keep it" },
-  level_double: { icon: "🎉", kicker: "Level bonus", line: "+50% on this level's reward" },
-  shortfall: { icon: "🛒", kicker: "Almost there", line: "Get what you're missing" },
-  floor_double: { icon: "🏬", kicker: "Second Floor ×2", line: "Collect it twice" },
-  daily_gift: { icon: "🎁", kicker: "Daily gift", line: "A little something for today" },
-  welcome_back: { icon: "🌙", kicker: "Welcome back", line: "Earned while you were away" },
-  flood: { icon: "🏬", kicker: "Guests flood in!", line: "Even more on the Pickup Counter" },
-  golden: { icon: "🌟", kicker: "VIP guest", line: "Tips three times as much" },
-  skip: { icon: "⏩", kicker: "Skip ahead", line: "Two hours of earnings, now" },
-  rush: { icon: "⚡", kicker: "Rush hour", line: "Ten minutes at ×3, paid now" },
+/** The ribbon's title and the line under the amount, per kind. */
+const COPY: Record<AdBonusKind, { title: string; line: string }> = {
+  floating_cash: { title: "Found cash", line: "Watch a short ad to keep it" },
+  level_double: { title: "Level bonus", line: "+50% on this level's reward" },
+  shortfall: { title: "Almost there", line: "Get what you're missing" },
+  floor_double: { title: "Second Floor ×2", line: "Collect it twice" },
+  daily_gift: { title: "Daily gift", line: "A little something for today" },
+  welcome_back: { title: "Welcome back", line: "Earned while you were away" },
+  flood: { title: "Guests flood in!", line: "Even more on the Pickup Counter" },
+  golden: { title: "VIP guest", line: "Tips three times as much" },
+  skip: { title: "Skip ahead", line: "Two hours of earnings, now" },
+  rush: { title: "Rush hour", line: "Ten minutes at ×3, paid now" },
 };
+
+/** One button of the card: green (the main one), gold (an ad) or cream (Later). A rewarded-ad button (`adRep`) also says the Reputation it gives. */
+function AbButton({
+  look,
+  icon,
+  adRep,
+  disabled,
+  onClick,
+  children,
+}: {
+  look: "green" | "gold" | "cream";
+  icon?: string;
+  adRep?: boolean;
+  disabled?: boolean;
+  onClick: () => void;
+  children: ReactNode;
+}) {
+  return (
+    <button
+      type="button"
+      className={cn("ab-btn press", `ab-btn-${look}`)}
+      data-ad-rep={adRep ? "" : undefined}
+      disabled={disabled}
+      onClick={() => {
+        AudioManager.playSfx("tap");
+        onClick();
+      }}
+    >
+      {icon ? <img src={iconUrl(icon)} alt="" aria-hidden="true" draggable={false} /> : null}
+      <span>{children}</span>
+    </button>
+  );
+}
+
+/** The coins (left) or the sack (right) beside the amount: the painted piece when it exists, otherwise small icons from public/icons. */
+function Side({ piece }: { piece: "coins" | "bag" }) {
+  if (hasIncomeArt(piece)) {
+    return (
+      <span className="ab-side ab-side-art" aria-hidden="true">
+        <img src={incomeArtUrl(piece)} alt="" draggable={false} />
+      </span>
+    );
+  }
+  const url = incomeArtUrl(piece);
+  return piece === "coins" ? (
+    <span className="ab-side ab-side-coins" aria-hidden="true">
+      <img className="ab-coin-a" src={url} alt="" draggable={false} />
+      <img className="ab-coin-b" src={url} alt="" draggable={false} />
+      <img className="ab-coin-c" src={url} alt="" draggable={false} />
+    </span>
+  ) : (
+    <span className="ab-side ab-side-bag" aria-hidden="true">
+      <img src={url} alt="" draggable={false} />
+    </span>
+  );
+}
 
 /**
  * The one sheet for every ad bonus (ads/adBonuses.ts): it says what the ad
  * gives BEFORE the ad, the player chooses, and "added" shows only once App
  * has committed the reward. Closable unless an ad is on screen.
+ *
+ * Dressed like the Second Floor Income mock-up (developer 2026-12-21): the welcome-back card
+ * is titled "Second Floor Income" when the floor holds money, with the moon, "Welcome back!",
+ * the amount between the coins and the money sack, a green Collect button and a cream Later.
+ * Presentation only: every amount, button, test id and rule is the sheet's own as before.
  */
 export function AdBonusSheet({
   state,
@@ -74,114 +142,187 @@ export function AdBonusSheet({
     if (performance.now() - openedAt.current < ARM_MS) return;
     fn();
   };
+  useEscapeClose(canClose ? onClose : undefined);
   const copy = COPY[state.kind];
   const busy = state.phase === "waiting";
-  const headline =
-    state.kind === "daily_gift"
+  const done = state.phase === "done";
+  const welcome = state.kind === "welcome_back";
+  const floorOn = welcome && (state.floorWaiting ?? 0) > 0 && !!onCollectFloor;
+  const tablesOn = welcome && (state.tableWaiting ?? 0) > 0 && !!onCollectTables;
+  const giftOn = state.kind === "daily_gift" && !!onTakeFree;
+  const adOn = state.amount > 0 && state.failure !== "capReached";
+  const freeRows = floorOn || tablesOn || giftOn;
+  // welcome back: what the floor and the tables already hold is the card's amount (free); the ad's extra is only on its own button
+  const freeTotal =
+    (floorOn ? (state.floorWaiting ?? 0) : 0) + (tablesOn ? (state.tableWaiting ?? 0) : 0);
+  const headline = done
+    ? `${formatUsdChange(state.granted ?? 0)} added`
+    : state.kind === "daily_gift"
       ? formatUsd(state.free ?? 0)
       : state.kind === "shortfall"
         ? `Short by ${formatUsd(state.amount)}`
-        : state.kind === "welcome_back" && state.amount <= 0
-          ? formatUsd((state.floorWaiting ?? 0) + (state.tableWaiting ?? 0))
+        : welcome && (freeTotal > 0 || state.amount <= 0)
+          ? formatUsd(freeTotal)
           : formatUsdChange(state.amount);
+  const title = done
+    ? "Added"
+    : welcome && (state.floorWaiting ?? 0) > 0
+      ? "Second Floor Income"
+      : copy.title;
+  const line = done
+    ? null
+    : welcome && freeTotal > 0
+      ? floorOn
+        ? "Your second floor has earned income while you were away!"
+        : "Your tables kept some cash for you while you were away!"
+      : welcome && state.amount <= 0
+        ? "Waiting for you"
+        : `${state.item ? `${state.item} · ` : ""}${copy.line}`;
+  const emblemIcon = done ? KIND_ICON.done : KIND_ICON[state.kind];
+  // the painted house stands on the welcome-back card's ribbon; every other card shows its own small picture
+  const painted = welcome && !done && hasIncomeArt("house");
+
   return (
-    <Modal open onClose={canClose ? onClose : () => {}}>
-      {state.phase === "done" ? (
-        <div className="text-center" data-testid="ad-bonus-done" data-ad-bonus={state.kind}>
-          <p className="text-[36px] leading-none">🎉</p>
-          <p className="mt-2 font-display text-[22px] font-black text-walnut-dark">
-            {formatUsdChange(state.granted ?? 0)} added
-          </p>
-          {state.streak ? (
-            <p
-              className="mt-1 font-ui text-[12.5px] font-extrabold uppercase tracking-[0.12em] text-copper"
-              data-testid="gift-streak-paid"
+    <div className="ab-veil" role="dialog" aria-modal="true" aria-label={title}>
+      <button
+        type="button"
+        aria-label="Close"
+        className="ab-scrim"
+        onClick={canClose ? onClose : undefined}
+      />
+      <FitInBox maxWidth={380} className="ab-fit" testId="ab-fit">
+        {(compact) => (
+          <section
+            className={cn("ab-card", compact && "ab-compact")}
+            data-testid={done ? "ad-bonus-done" : "ad-bonus-sheet"}
+            data-ad-bonus={state.kind}
+          >
+            {compact ? null : (
+              <span className="ab-emblem" aria-hidden="true">
+                <img src={posterUrl("rays")} alt="" className="ab-glow" draggable={false} />
+                <img
+                  key={painted ? "house" : emblemIcon}
+                  src={painted ? incomeArtUrl("house") : iconUrl(emblemIcon)}
+                  alt=""
+                  draggable={false}
+                  className={cn("ab-emblem-img", !painted && "ab-emblem-icon")}
+                />
+              </span>
+            )}
+            <h2 className="ab-ribbon">
+              <span className="ab-leaf ab-leaf-l" aria-hidden="true" />
+              <span className="ab-ribbon-text">{title}</span>
+              <span className="ab-leaf ab-leaf-r" aria-hidden="true" />
+            </h2>
+            <button
+              type="button"
+              className="ab-x"
+              aria-label="Close"
+              disabled={!canClose}
+              onClick={onClose}
             >
-              🔥 incl. the Day {state.streak.day} streak reward ·{" "}
-              {formatUsdChange(state.streak.amount)}
-            </p>
-          ) : null}
-          <div className="mt-4">
-            <KButton full onClick={onClose}>
-              Continue
-            </KButton>
-          </div>
-        </div>
-      ) : (
-        <div className="text-center" data-testid="ad-bonus-sheet" data-ad-bonus={state.kind}>
-          <p className="text-[34px] leading-none" aria-hidden>
-            {copy.icon}
-          </p>
-          <p className="mt-1 font-ui text-[11px] font-extrabold uppercase tracking-[0.2em] text-copper">
-            {copy.kicker}
-          </p>
-          <p className="mt-1 font-display text-[22px] font-black leading-tight text-walnut-dark">
-            {headline}
-          </p>
-          <p className="mt-1 font-hand text-[16px] leading-snug text-walnut/70">
-            {state.item ? `${state.item} · ` : ""}
-            {state.kind === "welcome_back" && state.amount <= 0 ? "Waiting for you" : copy.line}
-          </p>
-          {state.kind === "daily_gift" && state.streakDay ? (
-            <p
-              className="mt-1 font-ui text-[12.5px] font-extrabold text-copper"
-              data-testid="gift-streak-offer"
-            >
-              🔥 Gift streak · Day {state.streakDay} of 7
-              {state.streakReward ? ` · +${formatUsd(state.streakReward)} streak reward today` : ""}
-            </p>
-          ) : null}
-          {state.phase === "failed" ? (
-            <p
-              className="mt-3 rounded-[12px] bg-walnut/8 px-3 py-2 font-ui text-[12.5px] font-bold text-walnut/80"
-              data-testid="ad-bonus-failed"
-            >
-              {state.failure === "notRewarded"
-                ? "🎬 The ad didn't finish · nothing added"
-                : state.failure === "capReached"
-                  ? "That's all for today · back tomorrow"
-                  : "Ad unavailable · nothing added"}
-            </p>
-          ) : null}
-          <div className="mt-4 space-y-2">
-            {state.kind === "welcome_back" && (state.floorWaiting ?? 0) > 0 && onCollectFloor ? (
-              <div data-testid="away-floor">
-                <KButton full variant="sage" disabled={busy} onClick={armed(onCollectFloor)}>
-                  {`🏬 Collect Second Floor · ${formatUsd(state.floorWaiting ?? 0)}`}
-                </KButton>
+              <img src={posterUrl("close")} alt="" draggable={false} />
+            </button>
+            {welcome && !done ? (
+              <img className="ab-moon" src={iconUrl("moon")} alt="" aria-hidden="true" />
+            ) : null}
+            <div className={cn("ab-mid", !(welcome && !done) && "ab-mid-plain")}>
+              {welcome && !done ? <Side piece="coins" /> : null}
+              <div>
+                {welcome && !done ? <p className="ab-kicker">Welcome back!</p> : null}
+                <p className={cn("ab-amount", headline.length > 12 && "ab-amount-long")}>
+                  {headline}
+                </p>
+                {line ? <p className="ab-line">{line}</p> : null}
               </div>
+              {welcome && !done ? <Side piece="bag" /> : null}
+            </div>
+            {done && state.streak ? (
+              <p className="ab-note" data-testid="gift-streak-paid">
+                🔥 incl. the Day {state.streak.day} streak reward ·{" "}
+                {formatUsdChange(state.streak.amount)}
+              </p>
             ) : null}
-            {state.kind === "welcome_back" && (state.tableWaiting ?? 0) > 0 && onCollectTables ? (
-              <div data-testid="away-tables">
-                <KButton full variant="sage" disabled={busy} onClick={armed(onCollectTables)}>
-                  {`💵 Collect from the tables · ${formatUsd(state.tableWaiting ?? 0)}`}
-                </KButton>
-              </div>
+            {!done && state.kind === "daily_gift" && state.streakDay ? (
+              <p className="ab-note" data-testid="gift-streak-offer">
+                🔥 Gift streak · Day {state.streakDay} of 7
+                {state.streakReward
+                  ? ` · +${formatUsd(state.streakReward)} streak reward today`
+                  : ""}
+              </p>
             ) : null}
-            {state.kind === "daily_gift" && onTakeFree ? (
-              <KButton full variant="sage" disabled={busy} onClick={armed(onTakeFree)}>
-                {`Take ${formatUsd(state.free ?? 0)}`}
-              </KButton>
+            {!done && state.phase === "failed" ? (
+              <p className="ab-failed" data-testid="ad-bonus-failed">
+                {state.failure === "notRewarded"
+                  ? "🎬 The ad didn't finish · nothing added"
+                  : state.failure === "capReached"
+                    ? "That's all for today · back tomorrow"
+                    : "Ad unavailable · nothing added"}
+              </p>
             ) : null}
-            {state.amount > 0 && state.failure !== "capReached" ? (
-              <KButton full adRep disabled={busy} onClick={armed(onWatch)}>
-                {busy
-                  ? "Waiting for the ad…"
-                  : state.kind === "daily_gift"
-                    ? `📺 Watch · take ${formatUsd((state.free ?? 0) + state.amount)}`
-                    : `📺 Watch · +${formatUsd(state.amount)}`}
-              </KButton>
-            ) : null}
-            <KButton full variant="ghost" disabled={!canClose} onClick={onClose}>
-              {busy
-                ? "Keep playing"
-                : state.kind === "daily_gift" || state.kind === "welcome_back"
-                  ? "Later"
-                  : "No thanks"}
-            </KButton>
-          </div>
-        </div>
-      )}
-    </Modal>
+            <div className="ab-buttons">
+              {done ? (
+                <AbButton look="green" onClick={onClose}>
+                  Continue
+                </AbButton>
+              ) : (
+                <>
+                  {floorOn ? (
+                    <div data-testid="away-floor">
+                      <AbButton
+                        look="green"
+                        icon="department-store"
+                        disabled={busy}
+                        onClick={armed(onCollectFloor!)}
+                      >
+                        {`Collect Second Floor · ${formatUsd(state.floorWaiting ?? 0)}`}
+                      </AbButton>
+                    </div>
+                  ) : null}
+                  {tablesOn ? (
+                    <div data-testid="away-tables">
+                      <AbButton
+                        look="green"
+                        icon="banknote"
+                        disabled={busy}
+                        onClick={armed(onCollectTables!)}
+                      >
+                        {`Collect from the tables · ${formatUsd(state.tableWaiting ?? 0)}`}
+                      </AbButton>
+                    </div>
+                  ) : null}
+                  {giftOn ? (
+                    <AbButton look="green" disabled={busy} onClick={armed(onTakeFree!)}>
+                      {`Take ${formatUsd(state.free ?? 0)}`}
+                    </AbButton>
+                  ) : null}
+                  {adOn ? (
+                    <AbButton
+                      look={freeRows ? "gold" : "green"}
+                      adRep
+                      disabled={busy}
+                      onClick={armed(onWatch)}
+                    >
+                      {busy
+                        ? "Waiting for the ad…"
+                        : state.kind === "daily_gift"
+                          ? `📺 Watch · take ${formatUsd((state.free ?? 0) + state.amount)}`
+                          : `📺 Watch · +${formatUsd(state.amount)}`}
+                    </AbButton>
+                  ) : null}
+                  <AbButton look="cream" disabled={!canClose} onClick={onClose}>
+                    {busy
+                      ? "Keep playing"
+                      : state.kind === "daily_gift" || welcome
+                        ? "Later"
+                        : "No thanks"}
+                  </AbButton>
+                </>
+              )}
+            </div>
+          </section>
+        )}
+      </FitInBox>
+    </div>
   );
 }

@@ -108,6 +108,25 @@ public-domain-zero link (the same check on a CC-BY page returns nothing, so it t
 How the game uses them: the six cast characters share the six voice recordings and each plays them at its own pitch (`CAST_VOICE_RATE`, only the playback speed changes). They are human vocal sounds:
 none is a recognisable person, a brand or a meme clip. No sound is made in code (`audio-qa` Y1).
 
+## More voices for the side characters (developer 2026-12-21)
+
+Twelve more recordings, all **Freesound CC0 uploads** (the site's own high-quality preview files). Each page was opened on 2026-12-21 and carries the public-domain-zero link and the author named below (the pages of the other candidates that were CC BY or CC BY-NC were left out). `scripts/fetch-audio-sources.py` fetches them, `scripts/make-feel-audio.py` trims, levels and encodes them. A cast mood now has 6 cheers, 5 wows and 7 oops; a character leans to its own recording and never plays the same one twice in a row (`AudioManager.playCastVoice`). Human vocal sounds only, no recognisable person, brand or meme clip. No sound is made in code (`audio-qa` Y1).
+
+| Game file | Freesound sound | Author | Licence page |
+| --- | --- | --- | --- |
+| `voice-hype-3` | yay.mp3 | zut50 | https://freesound.org/people/zut50/sounds/162395/ |
+| `voice-hype-4` | 3 Men Cheering | jbeetle | https://freesound.org/people/jbeetle/sounds/274510/ |
+| `voice-hype-5` | little girl saying woo hoo | LadyImperatrix | https://freesound.org/people/LadyImperatrix/sounds/620397/ |
+| `voice-hype-6` | US Military Soldier Shouting "Whoo!" | qubodup | https://freesound.org/people/qubodup/sounds/161340/ |
+| `voice-wow-3` | WOW male voice | ahab2000 | https://freesound.org/people/ahab2000/sounds/398933/ |
+| `voice-wow-4` | Surprised - Wowahh | Sadiquecat | https://freesound.org/people/Sadiquecat/sounds/801213/ |
+| `voice-wow-5` | wow.mp3 | Feed_ | https://freesound.org/people/Feed_/sounds/558849/ |
+| `voice-wince-3` | Oh-disappointed.wav | esperar | https://freesound.org/people/esperar/sounds/170765/ |
+| `voice-wince-4` | E-oh.wav | davidou | https://freesound.org/people/davidou/sounds/88460/ |
+| `voice-wince-5` | funny kids 10 uuhhh | phantastonia | https://freesound.org/people/phantastonia/sounds/457909/ |
+| `voice-wince-6` | aww.wav | phmiller42 | https://freesound.org/people/phmiller42/sounds/124996/ |
+| `voice-wince-7` | Displeasure - Urrr | Sadiquecat | https://freesound.org/people/Sadiquecat/sounds/801098/ |
+
 ## The sizzle, the applause and the smoother cloth (developer 2026-12-07)
 
 Two new recordings, both **Freesound CC0 uploads** (the site's own high-quality preview files). Each page was read on 2026-12-07: it carries the public-domain-zero link and the author named here.
