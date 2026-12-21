@@ -71,6 +71,8 @@ export class KnifeFx {
   /** The player's blade trail colour (a Collection item, cut feel Step 5); null = the plain white / hot gold. */
   /** The cutting stage's colour (config/cutThemes.ts) while the board is dressed up; null = the blade's own gold. */
   private stageColor: number | null = null;
+  /** A premium knife's own colour for the blade's afterimage (config/signatureFx.ts); null = the plain white / gold. */
+  private signatureColor: number | null = null;
   private lastEmberAt = 0;
   private last: { g: Phaser.GameObjects.Graphics; p: KnifeProfile } | null = null;
   private lastSparkAt = 0;
@@ -90,6 +92,10 @@ export class KnifeFx {
     const s = Math.sin(g.rotation);
     const x = q.x * g.scaleX;
     return { x: g.x + c * x - s * q.y, y: g.y + s * x + c * q.y };
+  }
+
+  setSignatureColor(color: number | null): void {
+    this.signatureColor = color;
   }
 
   setStageColor(color: number | null): void {
@@ -131,7 +137,7 @@ export class KnifeFx {
       this.ghosts.push({
         pts: p.cuttingEdge.map((q) => this.toWorld(g, q)),
         t: now,
-        color: m.tier >= 2 ? 0xffd36a : 0xffffff,
+        color: this.signatureColor ?? (m.tier >= 2 ? 0xffd36a : 0xffffff),
       });
       if (m.star)
         this.star(
