@@ -1,5 +1,6 @@
 import Phaser from "phaser";
-import { CUT_THEMES, LEGEND, STAGE_LOOKS, type CutThemeId } from "../config/cutThemes";
+import { STAGE_LOOKS, type CutThemeId } from "../config/cutThemes";
+import { PREMIUM, type SigTier } from "../config/signatureFx";
 import { boardSlab, type BoardQuad } from "../textures/boardTexture";
 
 /**
@@ -61,13 +62,19 @@ export class CutStage {
   private shade: Phaser.GameObjects.Image | null = null;
   private rim: Phaser.GameObjects.Image | null = null;
   private rimCore: Phaser.GameObjects.Image | null = null;
+  /** Premium boards (config/signatureFx.ts): a fine second line inside the edge, and glints gliding round it. */
+  private rimInner: Phaser.GameObjects.Image | null = null;
+  private glints: Phaser.GameObjects.Image[] = [];
+  private perim: Pt[] = [];
   private swirls: Phaser.GameObjects.Image | null = null;
   private sprigs: Phaser.GameObjects.Image[] = [];
   private sparks: Phaser.GameObjects.Image[] = [];
   private moteAt: Pt[] = [];
   private moteRise = 0;
+  private moteSize = 0;
   private size = "";
-  private theme: CutThemeId = "garden";
+  /** The leaf colours the sprigs are painted in (the board's light). */
+  private leafColors: readonly [string, string] = ["#f0c75a", "#77ab45"];
   private alpha = { shade: 0, rim: 0, swirl: 0, leaf: 0 };
   private kick = 0;
 
@@ -196,7 +203,27 @@ export class CutStage {
       crescent(-30 * d, 120 * d, 1.09, bw * 0.007, 0.7);
     });
 
+    const innerKey = this.paint(`kc-stage-inner-${key}`, w, h, (ctx) => {
+      // the face shrunk a little towards its middle: one fine line of light
+      const cx = face.reduce((n, p) => n + p[0], 0) / 4;
+      const cy = face.reduce((n, p) => n + p[1], 0) / 4;
+      const inset = face.map((p): Pt => [cx + (p[0] - cx) * 0.955, cy + (p[1] - cy) * 0.94]);
+      ctx.strokeStyle = "#fff";
+      ctx.shadowColor = "#fff";
+      ctx.shadowBlur = 8;
+      ctx.lineWidth = Math.max(1.6, bw * 0.0035);
+      roundedPath(ctx, inset, corner * 0.8);
+      ctx.stroke();
+    });
+    this.perim = [
+      [q.xt0, q.yt],
+      [q.xt1, q.yt],
+      [xb1, q.yt + fh],
+      [xb0, q.yt + fh],
+    ];
+
     this.shade = at(this.scene.add.image(0, 0, shadeKey), DEPTH.SHADE);
+    this.rimInner = at(this.scene.add.image(0, 0, innerKey), DEPTH.RIM + 0.05);
     this.rim = at(this.scene.add.image(0, 0, rimKey), DEPTH.RIM);
     this.rimCore = at(this.scene.add.image(0, 0, coreKey), DEPTH.RIM + 0.1);
     this.swirls = this.scene.add
@@ -224,6 +251,7 @@ export class CutStage {
     });
     this.moteAt = SPARK_AT.slice(0, SPARKS).map(([u, v]) => [left + bw * u, q.yt + bh * v]);
     this.moteRise = bh * 0.09;
+    this.moteSize = bw * 0.1;
     this.sparks = SPARK_AT.slice(0, SPARKS).map(([, , s], i) =>
       this.scene.add
         .image(this.moteAt[i]![0], this.moteAt[i]![1], sparkKey)
@@ -232,11 +260,40 @@ export class CutStage {
         .setBlendMode(Phaser.BlendModes.ADD)
         .setVisible(false),
     );
+    this.glints = [0, 1].map(() =>
+      this.scene.add
+        .image(0, 0, sparkKey)
+        .setDisplaySize(bw * 0.11, bw * 0.11)
+        .setDepth(DEPTH.RIM + 0.2)
+        .setBlendMode(Phaser.BlendModes.ADD)
+        .setVisible(false),
+    );
   }
 
-  private sprigKey(theme: CutThemeId): string {
-    const [a, b] = CUT_THEMES[theme].leaves;
-    return this.paint(`kc-stage-sprig-${theme}`, 150, 260, (ctx) => {
+  /** A point a share of the way round the board's edge (0 to 1, from the top left, clockwise). */
+  private onEdge(u: number): Pt {
+    const pts = this.perim;
+    const len = pts.map((p, i) => {
+      const n = pts[(i + 1) % 4]!;
+      return Math.hypot(n[0] - p[0], n[1] - p[1]);
+    });
+    const total = len.reduce((a, b) => a + b, 0);
+    let d = (((u % 1) + 1) % 1) * total;
+    for (let i = 0; i < 4; i++) {
+      if (d <= len[i]!) {
+        const a = pts[i]!;
+        const b = pts[(i + 1) % 4]!;
+        const k = len[i]! ? d / len[i]! : 0;
+        return [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k];
+      }
+      d -= len[i]!;
+    }
+    return pts[0] ?? [0, 0];
+  }
+
+  private sprigKey(): string {
+    const [a, b] = this.leafColors;
+    return this.paint(`kc-stage-sprig-${a}-${b}`, 150, 260, (ctx) => {
       // a stem curving up and inwards, leaves either side of it
       ctx.strokeStyle = a;
       ctx.lineWidth = 4;
@@ -285,15 +342,29 @@ export class CutStage {
       glow: number | null;
       ahead: number;
       aheadColor: number;
+      /** The equipped board's and knife's own light (config/signatureFx.ts). */
+      board: {
+        glow: number;
+        core: number;
+        shade: number;
+        accent: number;
+        tier: SigTier;
+      };
+      knife: { mote: number; accent: number; tier: SigTier };
     },
   ): void {
     const lit = s.strength > 0 && (s.tier > 0 || s.ahead > 0);
     if (!this.shade && !lit) return;
     if (s.quad.yb <= s.quad.yt) return;
     this.build(s.quad);
-    if (lit && s.tier > 0 && s.theme !== this.theme) {
-      this.theme = s.theme;
-      for (const sp of this.sprigs) sp.setTexture(this.sprigKey(s.theme));
+    if (lit && s.tier > 0) {
+      // the sprigs are leaves of the board's own light: a lighter and a deeper shade of it
+      const hex = (c: number) => `#${c.toString(16).padStart(6, "0")}`;
+      const want: [string, string] = [hex(s.board.accent), hex(s.board.glow)];
+      if (want[0] !== this.leafColors[0] || want[1] !== this.leafColors[1]) {
+        this.leafColors = want;
+        for (const sp of this.sprigs) sp.setTexture(this.sprigKey());
+      }
     }
     const look = STAGE_LOOKS[s.strength > 0 ? s.tier : 0]!;
     const boost = Math.min(1.25, s.strength);
@@ -305,46 +376,62 @@ export class CutStage {
     a.leaf += ((look.leaves ? 1 : 0) - a.leaf) * ease;
     this.kick *= Math.pow(0.5, delta / 130);
 
-    const t = CUT_THEMES[this.theme];
     const now = this.scene.time.now;
     const breathe = 0.93 + 0.07 * Math.sin(now / 240);
     const show = (img: Phaser.GameObjects.Image, alpha: number) =>
       img.setAlpha(Math.min(1, alpha)).setVisible(alpha > 0.01);
 
     show(this.shade!, a.shade);
-    // The Blade Legend (x10): a warm gold edge and board whatever the food; the swirls and sprigs below stay the food's own colour.
-    const legend = s.tier === 3;
-    this.shade!.setTint(legend ? LEGEND.shade : t.shade);
-    const edge = s.tier === 0 ? s.aheadColor : (s.glow ?? (legend ? LEGEND.glow : t.glow));
+    // The edge, its inner line and the board's tint are the BOARD's own light (config/signatureFx.ts, developer 2026-12-21); the swirls and sprigs below stay the food's colour.
+    const b = s.board;
+    this.shade!.setTint(b.shade);
+    const edge = s.tier === 0 ? s.aheadColor : (s.glow ?? b.glow);
     show(this.rim!, a.rim * breathe + this.kick * 0.2);
     this.rim!.setTint(edge);
     show(this.rimCore!, s.tier > 0 ? a.rim : 0);
-    this.rimCore!.setTint(legend ? LEGEND.core : t.core);
+    this.rimCore!.setTint(b.core);
+    // Premium boards: a fine second line, and glints gliding slowly round the edge.
+    const lit2 = s.tier > 0 && s.strength > 0;
+    show(this.rimInner!, PREMIUM.innerLine[b.tier] && lit2 ? a.rim * 0.7 * breathe : 0);
+    this.rimInner!.setTint(b.accent);
+    this.glints.forEach((gl, i) => {
+      const on = lit2 && i < PREMIUM.glints[b.tier]!;
+      gl.setVisible(on);
+      if (!on) return;
+      const [gx, gy] = this.onEdge(now / (PREMIUM.glintLoop * 1000) + i * 0.5);
+      gl.setPosition(gx, gy)
+        .setAlpha(0.8 * a.rim)
+        .setTint(b.accent);
+    });
 
     const swirl = this.swirls!;
     show(swirl, a.swirl + this.kick * 0.3 * (a.swirl > 0.05 ? 1 : 0));
     swirl.setScale(1 + this.kick * 0.06).setAngle(Math.sin(now / 700) * 1.6);
-    swirl.setTint(t.core, t.core, s.glow ?? t.glow, s.glow ?? t.glow);
+    // the knife's own sweep of light: its two colours, pale to deep
+    swirl.setTint(s.knife.accent, s.knife.accent, s.knife.mote, s.knife.mote);
 
+    const kt = s.knife.tier;
     this.sparks.forEach((sp, i) => {
       const on = i < look.sparkles && s.strength > 0;
       sp.setVisible(on);
       if (!on) return;
       // each mote climbs slowly from where it sits and fades in and out as it goes (its own pace and phase)
-      const life = (now / (3200 + i * 260) + i * 0.37) % 1;
+      const life = (now / ((3200 + i * 260) * PREMIUM.moteSlow[kt]!) + i * 0.37) % 1;
       const home = this.moteAt[i];
       if (home)
         sp.setPosition(home[0] + Math.sin(life * 6.28 + i) * 4, home[1] - life * this.moteRise);
       sp.setAlpha(Math.sin(Math.PI * life) * (0.55 + 0.45 * Math.sin(now / 210 + i * 1.9))).setTint(
-        legend ? LEGEND.core : t.core,
+        PREMIUM.twoTone[kt] && i % 2 ? s.knife.accent : s.knife.mote,
       );
+      const mote = this.moteSize * PREMIUM.moteSize[kt]!;
+      sp.setDisplaySize(mote * SPARK_AT[i]![2], mote * SPARK_AT[i]![2]);
     });
 
     if (a.leaf > 0.01 && !this.sprigs.length) {
       const q = s.quad;
       const bw = q.xb1 - q.xb0;
       const bh = q.yb - q.yt;
-      const key = this.sprigKey(this.theme);
+      const key = this.sprigKey();
       this.sprigs = [-1, 1].map((side) =>
         this.scene.add
           .image(side < 0 ? q.xb0 + bw * 0.1 : q.xb1 - bw * 0.1, q.yt + bh * 0.62, key)
@@ -358,13 +445,14 @@ export class CutStage {
 
   private clearBoardLayers(): void {
     const painted = this.size;
-    for (const o of [this.shade, this.rim, this.rimCore, this.swirls]) o?.destroy();
-    for (const o of [...this.sprigs, ...this.sparks]) o.destroy();
-    this.shade = this.rim = this.rimCore = this.swirls = null;
+    for (const o of [this.shade, this.rim, this.rimCore, this.rimInner, this.swirls]) o?.destroy();
+    for (const o of [...this.sprigs, ...this.sparks, ...this.glints]) o.destroy();
+    this.shade = this.rim = this.rimCore = this.rimInner = this.swirls = null;
     this.sprigs = [];
     this.sparks = [];
+    this.glints = [];
     if (painted)
-      for (const part of ["shade", "rim", "core", "swirl"])
+      for (const part of ["shade", "rim", "core", "inner", "swirl"])
         this.scene.textures.remove(`kc-stage-${part}-${painted}`);
     this.size = "";
   }

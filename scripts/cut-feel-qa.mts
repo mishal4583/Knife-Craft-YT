@@ -458,8 +458,8 @@ console.log("J. Step 5: the Masterful dish's chest");
   assert(
     !/trailColor|look\?\.trail|soundPack/.test(scene + fx) &&
       /glow: null,/.test(scene) &&
-      /s\.glow \?\? t\.glow/.test(read("src/game/scenes/cutStage.ts")),
-    "J1: no worn trail or sound pack is left: the blade and the ladder's glow take the tier's own colour (RULE CHANGE 2026-12-18)",
+      /s\.glow \?\? b\.glow/.test(read("src/game/scenes/cutStage.ts")),
+    "J1: no worn trail or sound pack is left: the blade and the ladder's glow take the BOARD's own light (RULE CHANGE 2026-12-18; 2026-12-21: the colour is the equipped board's, config/signatureFx.ts, was the food's)",
   );
   assert(
     /YOUTUBE_OPENING\s*\?\s*withCutChestEarned\(sharpened, qualityFor\(order\.preparationScore \?\? 0\)\)/.test(

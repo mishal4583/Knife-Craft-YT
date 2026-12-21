@@ -346,8 +346,7 @@ Release zip: the CONTENTS of `dist/` →
   that teaches the technique. It never commits a cut or touches scoring.
 - **Knives:** every knife is drawn by `scenes/knifeProfile.ts`. The cut
   rules are in `docs/KNIFE_RULES.md`.
-  **Signature effects** (developer 2026-12-21, `config/signatureFx.ts`): every board and knife has ONE unique cut effect on top of the old ones; premium follows the
-  price (tier 3 from $1,800); looks only, none under Reduced motion, no four-pointed stars. A new board or knife needs its signature (`signature-fx-qa`).
+  **Signature glow** (developer 2026-12-21, `config/signatureFx.ts`): the cutting stage's glowing edge is the equipped BOARD's own colour (8 boards, 8 colours) and the knife colours the swirls and the light motes; premium follows the price (tier 3 from $1,800: more glints) and premium items use deep jewel colours with gold accents. Looks only, none under Reduced motion, no four-pointed stars, no particle bursts (the first version was removed as "too much"). A new board or knife needs its colour (`signature-fx-qa`).
 - **Audio:** RECORDED files only, never sound made in code (Playgama 3.3.2,
   developer 2026-11-19): `public/audio/*.mp3`, built by
   `scripts/make-audio-assets.py` from CC0 recordings (`docs/AUDIO-CREDITS.md`),

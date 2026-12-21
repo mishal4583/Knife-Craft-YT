@@ -20,7 +20,7 @@ import {
   anticipatedTier,
   faceAllowed,
 } from "../config/cutFeel";
-import { feelCut, feelFrame, feelHudHide, feelHudShow } from "../feelLab";
+import { feelCut, feelFrame, feelHudHide, feelHudShow, feelStageTier } from "../feelLab";
 import { CutSprites, juiceStyleFor, type CutSpriteSet } from "./cutSprites";
 import Phaser from "phaser";
 import {
@@ -75,9 +75,9 @@ import {
 import { paintCloth, paintDebrisPiece, paintPoolBody } from "../textures/boardMess";
 import { cutMoment } from "../knifeFeel";
 import { KnifeFx } from "./knifeFx";
-import { SignatureFx } from "./signatureFx";
 import { CutStage } from "./cutStage";
-import { CUT_THEMES, LEGEND, stageNow, themeForFood } from "../config/cutThemes";
+import { stageNow } from "../config/cutThemes";
+import { boardGlowFor, knifeGlowFor, signatureTier } from "../config/signatureFx";
 
 /** Phase 2: the one CanvasTexture all the cutting debris is painted into, and the cloth's. */
 const DEBRIS_TEXTURE = "board-debris";
@@ -973,8 +973,6 @@ export class PreparationScene extends Phaser.Scene {
   private debrisImg: Phaser.GameObjects.Image | null = null;
   /** The knife's own effects while cutting — glint, heated edge, juice on the blade (knifeFeel.ts). */
   private knifeFx: KnifeFx | null = null;
-  /** The equipped board's and knife's own signature effect, on top of the old ones (config/signatureFx.ts, 2026-12-21). */
-  private signatureFx: SignatureFx | null = null;
   /** The cloth went away mid-drag: the rest of that drag (until the finger lifts) is ignored. */
   private clothGestureLeft = false;
   /** The cloth moved debris this frame: repaint once in update(). */
@@ -1270,7 +1268,6 @@ export class PreparationScene extends Phaser.Scene {
     this.plateGfx.setDepth(18);
     this.knifeGfx.setDepth(30);
     this.knifeFx = new KnifeFx(this, () => this.reducedMotion());
-    this.signatureFx = new SignatureFx(this, () => this.reducedMotion());
     this.coachGfx.setDepth(29);
     this.coachLabel.setDepth(29);
     this.handL.setDepth(40);
@@ -1512,7 +1509,6 @@ export class PreparationScene extends Phaser.Scene {
     // Each ingredient stains the board its own way (boardDebris.ts); the blade cools and dries.
     newIngredientBatch();
     this.knifeFx?.reset();
-    this.signatureFx?.reset();
     this.pieces = [{ cons: [] }];
     const whole = this.createPieceImage(this.pieces[0]!);
     whole.setAlpha(1);
@@ -3167,7 +3163,7 @@ export class PreparationScene extends Phaser.Scene {
   private updateEscalation(delta: number): void {
     const scale = this.juice("GLOW", 0);
     const combo = this.cuts.length - this.stepCutsAtStart;
-    const tier = scale > 0 && !this.escOff ? escalationTier(combo) : 0;
+    const tier = scale > 0 && !this.escOff ? (feelStageTier() ?? escalationTier(combo)) : 0;
     if (tier !== this.escTier) {
       // (a golden cut on the same cut keeps its own word)
       if (
@@ -3197,7 +3193,7 @@ export class PreparationScene extends Phaser.Scene {
       const next = anticipatedTier(combo);
       if (next > tier) {
         ahead = 0.14;
-        aheadColor = CUT_THEMES[themeForFood(this.ingredientId)].glow;
+        aheadColor = boardGlowFor(this.board.id).glow;
       }
       const every = this.juice("GOLDEN_EVERY", 0);
       if (
@@ -3217,9 +3213,13 @@ export class PreparationScene extends Phaser.Scene {
     this.escAhead += (ahead - this.escAhead) * Math.min(1, delta / 160);
     // The dressed-up board (config/cutThemes.ts): coloured by the food, a gold edge at the Blade Legend (x10). A worn blade trail still colours the edge light.
     const look = stageNow(tier, this.ingredientId);
-    this.knifeFx?.setStageColor(
-      look.tier >= 3 ? LEGEND.glow : look.tier >= 2 ? CUT_THEMES[look.theme].glow : null,
-    );
+    // The board's own light (config/signatureFx.ts, developer 2026-12-21) colours the edge; the knife's colours the motes and its afterimage.
+    const boardGlow = boardGlowFor(this.board.id);
+    const knifeGlow = knifeGlowFor(this.knifeStats.id);
+    const boardTier = signatureTier(this.board.price);
+    const knifeTier = signatureTier(this.knifeStats.price);
+    this.knifeFx?.setStageColor(look.tier >= 2 ? boardGlow.glow : null);
+    this.knifeFx?.setSignatureColor(knifeTier >= 2 ? knifeGlow.mote : null);
     this.cutStage ??= new CutStage(this);
     this.cutStage.update(delta, {
       quad: this.boardQuad,
@@ -3229,6 +3229,8 @@ export class PreparationScene extends Phaser.Scene {
       glow: null,
       ahead: this.escAhead,
       aheadColor,
+      board: { ...boardGlow, tier: boardTier },
+      knife: { mote: knifeGlow.mote, accent: knifeGlow.accent, tier: knifeTier },
     });
   }
 
@@ -6292,11 +6294,6 @@ export class PreparationScene extends Phaser.Scene {
       },
     );
     this.cutStage?.pulse(stepDone);
-    if (this.signatureFx) {
-      this.signatureFx.setItems(this.board, this.knifeStats);
-      this.knifeFx?.setSignatureColor(this.signatureFx.knifeGhostColor());
-      this.signatureFx.onCut(cutPoint, { perfect, last: stepDone, axis: cut.axis });
-    }
     if (stepDone) AudioManager.playBladeRing();
 
     // visibleSeamSpanFor (§13): this feeds the CutResultPanel/KnifeReport
@@ -7646,8 +7643,6 @@ export class PreparationScene extends Phaser.Scene {
     if (this.paused) return;
     feelFrame(delta);
     this.updateEscalation(delta);
-    this.signatureFx?.setItems(this.board, this.knifeStats);
-    this.signatureFx?.update(delta, this.boardQuad);
     if (this.slowLeftMs > 0) {
       this.slowLeftMs = Math.max(0, this.slowLeftMs - delta);
       if (this.slowLeftMs === 0)

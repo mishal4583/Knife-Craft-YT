@@ -31,6 +31,16 @@ const stats: Record<FeelLevel, Stats> = { 0: empty(), 1: empty(), 2: empty(), 3:
 export const feelHudWanted = (): boolean =>
   typeof location !== "undefined" && /[?&]feelHud\b/.test(location.search);
 
+/**
+ * `?stageTier=1..3` (a lab and screenshot aid, like `?feelHud`): holds the cutting stage at that combo tier so a board's and a knife's light can be seen without ten clean cuts.
+ * Looks only: no rule, grade or save reads the tier. Null (the usual case) = the real combo.
+ */
+export function feelStageTier(): 0 | 1 | 2 | 3 | null {
+  if (typeof location === "undefined") return null;
+  const m = /[?&]stageTier=([0-3])\b/.exec(location.search);
+  return m ? (Number(m[1]) as 0 | 1 | 2 | 3) : null;
+}
+
 /** One frame of the cutting scene (`delta` ms). */
 export function feelFrame(delta: number): void {
   const s = stats[feelLevel()];

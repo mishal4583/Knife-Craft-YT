@@ -1,19 +1,14 @@
-// SIGNATURE EFFECTS, ONE PICTURE SET PER BOARD AND PER KNIFE (developer 2026-12-21): equips the item on a fresh player's first cut, makes a few cuts like a player and takes
-// screenshots of the effect mid-flight (out/sigfx-<board|knife>-<id>-{rest,cut1,cut2,cut3}.png, the board's area only).
-//   KC_YOUTUBE_STANDIN=1 node tools/e2e/signaturefx.mjs [all|boards|knives|<id> ...]
-// A board is shown with the starter chef's knife, a knife with the starter walnut board, so each picture shows ONE signature next to the old effects.
-import {
-  launch,
-  startFirstLevel,
-  readSave,
-  writeSave,
-  sleep,
-  clickButton,
-  hirePaige,
-  OUT,
-} from "./harness.mjs";
-import { geometryFromCanvas } from "./solver.mjs";
-import fs from "node:fs";
+// SIGNATURE GLOW, ONE PICTURE SET PER BOARD AND PER KNIFE (developer 2026-12-21): equips the item on a fresh player's first cut, holds the stage at its top look
+// (`?stageTier=3`, the Blade Legend look, so no ten clean cuts are needed) and takes screenshots of the board's light: out/sigfx-<board|knife>-<id>-{1,2,3}.png
+// (1 and 2 a moment apart, so a premium board's glint has moved; 3 just after a cut, when the light swells), the cutting canvas only.
+//   KC_YOUTUBE_STANDIN=1 node tools/e2e/signaturefx.mjs [all|boards|knives|<id> ...]   (or KC_SIG=a,b)
+// A board is shown with the starter chef's knife, a knife with the starter walnut board, so each picture shows ONE item's light.
+const base = process.env.KC_URL || "http://localhost:4173/";
+process.env.KC_URL = `${base.split("?")[0]}?stageTier=3`;
+const { launch, startFirstLevel, readSave, writeSave, sleep, clickButton, hirePaige, OUT } =
+  await import("./harness.mjs");
+const { geometryFromCanvas } = await import("./solver.mjs");
+const fs = await import("node:fs");
 
 const BOARDS = [
   "walnut",
@@ -73,10 +68,10 @@ for (const [kind, id, board, knife] of jobs) {
     if (!g || !box) throw new Error("no cutting canvas");
     const file = (n) => `${OUT}out/sigfx-${kind}-${id}-${n}.png`;
     const clip = {
-      x: Math.max(0, box.x + box.width * 0.08),
-      y: Math.max(0, box.y + box.height * 0.1),
-      width: Math.min(1280, box.width * 0.84),
-      height: Math.min(720, box.height * 0.8),
+      x: Math.max(0, box.x + box.width * 0.04),
+      y: Math.max(0, box.y + box.height * 0.04),
+      width: Math.min(1280, box.width * 0.92),
+      height: Math.min(720, box.height * 0.92),
     };
     const tap = async (x, y) => {
       await page.mouse.move(x, y);
@@ -87,18 +82,13 @@ for (const [kind, id, board, knife] of jobs) {
     // the guide's tap target sits just right of the middle of the food. The first tap opens the cutting view from the order card.
     const tx = g.CX + g.HALF_W * 0.1;
     await tap(tx, g.CY);
-    // the board at rest, a few seconds in (a premium board's own light drifts along its edge)
     await sleep(3500);
-    await page.screenshot({ path: file("rest"), clip });
+    await page.screenshot({ path: file("1"), clip });
+    await sleep(3200);
+    await page.screenshot({ path: file("2"), clip });
     await tap(tx, g.CY);
-    await sleep(170);
-    await page.screenshot({ path: file("cut1"), clip });
-    await sleep(260);
-    await page.screenshot({ path: file("cut2"), clip });
-    await sleep(500);
-    await tap(tx, g.CY);
-    await sleep(230);
-    await page.screenshot({ path: file("cut3"), clip });
+    await sleep(200);
+    await page.screenshot({ path: file("3"), clip });
     console.log(
       `PASS ${kind} ${id}${errors.length ? " (page errors: " + errors.join("; ") + ")" : ""}`,
     );
