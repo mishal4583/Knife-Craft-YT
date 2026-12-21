@@ -135,7 +135,7 @@ export function festivalPoster(save: SaveData, event: FestivalEvent): PosterData
     shot: { file: `shot-fest-${event.id}` },
     badge: "New",
     facts: facts.slice(0, POSTER_FACTS_MAX),
-    cta: "Let's go!",
+    cta: "Play now",
   };
 }
 
@@ -198,7 +198,7 @@ export function miniGamePoster(save: SaveData, id: MiniGameId, level: number): P
     shot: { file: `shot-mg-${id}` },
     badge: "New",
     facts: facts.slice(0, POSTER_FACTS_MAX),
-    cta: "Let's play!",
+    cta: "Play now",
   };
 }
 

@@ -201,7 +201,7 @@ export function previewMiniGame(save: SaveData, id: MiniGameId, level: number): 
       text: `Opens ${opensInText(entry.firstLevel, level)}`,
       bar: levelBar(entry.firstLevel, level),
     },
-    "Keep serving to open it",
+    `Unlocks ${opensInText(entry.firstLevel, level)}`,
   );
 }
 
@@ -213,7 +213,8 @@ export function previewFestival(save: SaveData, event: FestivalEvent, level: num
     return toPreview(
       base,
       { id: "soon", text: `Win ${st.previous.name} first` },
-      "Win its three stages to open it",
+      // (developer 2026-12-21: a locked card shows how long it waits, never a button-like "Win ... to open it"; the wait starts when the festival before it is won)
+      `Unlocks ${plural(FESTIVAL_WAIT_SERVICES)} after you win it`,
     );
   if (st.state === "services")
     return toPreview(
@@ -226,13 +227,13 @@ export function previewFestival(save: SaveData, event: FestivalEvent, level: num
           of: FESTIVAL_WAIT_SERVICES,
         },
       },
-      "Keep serving to open it",
+      `Unlocks in ${plural(st.left)}`,
     );
   const open = st.state === "level" ? st.level : FESTIVAL_FIRST_LEVEL;
   return toPreview(
     base,
     { id: "soon", text: `Opens ${opensInText(open, level)}`, bar: levelBar(open, level) },
-    "Keep serving to open it",
+    `Unlocks ${opensInText(open, level)}`,
   );
 }
 
@@ -299,7 +300,7 @@ export function nextUpPoster(save: SaveData, level: number): PosterData | null {
         miniGamePoster(save, v.entry.id, level),
         "Now open",
         "New",
-        "Let's play!",
+        "Play now",
         v.entry.screen,
       );
   }
@@ -310,7 +311,7 @@ export function nextUpPoster(save: SaveData, level: number): PosterData | null {
     const since = wonAt === undefined ? -1 : servicesOf(save) - wonAt;
     // only in the couple of services after its wait ends, so a player who ignores it is never nagged for ever
     if (since >= FESTIVAL_WAIT_SERVICES && since <= FESTIVAL_WAIT_SERVICES + 2)
-      return asNext(festivalPoster(save, waiting), "Now open", "New", "Let's go!", "festival");
+      return asNext(festivalPoster(save, waiting), "Now open", "New", "Play now", "festival");
   }
   return null;
 }

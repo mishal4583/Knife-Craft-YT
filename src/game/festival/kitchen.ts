@@ -407,6 +407,12 @@ function actBin(round: RoundConfig, state: RoundState): Step {
   };
 }
 
+/** One more charge of a power-up (the ad's gift, ads/gameAds.ts `festival_power`). Pure. */
+export const addPowerCharge = (state: RoundState, power: PowerId): RoundState => ({
+  ...state,
+  powers: { ...state.powers, [power]: state.powers[power] + 1 },
+});
+
 function actPower(round: RoundConfig, state: RoundState, power: PowerId): Step {
   if (state.powers[power] <= 0) return hint(state, "Used up for this round");
   let next: RoundState;

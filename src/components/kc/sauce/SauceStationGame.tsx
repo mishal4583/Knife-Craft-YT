@@ -11,6 +11,7 @@ import { cn } from "@/lib/utils";
 import { AudioManager } from "@/game/AudioManager";
 import { PauseManager } from "@/game/PauseManager";
 import { InfoTip } from "@/components/kc/common/InfoTip";
+import { resultHero } from "../common/resultHeroes";
 import type { SaveData } from "@/game/SaveManager";
 import {
   FILL_LINE,
@@ -2113,7 +2114,7 @@ function ResultPanel({
       data={{ stars: result.stars }}
       tone={result.stars > 0 ? "win" : "fail"}
       emblem="mg-sauce"
-      hero={{ kind: "paige", pose: result.stars > 0 ? "cheer" : "oops" }}
+      hero={resultHero("sauce", result.stars > 0, result.stars > 0 ? "cheer" : "oops")}
       title={
         result.stars === 3
           ? "Master saucier!"

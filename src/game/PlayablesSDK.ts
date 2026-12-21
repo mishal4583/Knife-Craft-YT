@@ -148,6 +148,10 @@ export const AD_PLACEMENT = {
   dessertRunHelp: "dessert_run_help",
   cutGuide: "cut_guide",
   floorPolish: "floor_polish",
+  /** Rewarded (developer 2026-12-19): a festival stage's prize paid again, once, on the card of the round that just earned it. The one mini-game ad that pays money (one "rewarded-ad" entry). */
+  festivalDouble: "festival_double",
+  /** Rewarded (developer 2026-12-20): a festival power-up (Patience, Cook now, Freeze) that is used up, one more charge for an ad. Optional, no money. */
+  festivalPower: "festival_power",
 } as const;
 export type InterstitialPlacement =
   typeof AD_PLACEMENT.levelCompleted | typeof AD_PLACEMENT.businessDayEnd;
@@ -185,7 +189,9 @@ export type RewardedPlacement =
   | typeof AD_PLACEMENT.dessertRunHelp
   | typeof AD_PLACEMENT.dessertRunPass
   | typeof AD_PLACEMENT.cutGuide
-  | typeof AD_PLACEMENT.floorPolish;
+  | typeof AD_PLACEMENT.floorPolish
+  | typeof AD_PLACEMENT.festivalDouble
+  | typeof AD_PLACEMENT.festivalPower;
 /** The defaults (also the config's placementFallback values). */
 export const INTERSTITIAL_PLACEMENT: InterstitialPlacement = AD_PLACEMENT.levelCompleted;
 export const REWARDED_PLACEMENT: RewardedPlacement = AD_PLACEMENT.replayBonus;

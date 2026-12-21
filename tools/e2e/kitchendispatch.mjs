@@ -592,11 +592,11 @@ check(
   /You are on Level 22/.test(kdMarks.now) &&
     /playing/i.test(kdMarks.now) &&
     kdMarks.playing22 === "Playing" &&
-    kdMarks.newest40 === "Newest" &&
+    // RULE CHANGE (developer 2026-12-21, "dont lock the levels of unload the van"): every van level 13-91 is open from the first day, so a finished level says "Choose a level you have not finished yet." and no level waits for a service. The player's own level is tagged "Your level" and level 41 is open (no lock).
+    kdMarks.newest40 === "Your level" &&
     kdMarks.lockedTag === null &&
-    /🔒/.test(kdMarks.locked) &&
-    /\d+.*\S/.test(kdMarks.locked) &&
-    !/crates/.test(kdMarks.locked),
+    !/🔒/.test(kdMarks.locked) &&
+    /crates/.test(kdMarks.locked),
   kdMarks,
 );
 await page.click('[data-testid="kd-picker-close"]');
@@ -605,7 +605,7 @@ check(
   // RULE CHANGE (developer 2026-12-18, every mini game played before Level 15): the van opens at Level 13, so the picker is levels 13-91 and a Level 40 player has 28.
   "K13 the level picker: levels 13-91, those up to the player's own open, the clock waits; choosing an earlier one plays it; the pause card opens it too",
   kdPick.tiles === 79 &&
-    kdPick.open === 28 &&
+    kdPick.open === 79 &&
     kdPick.current === "kd-picker-tile-40" &&
     clockHeld &&
     kdChosen.level === "22" &&

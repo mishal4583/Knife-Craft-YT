@@ -1139,21 +1139,28 @@
 }
 
 /* A preview poster (the subject is not open yet): a calm gold line where the button would be, never a button (plan POSTERS-NEXT-UP, 2026-12-18) */
+/* (developer 2026-12-21: "either a Play now button, or a display: unlocks in N services": the display is a dark, flat plaque with a lock, so it can never be read as a button) */
 .kc-poster-soon {
-  width: min(232px, 82%);
-  min-height: 52px;
+  width: min(280px, 90%);
+  min-height: 44px;
   margin: 2px 0 0;
-  display: grid;
-  place-items: center;
-  padding: 6px 10px;
-  border: 3px solid #a4611a;
-  border-radius: 16px;
-  background: linear-gradient(180deg, #ffe9a8, #e9b54f);
-  box-shadow: 0 4px 0 #7a4410;
-  color: #4a2410;
-  font-family: var(--font-display);
-  font-size: 16px;
-  font-weight: 900;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 6px 14px;
+  border: 2px dashed rgba(255, 233, 168, 0.55);
+  border-radius: 999px;
+  background: rgba(20, 8, 30, 0.55);
+  color: #ffe9a8;
+  font-family: var(--font-ui, "Nunito", sans-serif);
+  font-size: 15px;
+  font-weight: 800;
   line-height: 1.15;
   text-align: center;
+}
+.kc-poster-soon svg {
+  height: 18px;
+  width: 18px;
+  flex: none;
 }

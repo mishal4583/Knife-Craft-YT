@@ -55,6 +55,7 @@ import { tourDue } from "@/game/poster/tourData";
 import { useGameTour } from "../poster/tourBus";
 import { fitCard } from "../common/useFitScale";
 import { ResultCard } from "../common/ResultCard";
+import { resultHero } from "../common/resultHeroes";
 
 /**
  * DELIVERY INSPECTION — the screen (rules: business/deliveryInspection.ts, plan: docs/planning/DELIVERY-INSPECTION-MINIGAME-PLAN-2026-11-08.md).
@@ -971,7 +972,7 @@ function Round({
           data={{ stars: result.stars }}
           tone={result.stars > 0 ? "win" : "fail"}
           emblem="mg-inspection"
-          hero={{ kind: "paige", pose: result.stars > 0 ? "cheer" : "oops" }}
+          hero={resultHero("inspection", result.stars > 0, result.stars > 0 ? "cheer" : "oops")}
           title={
             result.timedOut
               ? "Time's up"

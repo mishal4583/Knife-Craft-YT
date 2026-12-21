@@ -172,9 +172,11 @@ const SOURCE_KNIFE_CATALOG: KnifeDefinition[] = [
     preferredIngredients: ["garlic", "strawberry", "potato"],
     animation: {
       blade: {
-        bladeLenFrac: 104 / 540,
-        bladeHFrac: 22 / 540,
-        handleLenFrac: 80 / 540,
+        // RULE CHANGE (developer 2026-12-21, a screenshot: "this knife is too small compared to other knifes"): was 104 / 22 / 80, a real paring knife's proportions, which drew it
+        // at 60 % of the chef's length and half its height. Still the smallest knife, but no longer a toy: `knife-size-qa` holds every knife to a band around the chef's.
+        bladeLenFrac: 142 / 540,
+        bladeHFrac: 33 / 540,
+        handleLenFrac: 98 / 540,
         heelAt: -0.34,
         spineBendFrac: 0.4,
         spineControlXFrac: 0.58,
@@ -370,7 +372,10 @@ const SOURCE_KNIFE_CATALOG: KnifeDefinition[] = [
   },
 ];
 
-export const KNIFE_CATALOG: KnifeDefinition[] = SOURCE_KNIFE_CATALOG.map((item) => ({ ...item, unlockLevel: earlyUnlock(remapCampaignOrdered(item.unlockLevel)) }));
+export const KNIFE_CATALOG: KnifeDefinition[] = SOURCE_KNIFE_CATALOG.map((item) => ({
+  ...item,
+  unlockLevel: earlyUnlock(remapCampaignOrdered(item.unlockLevel)),
+}));
 
 export function findKnife(id: string): KnifeDefinition | undefined {
   return KNIFE_CATALOG.find((k) => k.id === id);

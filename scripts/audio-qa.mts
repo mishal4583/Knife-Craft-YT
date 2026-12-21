@@ -542,11 +542,13 @@ console.log("Z. Mini-game sounds");
   );
   const slider = journal.slice(
     journal.indexOf("function MusicVolume("),
-    journal.indexOf("function Toggle("),
+    journal.indexOf("function Row("),
   );
   assert(
+    // RULE CHANGE (developer 2026-12-20, the Settings mock-up): the slider is the page's own `stg-range`, 48 px tall in settingsPage.css, and the old Toggle helper is gone
     /type="range"/.test(slider) &&
-      /h-12/.test(slider) &&
+      /stg-range/.test(slider) &&
+      /\.stg-range \{[^}]*height: 48px/.test(read("src/components/kc/settings/settingsPage.css")) &&
       /onPointerUp=\{commit\}/.test(slider) &&
       !/onCommit\(next\)/.test(slider),
     "V3: a 48 px slider that is heard while it moves and saved once, when the finger lifts",

@@ -1,6 +1,22 @@
 import { useRef, useState } from "react";
 import type { GameAdSpot, GameAdsApi } from "@/game/ads/gameAds";
 
+/** The painted mark on an offer (Codex, developer 2026-12-20, `public/ads/`): what the ad gives, not just "an ad". */
+const AD_ICON: Partial<Record<GameAdSpot, "time" | "continue" | "double" | "power">> = {
+  fridge_sort_time: "time",
+  stockroom_time: "time",
+  inspection_time: "time",
+  van_time: "time",
+  car_park_continue: "continue",
+  dessert_run_help: "continue",
+  festival_boost: "continue",
+  festival_double: "double",
+  festival_helper: "power",
+  festival_power: "power",
+};
+const adIconUrl = (spot: GameAdSpot) =>
+  `${import.meta.env.BASE_URL}ads/ad-${AD_ICON[spot] ?? "play"}.webp`;
+
 /**
  * One optional rewarded offer inside a mini-game (game/ads/gameAds.ts). The button says what it gives before the ad; it renders nothing when the
  * offer is not open; the reward runs only when the platform said "rewarded". A failed ad says so, and the game's own "Try again" is still there.
@@ -45,8 +61,20 @@ export function GameAdButton({
           else setFailed(true);
         }}
       >
-        <span className="block text-[14px] font-black leading-tight">▶ Watch an ad: {title}</span>
-        <span className="block text-[12px] font-bold leading-tight text-walnut/75">{note}</span>
+        <span className="flex items-center gap-2.5 text-left">
+          <img
+            src={adIconUrl(spot)}
+            alt=""
+            aria-hidden="true"
+            draggable={false}
+            className="h-9 w-9 shrink-0 object-contain"
+            data-testid="game-ad-icon"
+          />
+          <span className="min-w-0 flex-1">
+            <span className="block text-[14px] font-black leading-tight">Watch an ad: {title}</span>
+            <span className="block text-[12px] font-bold leading-tight text-walnut/75">{note}</span>
+          </span>
+        </span>
       </button>
       {failed ? (
         <p className="mt-1 font-ui text-[12px] font-bold text-walnut/70">

@@ -11,6 +11,7 @@
  * Run: npx tsx scripts/board-art-qa.mts
  */
 import fs from "node:fs";
+import { spawnSync } from "node:child_process";
 import { BOARD_CATALOG } from "../src/game/boards/boardDefinitions";
 
 let failed = 0;
@@ -42,6 +43,24 @@ check(
 check("B3 an unreadable picture keeps the straight scale", /if \(!edges\)/.test(tex));
 const scene = read("src/game/scenes/PreparationScene.ts");
 check("C1 the stage is given the board's own quad", /quad: this\.boardQuad/.test(scene));
+
+// D (developer 2026-12-21, two close-ups of the slate board's lower corners): the painted slab used to be a flat plate 33 px wider than the face's rounded corners, with square ends.
+// scripts/make-board-slab-fix.py rebuilds it as the face's outline swept down; scripts/check-board-slab.py (Python + Pillow, there is no image reader in Node) holds every picture to it.
+{
+  const r = spawnSync("py", ["-3", "scripts/check-board-slab.py"], { encoding: "utf-8" });
+  if (r.error)
+    console.log(
+      "  SKIPPED D1 (no `py` launcher here, so the pictures were not read):",
+      String(r.error),
+    );
+  else {
+    check(
+      "D1 every board's slab stays inside the face's sides and rounds in at its lower corners",
+      r.status === 0,
+    );
+    if (r.status !== 0) console.log(r.stdout);
+  }
+}
 
 console.log(failed ? `\n${failed} FAILED` : "\nALL PASS");
 process.exit(failed ? 1 : 0);

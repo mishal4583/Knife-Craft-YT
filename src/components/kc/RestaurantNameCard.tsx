@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Check, Store } from "lucide-react";
 import { KButton } from "./common/primitives";
 import { cn } from "@/lib/utils";
 import { AudioManager } from "@/game/AudioManager";
@@ -18,13 +19,45 @@ export function RestaurantNameField({
   onSave,
   saveLabel,
   testId,
+  instant = false,
 }: {
   initial: string;
   onSave: (name: string) => void;
   saveLabel: string;
   testId: string;
+  /** Settings (developer 2026-12-20, the mock-up): a tap on a name saves it at once, with no Save button, and the chosen one turns green with a tick. */
+  instant?: boolean;
 }) {
   const [picked, setPicked] = useState(cleanRestaurantName(initial) || DEFAULT_RESTAURANT_NAME);
+  if (instant)
+    return (
+      <div data-testid={testId}>
+        <p className="stg-current" data-testid={`${testId}-picked`} role="status">
+          <Store aria-hidden="true" strokeWidth={2.2} />
+          <span>{picked}</span>
+        </p>
+        <div className="stg-names" role="radiogroup" aria-label="Restaurant names">
+          {RESTAURANT_NAME_CHOICES.map((choice) => (
+            <button
+              key={choice}
+              type="button"
+              role="radio"
+              aria-checked={picked === choice}
+              onClick={() => {
+                if (picked === choice) return;
+                AudioManager.playSfx("tap");
+                setPicked(choice);
+                onSave(choice);
+              }}
+              className="stg-name press"
+            >
+              {picked === choice ? <Check aria-hidden="true" strokeWidth={3} /> : null}
+              {choice}
+            </button>
+          ))}
+        </div>
+      </div>
+    );
   return (
     <div data-testid={testId}>
       <p

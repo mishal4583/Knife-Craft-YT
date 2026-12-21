@@ -116,11 +116,7 @@ await page.evaluate(() =>
     .find((b) => b.textContent.trim() === "Golden Ladle")
     ?.click(),
 );
-await page.evaluate(() =>
-  [...document.querySelectorAll('[data-testid="settings-restaurant-name"] button')]
-    .find((b) => b.textContent.trim() === "Save name")
-    ?.click(),
-);
+// RULE CHANGE (developer 2026-12-20, the Settings mock-up): in Settings a tap on a name saves it at once; there is no Save button any more
 await sleep(600);
 const changed = await readSave(page);
 await page.evaluate(() => document.querySelector('[data-nav="restaurant-map"]')?.click());

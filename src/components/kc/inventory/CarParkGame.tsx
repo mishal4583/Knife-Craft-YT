@@ -18,12 +18,14 @@ import {
   type CarParkVehicle,
 } from "@/game/business/carPark";
 import type { SaveData } from "@/game/SaveManager";
+import { isRequiredNow } from "@/game/business/requiredPlays";
 import { useLandscape } from "@/components/kc/game/layoutMode";
 import { landscapeGameArt } from "@/game/landscapeArt";
 import { tourDue } from "@/game/poster/tourData";
 import { useGameTour } from "../poster/tourBus";
 import { fitCard } from "../common/useFitScale";
 import { ResultCard } from "../common/ResultCard";
+import { resultHero } from "../common/resultHeroes";
 
 type Phase = "playing" | "paused" | "failed" | "won";
 const art = (name: string) => `${import.meta.env.BASE_URL}business/carpark/${name}.webp`;
@@ -524,7 +526,8 @@ export function CarParkGame({
           notes={["Three honks. Take a breath and try the same lot again."]}
           extra={
             <>
-              {continued || !keepGoingDue(fails) ? null : (
+              {continued ||
+              !keepGoingDue(fails, isRequiredNow(save, playerLevel + 1, "car-park")) ? null : (
                 <GameAdButton
                   key={`continue-${fails}`}
                   ads={ads}
@@ -555,7 +558,7 @@ export function CarParkGame({
           testId="carpark-result"
           data={{ phase: "won" }}
           emblem="mg-car-park"
-          hero={{ kind: "paige", pose: "cheer" }}
+          hero={resultHero("carpark", true, "cheer")}
           title="The lot is clear!"
           stars={starsFor(honks, towUsed)}
           stats={[

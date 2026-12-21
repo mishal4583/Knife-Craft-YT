@@ -312,6 +312,10 @@ console.log("E. The mini-games' ads");
     "dessert_run_pass",
     "cut_guide",
     "floor_polish",
+    // RULE CHANGE (developer 2026-12-19, rewarded-ads audit of the mini-games and festivals): a win-side offer, the stage's prize again (app-only, festival-double-qa)
+    "festival_double",
+    // RULE CHANGE (developer 2026-12-20, "watch ad to continue ... in festivals"): a used-up festival power-up bought back with an ad (app-only)
+    "festival_power",
   ] as GameAdSpot[];
   const spots = (Object.keys(GAME_AD_CAP) as GameAdSpot[]).filter((s) => !appOnly.includes(s));
   const config = read("config/playgama-bridge-config.json");
@@ -323,7 +327,13 @@ console.log("E. The mini-games' ads");
     "E1: six offers, each its own placement in the app and the Bridge config",
   );
   assert(
-    appOnly.every((s) => placements.includes(s) && GAME_AD_CAP[s] > 0 && GAME_AD_CAP[s] <= 3) &&
+    // RULE CHANGE (developer 2026-12-20): a festival power-up refill may be bought six times a day (a round has three power-ups); every other spot stays at 3 or fewer
+    appOnly.every(
+      (s) =>
+        placements.includes(s) &&
+        GAME_AD_CAP[s] > 0 &&
+        GAME_AD_CAP[s] <= (s === "festival_power" ? 6 : 3),
+    ) &&
       gameAdOpen(at(12), 12, "fridge_sort_time", now) &&
       gameAdOpen(at(12), 12, "stockroom_time", now) &&
       gameAdOpen(at(12), 12, "inspection_time", now),

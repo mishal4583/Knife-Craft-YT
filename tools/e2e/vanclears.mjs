@@ -186,7 +186,8 @@ check(
   "V2 the second clear counts two, is saved, and the card says the level is finished and what opens the next; no Next dispatch, no Play it again; no money moves",
   won2 &&
     s2.business.vanClears?.[String(LEVEL)] === 2 &&
-    note2 === `Level ${LEVEL} is finished. Finish your next service to unlock the next level.` &&
+    // RULE CHANGE (developer 2026-12-21, "dont lock the levels of unload the van"): every van level 13-91 is open from the first day, so a finished level says "Choose a level you have not finished yet." and no level waits for a service.
+    note2 === `Level ${LEVEL} is finished. Choose a level you have not finished yet.` &&
     !(await has("kd-next")) &&
     restartHidden &&
     s2.credits === credits0 &&
@@ -204,7 +205,7 @@ await sleep(2600);
 const c2 = await clock();
 check(
   "V3 opening a finished level shows the Level-N-finished card in front, saying what opens the next, and the clock waits",
-  card === "Finish your next service to unlock the next level." && c1 !== null && c1 === c2,
+  card === "Choose a level you have not finished yet." && c1 !== null && c1 === c2,
   { card, c1, c2 },
 );
 

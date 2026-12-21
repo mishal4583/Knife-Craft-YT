@@ -51,7 +51,6 @@ import { LevelPicker } from "./LevelPicker";
 import { DeliverySlip } from "./DeliverySlip";
 import { cargoName } from "@/game/business/crateCargo";
 import { cargoWishes } from "@/game/restaurant/vanWishes";
-import { useUnlockText } from "@/components/kc/navLevel";
 import {
   KD_PORTRAIT,
   KD_STAGE,
@@ -165,6 +164,8 @@ export function KitchenDispatchGame({
   onExit: () => void;
 }) {
   const lostRef = useRef(0);
+  /** Time-outs of this visit, required or not: the "+45 seconds" offer follows this one (lostRef only counts a required van's, it also eases the clock). */
+  const timeoutsRef = useRef(0);
   // rewarded offers (ads/gameAds.ts): one "+45 seconds" a board; a pass only after two time-outs while the van must be emptied
   const [extended, setExtended] = useState(false);
   const [passed, setPassed] = useState(false);
@@ -199,7 +200,8 @@ export function KitchenDispatchGame({
   /** The level being unloaded: the player's own to start with, or one chosen in the level picker (developer 2026-11-26: replay and look back at earlier levels). */
   const [playLevel, setPlayLevel] = useState(level);
   const [picking, setPicking] = useState(false);
-  const openUpTo = Math.max(level, CRATE_FIRST_LEVEL);
+  // RULE CHANGE (developer 2026-12-21, "dont lock the levels of unload the van, let the players play from level 13 to level 91 in service 13 itself"): every van level is open the day the van is,
+  // not one more per finished service. Each level still counts two clears (business/vanClears.ts).
   const levelRef = useRef(playLevel);
   levelRef.current = playLevel;
   /**
@@ -211,14 +213,10 @@ export function KitchenDispatchGame({
   const lastLevel = VAN_LEVELS[VAN_LEVELS.length - 1]!;
   /** What the finished level asks next (the card's own title already says the level is finished). */
   const nextLine =
-    playLevel < openUpTo
+    playLevel < lastLevel
       ? "Choose a level you have not finished yet."
-      : openUpTo < lastLevel
-        ? "Finish your next service to unlock the next level."
-        : "That was the last van level!";
+      : "That was the last van level!";
   const finishedNote = `Level ${playLevel} is finished. ${nextLine}`;
-  /** What opens a locked tile, in the game's own words (services in the restaurant game, developer 2026-10-30). */
-  const unlock = useUnlockText();
   const seed = playLevel * 1000003 + day * 9176 + boardNo;
   /**
    * What the restaurant is waiting for, read once when the game opens (restaurant/vanWishes.ts): it only chooses what the crates carry, never the board's shape, and it moves nothing. "Next dispatch"
@@ -372,6 +370,7 @@ export function KitchenDispatchGame({
           timeRef.current = 0;
           phaseRef.current = "lost";
           setPhase("lost");
+          timeoutsRef.current += 1;
           if (requiredRef.current) lostRef.current += 1;
           AudioManager.playSfx("gameLose");
         }
@@ -1040,16 +1039,12 @@ export function KitchenDispatchGame({
                 </span>
               ) : phase === "won" && finished ? (
                 <span data-testid="kd-finished">{finishedNote}</span>
-              ) : phase === "won" && playLevel === openUpTo && openUpTo < lastLevel ? (
-                <span data-testid="kd-more-levels">
-                  More van levels open as you finish restaurant levels in the Kitchen.
-                </span>
               ) : null,
             ].filter(Boolean)}
             extra={
               phase === "lost" && !passed ? (
                 <>
-                  {extended || !keepGoingDue(lostRef.current) ? null : (
+                  {extended || !keepGoingDue(timeoutsRef.current, required) ? null : (
                     <GameAdButton
                       ads={ads}
                       spot="van_time"
@@ -1287,31 +1282,22 @@ export function KitchenDispatchGame({
           testId="kd-picker"
           title="Choose a level"
           now={`You are on Level ${playLevel} · ${vanLevelLine(playLevel)}`}
-          line={
-            openUpTo >= VAN_LEVELS[VAN_LEVELS.length - 1]!
-              ? "Every level open"
-              : `${openUpTo - CRATE_FIRST_LEVEL + 1} of ${VAN_LEVELS.length} open · more open as you serve`
-          }
+          line="Every level is open · each can be cleared twice"
           tiles={VAN_LEVELS.map((k) => ({
             id: k,
-            open: k <= openUpTo,
+            open: true,
             current: k === playLevel,
-            // the tile's number is the van's level, as on its badge; a locked one says what opens it
+            // the tile's number is the van's level, as on its badge
             title: `${k}`,
-            sub:
-              k <= openUpTo
-                ? vanClearsOf(save, k) >= VAN_MAX_CLEARS
-                  ? "Finished"
-                  : vanLevelLine(k)
-                : unlock.when(k),
-            // where the player is, and the newest level the restaurant has opened for them
+            sub: vanClearsOf(save, k) >= VAN_MAX_CLEARS ? "Finished" : vanLevelLine(k),
+            // where the player is, which levels are done, and the one the restaurant itself has reached
             tag:
               k === playLevel
                 ? "Playing"
-                : k <= openUpTo && vanClearsOf(save, k) >= VAN_MAX_CLEARS
+                : vanClearsOf(save, k) >= VAN_MAX_CLEARS
                   ? "Done ✓"
-                  : k === openUpTo
-                    ? "Newest"
+                  : k === Math.max(level, CRATE_FIRST_LEVEL)
+                    ? "Your level"
                     : undefined,
           }))}
           onPick={(k) => {

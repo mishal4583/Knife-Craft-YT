@@ -45,6 +45,7 @@ import { useGameTour } from "../poster/tourBus";
 import { fitCard } from "../common/useFitScale";
 import { TimeUpCard } from "@/components/kc/ads/TimeUpCard";
 import { NO_GAME_ADS, SORT_EXTRA_SECONDS, type GameAdsApi } from "@/game/ads/gameAds";
+import { resultHero } from "../common/resultHeroes";
 
 /**
  * FRIDGE SORT — the screen of the "Fridge Sort" mini-game (rules: business/fridgeSort.ts, plan: docs/planning/FRIDGE-SORT-MINIGAME-PLAN-2026-11-03.md).
@@ -1250,7 +1251,7 @@ export function FridgeSortGame({
           data={{ stars: result.stars }}
           tone={result.stars > 0 ? "win" : "fail"}
           emblem="mg-fridge-sort"
-          hero={{ kind: "paige", pose: result.stars > 0 ? "cheer" : "oops" }}
+          hero={resultHero("fridge-sort", result.stars > 0, result.stars > 0 ? "cheer" : "oops")}
           title={
             result.stars === 3 ? "Perfectly sorted!" : result.stars > 0 ? "Unpacked!" : "Time's up"
           }

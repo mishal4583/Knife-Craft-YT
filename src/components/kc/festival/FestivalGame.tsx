@@ -40,6 +40,7 @@ import {
   resultOf,
   slotPhase,
   slotProgress,
+  addPowerCharge,
   startState,
   tick,
   type RoundResult,
@@ -541,7 +542,33 @@ export function FestivalGame({
     [round, take, finish],
   );
 
+  /**
+   * A used-up power-up bought back with an ad (developer 2026-12-20, `festival_power`): once per power-up a round, never in the coached first round
+   * nor on the required festival's first try (no ad for the first play of a required game). The ad gives the charge; the player taps it as usual.
+   */
+  const refilledRef = useRef<Set<PowerId>>(new Set());
+  const [refilling, setRefilling] = useState(false);
+  const refillOpen = (id: PowerId): boolean =>
+    phase === "play" &&
+    stage !== null &&
+    !coach &&
+    !refilling &&
+    !refilledRef.current.has(id) &&
+    (event.id !== REQUIRED_FESTIVAL.id || losses > 0) &&
+    ads.offer("festival_power");
+  const refill = async (id: PowerId) => {
+    if (refilling) return;
+    setRefilling(true);
+    const result = await ads.watch("festival_power");
+    setRefilling(false);
+    if (result !== "ok") return;
+    refilledRef.current.add(id);
+    stateRef.current = addPowerCharge(stateRef.current, id);
+    setView(stateRef.current);
+  };
+
   const start = () => {
+    refilledRef.current = new Set();
     // a Start tapped while the pictures are still arriving begins the round the moment they are here
     if (!artDone) {
       setStartWanted(true);
@@ -1074,15 +1101,28 @@ export function FestivalGame({
               key={power.id}
               type="button"
               data-testid={`fest-power-${power.id}`}
-              aria-label={`${power.name}, ${view.powers[power.id]} left`}
-              disabled={view.powers[power.id] <= 0}
-              onClick={() => tap({ kind: "power", power: power.id })}
+              aria-label={
+                view.powers[power.id] <= 0 && refillOpen(power.id)
+                  ? `${power.name}, used up. Watch an ad for one more`
+                  : `${power.name}, ${view.powers[power.id]} left`
+              }
+              disabled={view.powers[power.id] <= 0 && !refillOpen(power.id)}
+              data-ad-rep={view.powers[power.id] <= 0 && refillOpen(power.id) ? "" : undefined}
+              onClick={() =>
+                view.powers[power.id] <= 0
+                  ? void refill(power.id)
+                  : tap({ kind: "power", power: power.id })
+              }
               className="fest-power"
               style={at(layout.powers[i]!)}
             >
               <img src={festivalUrl(power.picture)} alt="" draggable={false} />
-              <span className="fest-power-name">{power.name}</span>
-              <span className="fest-power-count">{view.powers[power.id]}</span>
+              <span className="fest-power-name">
+                {view.powers[power.id] <= 0 && refillOpen(power.id) ? "Watch ad" : power.name}
+              </span>
+              <span className="fest-power-count" data-testid={`fest-power-count-${power.id}`}>
+                {view.powers[power.id] <= 0 && refillOpen(power.id) ? "▶" : view.powers[power.id]}
+              </span>
             </button>
           ))}
 
@@ -1398,10 +1438,18 @@ export function FestivalGame({
               ) : null,
             ].filter(Boolean)}
             extra={
-              !result.won && stage !== null && onBoost ? (
+              result.won && stage !== null && reward && reward.prize > 0 ? (
+                // a WIN-side offer (developer 2026-12-19, ads/gameAds.ts `festival_double`): only on the card of the round that just earned this stage's prize
+                <FestivalDoubleOffer
+                  ads={ads}
+                  eventId={event.id}
+                  stage={stage}
+                  prize={reward.prize}
+                />
+              ) : !result.won && stage !== null && onBoost ? (
                 <>
                   {/* the "try again with help" is every festival's (developer 2026-12-17); only the PASS stays the required festival's */}
-                  {keepGoingDue(losses) ? (
+                  {keepGoingDue(losses, event.id === REQUIRED_FESTIVAL.id) ? (
                     <GameAdButton
                       ads={ads}
                       spot="festival_boost"
@@ -1469,6 +1517,44 @@ export function FestivalGame({
         </>
       ) : null}
     </div>
+  );
+}
+
+/** "Watch an ad: the prize again" on the win card of a stage whose prize was just paid; afterwards a line says it was paid. Lives and dies with the card. */
+function FestivalDoubleOffer({
+  ads,
+  eventId,
+  stage,
+  prize,
+}: {
+  ads: GameAdsApi;
+  eventId: string;
+  stage: number;
+  prize: number;
+}) {
+  const [paid, setPaid] = useState(false);
+  if (paid)
+    return (
+      <p
+        className="mt-2 font-ui text-[13px] font-black text-walnut-dark"
+        data-testid="fest-doubled"
+      >
+        Prize doubled: +{formatUsd(prize)} more
+      </p>
+    );
+  return (
+    <GameAdButton
+      ads={ads}
+      spot="festival_double"
+      stage={stage}
+      target={`${eventId}:${stage}`}
+      title="double the prize"
+      note={`+${formatUsd(prize)} more`}
+      onRewarded={() => {
+        AudioManager.playSfx("coin");
+        setPaid(true);
+      }}
+    />
   );
 }
 

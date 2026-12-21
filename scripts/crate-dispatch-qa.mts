@@ -1198,8 +1198,9 @@ try {
             game.includes("Open for service"),
         );
         assert.ok(
-          game.includes('data-testid="kd-more-levels"'),
-          "later wins say more van levels open as the restaurant levels do",
+          // RULE CHANGE (developer 2026-12-21, "dont lock the levels of unload the van"): all van levels are open from the start, so there is no "more levels open" note any more
+          !game.includes('data-testid="kd-more-levels"') && !game.includes("useUnlockText"),
+          "no van level waits for a service: no 'more levels open' note and no unlock text",
         );
         assert.ok(
           /HINT_IDLE_MS = 9000/.test(game) &&

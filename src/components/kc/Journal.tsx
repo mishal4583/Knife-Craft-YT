@@ -1,6 +1,16 @@
 import { useEscapeClose } from "./common/useEscapeClose";
+import { useLandscape } from "./game/layoutMode";
+import {
+  SettingsOrnament,
+  SettingsCard,
+  SettingsChip,
+  SettingsHead,
+  SettingsPage,
+  SettingsRow,
+  SettingsSwitch,
+} from "./settings/SettingsParts";
 import { AudioManager, musicVolumeOf } from "@/game/AudioManager";
-import { useState } from "react";
+import { useState, type CSSProperties } from "react";
 import { useUnlockText } from "./navLevel";
 import { RestaurantNameField } from "./RestaurantNameCard";
 import type { Measure } from "@/game/business/measure";
@@ -260,115 +270,144 @@ export function Settings({
 }) {
   const measure: Measure = settings.measure === "kg" ? "kg" : "lb";
   const [nameSaved, setNameSaved] = useState(false);
+  const wide = useLandscape();
   useEscapeClose(() => go("kitchen"));
+  // The page like the developer's Settings mock-up (2026-12-20): a ribbon title, a Sound card and a Gameplay card side by side (stacked on a phone), the restaurant name
+  // below, then weights, credits and reset. Every label below is the one the QA suites read.
   return (
-    <div className="relative h-full w-full overflow-hidden bg-cream">
-      <div className="relative h-full overflow-y-auto no-scrollbar pb-24">
-        <ScreenHeader title="Settings" subtitle="keep it simple" onBack={() => go("kitchen")} />
-        <div className="space-y-3 px-4">
-          <Panel className="divide-y divide-walnut/10 p-1">
-            <Toggle label="Sound" on={settings.sound} onToggle={() => onToggleSetting("sound")} />
-            <Toggle
-              label="Music"
-              on={settings.music !== false}
-              onToggle={() => onToggleSetting("music")}
-            />
-            <MusicVolume
-              value={musicVolumeOf(settings)}
-              off={settings.music === false}
-              onCommit={onSetMusicVolume}
-            />
-            <Toggle
-              label="Vibration"
-              on={settings.haptics !== false && !settings.reducedMotion}
-              onToggle={() => onToggleSetting("haptics")}
-            />
-            <Toggle
-              label="Calm cuts"
-              on={settings.calmCuts === true}
-              onToggle={() => onToggleSetting("calmCuts")}
-            />
-            <Toggle
-              label="Reduced motion"
-              on={settings.reducedMotion}
-              onToggle={() => onToggleSetting("reducedMotion")}
-            />
-          </Panel>
-          {onSetRestaurantName && restaurantName !== undefined ? (
-            <div data-testid="restaurant-name-setting">
-              <Panel className="p-3">
-                <p className="flex items-center gap-2 font-ui text-[13.5px] font-bold text-walnut-dark">
-                  🍽️ Restaurant name
-                  {nameSaved ? (
-                    <span className="font-ui text-[12px] font-extrabold text-olive" role="status">
-                      ✓ Saved
-                    </span>
-                  ) : null}
-                </p>
-                <div className="mt-2">
+    <SettingsPage wide={wide}>
+      <div className="stg-scroll">
+        <div className="stg-inner">
+          <SettingsHead
+            title="Settings"
+            subtitle="Customize your game experience"
+            onBack={() => go("kitchen")}
+          />
+          <div className="stg-grid">
+            <SettingsCard title="Sound" lead="sound" right={<SettingsOrnament kind="wave" />}>
+              <SettingsRow
+                as="button"
+                art="sound"
+                label="Sound"
+                note="Game actions, cuts and interactions"
+                pressed={settings.sound}
+                onClick={() => onToggleSetting("sound")}
+              >
+                <SettingsSwitch on={settings.sound} />
+              </SettingsRow>
+              <SettingsRow
+                as="button"
+                art="music"
+                label="Music"
+                note="Background music in menus and gameplay"
+                pressed={settings.music !== false}
+                onClick={() => onToggleSetting("music")}
+              >
+                <SettingsSwitch on={settings.music !== false} />
+              </SettingsRow>
+              <MusicVolume
+                value={musicVolumeOf(settings)}
+                off={settings.music === false}
+                onCommit={onSetMusicVolume}
+              />
+            </SettingsCard>
+            <SettingsCard title="Gameplay" lead="gameplay" right={<SettingsOrnament kind="chef" />}>
+              <SettingsRow
+                as="button"
+                art="vibration"
+                label="Vibration"
+                note="Haptic feedback on actions"
+                pressed={settings.haptics !== false && !settings.reducedMotion}
+                onClick={() => onToggleSetting("haptics")}
+              >
+                <SettingsSwitch on={settings.haptics !== false && !settings.reducedMotion} />
+              </SettingsRow>
+              <SettingsRow
+                as="button"
+                art="calm"
+                label="Calm cuts"
+                note="A more relaxed experience"
+                pressed={settings.calmCuts === true}
+                onClick={() => onToggleSetting("calmCuts")}
+              >
+                <SettingsSwitch on={settings.calmCuts === true} />
+              </SettingsRow>
+              <SettingsRow
+                as="button"
+                art="motion"
+                label="Reduced motion"
+                note="Simpler animations and effects"
+                pressed={settings.reducedMotion}
+                onClick={() => onToggleSetting("reducedMotion")}
+              >
+                <SettingsSwitch on={settings.reducedMotion} />
+              </SettingsRow>
+            </SettingsCard>
+            {onSetRestaurantName && restaurantName !== undefined ? (
+              <div className="stg-card-full" data-testid="restaurant-name-setting">
+                <SettingsCard
+                  title="Restaurant name"
+                  lead="name"
+                  tone="brown"
+                  right={
+                    nameSaved ? (
+                      <span className="font-ui text-[13px] font-extrabold" role="status">
+                        ✓ Saved
+                      </span>
+                    ) : null
+                  }
+                >
                   <RestaurantNameField
                     key={restaurantName}
                     initial={restaurantName}
                     saveLabel="Save name"
                     testId="settings-restaurant-name"
+                    instant
                     onSave={(name) => {
                       onSetRestaurantName(name);
                       setNameSaved(true);
                     }}
                   />
-                </div>
-              </Panel>
-            </div>
-          ) : null}
-          {onSetMeasure ? (
-            <div data-testid="measure-setting">
-              <Panel className="p-3">
-                <p className="font-ui text-[13.5px] font-bold text-walnut-dark">Weights</p>
-                <p className="font-hand text-[15px] leading-snug text-walnut/65">
-                  ⚖️ Market, fridge & orders
-                </p>
-                <div className="mt-2 grid grid-cols-2 gap-2" role="radiogroup" aria-label="Weights">
-                  {(
-                    [
-                      ["lb", "Pounds (lb)"],
-                      ["kg", "Kilograms (kg)"],
-                    ] as const
-                  ).map(([value, label]) => (
-                    <button
-                      key={value}
-                      type="button"
-                      role="radio"
-                      aria-checked={measure === value}
-                      onClick={() => onSetMeasure(value)}
-                      className={cn(
-                        "press h-12 rounded-2xl border font-ui text-[13.5px] font-extrabold",
-                        measure === value
-                          ? "wood border-walnut-dark/50 text-ivory"
-                          : "card-warm border-walnut/15 text-walnut-dark",
-                      )}
-                    >
-                      {label}
-                    </button>
-                  ))}
-                </div>
-              </Panel>
-            </div>
-          ) : null}
-          <Panel className="p-4">
-            <p className="font-ui text-[11px] font-extrabold uppercase tracking-[0.2em] text-copper">
-              Credits
-            </p>
-            <p className="mt-1.5 font-hand text-[17px] leading-snug text-walnut/70">
-              KnifeCraft — a small kitchen made by a small team.
-            </p>
-          </Panel>
-          <KButton full variant="ghost" onClick={onResetProgress}>
-            Reset Progress
-          </KButton>
+                </SettingsCard>
+              </div>
+            ) : null}
+            {onSetMeasure ? (
+              <div className="stg-card-full" data-testid="measure-setting">
+                <SettingsCard title="Weights" lead="weights" tone="brown">
+                  <div className="stg-pills" role="radiogroup" aria-label="Weights">
+                    {(
+                      [
+                        ["lb", "Pounds (lb)"],
+                        ["kg", "Kilograms (kg)"],
+                      ] as const
+                    ).map(([value, label]) => (
+                      <button
+                        key={value}
+                        type="button"
+                        role="radio"
+                        aria-checked={measure === value}
+                        onClick={() => onSetMeasure(value)}
+                        className="stg-name press"
+                      >
+                        {label}
+                      </button>
+                    ))}
+                  </div>
+                  <p className="stg-row-note px-3 pb-1">Market, fridge and orders</p>
+                </SettingsCard>
+              </div>
+            ) : null}
+          </div>
+          <div className="stg-foot">
+            <p className="stg-credit">KnifeCraft — a small kitchen made by a small team.</p>
+            <button type="button" className="stg-reset press" onClick={onResetProgress}>
+              Reset Progress
+            </button>
+          </div>
         </div>
       </div>
       <BottomNav active="kitchen" go={go} />
-    </div>
+    </SettingsPage>
   );
 }
 
@@ -393,61 +432,39 @@ function MusicVolume({
     setMoving(null);
   };
   return (
-    <label className="flex min-h-12 items-center gap-3 px-3 py-1" data-testid="music-volume">
-      <span
-        className={`w-28 shrink-0 font-ui text-[13.5px] font-bold ${off ? "text-walnut/45" : "text-walnut-dark"}`}
-      >
-        Music volume
-      </span>
-      <input
-        type="range"
-        min={0}
-        max={100}
-        step={5}
-        value={shown}
-        disabled={off}
-        aria-valuetext={`${shown} percent`}
-        className="h-12 min-w-0 flex-1 cursor-pointer accent-[var(--color-copper)] disabled:cursor-default disabled:opacity-40"
-        onChange={(e) => {
-          const next = Number(e.target.value);
-          setMoving(next);
-          AudioManager.setUserMusicVolume(next);
-        }}
-        onPointerUp={commit}
-        onTouchEnd={commit}
-        onKeyUp={commit}
-        onBlur={commit}
-      />
-      <span className="w-10 shrink-0 text-right font-ui text-[12.5px] font-extrabold tabular-nums text-walnut/70">
-        {shown}%
+    <label className="stg-row" data-testid="music-volume">
+      <SettingsChip art="volume" />
+      <span className="stg-row-text">
+        <span className="stg-row-label" style={off ? { opacity: 0.5 } : undefined}>
+          Music volume
+        </span>
+        <span className="stg-slider">
+          <input
+            type="range"
+            min={0}
+            max={100}
+            step={5}
+            value={shown}
+            disabled={off}
+            aria-valuetext={`${shown} percent`}
+            className="stg-range"
+            style={{ "--stg-fill": `${shown}%` } as CSSProperties}
+            onChange={(e) => {
+              const next = Number(e.target.value);
+              setMoving(next);
+              AudioManager.setUserMusicVolume(next);
+            }}
+            onPointerUp={commit}
+            onTouchEnd={commit}
+            onKeyUp={commit}
+            onBlur={commit}
+          />
+          <span className="stg-percent" aria-hidden="true">
+            {shown}%
+          </span>
+        </span>
       </span>
     </label>
-  );
-}
-
-function Toggle({ label, on, onToggle }: { label: string; on?: boolean; onToggle?: () => void }) {
-  return (
-    <button
-      type="button"
-      onClick={onToggle}
-      aria-pressed={on}
-      className="flex min-h-12 w-full items-center justify-between px-3 py-3 text-left"
-    >
-      <span className="font-ui text-[13.5px] font-bold text-walnut-dark">{label}</span>
-      <span
-        className={cn(
-          "relative h-6 w-11 rounded-full border transition-colors",
-          on ? "border-olive/40 bg-sage/70" : "border-walnut/20 bg-walnut/12",
-        )}
-      >
-        <span
-          className={cn(
-            "absolute top-[2px] h-[18px] w-[18px] rounded-full bg-ivory shadow-soft transition-all duration-300",
-            on ? "left-[23px]" : "left-[2px]",
-          )}
-        />
-      </span>
-    </button>
   );
 }
 

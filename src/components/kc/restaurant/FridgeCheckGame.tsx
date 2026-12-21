@@ -45,6 +45,7 @@ import { tourDue } from "@/game/poster/tourData";
 import { useGameTour } from "../poster/tourBus";
 import { fitCard } from "../common/useFitScale";
 import { ResultCard } from "../common/ResultCard";
+import { resultHero } from "../common/resultHeroes";
 
 /**
  * FRIDGE CHECK — the screen of the closing-night inspection (rules: restaurant/fridgeCheck.ts, plan: docs/planning/FRIDGE-CHECK-MINIGAME-PLAN-2026-11-06.md).
@@ -900,7 +901,7 @@ function Round({
           data={{ stars: result.stars }}
           tone={result.stars > 0 ? "win" : "fail"}
           emblem="mg-fridge-check"
-          hero={{ kind: "paige", pose: result.stars > 0 ? "cheer" : "oops" }}
+          hero={resultHero("fridge-check", result.stars > 0, result.stars > 0 ? "cheer" : "oops")}
           title={
             result.timedOut
               ? "Time's up"

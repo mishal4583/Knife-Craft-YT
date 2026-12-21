@@ -10,7 +10,8 @@
  *
  * Never needed to progress: "Try again" is always there and gets easier by itself (the festival's customers, the van's clock; the Car Park lights a
  * car that can leave after four seconds). Each button says what it gives. Granted only on the Bridge's `rewarded`. A daily cap per spot (the
- * device's day: a stuck player's business day does not move). No money, stock or ledger.
+ * device's day: a stuck player's business day does not move). No money, stock or ledger, with ONE exception: `festival_double` (developer 2026-12-19), a WIN-side
+ * offer on the card of a stage whose prize was just paid for the first time: the same prize again, once, as one "rewarded-ad" ledger entry.
  */
 import type { SaveData } from "../SaveManager";
 import { dailyKeyFor } from "../daily/DailyOrderManager";
@@ -19,6 +20,8 @@ import { REQUIRED_FESTIVAL } from "../business/requiredPlays";
 import { autoCarPark } from "../business/carPark";
 import { festivalsOf, recordFestivalRound } from "../festival/state";
 import { freePolish, type StationId } from "../restaurant/secondFloor";
+import { festivalPrize, prizePaid } from "../festival/rewards";
+import { appendLedgerEntry } from "../economy/EconomyLedger";
 
 export type GameAdSpot =
   | "festival_boost"
@@ -34,7 +37,9 @@ export type GameAdSpot =
   | "dessert_run_help"
   | "dessert_run_pass"
   | "cut_guide"
-  | "floor_polish";
+  | "floor_polish"
+  | "festival_double"
+  | "festival_power";
 
 /** How many of each a player may watch in a day. A festival has three stages to pass. */
 export const GAME_AD_CAP: Readonly<Record<GameAdSpot, number>> = {
@@ -58,15 +63,23 @@ export const GAME_AD_CAP: Readonly<Record<GameAdSpot, number>> = {
   cut_guide: 3,
   /** The Second Floor's free polish step (developer 2026-12-17): the next polish of a machine costs nothing, twice a day. */
   floor_polish: 2,
+  /** The prize of a stage just won, paid again (developer 2026-12-19): a stage's prize is paid once ever, so the offer comes once per stage; the cap only bounds a day. */
+  festival_double: 3,
+  /** A festival power-up used up mid-round, bought back with an ad (developer 2026-12-20): once per power-up a round, six in a day. */
+  festival_power: 6,
 };
 
 /** Failed tries before a PASS is offered: the game is tried for real first. */
 export const PASS_AFTER_TRIES = 2;
 /**
- * WHEN A KEEP-GOING OFFER SHOWS (developer 2026-11-29; Playgama rule 2.2.4: a recovery ad is "offered at most once per attempt, never after every
- * failure"): from the second failed try, then every other one (2, 4, 6...). The PASS offers are a level skip and keep their own rule.
+ * WHEN A KEEP-GOING OFFER SHOWS. RULE CHANGE (developer 2026-12-20, "watch ad to continue in dessert run and all", YouTube / Mediacube build): it shows after EVERY failed
+ * try, once a try. Until then (2026-11-29) it came from the second failed try and then every other one, because Playgama's rule 2.2.4 says a recovery ad is "never
+ * after every failure"; YouTube's certification (Monetization 2.1) asks only that a rewarded ad be opt-in, never automatic and never needed, which it is. The one
+ * exception stays CLAUDE.md §10: a game that is still a REQUIRED first play shows none on its first failed try (`required`), only from the second. The PASS offers
+ * are a level skip and keep their own rule (`PASS_AFTER_TRIES`).
  */
-export const keepGoingDue = (fails: number): boolean => fails >= 2 && fails % 2 === 0;
+export const keepGoingDue = (fails: number, required = false): boolean =>
+  fails >= (required ? PASS_AFTER_TRIES : 1);
 
 /** The van's extra time. */
 export const VAN_EXTRA_SECONDS = 45;
@@ -134,6 +147,21 @@ export function withPassedByAd(
     const r = freePolish(save, target as StationId, Date.now());
     return r.ok ? r.save : save;
   }
+  if (spot === "festival_double" && target) {
+    // `target` = "<festival id>:<stage>"
+    const at = target.lastIndexOf(":");
+    const eventId = target.slice(0, at);
+    const stageNo = Number(target.slice(at + 1));
+    const amount = at > 0 ? festivalDoubleAmount(save, eventId, stageNo) : 0;
+    return amount > 0
+      ? appendLedgerEntry(
+          { ...save, credits: save.credits + amount },
+          "rewarded-ad",
+          amount,
+          festivalDoubleId(eventId, stageNo),
+        )
+      : save;
+  }
   if (spot === "car_park_pass") return withRequiredPlayed(autoCarPark(save), "car-park");
   if (spot === "van_pass") return withRequiredPlayed(save, "kitchen-dispatch");
   if (spot === "dessert_run_pass") return withRequiredPlayed(save, "dessert-run");
@@ -145,6 +173,19 @@ export function withPassedByAd(
       stage,
     });
   return save;
+}
+
+/** The ledger description of a stage's doubled prize: one per stage, so a repeat is refused by the ledger itself. */
+export const festivalDoubleId = (eventId: string, stage: number): string =>
+  `knifecraft-festival-double-${eventId}-${stage}`;
+
+/** What a doubled prize adds, in cents: the stage's prize again, only for a stage whose prize is already paid and not yet doubled (0 otherwise). */
+export function festivalDoubleAmount(save: SaveData, eventId: string, stage: number): number {
+  if (!prizePaid(save, eventId, stage)) return 0;
+  const id = festivalDoubleId(eventId, stage);
+  if (save.economyLedger.some((e) => e.category === "rewarded-ad" && e.description === id))
+    return 0;
+  return festivalPrize(eventId, stage);
 }
 
 /** A fresh id for one watched ad (never sent as a placement: the placement is the spot). */

@@ -71,7 +71,6 @@ const games: { file: string; ids: string[] }[] = [
       "kd-card-level",
       "kd-first-win",
       "kd-finished",
-      "kd-more-levels",
     ],
   },
   {
@@ -215,6 +214,41 @@ assert(
   festIds.filter((id) => !posters.has(`fest-${id}.webp`)),
 );
 assert(posters.has("rays.webp"), "D3 the sunburst behind the picture exists");
+
+console.log("E. the painted result pictures and the ad icons (Codex, developer 2026-12-20)");
+{
+  const heroSrc = read("src/components/kc/common/resultHeroes.ts");
+  const names = [...heroSrc.matchAll(/^\s+"([a-z-]+-(?:win|miss))",$/gm)].map((m) => m[1]!);
+  assert(names.length >= 8, "E1 the list names the painted pictures", names.length);
+  const missing = names.filter((n) => !fs.existsSync(`public/business/resultheroes/${n}.webp`));
+  assert(missing.length === 0, "E2 every listed picture has its file", missing);
+  const bigOnes = names.filter(
+    (n) => fs.statSync(`public/business/resultheroes/${n}.webp`).size > 140 * 1024,
+  );
+  assert(bigOnes.length === 0, "E3 each picture stays under 140 KiB", bigOnes);
+  const games = [
+    ["src/components/kc/inventory/FridgeSortGame.tsx", "fridge-sort"],
+    ["src/components/kc/inventory/StockroomSortGame.tsx", "stockroom"],
+    ["src/components/kc/inventory/DeliveryInspectionGame.tsx", "inspection"],
+    ["src/components/kc/restaurant/FridgeCheckGame.tsx", "fridge-check"],
+    ["src/components/kc/sauce/SauceStationGame.tsx", "sauce"],
+  ] as const;
+  const unwired = games.filter(([f, g]) => !new RegExp(`resultHero\\("${g}"`).test(read(f)));
+  assert(
+    unwired.length === 0,
+    "E4 each of the five games asks for its picture (Paige stays when one is not painted)",
+    unwired,
+  );
+  const icons = ["play", "continue", "double", "power", "time"];
+  const noIcon = icons.filter((i) => !fs.existsSync(`public/ads/ad-${i}.webp`));
+  assert(noIcon.length === 0, "E5 the five painted ad icons exist", noIcon);
+  const btn = read("src/components/kc/ads/GameAdButton.tsx");
+  assert(
+    /ads\/ad-\$\{AD_ICON\[spot\] \?\? "play"\}\.webp/.test(btn) &&
+      /Watch an ad: \{title\}/.test(btn),
+    "E6 the game ad button shows its painted icon and still says what it gives",
+  );
+}
 
 console.log(failures === 0 ? "\nRESULT-CARD-QA: ALL PASS" : `\nRESULT-CARD-QA: ${failures} FAILED`);
 process.exit(failures === 0 ? 0 : 1);

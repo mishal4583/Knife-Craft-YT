@@ -103,7 +103,9 @@ const clone = (s: SaveData): SaveData => JSON.parse(JSON.stringify(s)) as SaveDa
     app.indexOf("function setMusicVolume("),
   );
   assert(
-    /game === "kitchen-dispatch" && level !== undefined \? withVanClear\(current, level\)/.test(fn),
+    /game === "kitchen-dispatch" && level !== undefined\s*\? withVanClear\(current, level\)/.test(
+      fn,
+    ),
     "V4: App counts a clear with the win, for the van only",
   );
   const router = read("src/ScreensRouter.tsx");
@@ -120,16 +122,19 @@ const clone = (s: SaveData): SaveData => JSON.parse(JSON.stringify(s)) as SaveDa
   );
   assert(
     // 2026-12-16: the copy no longer names a number (service-loop-qa U1: "no unlock copy names a level"; the restaurant build counts services), so the check reads the new words.
-    /Finish your next service to unlock the next level\./.test(game),
-    "V4: the finished card says what opens the next level",
+    // RULE CHANGE (developer 2026-12-21, "dont lock the levels of unload the van"): every van level 13-91 is open from the first day, so a finished level says "Choose a level you have not finished yet." and no level waits for a service.
+    /Choose a level you have not finished yet\./.test(game) &&
+      !/Finish your next service/.test(game),
+    "V4: the finished card sends the player to another level (every level is open)",
   );
   assert(
     /data-testid="kd-level-finished"/.test(game) && /data-testid="kd-finished"/.test(game),
     "V4: both the card and the win-card note exist",
   );
   assert(
-    /phase === "won" && !finished \?/.test(game) &&
-      /hidden=\{passed \|\| \(phase === "won" && finished\)\}/.test(game),
+    /phase === "won" && !finished\s*\?/.test(game) &&
+      // stale since the shared result card (2026-12-19): the action is an object now, `hidden: passed || (phase === "won" && finished) || phase === "lost"`
+      /hidden: passed \|\| \(phase === "won" && finished\)/.test(game),
     "V4: a finished level offers no Next dispatch and no Play it again",
   );
   const wins = (game.match(/wonRef\.current\?\./g) ?? []).length;

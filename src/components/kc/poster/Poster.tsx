@@ -1,4 +1,5 @@
 import { useEffect, useRef, type CSSProperties } from "react";
+import { Lock } from "lucide-react";
 import { AudioManager } from "@/game/AudioManager";
 import { sendAnalyticsEvent } from "@/game/PlayablesSDK";
 import type { PosterData } from "@/game/poster/posterData";
@@ -178,7 +179,8 @@ export function Poster({
           {data.soon ? (
             // a preview: nothing to start yet, so no button that would lie; the X and Esc close it
             <p className="kc-poster-soon" data-testid="poster-soon" role="status">
-              {data.soon}
+              <Lock aria-hidden="true" strokeWidth={2.6} />
+              <span>{data.soon}</span>
             </p>
           ) : (
             <button

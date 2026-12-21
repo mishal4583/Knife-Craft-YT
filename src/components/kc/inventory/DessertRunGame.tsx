@@ -499,15 +499,15 @@ export function DessertRunGame({
                     />
                   ) : null}
                   {!helpedRef.current &&
-                  keepGoingDue(jamsRef.current) &&
+                  keepGoingDue(jamsRef.current, required) &&
                   stateRef.current &&
                   canSendWaitersBack(stateRef.current) ? (
                     <GameAdButton
                       key={`jam-${jamsRef.current}`}
                       ads={ads}
                       spot="dessert_run_help"
-                      title="send two waiters back"
-                      note="Frees two spots · the plate stays as it is"
+                      title="continue"
+                      note="Two waiters go back · the plate stays as it is"
                       onRewarded={() => {
                         helpedRef.current = true;
                         if (stateRef.current) sendWaitersBack(stateRef.current);

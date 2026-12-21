@@ -43,6 +43,7 @@ import { fitCard } from "../common/useFitScale";
 import { ResultCard } from "../common/ResultCard";
 import { TimeUpCard } from "@/components/kc/ads/TimeUpCard";
 import { NO_GAME_ADS, SORT_EXTRA_SECONDS, type GameAdsApi } from "@/game/ads/gameAds";
+import { resultHero } from "../common/resultHeroes";
 
 /**
  * THE CABINET STANDS ON THE FLOOR (developer 2026-12-09, their picture of a wooden "Restaurant Inventory" cabinet). Where its feet go in each
@@ -1173,7 +1174,7 @@ export function StockroomSortGame({
           data={{ stars: result.stars }}
           tone={result.stars > 0 ? "win" : "fail"}
           emblem="mg-stockroom"
-          hero={{ kind: "paige", pose: result.stars > 0 ? "cheer" : "oops" }}
+          hero={resultHero("stockroom", result.stars > 0, result.stars > 0 ? "cheer" : "oops")}
           title={
             result.stars === 3 ? "Perfectly stocked!" : result.stars > 0 ? "Stocked!" : "Time's up"
           }
