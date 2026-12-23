@@ -70,15 +70,21 @@ console.log("A. Overlays that fit a short screen");
       const win = at < 0 ? "" : s.slice(Math.max(0, at - 260), at + 360);
       // RULE CHANGE (developer 2026-12-16, "optimize all the cards ... according to the screen size and do not show the scroll bar"): these cards no longer scroll inside a scrolling overlay (the
       // card sat at the top and ran off a short window): the overlay centres and clips, and the card shrinks to its room (`kc-fit`, `ref={fitCard}`; card-fit-qa F guards it).
+      // RULE CHANGE (developer 2026-12-23, the cartoon card pass): the guides and pause cards are drawn by the shared `ToonGuide` / `ToonPause` (toon/ToonDialog.tsx), which take the
+      // `fitCard` ref as `fitRef` and carry `kc-fit m-auto` themselves (checked below).
+      const shared = /fitRef=\{fitCard\}/.test(win) && /<Toon(Guide|Pause)/.test(win);
       if (
         !/flex items-center justify-center overflow-hidden/.test(win) ||
-        !/ref=\{fitCard\}/.test(win) ||
-        !/kc-fit/.test(win) ||
-        !/\bm-auto\b/.test(win)
+        !(shared || (/ref=\{fitCard\}/.test(win) && /kc-fit/.test(win) && /\bm-auto\b/.test(win)))
       )
         notScrolling.push(`${f}:${id}`);
     }
   }
+  const dlg = read("src/components/kc/toon/ToonDialog.tsx");
+  assert(
+    (dlg.match(/className="kc-fit m-auto/g) ?? []).length === 2 && /ref=\{fitRef\}/.test(dlg),
+    "A2b: ToonGuide and ToonPause carry the fit ref and kc-fit m-auto",
+  );
   assert(
     notScrolling.length === 0,
     "A2: each plain guide, pause and result card is centred by its overlay and fits its window (kc-fit), with no scrolling host",
@@ -104,8 +110,9 @@ console.log("A. Overlays that fit a short screen");
     read(`src/components/kc/inventory/${n}.tsx`),
   );
   assert(
-    lists.every((s) => /land:grid-cols-2/.test(s)) &&
-      /land:grid-cols-3/.test(read("src/components/kc/sauce/SauceStationGame.tsx")),
+    lists.every((s) => /land:grid-cols-2/.test(s) || /<ToonGuide/.test(s)) &&
+      /land:grid-cols-2/.test(read("src/components/kc/toon/ToonDialog.tsx")) &&
+      /<ToonGuide/.test(read("src/components/kc/sauce/SauceStationGame.tsx")), // (the Sauce how-to moved onto the shared ToonGuide, 2026-12-23: its rows are two columns on a phone on its side; same intent)
     "A4: on a phone on its side the how-to steps lay out in columns (the card was taller than the screen)",
   );
 }
@@ -162,9 +169,11 @@ console.log("C. Touch targets");
     "C2: the map's zoom buttons are 48 px at every width",
   );
   assert(
-    /mt-4 min-h-12 w-full rounded-xl bg-\[#7b4a23\]/.test(
-      read("src/components/kc/inventory/CarParkGame.tsx"),
-    ),
+    // (the Car Park how-to moved onto the shared ToonGuide, 2026-12-23: its button is a `.td-btn`, min-height 52 px; same intent)
+    /okLabel="Let’s go!"/.test(read("src/components/kc/inventory/CarParkGame.tsx")) &&
+      /\.td-btn \{[^}]*min-height: 52px/.test(
+        read("src/components/kc/toon/toonDialog.css").replace(/\n/g, " "),
+      ),
     "C3: the Car Park's \"Let's go!\" is 48 px",
   );
 }
@@ -179,7 +188,8 @@ console.log("D. Upright-only mini-games on a phone on its side");
       /held: phoneOnItsSide && !anyway/.test(card) &&
       /Turn your phone upright/.test(card) &&
       /Play anyway/.test(card) &&
-      /min-h-12 flex-1/.test(card),
+      // (the two buttons are the shared 52 px `.td-btn`, 2026-12-23)
+      /<ToonDlgButton/.test(card),
     'D1: the card shows only on a PHONE on its side (the real window, not the layout: a desktop window never sees it), until "Play anyway"; both buttons are 48 px',
   );
   const games = [

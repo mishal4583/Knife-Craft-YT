@@ -34,7 +34,7 @@ import {
 } from "@/game/restaurant/fridgeCheck";
 import { firstRoundLine, type PlayedRound } from "@/game/business/firstPlayReward";
 import { isSystemLive } from "@/game/restaurant/restaurantProgression";
-import { Art, Plaque, SortButton, StarBar } from "../inventory/sort/SortParts";
+import { Art, Plaque, StarBar } from "../inventory/sort/SortParts";
 import { FcArt, FoodPicture, InspectionCard, SHELF_LIFE_GUIDE, fcUrl } from "./FridgeCheckParts";
 import { FridgeCheckHowTo } from "./FridgeCheckHowTo";
 import { clock, fsUrl } from "../inventory/sort/sortUtils";
@@ -44,6 +44,7 @@ import { landscapeGameArt } from "@/game/landscapeArt";
 import { tourDue } from "@/game/poster/tourData";
 import { useGameTour } from "../poster/tourBus";
 import { fitCard } from "../common/useFitScale";
+import { ToonDlgButton, ToonPause } from "../toon/ToonDialog";
 import { ResultCard } from "../common/ResultCard";
 import { resultHero } from "../common/resultHeroes";
 
@@ -863,34 +864,28 @@ function Round({
           className="absolute inset-0 z-40 flex items-center justify-center overflow-hidden bg-black/70 p-6"
           data-testid="fc-paused"
         >
-          <div
-            ref={fitCard}
-            className="kc-fit m-auto w-full max-w-[300px] rounded-3xl bg-[#f7edd7] p-4 text-center"
-          >
-            <p className="font-display text-[22px] font-extrabold text-walnut-dark">Paused</p>
-            <div className="mt-3 grid gap-2">
-              <SortButton onClick={resume} testId="fc-resume">
-                Resume
-              </SortButton>
-              <SortButton quiet testId="fc-restart" onClick={onRestart}>
-                ↻ Restart
-              </SortButton>
-              <SortButton
-                quiet
-                testId="fc-skip"
-                onClick={() => {
-                  sendAnalyticsEvent("fridge_check_skipped", { level, stage });
-                  onSkip();
-                }}
-              >
-                {practice
-                  ? "Leave the check"
-                  : skipMarksDone
-                    ? "Skip it: chore done, no stars"
-                    : "Leave for now"}
-              </SortButton>
-            </div>
-          </div>
+          <ToonPause fitRef={fitCard}>
+            <ToonDlgButton look="green" onClick={resume} testId="fc-resume">
+              Resume
+            </ToonDlgButton>
+            <ToonDlgButton look="cream" testId="fc-restart" onClick={onRestart}>
+              ↻ Restart
+            </ToonDlgButton>
+            <ToonDlgButton
+              look="cream"
+              testId="fc-skip"
+              onClick={() => {
+                sendAnalyticsEvent("fridge_check_skipped", { level, stage });
+                onSkip();
+              }}
+            >
+              {practice
+                ? "Leave the check"
+                : skipMarksDone
+                  ? "Skip it: chore done, no stars"
+                  : "Leave for now"}
+            </ToonDlgButton>
+          </ToonPause>
         </div>
       ) : null}
 

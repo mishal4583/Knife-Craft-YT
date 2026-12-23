@@ -25,6 +25,8 @@ import {
 } from "@/game/business/dessertRun";
 import { GameAdButton } from "@/components/kc/ads/GameAdButton";
 import { ResultCard } from "@/components/kc/common/ResultCard";
+import { fitCard } from "@/components/kc/common/useFitScale";
+import { ToonDlgButton, ToonPause } from "@/components/kc/toon/ToonDialog";
 import { NO_GAME_ADS, PASS_AFTER_TRIES, keepGoingDue, type GameAdsApi } from "@/game/ads/gameAds";
 import { drawRun, laneAt, type DrawView } from "./dessertRunDraw";
 import { RUN_WIDE, drawRunWide, laneAtWide } from "./dessertRunWide";
@@ -562,48 +564,26 @@ export function DessertRunGame({
             data-testid="dr-overlay"
             data-phase="paused"
           >
-            <div className="w-full max-w-sm rounded-[28px] border-2 border-[#e6c579] bg-[#fff4dc] p-5 text-center shadow-2xl">
-              <p className="text-3xl" aria-hidden="true">
-                ⏸️
-              </p>
-              <h2 className="mt-2 text-2xl font-black">Paused</h2>
-              <div className="mt-4 grid gap-2">
-                <button
-                  type="button"
-                  onClick={() => setPaused(false)}
-                  data-testid="dr-resume"
-                  className="min-h-12 rounded-2xl bg-[#557b47] p-3 font-bold text-white"
-                >
-                  Resume
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setAttempt((a) => a + 1)}
-                  data-testid="dr-restart"
-                  className="min-h-12 rounded-2xl border border-[#cfb58a] p-3 font-bold"
-                >
-                  Restart
-                </button>
-                <div className="grid grid-cols-2 gap-2">
-                  <button
-                    type="button"
-                    onClick={() => setPicking(true)}
-                    data-testid="dr-levels"
-                    className="min-h-12 rounded-2xl border border-[#cfb58a] p-2 font-bold"
-                  >
-                    All desserts
-                  </button>
-                  <button
-                    type="button"
-                    onClick={onExit}
-                    data-testid="dr-leave"
-                    className="min-h-12 rounded-2xl border border-[#cfb58a] p-2 font-bold"
-                  >
-                    Leave
-                  </button>
-                </div>
+            <ToonPause fitRef={fitCard}>
+              <ToonDlgButton look="green" onClick={() => setPaused(false)} testId="dr-resume">
+                Resume
+              </ToonDlgButton>
+              <ToonDlgButton
+                look="cream"
+                onClick={() => setAttempt((a) => a + 1)}
+                testId="dr-restart"
+              >
+                Restart
+              </ToonDlgButton>
+              <div className="grid grid-cols-2 gap-2">
+                <ToonDlgButton look="cream" onClick={() => setPicking(true)} testId="dr-levels">
+                  All desserts
+                </ToonDlgButton>
+                <ToonDlgButton look="cream" onClick={onExit} testId="dr-leave">
+                  Leave
+                </ToonDlgButton>
               </div>
-            </div>
+            </ToonPause>
           </div>
         ) : null}
       </div>

@@ -42,7 +42,7 @@ import {
   type RoundEffects,
 } from "@/game/business/deliveryInspection";
 import { firstRoundLine, type PlayedRound } from "@/game/business/firstPlayReward";
-import { Art, Plaque, SortButton, StarBar } from "./sort/SortParts";
+import { Art, Plaque, StarBar } from "./sort/SortParts";
 import { clock } from "./sort/sortUtils";
 import { TimeUpCard } from "@/components/kc/ads/TimeUpCard";
 import { NO_GAME_ADS, SORT_EXTRA_SECONDS, type GameAdsApi } from "@/game/ads/gameAds";
@@ -57,6 +57,14 @@ import { fitCard } from "../common/useFitScale";
 import { ResultCard } from "../common/ResultCard";
 import { resultHero } from "../common/resultHeroes";
 import { GestureRow } from "@/components/kc/toon/Toon";
+import {
+  ToonDialog,
+  ToonDlgButton,
+  ToonDlgPic,
+  ToonDlgRow,
+  ToonPause,
+  ToonPill,
+} from "@/components/kc/toon/ToonDialog";
 
 /**
  * DELIVERY INSPECTION — the screen (rules: business/deliveryInspection.ts, plan: docs/planning/DELIVERY-INSPECTION-MINIGAME-PLAN-2026-11-08.md).
@@ -870,26 +878,34 @@ function Round({
           className="absolute inset-x-0 bottom-[84px] z-30 grid place-items-center px-6 land:inset-y-0 land:bottom-0"
           data-testid="insp-ready"
         >
-          <div className="w-full max-w-[320px] rounded-3xl border-2 border-[#e6b866] bg-[#f7edd7] p-4 text-center shadow-lift">
-            <p className="font-display text-[19px] font-extrabold text-walnut-dark">
-              Delivery Inspection
-            </p>
-            <p className="mt-1 font-ui text-[13.5px] font-bold text-walnut/80">
+          <ToonDialog
+            title="Delivery Inspection"
+            emblem="t-checklist"
+            maxWidth={340}
+            onClose={onExit}
+          >
+            <ToonPill icon="timer">
               Find <b>{total}</b> NOT FRESH · {Math.round(crate.timeMs / 1000)} s
-              {practice ? (isFirst ? " · your first round" : " · extra round") : ""}
-            </p>
-            <ul className="mt-1.5 space-y-0.5 text-left font-ui text-[12.5px] font-bold text-walnut-dark">
-              <li>👆 Tap the bad ones</li>
-              <li>✋ Drag fresh food aside to look behind it</li>
-              <li>🔎 Magnifier: slide over the pile to zoom in</li>
+            </ToonPill>
+            {practice ? (
+              <p className="td-note">{isFirst ? "Your first round" : "Extra round"}</p>
+            ) : null}
+            <ul className="td-rows">
+              <ToonDlgRow pic={<ToonDlgPic art="tap" />}>Tap the bad ones</ToonDlgRow>
+              <ToonDlgRow pic={<ToonDlgPic art="drag" />}>
+                Drag fresh food aside to look behind it
+              </ToonDlgRow>
+              <ToonDlgRow pic={<span aria-hidden>🔎</span>}>
+                Magnifier: slide over the pile to zoom in
+              </ToonDlgRow>
             </ul>
-            <div className="mt-3 grid gap-2">
-              <SortButton onClick={start} testId="insp-start">
+            <div className="td-buttons">
+              <ToonDlgButton look="green" play onClick={start} testId="insp-start">
                 Start
-              </SortButton>
+              </ToonDlgButton>
               {hasPrepCook && !practice ? (
-                <SortButton
-                  quiet
+                <ToonDlgButton
+                  look="gold"
                   testId="insp-auto"
                   onClick={() => {
                     onAction({ kind: "auto" });
@@ -897,13 +913,13 @@ function Round({
                   }}
                 >
                   🧑‍🍳 Prep Cook does it · no stars
-                </SortButton>
+                </ToonDlgButton>
               ) : null}
-              <SortButton quiet onClick={onExit} testId="insp-leave">
+              <ToonDlgButton look="cream" onClick={onExit} testId="insp-leave">
                 Not now
-              </SortButton>
+              </ToonDlgButton>
             </div>
-          </div>
+          </ToonDialog>
         </div>
       ) : null}
 
@@ -924,30 +940,24 @@ function Round({
           className="absolute inset-0 z-40 flex items-center justify-center overflow-hidden bg-black/70 p-6"
           data-testid="insp-paused"
         >
-          <div
-            ref={fitCard}
-            className="kc-fit m-auto w-full max-w-[300px] rounded-3xl bg-[#f7edd7] p-4 text-center"
-          >
-            <p className="font-display text-[22px] font-extrabold text-walnut-dark">Paused</p>
-            <div className="mt-3 grid gap-2">
-              <SortButton onClick={resume} testId="insp-resume">
-                Resume
-              </SortButton>
-              <SortButton quiet testId="insp-restart" onClick={onRestart}>
-                ↻ Restart
-              </SortButton>
-              <SortButton
-                quiet
-                testId="insp-skip"
-                onClick={() => {
-                  onAction({ kind: "skip" });
-                  onExit();
-                }}
-              >
-                Leave the inspection
-              </SortButton>
-            </div>
-          </div>
+          <ToonPause fitRef={fitCard}>
+            <ToonDlgButton look="green" onClick={resume} testId="insp-resume">
+              Resume
+            </ToonDlgButton>
+            <ToonDlgButton look="cream" testId="insp-restart" onClick={onRestart}>
+              ↻ Restart
+            </ToonDlgButton>
+            <ToonDlgButton
+              look="cream"
+              testId="insp-skip"
+              onClick={() => {
+                onAction({ kind: "skip" });
+                onExit();
+              }}
+            >
+              Leave the inspection
+            </ToonDlgButton>
+          </ToonPause>
         </div>
       ) : null}
 
@@ -1130,10 +1140,13 @@ function HowTo({ tierNumber, onDone }: { tierNumber: number; onDone: () => void 
       className="absolute inset-0 z-50 flex items-center justify-center bg-black/75 p-3"
       data-testid="insp-guide"
     >
-      <div className="max-h-full w-full max-w-[340px] overflow-y-auto rounded-3xl border-2 border-[#e6b866] bg-[#f7edd7] p-3">
-        <p className="text-center font-display text-[20px] font-extrabold text-walnut-dark">
-          Inspection Guide
-        </p>
+      <ToonDialog
+        inline
+        title="Inspection Guide"
+        emblem="t-checklist"
+        maxWidth={340}
+        className="max-h-full overflow-y-auto"
+      >
         <GestureRow
           size={48}
           steps={[
@@ -1189,15 +1202,15 @@ function HowTo({ tierNumber, onDone }: { tierNumber: number; onDone: () => void 
           </span>
         </div>
         {/* Pinned to the bottom of the card, so a small phone (320 x 568) never has to scroll to reach it. */}
-        <div className="sticky bottom-0 -mx-3 -mb-3 mt-1 rounded-b-3xl bg-[#f7edd7] px-3 pb-3 pt-1">
+        <div className="sticky bottom-0 -mx-3.5 -mb-3.5 mt-1 rounded-b-[28px] bg-[#f7e0ac] px-3.5 pb-3.5 pt-1.5">
           <p className="mb-1 text-center font-ui text-[12px] font-bold text-walnut/65">
             A wrong tap costs 4 seconds.
           </p>
-          <SortButton onClick={onDone} testId="insp-guide-ok">
+          <ToonDlgButton look="green" onClick={onDone} testId="insp-guide-ok">
             Got it
-          </SortButton>
+          </ToonDlgButton>
         </div>
-      </div>
+      </ToonDialog>
     </div>
   );
 }

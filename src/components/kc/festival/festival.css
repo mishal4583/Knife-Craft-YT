@@ -1578,11 +1578,18 @@ img.fest-drinktag {
   flex-direction: column;
   align-items: center;
   gap: 8px;
-  border-radius: 24px;
-  border: 3px solid #e6b45c;
-  background: #fff6e0;
+  border-radius: 28px;
+  border: 0;
+  background: radial-gradient(120% 70% at 50% 0%, #fffdf4 0%, #fcefd0 62%, #f7e0ac 100%);
   text-align: center;
-  box-shadow: 0 16px 30px rgba(30, 10, 0, 0.5);
+  color: #4a2c14;
+  /* the toon card frame (toon/toonDialog.css `.td-card`): a gold ring inside a brown one */
+  box-shadow:
+    0 0 0 3px #f1c45a,
+    0 0 0 6px #8a5a1c,
+    0 20px 40px rgba(0, 0, 0, 0.5),
+    inset 0 0 0 3px #fff7de,
+    inset 0 0 0 5px rgba(226, 170, 70, 0.6);
 }
 .fest-kicker {
   margin: 0;
@@ -1592,8 +1599,19 @@ img.fest-drinktag {
   color: #a4581c;
 }
 .fest-title {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
   margin: 0;
-  font: 900 24px/1.15 var(--font-display, serif);
+  font: 900 26px/1.1 var(--font-display, serif);
+  color: #4a2c14;
+}
+.fest-title img {
+  flex: none;
+  width: 34px;
+  height: 34px;
+  object-fit: contain;
 }
 .fest-vs {
   display: flex;
@@ -1626,10 +1644,26 @@ img.fest-drinktag {
   padding: 8px 10px;
   list-style: none;
   width: 100%;
-  border-radius: 14px;
-  background: #fdeac2;
+  border: 2px solid #ecd49a;
+  border-radius: 16px;
+  background: linear-gradient(#fffaea, #fbeecb);
   text-align: left;
   font: 800 13.5px/1.6 var(--font-ui, sans-serif);
+}
+.fest-goals li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.fest-goals .fest-gstars {
+  display: inline-flex;
+  flex: none;
+  gap: 1px;
+}
+.fest-goals .fest-gstars img {
+  width: 18px;
+  height: 18px;
+  object-fit: contain;
 }
 .fest-line {
   display: flex;
@@ -1640,22 +1674,32 @@ img.fest-drinktag {
 }
 .fest-primary,
 .fest-secondary {
-  min-height: 48px;
+  min-height: 50px;
   width: 100%;
-  border-radius: 16px;
-  font: 900 16px/1 var(--font-ui, sans-serif);
+  border-radius: 999px;
+  font: 400 20px/1.1 var(--font-display, sans-serif);
   cursor: pointer;
 }
 .fest-primary {
-  border: 0;
-  background: linear-gradient(180deg, #6fb04a, #437a28);
-  color: #fff;
-  box-shadow: 0 4px 0 #2f5a1a;
+  border: 3px solid #f1c45a;
+  background: linear-gradient(#69c133 0%, #3c961d 55%, #2c7a13 100%);
+  color: #fffdee;
+  text-shadow: 0 2px 0 rgba(20, 70, 10, 0.7);
+  box-shadow:
+    0 0 0 2px #1f5a0e,
+    0 4px 0 #1b4f0c,
+    0 8px 12px rgba(0, 0, 0, 0.3),
+    inset 0 2px 0 rgba(255, 255, 255, 0.4);
 }
 .fest-secondary {
-  border: 2px solid #cfa866;
-  background: #fffaf0;
-  color: #4a2410;
+  min-height: 48px;
+  border: 2px solid #dcb865;
+  background: linear-gradient(#fffbee, #f6e6c2);
+  color: #5a3414;
+  font-size: 18px;
+  box-shadow:
+    0 2px 0 #cfa24c,
+    0 4px 8px rgba(120, 80, 30, 0.2);
 }
 .fest-row {
   display: grid;

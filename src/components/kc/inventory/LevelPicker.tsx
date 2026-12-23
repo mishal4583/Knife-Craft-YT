@@ -1,5 +1,7 @@
 import { useEscapeClose } from "../common/useEscapeClose";
 import { useEffect, useRef } from "react";
+import { toonArt } from "../toon/Toon";
+import { ToonDialog } from "../toon/ToonDialog";
 
 export type PickerTile = {
   /** The level the tile plays. */
@@ -51,102 +53,116 @@ export function LevelPicker({
       data-testid={testId}
       onClick={onClose}
     >
-      <section
+      <div
         role="dialog"
         aria-modal="true"
         aria-label={title}
         onClick={(e) => e.stopPropagation()}
-        className="flex max-h-full w-full max-w-[860px] flex-col overflow-hidden rounded-[24px] border-2 border-[#e6c579] bg-[#f0daab] text-[#492b19] shadow-2xl"
+        className="flex max-h-full w-full max-w-[860px]"
       >
-        <div className="flex items-center gap-3 px-4 pb-1 pt-3">
-          <div className="min-w-0 flex-1">
-            <h2 className="text-xl font-black leading-tight">{title}</h2>
-            <p className="text-[12.5px] font-bold text-[#8a5a2c]" data-testid={`${testId}-line`}>
-              {line}
-            </p>
-          </div>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Close"
-            data-testid={`${testId}-close`}
-            className="grid h-12 w-12 shrink-0 place-items-center rounded-full border-2 border-[#d7a95c] bg-[#f2deb3] text-lg font-black"
-          >
-            ✕
-          </button>
-        </div>
-        {now ? (
-          <p
-            className="mx-4 mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5 rounded-xl bg-[#eaf6dc] px-3 py-1.5 text-[12.5px] font-bold text-[#2f5d22]"
-            data-testid={`${testId}-now`}
-          >
-            <span>{now}</span>
-            <span className="text-[11px] font-bold text-[#6b5a3f]">
-              <span aria-hidden="true">🟩</span> playing · <span aria-hidden="true">🔓</span> open ·{" "}
-              <span aria-hidden="true">🔒</span> locked
-            </span>
+        <ToonDialog
+          inline
+          title={title}
+          maxWidth={860}
+          className="td-sheet"
+          onClose={onClose}
+          closeTestId={`${testId}-close`}
+        >
+          <p className="td-note !mt-0" data-testid={`${testId}-line`}>
+            {line}
           </p>
-        ) : null}
-        <ul className="grid min-h-0 grid-cols-[repeat(auto-fill,minmax(88px,1fr))] gap-2 overflow-y-auto overscroll-contain p-3 [-webkit-overflow-scrolling:touch]">
-          {tiles.map((t) => (
-            <li key={t.id} className="flex">
-              <button
-                ref={t.current ? currentRef : undefined}
-                type="button"
-                disabled={!t.open}
-                onClick={() => onPick(t.id)}
-                data-testid={`${testId}-tile-${t.id}`}
-                data-open={t.open || undefined}
-                aria-current={t.current || undefined}
-                aria-label={`${t.title}${t.sub ? `, ${t.sub}` : ""}${t.open ? "" : ", locked"}`}
-                className={`flex min-h-[72px] w-full flex-col items-center justify-center gap-0.5 rounded-2xl border-2 px-1 py-1.5 text-center ${
-                  t.current
-                    ? "border-[#3f7a2e] bg-[#eaf6dc] shadow-[0_0_0_2px_rgba(63,122,46,.35)]"
-                    : t.open
-                      ? "border-[#d7a95c] bg-[#f2dfb8] active:scale-95"
-                      : "cursor-default border-[#dccdb0] bg-[#efe3cb] text-[#8a7357]"
-                }`}
-              >
-                {t.tag ? (
-                  <span
-                    data-testid={`${testId}-tag-${t.id}`}
-                    className={`block rounded-full px-1.5 text-[9.5px] font-black uppercase leading-[14px] tracking-wide ${t.current ? "bg-[#3f7a2e] text-white" : "bg-[#e6b34a] text-[#4a2a10]"}`}
-                  >
-                    {t.tag}
-                  </span>
-                ) : null}
-                {t.picture ? (
-                  t.open ? (
-                    <img
-                      src={t.picture}
-                      alt=""
-                      aria-hidden="true"
-                      loading="lazy"
-                      draggable={false}
-                      className="h-[62px] w-[62px] object-contain"
-                    />
-                  ) : (
-                    <span aria-hidden="true" className="grid h-[62px] place-items-center text-2xl">
-                      🔒
-                    </span>
-                  )
-                ) : null}
-                <span
-                  className={`block max-w-full font-black leading-tight ${t.picture ? "text-[12px]" : "text-[18px]"}`}
-                >
-                  {t.picture || t.open ? null : <span aria-hidden="true">🔒 </span>}
-                  {t.title}
+          {now ? (
+            <div data-testid={`${testId}-now`}>
+              <p className="td-pill !mt-1.5 !px-3 !text-[14px]">
+                <span className="td-pill-text">{now}</span>
+              </p>
+              <p className="td-legend">
+                <span>
+                  <i aria-hidden="true" /> playing
                 </span>
-                {t.sub ? (
-                  <span className="block text-[11px] font-bold leading-tight opacity-80">
-                    {t.sub}
+                <span>
+                  <img src={toonArt("unlock")} alt="" aria-hidden="true" draggable={false} /> open
+                </span>
+                <span>
+                  <img src={toonArt("lock")} alt="" aria-hidden="true" draggable={false} /> locked
+                </span>
+              </p>
+            </div>
+          ) : null}
+          <ul className="td-scroll grid grid-cols-[repeat(auto-fill,minmax(88px,1fr))] gap-2 [-webkit-overflow-scrolling:touch]">
+            {tiles.map((t) => (
+              <li key={t.id} className="flex">
+                <button
+                  ref={t.current ? currentRef : undefined}
+                  type="button"
+                  disabled={!t.open}
+                  onClick={() => onPick(t.id)}
+                  data-testid={`${testId}-tile-${t.id}`}
+                  data-open={t.open || undefined}
+                  aria-current={t.current || undefined}
+                  aria-label={`${t.title}${t.sub ? `, ${t.sub}` : ""}${t.open ? "" : ", locked"}`}
+                  className={`flex min-h-[72px] w-full flex-col items-center justify-center gap-0.5 rounded-2xl border-[3px] px-1 py-1.5 text-center ${
+                    t.current
+                      ? "border-[#3f9a2e] bg-[#eaf6dc] shadow-[0_0_0_2px_rgba(63,122,46,.35),0_3px_0_#2f6a1f]"
+                      : t.open
+                        ? "border-[#e0b660] bg-[linear-gradient(#fbf0d2,#fbeecb)] shadow-[0_3px_0_#c99a40] active:translate-y-[2px] active:shadow-none"
+                        : "cursor-default border-[#dccdb0] bg-[#efe3cb] text-[#8a7357]"
+                  }`}
+                >
+                  {t.tag ? (
+                    <span
+                      data-testid={`${testId}-tag-${t.id}`}
+                      className={`block rounded-full px-1.5 font-display text-[10px] uppercase leading-[14px] tracking-wide ${t.current ? "bg-[#3f9a2e] text-white" : "bg-[#e6b34a] text-[#4a2a10]"}`}
+                    >
+                      {t.tag}
+                    </span>
+                  ) : null}
+                  {t.picture ? (
+                    t.open ? (
+                      <img
+                        src={t.picture}
+                        alt=""
+                        aria-hidden="true"
+                        loading="lazy"
+                        draggable={false}
+                        className="h-[62px] w-[62px] object-contain"
+                      />
+                    ) : (
+                      <span aria-hidden="true" className="grid h-[62px] place-items-center">
+                        <img
+                          src={toonArt("lock")}
+                          alt=""
+                          draggable={false}
+                          className="h-9 w-9 object-contain"
+                        />
+                      </span>
+                    )
+                  ) : null}
+                  <span
+                    className={`flex max-w-full items-center justify-center gap-1 font-display leading-tight ${t.picture ? "text-[13px]" : "text-[20px]"}`}
+                  >
+                    {t.picture || t.open ? null : (
+                      <img
+                        src={toonArt("lock")}
+                        alt=""
+                        aria-hidden="true"
+                        draggable={false}
+                        className="h-5 w-5 object-contain"
+                      />
+                    )}
+                    {t.title}
                   </span>
-                ) : null}
-              </button>
-            </li>
-          ))}
-        </ul>
-      </section>
+                  {t.sub ? (
+                    <span className="block text-[11px] font-bold leading-tight opacity-80">
+                      {t.sub}
+                    </span>
+                  ) : null}
+                </button>
+              </li>
+            ))}
+          </ul>
+        </ToonDialog>
+      </div>
     </div>
   );
 }

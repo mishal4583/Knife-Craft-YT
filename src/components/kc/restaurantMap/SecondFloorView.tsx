@@ -6,6 +6,9 @@
  * down. The money rules live in game/restaurant/secondFloor.ts — this view
  * only shows them and calls `onAction`.
  */
+import { toonArt } from "../toon/Toon";
+import { posterUrl } from "../poster/posterArt";
+import "../toon/toonDialog.css";
 import { useEscapeClose } from "../common/useEscapeClose";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { AudioManager } from "@/game/AudioManager";
@@ -1114,14 +1117,16 @@ export function SecondFloorView({
           aria-live="polite"
           data-testid="floor-fanfare"
         >
-          <div className="rounded-3xl border-2 border-[#f5c451] bg-ivory/95 px-6 py-4 text-center shadow-lift animate-bounce">
-            <p className="font-display text-[26px] font-black leading-tight text-walnut-dark">
-              {fanfare.title}
-            </p>
-            <p className="mt-1 font-hand text-[17px] text-walnut/80">{fanfare.line}</p>
-            <p className="mt-1 text-[22px]" aria-hidden="true">
-              🎉✨🎊
-            </p>
+          <div className="td-card animate-bounce px-6 py-3" style={{ maxWidth: 330 }}>
+            <img
+              src={toonArt("trophy")}
+              alt=""
+              aria-hidden="true"
+              draggable={false}
+              className="mx-auto h-14 w-auto object-contain drop-shadow-[0_3px_4px_rgba(70,35,5,0.4)]"
+            />
+            <p className="font-display text-[26px] leading-tight text-[#4a2c14]">{fanfare.title}</p>
+            <p className="mt-1 font-hand text-[17px] text-[#6b3c1c]">{fanfare.line}</p>
           </div>
         </div>
       ) : null}
@@ -1259,7 +1264,7 @@ export function SecondFloorView({
               style={{ minWidth: 48, minHeight: 48 }}
               onClick={() => setOpen(null)}
             >
-              ✕
+              <img src={posterUrl("close")} alt="" aria-hidden="true" draggable={false} />
             </button>
           </div>
           <div className="mt-2">{panel}</div>

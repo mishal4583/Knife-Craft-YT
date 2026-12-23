@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { ToonRibbon } from "./toon/Toon";
+import { ToonDialog } from "./toon/ToonDialog";
 import { Check, Store } from "lucide-react";
 import { KButton } from "./common/primitives";
 import { cn } from "@/lib/utils";
@@ -112,24 +112,20 @@ export function RestaurantNameCard({
 }) {
   return (
     <div
-      className="absolute inset-0 z-50 flex items-center justify-center bg-walnut-dark/55 p-4 backdrop-blur-[2px]"
+      className="absolute inset-0 z-50 flex overflow-y-auto bg-walnut-dark/55 p-4 backdrop-blur-[2px]"
       data-testid="restaurant-name-card"
       role="dialog"
       aria-modal="true"
       aria-label="Name your restaurant"
     >
-      <div className="anim-up toon-card max-h-full w-full max-w-[400px] overflow-y-auto rounded-[26px] p-5 pb-7">
-        <p className="text-center text-[56px] leading-none" aria-hidden>
-          🍽️
-        </p>
-        <div className="mb-3 mt-2 flex justify-center">
-          <ToonRibbon tone="gold">
-            <h2 className="text-[22px] leading-tight">Name your restaurant</h2>
-          </ToonRibbon>
-        </div>
-        <p className="mb-3 text-center font-display text-[16px] leading-tight text-[var(--toon-ink)]">
-          Pick the sign above the door
-        </p>
+      <ToonDialog
+        inline
+        title="Name your restaurant"
+        emblem="cloche"
+        maxWidth={400}
+        className="m-auto"
+      >
+        <p className="td-note mb-3 !text-[16px]">Pick the sign above the door</p>
         <RestaurantNameField
           initial={initial}
           onSave={onSave}
@@ -143,7 +139,7 @@ export function RestaurantNameCard({
         >
           Keep "{DEFAULT_RESTAURANT_NAME}"
         </button>
-      </div>
+      </ToonDialog>
     </div>
   );
 }

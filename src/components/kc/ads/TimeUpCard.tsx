@@ -1,5 +1,7 @@
 import type { GameAdSpot, GameAdsApi } from "@/game/ads/gameAds";
 import { GameAdButton } from "./GameAdButton";
+import { fitCard } from "../common/useFitScale";
+import { ToonDialog, ToonDlgButton } from "../toon/ToonDialog";
 
 /**
  * "Time's up" with an optional rewarded way on (developer 2026-12-17, docs/planning/GAME-ADS-AND-HELPERS-PLAN-2026-12-17.md): the timed sort games stop
@@ -23,16 +25,20 @@ export function TimeUpCard({
 }) {
   return (
     <div
-      className="absolute inset-0 z-40 flex items-center justify-center overflow-hidden bg-black/70 p-5"
+      className="absolute inset-0 z-40 flex items-center justify-center overflow-hidden bg-black/70 p-4"
       data-testid="timeup-card"
       role="dialog"
       aria-label="Time's up"
     >
-      <div className="w-full max-w-[340px] rounded-3xl border-2 border-[#e0a63c] bg-ivory p-4 text-center shadow-soft">
-        <p className="font-display text-[22px] font-extrabold text-walnut-dark">Time's up</p>
-        <p className="mt-1 font-ui text-[13px] font-bold text-walnut/75">
-          Take what you sorted, or get {seconds} more seconds.
-        </p>
+      <ToonDialog
+        title="Time's up"
+        emblem="timer"
+        maxWidth={340}
+        inline
+        ref={fitCard}
+        className="kc-fit m-auto"
+      >
+        <p className="td-note">Take what you sorted, or get {seconds} more seconds.</p>
         <GameAdButton
           ads={ads}
           spot={spot}
@@ -40,15 +46,12 @@ export function TimeUpCard({
           note="Keep everything where it is"
           onRewarded={onExtend}
         />
-        <button
-          type="button"
-          onClick={onResult}
-          data-testid="timeup-result"
-          className="mt-2 min-h-12 w-full rounded-2xl bg-[#557b47] px-3 py-2 font-display text-[16px] text-white"
-        >
-          See my result
-        </button>
-      </div>
+        <div className="td-buttons">
+          <ToonDlgButton look="green" onClick={onResult} testId="timeup-result">
+            See my result
+          </ToonDlgButton>
+        </div>
+      </ToonDialog>
     </div>
   );
 }

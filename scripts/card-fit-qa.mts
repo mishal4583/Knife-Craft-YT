@@ -75,13 +75,14 @@ for (const f of games) {
         a.slice(i + 1, i + 9).some((x) => /<div className="(relative )?m-auto /.test(x)),
     );
   assert(
-    /ref=\{fitCard\}/.test(t) && /from "\.\.\/common\/useFitScale"/.test(t) && !old,
+    /[rR]ef=\{fitCard\}/.test(t) && /from "\.\.\/common\/useFitScale"/.test(t) && !old,
     `F ${f}: its overlay cards fit (fitCard), none left as a scrolling host`,
   );
 }
 const fc = read(K + "restaurant/FridgeCheckHowTo.tsx");
 assert(
-  /kc-fit kc-fit-split/.test(fc) && /useFitScale\(cardRef/.test(fc) && !/max-h-\[92%\]/.test(fc),
+  // (2026-12-23: the tour is a ToonDialog standing in the overlay, scaled by `fitCard` like every card; same intent)
+  /kc-fit m-auto/.test(fc) && /ref=\{fitCard\}/.test(fc) && !/max-h-\[92%\]/.test(fc),
   "F FridgeCheckHowTo: the card fits and only its body scrolls in the floor mode",
 );
 const served = read(K + "game/servedCard.css");

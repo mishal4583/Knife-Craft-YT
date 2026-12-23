@@ -588,14 +588,16 @@
   transform: translateX(-50%);
   width: 92%;
   max-width: 440px;
-  background: linear-gradient(145deg, rgba(255, 250, 237, 0.98), rgba(246, 231, 201, 0.98));
-  border: 1px solid rgba(155, 100, 43, 0.38);
-  border-radius: 18px;
+  /* the toon card (toon/toonDialog.css): parchment inside a gold ring inside a brown one */
+  background: radial-gradient(120% 70% at 50% 0%, #fbf1d4 0%, #fcefd0 62%, #f7e0ac 100%);
+  border: 0;
+  border-radius: 24px;
   padding: 14px 16px;
   box-shadow:
-    0 8px 22px rgba(60, 34, 15, 0.3),
-    inset 0 1px 0 rgba(255, 255, 255, 0.8);
-  backdrop-filter: blur(10px);
+    0 0 0 3px #f1c45a,
+    0 0 0 6px #8a5a1c,
+    0 14px 28px rgba(60, 34, 15, 0.45),
+    inset 0 0 0 3px #fbefce;
   z-index: 40;
   animation: cardSlideUp 0.18s ease-out;
   display: flex;
@@ -615,7 +617,7 @@
   z-index: 2;
   margin: -14px -16px 0;
   padding: 14px 16px 6px;
-  background: rgba(255, 250, 237, 0.98);
+  background: #fbf0d4;
 }
 
 @keyframes cardSlideUp {
@@ -647,9 +649,35 @@
 }
 
 .card-title {
-  font-size: 15px;
-  color: #432817;
-  font-weight: 700;
+  font-family: var(--font-display);
+  font-size: 19px;
+  color: #4a2c14;
+  font-weight: 400;
+}
+.map-zone-detail-card .card-icon {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border: 2px solid #8a5a1c;
+  border-radius: 12px;
+  background: linear-gradient(#fbeebb, #f8dd8d);
+  box-shadow: 0 2px 0 #c99a40;
+  font-size: 22px;
+}
+.map-zone-detail-card .card-header .zoom-btn {
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+}
+.map-zone-detail-card .card-header .zoom-btn img {
+  display: block;
+  width: 44px;
+  height: 46px;
+  margin: auto;
+  object-fit: contain;
+  filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.4));
 }
 
 .card-subtitle {

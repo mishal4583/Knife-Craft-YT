@@ -399,3 +399,80 @@
     animation: none;
   }
 }
+
+/* the daily gift's dress (developer 2026-12-23, mock-up Daily Gift): chef hat and coins on a checked cloth on the left, the calendar on the right, a coin in the amount pill, the streak as a flame chip */
+.ab-gift-side {
+  height: 92px;
+}
+.ab-cloth {
+  position: absolute;
+  inset: auto 0 6px 0;
+  height: 38px;
+  border: 2px solid #8a2a22;
+  border-radius: 6px 6px 12px 12px;
+  background:
+    linear-gradient(90deg, rgba(255, 255, 255, 0.55) 50%, transparent 50%) 0 0 / 14px 14px,
+    linear-gradient(rgba(255, 255, 255, 0.55) 50%, transparent 50%) 0 0 / 14px 14px,
+    #d8483c;
+  transform: rotate(-4deg);
+  box-shadow: 0 3px 4px rgba(90, 30, 10, 0.3);
+}
+.ab-gift-side:last-child .ab-cloth {
+  transform: rotate(4deg);
+}
+.ab-gs-coins {
+  left: 4px;
+  bottom: 12px;
+  width: 62px;
+  height: 56px;
+}
+.ab-gs-hat {
+  left: 6px;
+  bottom: 40px;
+  width: 52px;
+  height: 46px;
+  transform: rotate(-12deg);
+}
+.ab-gs-cal {
+  left: 50%;
+  bottom: 14px;
+  width: 64px;
+  height: 66px;
+  transform: translateX(-50%) rotate(5deg);
+}
+.ab-amount-deco {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding-inline: 8px;
+}
+.ab-amount-deco img {
+  flex: none;
+  width: 34px;
+  height: 34px;
+  object-fit: contain;
+  filter: drop-shadow(0 2px 2px rgba(120, 70, 10, 0.4));
+}
+.ab-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 8px;
+  padding: 4px 14px;
+  border: 2px solid #e6bd5e;
+  border-radius: 999px;
+  background: linear-gradient(#fffaea, #fbeecb);
+  font-family: var(--font-display);
+  font-size: 14.5px;
+  font-weight: 400;
+  color: #4a2c14;
+}
+.ab-chip b {
+  font-weight: 400;
+  color: #d12e1f;
+}
+.ab-compact .ab-gift-side {
+  display: none;
+}

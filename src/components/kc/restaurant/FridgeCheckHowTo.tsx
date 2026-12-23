@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
-import { useFitScale } from "../common/useFitScale";
+import { useEffect, useState, type ReactNode } from "react";
+import { fitCard } from "../common/useFitScale";
 import { cn } from "@/lib/utils";
 import { IngredientIcon } from "@/components/kc/common/IngredientIcon";
 import { INGREDIENTS } from "@/game/definitions";
@@ -10,7 +10,7 @@ import {
   type CheckTier,
   type Verdict,
 } from "@/game/restaurant/fridgeCheck";
-import { SortButton } from "../inventory/sort/SortParts";
+import { ToonDialog, ToonDlgButton, ToonDlgRow } from "../toon/ToonDialog";
 import { FcArt, InspectionCard, SHELF_LIFE_GUIDE } from "./FridgeCheckParts";
 import { GestureRow } from "@/components/kc/toon/Toon";
 
@@ -65,14 +65,7 @@ function Chip({ v }: { v: Verdict }) {
 }
 
 function Line({ icon, children }: { icon: ReactNode; children: ReactNode }) {
-  return (
-    <li className="flex items-center gap-2.5 rounded-xl bg-white/50 p-2">
-      <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-copper/15 text-[20px]">
-        {icon}
-      </span>
-      <span>{children}</span>
-    </li>
-  );
+  return <ToonDlgRow pic={icon}>{children}</ToonDlgRow>;
 }
 
 type Page = { title: string; art?: string; body: ReactNode };
@@ -92,7 +85,7 @@ function sortPages(tier: CheckTier, measure: "lb" | "kg", early: boolean): Page[
       title: "Fresh or spoiled?",
       art: "bin-open",
       body: (
-        <ol className="grid gap-2 text-left">
+        <ol className="td-rows">
           <Line icon="🧊">Cards show your fridge food. Quiet nights add a few extra.</Line>
           <Line icon="🌙">
             {early
@@ -180,7 +173,7 @@ function sortPages(tier: CheckTier, measure: "lb" | "kg", early: boolean): Page[
               { g: "tap", word: "Tap" },
             ]}
           />
-          <ol className="grid gap-2 text-left">
+          <ol className="td-rows">
             <Line icon="👉">
               Swipe <b>right</b> to <b>KEEP</b>. Swipe <b>left</b> to <b>BIN</b>.
               {three ? (
@@ -209,7 +202,7 @@ function wrapPages(tier: CheckTier): Page[] {
       body: (
         <div>
           <GestureRow steps={[{ g: "tap", word: "Tap" }]} />
-          <ol className="grid gap-2 text-left">
+          <ol className="td-rows">
             <Line icon="📦">The food that stays tonight stands on the shelf.</Line>
             <Line icon="👆">
               Tap the food that goes off <b>first</b>. It is wrapped and labelled.
@@ -264,7 +257,7 @@ function wrapPages(tier: CheckTier): Page[] {
     {
       title: "Stars and Hype",
       body: (
-        <ol className="grid gap-2 text-left">
+        <ol className="td-rows">
           <Line icon="✅">The right order gives stars. A wrong tap only costs points.</Line>
           <Line icon="🔥">Stars add Hype once a night. Nothing costs money.</Line>
           <Line icon="❓">Tap the ? any time to see this again.</Line>
@@ -299,33 +292,24 @@ export function FridgeCheckHowTo({
   const page = pages[i]!;
   const last = i === pages.length - 1;
   // The card shrinks to the room, never cut off (developer 2026-12-16, a 890 x 500 sweep: pages 2 and 4 hid their last lines behind an invisible scroll); a window too
-  // short for that keeps a readable size and only the body scrolls (the buttons stay in view).
-  const cardRef = useRef<HTMLDivElement>(null);
-  useFitScale(cardRef, true, 32);
+  // short for that keeps a readable size and the card scrolls inside the room (`fitCard`, common/useFitScale.ts).
   return (
     <div
-      className="absolute inset-0 z-[60] flex items-center justify-center bg-black/75 p-4"
+      className="absolute inset-0 z-[60] flex items-center justify-center overflow-hidden bg-black/75 p-4"
       data-testid="fc-guide"
       data-page={i + 1}
       data-pages={pages.length}
     >
-      <div
-        ref={cardRef}
-        className="kc-fit kc-fit-split flex w-full max-w-[350px] flex-col rounded-3xl border-4 border-[#6aa5b8] bg-[#efd7a2] p-3.5 text-center"
+      <ToonDialog
+        ref={fitCard}
+        inline
+        title={page.title}
+        emblem={page.art ? <FcArt name={page.art} className="td-emblem-img" /> : "t-fridge"}
+        maxWidth={350}
+        className="kc-fit m-auto"
       >
-        <div className="min-h-0 flex-1 overflow-y-auto no-scrollbar">
-          {page.art ? (
-            <FcArt name={page.art} className="mx-auto h-[60px] w-auto object-contain" />
-          ) : null}
-          <p className="font-display text-[22px] font-extrabold leading-tight text-walnut-dark">
-            {page.title}
-          </p>
-          <div
-            className="mt-2 font-ui text-[14px] font-bold text-walnut-dark"
-            data-testid="fc-guide-body"
-          >
-            {page.body}
-          </div>
+        <div className="font-ui text-[14px] font-bold text-walnut-dark" data-testid="fc-guide-body">
+          {page.body}
         </div>
         <div className="mt-2.5 flex items-center justify-center gap-1.5" aria-hidden>
           {pages.map((_, k) => (
@@ -333,37 +317,36 @@ export function FridgeCheckHowTo({
               key={k}
               className={cn(
                 "h-2 rounded-full transition-all",
-                k === i ? "w-5 bg-copper" : "w-2 bg-walnut/25",
+                k === i ? "w-5 bg-[#3c961d]" : "w-2 bg-walnut/25",
               )}
             />
           ))}
         </div>
-        <div className="mt-2.5 grid grid-cols-[auto_1fr] items-center gap-2">
-          {i > 0 ? (
-            <SortButton quiet testId="fc-guide-back" onClick={() => setI(i - 1)}>
-              Back
-            </SortButton>
-          ) : (
-            <span />
-          )}
-          <SortButton
+        <div className="td-buttons">
+          <ToonDlgButton
+            look="green"
             testId={last ? "fc-guide-ok" : "fc-guide-next"}
             onClick={() => (last ? onDone() : setI(i + 1))}
           >
             {last ? "Got it" : "Next"}
-          </SortButton>
+          </ToonDlgButton>
+          {i > 0 ? (
+            <ToonDlgButton look="cream" testId="fc-guide-back" onClick={() => setI(i - 1)}>
+              Back
+            </ToonDlgButton>
+          ) : null}
         </div>
         {last ? null : (
           <button
             type="button"
             data-testid="fc-guide-skip"
             onClick={onDone}
-            className="mx-auto mt-1.5 min-h-12 px-3 font-display text-[14.5px] text-walnut/70 underline"
+            className="mx-auto mt-1 min-h-12 px-3 font-display text-[14.5px] text-walnut/70 underline"
           >
             Skip
           </button>
         )}
-      </div>
+      </ToonDialog>
     </div>
   );
 }

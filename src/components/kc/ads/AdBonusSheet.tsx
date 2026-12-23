@@ -6,6 +6,8 @@ import { cn } from "@/lib/utils";
 import { FitInBox } from "../common/FitInBox";
 import { useEscapeClose } from "../common/useEscapeClose";
 import { posterUrl } from "../poster/posterArt";
+import { toonArt } from "../toon/Toon";
+import "../toon/toonDialog.css";
 import { KIND_ICON, SIDE_PIECE, hasIncomeArt, iconUrl, incomeArtUrl } from "./incomeArt";
 import "./adBonusSheet.css";
 
@@ -56,6 +58,7 @@ const COPY: Record<AdBonusKind, { title: string; line: string }> = {
 function AbButton({
   look,
   icon,
+  art,
   adRep,
   disabled,
   onClick,
@@ -63,6 +66,8 @@ function AbButton({
 }: {
   look: "green" | "gold" | "cream";
   icon?: string;
+  /** A kit picture (public/toon) before the label. */
+  art?: string;
   adRep?: boolean;
   disabled?: boolean;
   onClick: () => void;
@@ -80,6 +85,7 @@ function AbButton({
       }}
     >
       {icon ? <img src={iconUrl(icon)} alt="" aria-hidden="true" draggable={false} /> : null}
+      {art ? <img src={toonArt(art)} alt="" aria-hidden="true" draggable={false} /> : null}
       <span>{children}</span>
     </button>
   );
@@ -151,6 +157,8 @@ export function AdBonusSheet({
   const floorOn = welcome && (state.floorWaiting ?? 0) > 0 && !!onCollectFloor;
   const tablesOn = welcome && (state.tableWaiting ?? 0) > 0 && !!onCollectTables;
   const giftOn = state.kind === "daily_gift" && !!onTakeFree;
+  // the daily gift is dressed like its mock-up (developer 2026-12-23): chef hat and coins on a checked cloth, the calendar on another, a coin in the pill and on the button
+  const giftLook = state.kind === "daily_gift" && !done;
   const adOn = state.amount > 0 && state.failure !== "capReached";
   const freeRows = floorOn || tablesOn || giftOn;
   // welcome back: what the floor and the tables already hold is the card's amount (free); the ad's extra is only on its own button
@@ -227,18 +235,42 @@ export function AdBonusSheet({
             {welcome && !done ? (
               <img className="ab-moon" src={iconUrl("moon")} alt="" aria-hidden="true" />
             ) : null}
-            <div className={cn("ab-mid", !(welcome && !done) && "ab-mid-plain")}>
+            <div className={cn("ab-mid", !(welcome && !done) && !giftLook && "ab-mid-plain")}>
               {welcome && !done ? <Side piece="pile" /> : null}
+              {giftLook ? (
+                <span className="ab-side ab-gift-side" aria-hidden="true">
+                  <i className="ab-cloth" />
+                  <img className="ab-gs-coins" src={toonArt("coins-3")} alt="" draggable={false} />
+                  <img className="ab-gs-hat" src={toonArt("chef-hat")} alt="" draggable={false} />
+                </span>
+              ) : null}
               <div>
                 {welcome && !done && title !== copy.title ? (
                   <p className="ab-kicker">Welcome back!</p>
                 ) : null}
-                <p className={cn("ab-amount", headline.length > 12 && "ab-amount-long")}>
-                  {headline}
+                <p
+                  className={cn(
+                    "ab-amount",
+                    headline.length > 12 && "ab-amount-long",
+                    giftLook && "ab-amount-deco",
+                  )}
+                >
+                  {giftLook ? (
+                    <>
+                      <img src={toonArt("coin")} alt="" aria-hidden="true" draggable={false} />
+                    </>
+                  ) : null}
+                  <span>{headline}</span>
                 </p>
                 {line ? <p className="ab-line">{line}</p> : null}
               </div>
               {welcome && !done ? <Side piece="bag" /> : null}
+              {giftLook ? (
+                <span className="ab-side ab-gift-side" aria-hidden="true">
+                  <i className="ab-cloth" />
+                  <img className="ab-gs-cal" src={toonArt("calendar")} alt="" draggable={false} />
+                </span>
+              ) : null}
             </div>
             {done && state.streak ? (
               <p className="ab-note" data-testid="gift-streak-paid">
@@ -247,8 +279,8 @@ export function AdBonusSheet({
               </p>
             ) : null}
             {!done && state.kind === "daily_gift" && state.streakDay ? (
-              <p className="ab-note" data-testid="gift-streak-offer">
-                🔥 Gift streak · Day {state.streakDay} of 7
+              <p className="ab-note ab-chip" data-testid="gift-streak-offer">
+                🔥 Gift streak · <b>Day {state.streakDay} of 7</b>
                 {state.streakReward
                   ? ` · +${formatUsd(state.streakReward)} streak reward today`
                   : ""}
@@ -295,7 +327,7 @@ export function AdBonusSheet({
                     </div>
                   ) : null}
                   {giftOn ? (
-                    <AbButton look="green" disabled={busy} onClick={armed(onTakeFree!)}>
+                    <AbButton look="green" art="coin" disabled={busy} onClick={armed(onTakeFree!)}>
                       {`Take ${formatUsd(state.free ?? 0)}`}
                     </AbButton>
                   ) : null}

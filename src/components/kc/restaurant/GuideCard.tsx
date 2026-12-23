@@ -4,6 +4,7 @@ import type { GuideStep } from "@/game/restaurant/restaurantGuide";
 import { StaffPortrait } from "../business/StaffCard";
 import { staffFallbackEmoji, staffPortraitFile } from "../business/staffPortraits";
 import { PaigeStage } from "../assistant/PaigeStage";
+import { ToonDialog, ToonDlgButton } from "../toon/ToonDialog";
 
 /**
  * The Restaurant Guide's card (restaurant/restaurantGuide.ts): one "what to do
@@ -76,39 +77,40 @@ export function GuideCard({
       data-guide-step={step.id}
       className="anim-up absolute inset-0 z-40 flex items-end bg-[rgba(30,20,12,0.55)] px-4 pb-[78px] land:items-center land:justify-center land:pb-4 land:pl-[calc(var(--kc-rail)+16px)]"
     >
-      <div
-        role="dialog"
-        aria-label={step.title}
-        className="paper w-full max-w-[420px] rounded-3xl p-4 shadow-lift"
-      >
-        <p className="flex items-center gap-1.5 font-display text-[13.5px] uppercase tracking-[0.05em] text-copper">
-          🎯 Next step
-        </p>
-        <p className="mt-1 font-display text-[20px] font-black leading-tight text-walnut-dark">
-          {step.focus && staffPortraitFile(step.focus) ? (
-            // A hire step shows the person themself (the same portrait as their Staff card).
-            <span className="mr-1.5 inline-block h-10 w-10 overflow-hidden rounded-full border-2 border-copper/40 align-middle">
-              <StaffPortrait
-                file={staffPortraitFile(step.focus)}
-                name={step.title}
-                emoji={staffFallbackEmoji(step.focus)}
-                className="h-full w-full text-[20px]"
-              />
-            </span>
-          ) : (
-            <span aria-hidden>{step.icon}</span>
-          )}{" "}
-          {step.title}
-        </p>
-        <p className="mt-1.5 font-hand text-[16.5px] leading-snug text-walnut">{step.why}</p>
-        <div className="mt-3 flex gap-2">
-          <KButton variant="ghost" className="min-h-12 flex-1" onClick={onLater}>
-            Later
-          </KButton>
-          <KButton variant="copper" className="min-h-12 flex-[2]" onClick={onGo}>
-            {step.button} →
-          </KButton>
-        </div>
+      <div role="dialog" aria-label={step.title} className="w-full max-w-[420px]">
+        <ToonDialog
+          inline
+          title="Next step"
+          maxWidth={420}
+          emblem={
+            step.focus && staffPortraitFile(step.focus) ? (
+              // A hire step shows the person themself (the same portrait as their Staff card).
+              <span className="relative block h-[78px] w-[78px] overflow-hidden rounded-full border-[3px] border-[#8a5a1c] bg-[#fff3d6]">
+                <StaffPortrait
+                  file={staffPortraitFile(step.focus)}
+                  name={step.title}
+                  emoji={staffFallbackEmoji(step.focus)}
+                  className="h-full w-full text-[34px]"
+                />
+              </span>
+            ) : (
+              <span className="relative text-[58px] leading-none" aria-hidden>
+                {step.icon}
+              </span>
+            )
+          }
+        >
+          <p className="mt-1 font-display text-[22px] leading-tight text-[#4a2c14]">{step.title}</p>
+          <p className="td-note !mt-1 !text-[15px]">{step.why}</p>
+          <div className="td-buttons">
+            <ToonDlgButton look="green" onClick={onGo}>
+              {step.button}
+            </ToonDlgButton>
+            <ToonDlgButton look="cream" onClick={onLater}>
+              Later
+            </ToonDlgButton>
+          </div>
+        </ToonDialog>
       </div>
     </div>
   );

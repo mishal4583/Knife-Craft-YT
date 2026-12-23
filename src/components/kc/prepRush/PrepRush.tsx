@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState } from "react";
+import { fitCard } from "../common/useFitScale";
+import { ToonDlgButton, ToonPause } from "../toon/ToonDialog";
 import { PrepRushBridge, type PrepRushEvent } from "@/game/PrepRushBridge";
 import { PauseManager } from "@/game/PauseManager";
 import { AudioManager } from "@/game/AudioManager";
@@ -173,25 +175,19 @@ export function PrepRush({ go }: { go: (s: ScreenId) => void }) {
 
       {phase === "playing" && paused ? (
         <div className="absolute inset-0 z-40 grid place-items-center bg-walnut-dark/40 backdrop-blur-[3px]">
-          <Panel
-            tone="cream"
-            className="anim-pop w-[74%] max-w-[320px] p-5 text-center"
-            data-testid="rush-paused"
-          >
-            <p className="font-display text-[28px] text-[var(--toon-ink)]">Paused</p>
-            <p className="mt-1 font-hand text-[17px] text-walnut/70">the belt will wait</p>
-            <div className="mt-4 space-y-2">
-              <KButton full variant="green" onClick={() => PauseManager.resume()}>
+          <div data-testid="rush-paused" className="w-[74%] max-w-[320px]">
+            <ToonPause fitRef={fitCard}>
+              <ToonDlgButton look="green" onClick={() => PauseManager.resume()}>
                 Resume
-              </KButton>
-              <KButton full variant="cream" onClick={startRun}>
+              </ToonDlgButton>
+              <ToonDlgButton look="cream" onClick={startRun}>
                 Restart Rush
-              </KButton>
-              <KButton full variant="cream" onClick={exit}>
+              </ToonDlgButton>
+              <ToonDlgButton look="cream" onClick={exit}>
                 Back to Orders
-              </KButton>
-            </div>
-          </Panel>
+              </ToonDlgButton>
+            </ToonPause>
+          </div>
         </div>
       ) : null}
 

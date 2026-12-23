@@ -67,6 +67,7 @@ import { landscapeGameArt } from "@/game/landscapeArt";
 import { tourDue } from "@/game/poster/tourData";
 import { useGameTour } from "../poster/tourBus";
 import { fitCard } from "../common/useFitScale";
+import { ToonDlgPic, ToonGuide } from "../toon/ToonDialog";
 import { GestureRow } from "@/components/kc/toon/Toon";
 
 type Phase = "play" | "won" | "lost";
@@ -1194,49 +1195,35 @@ export function KitchenDispatchGame({
           className="absolute inset-0 z-[60] flex items-center justify-center overflow-hidden bg-black/75 p-5"
           data-testid="kd-guide"
         >
-          <div
-            ref={fitCard}
-            className="kc-fit m-auto w-full max-w-[340px] rounded-3xl border-4 border-[#b8873f] bg-[#f7edd7] p-4 text-center text-[#492b19] land:max-w-[640px] land:p-3"
-          >
-            <p className="text-[40px]" aria-hidden="true">
-              🚚
-            </p>
-            <p className="text-[22px] font-black">Unload the van</p>
-            <GestureRow
-              steps={[
-                { g: "drag", word: "Drag" },
-                { g: "aim", word: "Door" },
-                { g: "timer", word: "Clock" },
-              ]}
-            />
-            <ol className="mt-2 grid gap-2 text-left text-[14px] font-bold land:grid-cols-2 land:gap-1.5">
-              {[
-                ["📦", "The van's crates sit on the counter."],
-                ["👆", "Drag a crate. Other crates and dark blocks stop it."],
-                ["🚪", "Push it to the door with the same picture."],
-                ["⏱️", "Empty the van before the clock ends."],
-                ["💡", "Stuck? Undo is free, and a crate that can leave glows."],
-              ].map(([icon, text]) => (
-                <li key={icon} className="flex items-center gap-2.5 rounded-xl bg-white/50 p-2">
-                  <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-[#b8873f]/20 text-[20px]">
-                    {icon}
-                  </span>
-                  <span>{text}</span>
-                </li>
-              ))}
-            </ol>
-            <p className="mt-2 text-[12px] font-bold text-[#7a5a3a]">
-              The clock starts after Got it.
-            </p>
-            <button
-              type="button"
-              onClick={() => setGuide(false)}
-              data-testid="kd-guide-ok"
-              className="mt-3 min-h-12 w-full rounded-2xl bg-[#557b47] p-3 font-bold text-white"
-            >
-              Got it
-            </button>
-          </div>
+          <ToonGuide
+            fitRef={fitCard}
+            title="Unload the van"
+            emblem="van"
+            gestures={[
+              { g: "drag", word: "Drag" },
+              { g: "aim", word: "Door" },
+              { g: "timer", word: "Clock" },
+            ]}
+            rows={[
+              { pic: <span aria-hidden>📦</span>, text: "The van's crates sit on the counter." },
+              {
+                pic: <ToonDlgPic art="drag" />,
+                text: "Drag a crate. Other crates and dark blocks stop it.",
+              },
+              {
+                pic: <span aria-hidden>🚪</span>,
+                text: "Push it to the door with the same picture.",
+              },
+              { pic: <ToonDlgPic art="timer" />, text: "Empty the van before the clock ends." },
+              {
+                pic: <span aria-hidden>💡</span>,
+                text: "Stuck? Undo is free, and a crate that can leave glows.",
+              },
+            ]}
+            note="The clock starts after Got it."
+            okTestId="kd-guide-ok"
+            onOk={() => setGuide(false)}
+          />
         </div>
       ) : null}
       {slipOpen ? (

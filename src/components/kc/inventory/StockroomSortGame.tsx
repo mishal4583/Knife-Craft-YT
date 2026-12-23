@@ -40,6 +40,7 @@ import { landscapeGameArt } from "@/game/landscapeArt";
 import { tourDue } from "@/game/poster/tourData";
 import { useGameTour } from "../poster/tourBus";
 import { fitCard } from "../common/useFitScale";
+import { ToonDlgButton, ToonDlgPic, ToonGuide, ToonPause } from "../toon/ToonDialog";
 import { ResultCard } from "../common/ResultCard";
 import { TimeUpCard } from "@/components/kc/ads/TimeUpCard";
 import { NO_GAME_ADS, SORT_EXTRA_SECONDS, type GameAdsApi } from "@/game/ads/gameAds";
@@ -1079,48 +1080,45 @@ export function StockroomSortGame({
           className="absolute inset-0 z-[60] flex items-center justify-center overflow-hidden bg-black/75 p-5"
           data-testid="stock-guide"
         >
-          <div
-            ref={fitCard}
-            className="kc-fit m-auto w-full max-w-[330px] rounded-3xl border-4 border-[#b8873f] bg-[#f7edd7] p-4 text-center land:max-w-[640px] land:p-3"
-          >
-            <SrArt name="truck" className="mx-auto h-[72px] w-auto land:h-[44px]" />
-            <p className="font-display text-[22px] font-extrabold text-walnut-dark">
-              Stock the shelves
-            </p>
-            <GestureRow
-              steps={[
-                { g: "tap", word: "Tap" },
-                { g: "drag", word: "Drag" },
-              ]}
-            />
-            <ol className="mt-2 grid gap-2 text-left font-ui text-[14px] font-bold text-walnut-dark land:grid-cols-2 land:gap-1.5">
-              {[
-                ["🛒", "What you bought comes in sets of 3, mixed up on the shelves."],
-                ["👆", "Tap a product, then tap a cubby with a free slot (or drag it)."],
-                ["✨", "3 alike in one cubby are stocked. Stock them all!"],
-                // what the shadows are (a hidden row is never a surprise rule, developer 2026-11-17): shown only on a board that has one
-                ...(board.cubbies.some((cb) => cb.back.length > 0)
-                  ? [["⬆️", "Goods in the dark behind a cubby slide forward when it is empty."]]
-                  : []),
-                ["⭐", "Beat the clock for stars: they add Hype and shelf badges."],
-              ].map(([icon, text]) => (
-                <li key={icon} className="flex items-center gap-2.5 rounded-xl bg-white/50 p-2">
-                  <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-copper/15 text-[20px]">
-                    {icon}
-                  </span>
-                  <span>{text}</span>
-                </li>
-              ))}
-            </ol>
-            <p className="mt-2 font-ui text-[12px] font-bold text-walnut/70">
-              The clock starts at your first move. Undo is free.
-            </p>
-            <div className="mt-3">
-              <SortButton onClick={() => setGuide(false)} testId="stock-guide-ok">
-                Got it
-              </SortButton>
-            </div>
-          </div>
+          <ToonGuide
+            fitRef={fitCard}
+            title="Stock the shelves"
+            emblem="t-ingredients"
+            gestures={[
+              { g: "tap", word: "Tap" },
+              { g: "drag", word: "Drag" },
+            ]}
+            rows={[
+              {
+                pic: <span aria-hidden>🛒</span>,
+                text: "What you bought comes in sets of 3, mixed up on the shelves.",
+              },
+              {
+                pic: <ToonDlgPic art="tap" />,
+                text: "Tap a product, then tap a cubby with a free slot (or drag it).",
+              },
+              {
+                pic: <span aria-hidden>✨</span>,
+                text: "3 alike in one cubby are stocked. Stock them all!",
+              },
+              // what the shadows are (a hidden row is never a surprise rule, developer 2026-11-17): shown only on a board that has one
+              ...(board.cubbies.some((cb) => cb.back.length > 0)
+                ? [
+                    {
+                      pic: <span aria-hidden>⬆️</span>,
+                      text: "Goods in the dark behind a cubby slide forward when it is empty.",
+                    },
+                  ]
+                : []),
+              {
+                pic: <ToonDlgPic art="star-gold" />,
+                text: "Beat the clock for stars: they add Hype and shelf badges.",
+              },
+            ]}
+            note="The clock starts at your first move. Undo is free."
+            okTestId="stock-guide-ok"
+            onOk={() => setGuide(false)}
+          />
         </div>
       ) : null}
 
@@ -1130,30 +1128,24 @@ export function StockroomSortGame({
           className="absolute inset-0 z-40 flex items-center justify-center overflow-hidden bg-black/70 p-6"
           data-testid="stock-paused"
         >
-          <div
-            ref={fitCard}
-            className="kc-fit m-auto w-full max-w-[300px] rounded-3xl bg-[#f7edd7] p-4 text-center"
-          >
-            <p className="font-display text-[22px] font-extrabold text-walnut-dark">Paused</p>
-            <div className="mt-3 grid gap-2">
-              <SortButton onClick={resume} testId="stock-resume">
-                Resume
-              </SortButton>
-              <SortButton quiet testId="stock-restart" onClick={() => resetFor(round)}>
-                ↻ Restart
-              </SortButton>
-              <SortButton
-                quiet
-                testId="stock-skip"
-                onClick={() => {
-                  onAction({ kind: "skip" });
-                  onExit();
-                }}
-              >
-                Skip this delivery
-              </SortButton>
-            </div>
-          </div>
+          <ToonPause fitRef={fitCard}>
+            <ToonDlgButton look="green" onClick={resume} testId="stock-resume">
+              Resume
+            </ToonDlgButton>
+            <ToonDlgButton look="cream" testId="stock-restart" onClick={() => resetFor(round)}>
+              ↻ Restart
+            </ToonDlgButton>
+            <ToonDlgButton
+              look="cream"
+              testId="stock-skip"
+              onClick={() => {
+                onAction({ kind: "skip" });
+                onExit();
+              }}
+            >
+              Skip this delivery
+            </ToonDlgButton>
+          </ToonPause>
         </div>
       ) : null}
 

@@ -2333,6 +2333,13 @@ export function App() {
     if (r.ok) {
       persist(r.save);
       AudioManager.playSfx("coin");
+      if (!r.streak) {
+        // Developer 2026-12-23 ("what is the need for this card when it is claimed from here itself"): the tap on "Take" IS the claim, so an "Added +$150 / Continue"
+        // card only repeats it. The sheet just closes (the wallet pill shows the money). The one time it stays is a streak reward landing with the gift: that is news.
+        adBonusOfferRef.current = null;
+        setAdBonus(null);
+        return;
+      }
       setAdBonus((b) =>
         b
           ? { ...b, phase: "done", granted: r.amount + (r.streak?.amount ?? 0), streak: r.streak }

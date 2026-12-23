@@ -457,12 +457,14 @@ if (ONLY.includes("G")) {
   const s1 = await readSave(page);
   const e1 = newEntries(s0, s1);
   check(
-    "G3 tapping it opens the existing gift sheet (Day 1 of 7); Take — double-tapped — pays the gift once, one entry",
+    "G3 tapping it opens the existing gift sheet (Day 1 of 7); Take — double-tapped — pays the gift once, one entry, and the sheet just closes",
     /Day 1 of 7/.test(t1.offer.streak ?? "") &&
       e1.length === 1 &&
       e1[0].category === "daily-reward" &&
       s1.credits - s0.credits === e1[0].amount &&
-      !t1.done.streak,
+      !t1.done.streak &&
+      // RULE CHANGE (developer 2026-12-23): the tap on Take is the claim, so no "Added / Continue" card follows a plain gift (only a streak reward lands as news)
+      t1.done.text === null,
     {
       offer: t1.offer.streak,
       entries: e1.map((e) => `${e.description} ${e.amount}`),

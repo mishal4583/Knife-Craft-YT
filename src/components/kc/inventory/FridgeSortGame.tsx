@@ -43,6 +43,7 @@ import { landscapeGameArt } from "@/game/landscapeArt";
 import { tourDue } from "@/game/poster/tourData";
 import { useGameTour } from "../poster/tourBus";
 import { fitCard } from "../common/useFitScale";
+import { ToonDlgButton, ToonDlgPic, ToonGuide, ToonPause } from "../toon/ToonDialog";
 import { TimeUpCard } from "@/components/kc/ads/TimeUpCard";
 import { NO_GAME_ADS, SORT_EXTRA_SECONDS, type GameAdsApi } from "@/game/ads/gameAds";
 import { resultHero } from "../common/resultHeroes";
@@ -1148,56 +1149,36 @@ export function FridgeSortGame({
           className="absolute inset-0 z-[60] flex items-center justify-center overflow-hidden bg-black/75 p-5"
           data-testid="sort-guide"
         >
-          <div
-            ref={fitCard}
-            className="kc-fit m-auto w-full max-w-[330px] rounded-3xl border-4 border-[#b8873f] bg-[#f7edd7] p-4 text-center land:max-w-[640px] land:p-3"
-          >
-            <p className="font-display text-[22px] font-extrabold text-walnut-dark">Fridge Sort</p>
-            <GestureRow
-              steps={[
-                { g: "tap", word: "Tap" },
-                { g: "drag", word: "Drag" },
-              ]}
-            />
-            <ol className="mt-3 grid gap-2 text-left font-ui text-[14px] font-bold text-walnut-dark land:mt-2 land:grid-cols-2 land:gap-1.5">
-              <li className="flex items-center gap-2.5 rounded-xl bg-white/50 p-2">
-                <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-copper/15 text-[20px]">
-                  🧺
-                </span>
-                <span>
-                  Your order arrived, all mixed in the basket. 1 lb of tomatoes is about 3 tomatoes.
-                </span>
-              </li>
-              <li className="flex items-center gap-2.5 rounded-xl bg-white/50 p-2">
-                <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-copper/15 text-[20px]">
-                  👆
-                </span>
-                <span>Pick a piece (its name shows), then drag it or tap its shelf.</span>
-              </li>
-              <li className="flex items-center gap-2.5 rounded-xl bg-white/50 p-2">
-                <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-copper/15 text-[20px]">
-                  ❄️
-                </span>
-                <span>
-                  Shelves show what lives there. Right = points. A miss lights the right shelf.
-                </span>
-              </li>
-              <li className="flex items-center gap-2.5 rounded-xl bg-white/50 p-2">
-                <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-copper/15 text-[20px]">
-                  ⭐
-                </span>
-                <span>Two or three stars keep your food fresh longer, and add Hype.</span>
-              </li>
-            </ol>
-            <p className="mt-2 font-ui text-[12px] font-bold text-walnut/70">
-              The clock starts at your first move. Mistakes are free.
-            </p>
-            <div className="mt-3">
-              <SortButton onClick={() => setGuide(false)} testId="sort-guide-ok">
-                Got it
-              </SortButton>
-            </div>
-          </div>
+          <ToonGuide
+            fitRef={fitCard}
+            title="Fridge Sort"
+            emblem="t-fridge"
+            gestures={[
+              { g: "tap", word: "Tap" },
+              { g: "drag", word: "Drag" },
+            ]}
+            rows={[
+              {
+                pic: <span aria-hidden>🧺</span>,
+                text: "Your order arrived, all mixed in the basket. 1 lb of tomatoes is about 3 tomatoes.",
+              },
+              {
+                pic: <ToonDlgPic art="tap" />,
+                text: "Pick a piece (its name shows), then drag it or tap its shelf.",
+              },
+              {
+                pic: <span aria-hidden>❄️</span>,
+                text: "Shelves show what lives there. Right = points. A miss lights the right shelf.",
+              },
+              {
+                pic: <ToonDlgPic art="star-gold" />,
+                text: "Two or three stars keep your food fresh longer, and add Hype.",
+              },
+            ]}
+            note="The clock starts at your first move. Mistakes are free."
+            okTestId="sort-guide-ok"
+            onOk={() => setGuide(false)}
+          />
         </div>
       ) : null}
 
@@ -1207,30 +1188,24 @@ export function FridgeSortGame({
           className="absolute inset-0 z-40 flex items-center justify-center overflow-hidden bg-black/70 p-6"
           data-testid="sort-paused"
         >
-          <div
-            ref={fitCard}
-            className="kc-fit m-auto w-full max-w-[300px] rounded-3xl bg-[#f7edd7] p-4 text-center"
-          >
-            <p className="font-display text-[22px] font-extrabold text-walnut-dark">Paused</p>
-            <div className="mt-3 grid gap-2">
-              <SortButton onClick={resume} testId="sort-resume">
-                Resume
-              </SortButton>
-              <SortButton quiet testId="sort-restart" onClick={() => restart(false)}>
-                ↻ Restart
-              </SortButton>
-              <SortButton
-                quiet
-                testId="sort-skip"
-                onClick={() => {
-                  onAction({ kind: "skip" });
-                  onExit();
-                }}
-              >
-                Skip this crate
-              </SortButton>
-            </div>
-          </div>
+          <ToonPause fitRef={fitCard}>
+            <ToonDlgButton look="green" onClick={resume} testId="sort-resume">
+              Resume
+            </ToonDlgButton>
+            <ToonDlgButton look="cream" testId="sort-restart" onClick={() => restart(false)}>
+              ↻ Restart
+            </ToonDlgButton>
+            <ToonDlgButton
+              look="cream"
+              testId="sort-skip"
+              onClick={() => {
+                onAction({ kind: "skip" });
+                onExit();
+              }}
+            >
+              Skip this crate
+            </ToonDlgButton>
+          </ToonPause>
         </div>
       ) : null}
 

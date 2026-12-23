@@ -1,4 +1,5 @@
 import { ResultCard } from "@/components/kc/common/ResultCard";
+import { toonArt } from "../toon/Toon";
 import { FestivalMark } from "../poster/FestivalMark";
 import { formatUsd } from "@/game/money";
 import type { FestivalReward } from "@/game/festival/rewards";
@@ -174,6 +175,17 @@ const rivalOf = (id: string) => {
     portrait: rivalPortraitPath(id),
   };
 };
+
+/** One to three kit stars before a goal line (the goal's star count, drawn; never an emoji). */
+function Stars({ n }: { n: 1 | 2 | 3 }) {
+  return (
+    <span className="fest-gstars" aria-label={`${n} star${n > 1 ? "s" : ""}`}>
+      {Array.from({ length: n }, (_, k) => (
+        <img key={k} src={toonArt("star-sm-gold")} alt="" aria-hidden="true" draggable={false} />
+      ))}
+    </span>
+  );
+}
 
 /** A drawn arrow for the stage picker (a text arrow turns into an emoji on some phones). */
 function Chevron({ right = false }: { right?: boolean }) {
@@ -1271,10 +1283,14 @@ export function FestivalGame({
             </div>
             <div className="fest-col">
               <ul className="fest-goals">
-                <li>⭐ Beat {rival.final} points</li>
-                <li>⭐⭐ And cook {Math.round(round.pace.accuracyGoal * 100)}% perfectly</li>
                 <li>
-                  ⭐⭐⭐ And{" "}
+                  <Stars n={1} /> Beat {rival.final} points
+                </li>
+                <li>
+                  <Stars n={2} /> And cook {Math.round(round.pace.accuracyGoal * 100)}% perfectly
+                </li>
+                <li>
+                  <Stars n={3} /> And{" "}
                   {(round.pace.lostAllowed ?? 0) > 0
                     ? `let at most ${round.pace.lostAllowed} leave`
                     : "let no one leave"}
@@ -1327,7 +1343,10 @@ export function FestivalGame({
       {stopped && !tourOn && phase === "play" ? (
         <div className="fest-veil" data-testid="fest-paused">
           <section className="fest-card">
-            <h2 className="fest-title">⏸️ Paused</h2>
+            <h2 className="fest-title">
+              <img src={toonArt("timer")} alt="" aria-hidden="true" draggable={false} />
+              Paused
+            </h2>
             <button
               type="button"
               className="fest-primary"

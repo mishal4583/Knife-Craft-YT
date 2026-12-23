@@ -5,6 +5,8 @@ import {
   type CargoDoor,
   type CargoTag,
 } from "@/game/business/crateCargo";
+import { toonArt } from "../toon/Toon";
+import { posterUrl } from "../poster/posterArt";
 import { SLIP_PAPER, SLIP_SIZE, itemUrl, kdUrl } from "./kitchenDispatchArt";
 
 const WORD: Record<CargoTag, string> = { delivered: "Today", needed: "Needed" };
@@ -75,7 +77,16 @@ export function DeliverySlip({
           className="pointer-events-none absolute inset-0 h-full w-full select-none"
         />
         <div className="absolute flex flex-col" style={PAPER} data-testid="kd-slip-paper">
-          <h2 className="text-center text-[17px] font-black leading-tight">🚚 Delivery slip</h2>
+          <h2 className="flex items-center justify-center gap-1.5 text-center font-display text-[18px] leading-tight">
+            <img
+              src={toonArt("van")}
+              alt=""
+              aria-hidden="true"
+              draggable={false}
+              className="h-6 w-auto object-contain"
+            />
+            Delivery slip
+          </h2>
           <p className="flex items-center justify-center gap-3 text-[12px] font-bold text-[#8a5a2c]">
             {tags.length === 0
               ? "On this van"
@@ -121,9 +132,15 @@ export function DeliverySlip({
           onClick={onClose}
           aria-label="Close"
           data-testid="kd-slip-close"
-          className="absolute right-0 top-0 grid h-12 w-12 place-items-center rounded-full border-2 border-[#d7a95c] bg-[#f2deb3] text-lg font-black shadow-[0_3px_6px_rgba(0,0,0,.35)]"
+          className="absolute right-0 top-0 grid h-12 w-12 place-items-center drop-shadow-[0_3px_4px_rgba(0,0,0,.45)]"
         >
-          ✕
+          <img
+            src={posterUrl("close")}
+            alt=""
+            aria-hidden="true"
+            draggable={false}
+            className="h-[46px] w-[46px] object-contain"
+          />
         </button>
       </section>
     </div>

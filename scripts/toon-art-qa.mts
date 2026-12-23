@@ -108,7 +108,9 @@ const gestures = new Set<string>();
 let rows = 0;
 for (const [, t] of text) {
   for (const m of t.matchAll(/\bg:\s*"([a-z]+)"/g)) gestures.add(m[1]!);
-  rows += (t.match(/<GestureRow/g) ?? []).length;
+  rows +=
+    (t.match(/<GestureRow/g) ?? []).length +
+    (t.match(/<ToonGuide[\s\S]{0,200}gestures=\{/g) ?? []).length;
 }
 const noGesture = [...gestures].filter((g) => !files.has(g));
 ok(

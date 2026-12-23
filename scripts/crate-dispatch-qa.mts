@@ -1167,7 +1167,8 @@ try {
           "shown while required",
         );
         assert.ok(
-          game.includes('data-testid="kd-guide"') && game.includes('data-testid="kd-guide-ok"'),
+          // RULE CHANGE (developer 2026-12-23, the card cartoon pass): the guide's button is `ToonGuide`'s `okTestId`.
+          game.includes('data-testid="kd-guide"') && game.includes('okTestId="kd-guide-ok"'),
         );
         assert.ok(
           // (2026-12-15: a finished level's card holds the clock the same way, so `|| blocked` now follows `|| guide`: business/vanClears.ts)

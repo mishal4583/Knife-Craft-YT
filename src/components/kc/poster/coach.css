@@ -47,22 +47,29 @@
   max-width: min(260px, calc(100vw - 24px));
   margin: 0;
   text-align: center;
-  font-size: 18px;
-  font-weight: 800;
-  line-height: 1.2;
-  color: #fff;
+  font-family: var(--font-display);
+  font-size: 21px;
+  font-weight: 400;
+  line-height: 1.15;
+  color: #fdf3c8;
+  /* the toon outline: a thick dark-brown edge round the letters, a slab under them */
   text-shadow:
-    0 2px 0 rgb(0 0 0 / 0.8),
-    0 0 8px rgb(0 0 0 / 0.9),
-    1px 1px 0 #000,
-    -1px -1px 0 #000;
+    0 3px 0 #3a1d08,
+    2px 0 0 #3a1d08,
+    -2px 0 0 #3a1d08,
+    0 -2px 0 #3a1d08,
+    2px 2px 0 #3a1d08,
+    -2px 2px 0 #3a1d08,
+    0 0 10px rgb(0 0 0 / 0.6);
   pointer-events: none;
 }
 .kc-coach-label[data-inside] {
-  padding: 6px 12px;
-  border-radius: 12px;
-  background: rgb(10 3 20 / 0.78);
-  box-shadow: 0 0 0 2px rgb(255 212 45 / 0.8);
+  padding: 6px 14px 8px;
+  border-radius: 16px;
+  background: linear-gradient(#7a4a22, #4f2c12);
+  box-shadow:
+    0 0 0 3px #f1c45a,
+    0 4px 0 3px #8a5a1c;
 }
 .kc-coach-continue[data-top] {
   top: max(14px, calc(env(safe-area-inset-top) + 8px));

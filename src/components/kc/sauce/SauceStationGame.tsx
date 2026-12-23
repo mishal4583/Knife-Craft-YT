@@ -94,8 +94,8 @@ import { landscapeGameArt } from "@/game/landscapeArt";
 import { tourDue } from "@/game/poster/tourData";
 import { useGameTour } from "../poster/tourBus";
 import { fitCard } from "../common/useFitScale";
+import { ToonDialog, ToonDlgButton, ToonGuide, ToonPause, ToonPill } from "../toon/ToonDialog";
 import { ResultCard } from "../common/ResultCard";
-import { GestureRow } from "@/components/kc/toon/Toon";
 
 /**
  * SAUCE STATION — the screen (rules: business/sauceStation.ts, plan: docs/planning/SAUCE-STATION-MINIGAME-PLAN-2026-11-08.md).
@@ -1434,25 +1434,28 @@ function Round({
           className="absolute inset-x-0 bottom-[84px] z-30 grid place-items-center px-6"
           data-testid="sauce-ready"
         >
-          <div className="w-full max-w-[320px] rounded-3xl border-2 border-[#e6b866] bg-[#f7edd7] p-4 text-center shadow-lift">
-            <div className="mx-auto flex w-fit items-center gap-2">
-              <SauceIcon index={icon} emoji={sauce.icon} className="h-14" />
-              <Swatch color={target.hex} className="h-14 w-14" />
-            </div>
-            <p className="mt-1 font-display text-[19px] font-extrabold text-walnut-dark">
-              {sauce.name}
-            </p>
-            <p className="mt-1 font-ui text-[13.5px] font-bold text-walnut/80">
+          <ToonDialog
+            title={sauce.name}
+            maxWidth={330}
+            emblem={
+              <span className="td-emblem-pair">
+                <SauceIcon index={icon} emoji={sauce.icon} className="h-14" />
+                <Swatch color={target.hex} className="h-14 w-14" />
+              </span>
+            }
+            onClose={onExit}
+          >
+            <ToonPill icon="timer">
               Match the colour · {Math.round(tier.timeMs / 1000)} s · {bottles} bottles
               {practice ? " · extra round" : ""}
-            </p>
-            <div className="mt-3 grid gap-2">
-              <SortButton onClick={start} testId="sauce-start">
+            </ToonPill>
+            <div className="td-buttons">
+              <ToonDlgButton look="green" play onClick={start} testId="sauce-start">
                 Start
-              </SortButton>
+              </ToonDlgButton>
               {hasPrepCook && !practice && !remake ? (
-                <SortButton
-                  quiet
+                <ToonDlgButton
+                  look="gold"
                   testId="sauce-auto-cook"
                   onClick={() => {
                     onAction({ kind: "auto" });
@@ -1460,16 +1463,16 @@ function Round({
                   }}
                 >
                   🧑‍🍳 Prep Cook does it · no stars
-                </SortButton>
+                </ToonDlgButton>
               ) : null}
               {practice && onWatchAd && canOfferRoundsAd(save, level) ? (
                 <RoundsAdButton onWatch={onWatchAd} onGranted={onNext} />
               ) : null}
-              <SortButton quiet onClick={onExit} testId="sauce-leave">
+              <ToonDlgButton look="cream" onClick={onExit} testId="sauce-leave">
                 Not now
-              </SortButton>
+              </ToonDlgButton>
             </div>
-          </div>
+          </ToonDialog>
         </div>
       ) : null}
 
@@ -1488,30 +1491,24 @@ function Round({
           className="absolute inset-0 z-40 flex items-center justify-center overflow-hidden bg-black/70 p-6"
           data-testid="sauce-paused"
         >
-          <div
-            ref={fitCard}
-            className="kc-fit m-auto w-full max-w-[300px] rounded-3xl bg-[#f7edd7] p-4 text-center"
-          >
-            <p className="font-display text-[22px] font-extrabold text-walnut-dark">Paused</p>
-            <div className="mt-3 grid gap-2">
-              <SortButton onClick={resume} testId="sauce-resume">
-                Resume
-              </SortButton>
-              <SortButton quiet testId="sauce-restart" onClick={onRestart}>
-                ↻ Restart
-              </SortButton>
-              <SortButton
-                quiet
-                testId="sauce-skip"
-                onClick={() => {
-                  onAction({ kind: "skip" });
-                  onExit();
-                }}
-              >
-                Leave the station
-              </SortButton>
-            </div>
-          </div>
+          <ToonPause fitRef={fitCard}>
+            <ToonDlgButton look="green" onClick={resume} testId="sauce-resume">
+              Resume
+            </ToonDlgButton>
+            <ToonDlgButton look="cream" testId="sauce-restart" onClick={onRestart}>
+              ↻ Restart
+            </ToonDlgButton>
+            <ToonDlgButton
+              look="cream"
+              testId="sauce-skip"
+              onClick={() => {
+                onAction({ kind: "skip" });
+                onExit();
+              }}
+            >
+              Leave the station
+            </ToonDlgButton>
+          </ToonPause>
         </div>
       ) : null}
 
@@ -2336,56 +2333,50 @@ function RoundsAdButton({
 }
 
 function HowTo({ tool, onDone }: { tool: string; onDone: () => void }) {
-  const rows = [
-    { icon: "🫙", title: "Pour", line: "Tap the pantry to add. Match the colour swatch." },
-    {
-      icon: "🥣",
-      title: "Blend",
-      line: `Circle the ${tool} in the green zone. Dressings: 1 oil, ${tool}, repeat.`,
-    },
-    { icon: "🍾", title: "Bottle", line: "Hold to pour, let go at the dashed line." },
-  ];
   return (
     <div
       className="absolute inset-0 z-50 flex items-center justify-center overflow-hidden bg-black/75 p-4"
       data-testid="sauce-guide"
     >
-      <div
-        ref={fitCard}
-        className="kc-fit m-auto w-full max-w-[340px] rounded-3xl border-2 border-[#e6b866] bg-[#f7edd7] p-4 land:max-w-[560px] land:p-3"
-      >
-        <p className="text-center font-display text-[20px] font-extrabold text-walnut-dark">
-          Sauce Station
-        </p>
-        <GestureRow
-          steps={[
-            { g: "tap", word: "Pour" },
-            { g: "stir", word: "Blend" },
-            { g: "hold", word: "Bottle" },
-          ]}
-        />
-        <ul className="mt-2 space-y-1.5 land:grid land:grid-cols-3 land:gap-1.5 land:space-y-0">
-          {rows.map((r) => (
-            <li key={r.title} className="flex items-center gap-2 rounded-2xl bg-white/60 p-2">
-              <span aria-hidden className="text-[26px]">
-                {r.icon}
-              </span>
-              <span className="min-w-0">
-                <span className="block font-display text-[15px] text-walnut-dark">{r.title}</span>
-                <span className="block font-ui text-[12.5px] text-walnut/75">{r.line}</span>
-              </span>
-            </li>
-          ))}
-        </ul>
-        <p className="mt-1.5 text-center font-ui text-[12px] font-bold text-walnut/65">
-          Can&apos;t drag? Tap Auto to blend for you.
-        </p>
-        <div className="mt-3">
-          <SortButton onClick={onDone} testId="sauce-guide-ok">
-            Got it
-          </SortButton>
-        </div>
-      </div>
+      <ToonGuide
+        title="Sauce Station"
+        emblem="stir"
+        fitRef={fitCard}
+        gestures={[
+          { g: "tap", word: "Pour" },
+          { g: "stir", word: "Blend" },
+          { g: "hold", word: "Bottle" },
+        ]}
+        rows={[
+          {
+            pic: "🫙",
+            text: (
+              <>
+                <b>Pour</b> Tap the pantry to add. Match the colour swatch.
+              </>
+            ),
+          },
+          {
+            pic: "🥣",
+            text: (
+              <>
+                <b>Blend</b> Circle the {tool} in the green zone. Dressings: 1 oil, {tool}, repeat.
+              </>
+            ),
+          },
+          {
+            pic: "🍾",
+            text: (
+              <>
+                <b>Bottle</b> Hold to pour, let go at the dashed line.
+              </>
+            ),
+          },
+        ]}
+        note="Can't drag? Tap Auto to blend for you."
+        okTestId="sauce-guide-ok"
+        onOk={onDone}
+      />
     </div>
   );
 }

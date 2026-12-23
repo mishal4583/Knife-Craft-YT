@@ -24,6 +24,7 @@ import { landscapeGameArt } from "@/game/landscapeArt";
 import { tourDue } from "@/game/poster/tourData";
 import { useGameTour } from "../poster/tourBus";
 import { fitCard } from "../common/useFitScale";
+import { ToonDlgButton, ToonDlgPic, ToonGuide, ToonPause } from "../toon/ToonDialog";
 import { ResultCard } from "../common/ResultCard";
 import { resultHero } from "../common/resultHeroes";
 
@@ -481,35 +482,36 @@ export function CarParkGame({
       </footer>
 
       {showHowto ? (
-        <Overlay title="Clear the car park" icon="🚗">
-          <p>Cars drive out along their arrow. A blocked car honks.</p>
-          <p>Three honks and you start over. A tow costs a star.</p>
-          <button
-            className="mt-4 min-h-12 w-full rounded-xl bg-[#7b4a23] px-4 py-3 font-black text-white"
-            onClick={closeHowto}
-          >
-            Let’s go!
-          </button>
-        </Overlay>
+        <Veil>
+          <ToonGuide
+            title="Clear the car park"
+            emblem="honk"
+            fitRef={fitCard}
+            rows={[
+              { pic: "🚗", text: "Cars drive out along their arrow. A blocked car honks." },
+              { pic: <ToonDlgPic art="honk" />, text: "Three honks and you start over." },
+              { pic: <ToonDlgPic art="star-gold" />, text: "A tow costs a star." },
+            ]}
+            okLabel="Let’s go!"
+            okTestId="carpark-howto-ok"
+            onOk={closeHowto}
+          />
+        </Veil>
       ) : null}
       {phase === "paused" ? (
-        <Overlay title="Take a breather" icon="⏸️">
-          <button
-            className="w-full rounded-xl bg-[#397c46] px-4 py-3 font-black text-white"
-            onClick={() => setPhase("playing")}
-          >
-            Resume
-          </button>
-          <button
-            className="mt-2 w-full rounded-xl border border-[#b68b58] px-4 py-3 font-bold"
-            onClick={retry}
-          >
-            Restart this lot
-          </button>
-          <button className="mt-2 w-full rounded-xl px-4 py-3 font-bold" onClick={onExit}>
-            Leave
-          </button>
-        </Overlay>
+        <Veil>
+          <ToonPause fitRef={fitCard}>
+            <ToonDlgButton look="green" onClick={() => setPhase("playing")}>
+              Resume
+            </ToonDlgButton>
+            <ToonDlgButton look="cream" onClick={retry}>
+              Restart this lot
+            </ToonDlgButton>
+            <ToonDlgButton look="cream" onClick={onExit}>
+              Leave
+            </ToonDlgButton>
+          </ToonPause>
+        </Veil>
       ) : null}
       {phase === "failed" && passed ? (
         <ResultCard
@@ -598,31 +600,10 @@ export function CarParkGame({
   );
 }
 
-function Overlay({
-  title,
-  icon,
-  picture,
-  children,
-}: {
-  title: string;
-  icon: string;
-  picture?: string;
-  children: ReactNode;
-}) {
+function Veil({ children }: { children: ReactNode }) {
   return (
     <div className="absolute inset-0 z-30 flex items-center justify-center overflow-hidden bg-[#21160f]/60 p-5 backdrop-blur-sm land:p-2">
-      <div
-        ref={fitCard}
-        className="kc-fit m-auto w-full max-w-sm rounded-[28px] border-2 border-[#dfbd78] bg-[#fff2d7] p-5 text-center shadow-2xl"
-      >
-        {picture ? (
-          <img src={picture} alt="" draggable={false} className="mx-auto h-20 w-20 rounded-full" />
-        ) : (
-          <div className="text-4xl">{icon}</div>
-        )}
-        <h2 className="mt-2 font-serif text-2xl font-black">{title}</h2>
-        <div className="mt-3 space-y-2 text-sm font-semibold text-[#68492d]">{children}</div>
-      </div>
+      {children}
     </div>
   );
 }

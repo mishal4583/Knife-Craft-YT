@@ -958,7 +958,8 @@ try {
     const game = readFileSync("src/components/kc/inventory/DessertRunGame.tsx", "utf8");
     assert.ok(
       game.includes('data-testid="dr-choose"') &&
-        game.includes('data-testid="dr-levels"') &&
+        // (the pause card moved onto the shared ToonPause, 2026-12-23: its button is `testId="dr-levels"`; same intent)
+        (game.includes('data-testid="dr-levels"') || game.includes('testId="dr-levels"')) &&
         game.includes("<LevelPicker"),
       "the name and the result card open the picker",
     );
