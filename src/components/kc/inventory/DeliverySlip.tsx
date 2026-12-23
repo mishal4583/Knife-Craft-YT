@@ -65,7 +65,7 @@ export function DeliverySlip({
         }}
       >
         {/* plain paper under the picture, so the list reads even before it has loaded */}
-        <div aria-hidden="true" className="absolute rounded-xl bg-[#fcefd8]" style={PAPER} />
+        <div aria-hidden="true" className="absolute rounded-xl bg-[#efd5a6]" style={PAPER} />
         <img
           src={kdUrl("slip")}
           alt=""
@@ -121,7 +121,7 @@ export function DeliverySlip({
           onClick={onClose}
           aria-label="Close"
           data-testid="kd-slip-close"
-          className="absolute right-0 top-0 grid h-12 w-12 place-items-center rounded-full border-2 border-[#d7a95c] bg-[#fff8e8] text-lg font-black shadow-[0_3px_6px_rgba(0,0,0,.35)]"
+          className="absolute right-0 top-0 grid h-12 w-12 place-items-center rounded-full border-2 border-[#d7a95c] bg-[#f2deb3] text-lg font-black shadow-[0_3px_6px_rgba(0,0,0,.35)]"
         >
           ✕
         </button>

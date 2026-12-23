@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { ToonRibbon } from "./toon/Toon";
 import { Check, Store } from "lucide-react";
 import { KButton } from "./common/primitives";
 import { cn } from "@/lib/utils";
@@ -61,7 +62,7 @@ export function RestaurantNameField({
   return (
     <div data-testid={testId}>
       <p
-        className="min-h-12 rounded-2xl border border-walnut/25 bg-ivory px-4 py-2.5 text-center font-display text-[18px] font-black text-walnut-dark"
+        className="toon-well min-h-12 px-4 py-2.5 text-center font-display text-[22px] leading-tight text-[var(--toon-ink)]"
         data-testid={`${testId}-picked`}
         role="status"
       >
@@ -83,17 +84,15 @@ export function RestaurantNameField({
               setPicked(choice);
             }}
             className={cn(
-              "press min-h-12 rounded-2xl border px-2 font-ui text-[12.5px] font-extrabold",
-              picked === choice
-                ? "border-copper bg-copper/15 text-walnut-dark"
-                : "border-walnut/20 bg-cream text-walnut/75",
+              "toon-chip min-h-12 justify-center rounded-2xl px-2 text-[15px] leading-tight",
+              picked === choice && "!bg-[linear-gradient(180deg,#9be86a,#52bb3d)] text-[#1d3a0c]",
             )}
           >
             {choice}
           </button>
         ))}
       </div>
-      <KButton full className="mt-3 min-h-12" onClick={() => onSave(picked)}>
+      <KButton full variant="green" size="lg" className="mt-4" onClick={() => onSave(picked)}>
         {saveLabel}
       </KButton>
     </div>
@@ -119,15 +118,17 @@ export function RestaurantNameCard({
       aria-modal="true"
       aria-label="Name your restaurant"
     >
-      <div className="anim-up paper max-h-full w-full max-w-[400px] overflow-y-auto rounded-[26px] border border-walnut/20 p-5 shadow-lift">
-        <p className="text-center text-[34px]" aria-hidden>
+      <div className="anim-up toon-card max-h-full w-full max-w-[400px] overflow-y-auto rounded-[26px] p-5 pb-7">
+        <p className="text-center text-[56px] leading-none" aria-hidden>
           🍽️
         </p>
-        <h2 className="text-center font-display text-[24px] font-black leading-tight text-walnut-dark">
-          Name your restaurant
-        </h2>
-        <p className="mb-3 text-center font-hand text-[16px] text-walnut/70">
-          Pick the sign above the door. Change it later in Settings.
+        <div className="mb-3 mt-2 flex justify-center">
+          <ToonRibbon tone="gold">
+            <h2 className="text-[22px] leading-tight">Name your restaurant</h2>
+          </ToonRibbon>
+        </div>
+        <p className="mb-3 text-center font-display text-[16px] leading-tight text-[var(--toon-ink)]">
+          Pick the sign above the door
         </p>
         <RestaurantNameField
           initial={initial}
@@ -138,7 +139,7 @@ export function RestaurantNameCard({
         <button
           type="button"
           onClick={() => onSave(DEFAULT_RESTAURANT_NAME)}
-          className="press mt-1 min-h-12 w-full rounded-full font-ui text-[12.5px] font-extrabold text-walnut/60"
+          className="press mt-3 min-h-12 w-full rounded-full font-display text-[15px] text-[var(--toon-ink)]/70 underline decoration-dotted underline-offset-4"
         >
           Keep "{DEFAULT_RESTAURANT_NAME}"
         </button>

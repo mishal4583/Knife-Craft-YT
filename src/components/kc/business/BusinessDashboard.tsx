@@ -303,21 +303,19 @@ export function BusinessDashboard({
                   aria-current={active ? "page" : undefined}
                   onClick={() => go(BUSINESS_TAB_SCREEN[item.id])}
                   className={cn(
-                    "press relative flex h-[60px] flex-col items-center justify-center gap-0.5 rounded-[18px] border px-0.5 land:h-[52px]",
+                    "press relative flex h-[62px] flex-col items-center justify-center gap-0.5 rounded-[18px] border-[3px] border-[var(--toon-outline)] px-0.5 shadow-[0_3px_0_var(--toon-outline)] land:h-[54px]",
                     active
-                      ? "wood border-walnut-dark/50 text-ivory shadow-soft"
-                      : "card-warm border-walnut/15 text-walnut-dark",
+                      ? "wood text-ivory"
+                      : "bg-[linear-gradient(180deg,var(--toon-paper),var(--toon-card))] text-[var(--toon-ink)]",
                   )}
                 >
-                  <span className="text-[19px] leading-none" aria-hidden>
+                  <span className="text-[22px] leading-none" aria-hidden>
                     {item.emoji}
                   </span>
-                  <span className="font-ui text-[11px] font-extrabold leading-tight">
-                    {item.label}
-                  </span>
+                  <span className="font-display text-[12.5px] leading-tight">{item.label}</span>
                   {badge ? (
                     <span
-                      className="absolute right-1.5 top-1.5 grid h-4 min-w-4 place-items-center rounded-full bg-copper px-1 font-ui text-[10px] font-black text-ivory"
+                      className="absolute -right-1 -top-1.5 grid h-5 min-w-5 place-items-center rounded-full border-2 border-[#8a3a0c] bg-[#e8782a] px-1 font-display text-[11.5px] leading-none text-white"
                       data-tab-badge={item.id}
                     >
                       {badgeCount}
@@ -505,7 +503,7 @@ function Overview({
           </span>
         </span>
         <span
-          className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-walnut/8 font-ui text-[18px] font-black text-copper"
+          className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-walnut/8 font-display text-[19px] text-copper"
           aria-hidden
         >
           {showBusinessFigures ? "−" : "+"}
@@ -581,7 +579,7 @@ function RestaurantHealth({
       <div className="relative p-4 text-ivory">
         <div className="flex items-center justify-between gap-2">
           <Eyebrow dark>🏆 Restaurant today</Eyebrow>
-          <span className="rounded-full border border-ivory/20 bg-walnut-dark/35 px-2.5 py-1 font-ui text-[10px] font-extrabold uppercase tracking-[0.1em] text-ivory/80 backdrop-blur-sm">
+          <span className="rounded-full border border-ivory/20 bg-walnut-dark/35 px-2.5 py-1 font-display text-[12.5px] uppercase tracking-[0.05em] text-ivory/80 backdrop-blur-sm">
             Week {businessWeekFor(day)}
           </span>
         </div>
@@ -601,7 +599,7 @@ function RestaurantHealth({
           <div className="min-w-0 flex-1">
             <div className="flex items-center justify-between gap-2">
               <Stars n={popularityStars(popularity)} size={15} />
-              <span className="font-ui text-[11px] font-extrabold text-ivory/85">
+              <span className="font-display text-[13px] text-ivory/85">
                 {popularity}% guest love
               </span>
             </div>
@@ -621,7 +619,7 @@ function RestaurantHealth({
           <button
             type="button"
             onClick={onAttention}
-            className="press mt-3 flex min-h-11 w-full items-center justify-between rounded-[14px] border border-gold/40 bg-walnut-dark/45 px-3 font-ui text-[12px] font-extrabold text-gold backdrop-blur-sm"
+            className="press mt-3 flex min-h-11 w-full items-center justify-between rounded-[14px] border border-gold/40 bg-walnut-dark/45 px-3 font-display text-[14px] text-gold backdrop-blur-sm"
           >
             <span>
               ⚠️ {needsAttention} {needsAttention === 1 ? "thing needs" : "things need"} care
@@ -629,7 +627,7 @@ function RestaurantHealth({
             <span>Take a look ›</span>
           </button>
         ) : (
-          <p className="mt-3 inline-flex min-h-9 items-center rounded-full border border-sage/40 bg-sage/20 px-3 font-ui text-[11.5px] font-extrabold text-ivory/90 backdrop-blur-sm">
+          <p className="mt-3 inline-flex min-h-9 items-center rounded-full border border-sage/40 bg-sage/20 px-3 font-display text-[13.5px] text-ivory/90 backdrop-blur-sm">
             ✨ All areas are in good shape
           </p>
         )}
@@ -645,9 +643,7 @@ function Trend({ now, before }: { now: number; before: number | null }) {
   if (diff === 0)
     return <span className="font-ui text-[11px] font-bold text-walnut/45">same as last day</span>;
   return (
-    <span
-      className={cn("font-ui text-[11px] font-extrabold", diff > 0 ? "text-olive" : "text-copper")}
-    >
+    <span className={cn("font-display text-[13px]", diff > 0 ? "text-olive" : "text-copper")}>
       {diff > 0 ? "▲" : "▼"} {formatUsd(Math.abs(diff))} vs last day
     </span>
   );
@@ -701,7 +697,7 @@ function KpiCards({
     <div className="grid grid-cols-2 gap-3">
       {cards.map((c) => (
         <div key={c.label} className="rounded-[20px] border border-walnut/15 p-3 card-warm">
-          <p className="font-ui text-[12px] font-extrabold text-walnut/65">
+          <p className="font-display text-[14px] text-walnut/65">
             <span aria-hidden>{c.icon}</span> {c.label}
           </p>
           <p className="mt-0.5 font-display text-[19px] font-black leading-tight text-walnut-dark">
@@ -786,7 +782,7 @@ function PopularityCard({
       <p className="mt-2 font-display text-[14.5px] font-black leading-snug text-walnut-dark">
         {popularityMood(popularity)}
       </p>
-      <p className="mt-2 font-ui text-[12px] font-extrabold uppercase tracking-[0.14em] text-walnut/55">
+      <p className="mt-2 font-display text-[14.5px] uppercase tracking-[0.05em] text-walnut/55">
         If you end the day now: {signed(delta)} → {projected}
       </p>
       <div className="mt-1 space-y-1">
@@ -934,7 +930,7 @@ function CampaignDayCard({ save, go }: { save: SaveData; go: (s: ScreenId) => vo
         </p>
         <MealPills services={services} />
         {since !== null ? (
-          <p className="mt-2 font-ui text-[13.5px] font-extrabold text-gold">
+          <p className="mt-2 font-display text-[15.5px] text-gold">
             Since opening: {since >= 0 ? "+" : "−"}
             {formatUsd(Math.abs(since))}
           </p>
@@ -950,7 +946,7 @@ function CampaignDayCard({ save, go }: { save: SaveData; go: (s: ScreenId) => vo
             🌅 Daily check
           </KButton>
           <KButton
-            variant="copper"
+            variant="green"
             size="sm"
             full
             className="min-h-12 px-2"
@@ -1145,7 +1141,7 @@ function Milestones({ save }: { save: SaveData }) {
     <Panel className="p-4">
       <div className="flex items-baseline justify-between">
         <Eyebrow>🎯 Restaurant milestones</Eyebrow>
-        <span className="font-ui text-[12.5px] font-extrabold text-walnut-dark">
+        <span className="font-display text-[14.5px] text-walnut-dark">
           {done} / {items.length}
         </span>
       </div>
@@ -1357,7 +1353,7 @@ function Operations({
                   className={cn(
                     "relative overflow-hidden rounded-[18px] border p-3",
                     hot
-                      ? "border-[#e6cb98] bg-[linear-gradient(180deg,#fffaf0,#fcefd6)]"
+                      ? "border-[#e6cb98] bg-[linear-gradient(180deg,#f2dfb8,#efd5a4)]"
                       : "border-walnut/10 bg-cream/60",
                   )}
                 >
@@ -1419,7 +1415,7 @@ function Operations({
                   ) : alert.action ? (
                     <KButton
                       full
-                      variant={alert.action.kind === "repair-refrigerator" ? "copper" : "cream"}
+                      variant={alert.action.kind === "repair-refrigerator" ? "orange" : "cream"}
                       className="relative mt-2.5"
                       onClick={() => onAlertAction(alert)}
                     >

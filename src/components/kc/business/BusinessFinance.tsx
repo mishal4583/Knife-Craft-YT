@@ -172,7 +172,7 @@ export function BusinessFinance({ save }: { save: SaveData }) {
             </ValuePill>
           </div>
           <details className="mt-1">
-            <summary className="cursor-pointer px-2 py-2 font-ui text-[12.5px] font-extrabold text-copper">
+            <summary className="cursor-pointer px-2 py-2 font-display text-[14.5px] text-copper">
               Full all-time breakdown ▾
             </summary>
             <Line
@@ -221,7 +221,7 @@ function LastDay({ pnl }: { pnl: DailyPnL }) {
         strong
       />
       <details>
-        <summary className="cursor-pointer px-2 py-2 font-ui text-[12.5px] font-extrabold text-copper">
+        <summary className="cursor-pointer px-2 py-2 font-display text-[14.5px] text-copper">
           Full day breakdown ▾
         </summary>
         <Line label="Opening cash" value={formatUsd(pnl.openingCash)} />

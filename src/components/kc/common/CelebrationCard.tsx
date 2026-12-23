@@ -1,4 +1,5 @@
 import { badgeById } from "@/game/progression/skillBadges";
+import { ToonNum, ToonRibbon } from "../toon/Toon";
 import { BadgeArt } from "../badges/BadgeArt";
 import { useEffect, useState } from "react";
 import { AudioManager } from "@/game/AudioManager";
@@ -69,7 +70,7 @@ export function CelebrationCard({
             className={
               dareVariant
                 ? "paige-in relative w-full overflow-hidden px-2 pb-2"
-                : "paige-in relative w-full overflow-hidden rounded-[26px] border-[3px] border-olive/70 bg-[radial-gradient(120%_90%_at_50%_0%,#fffdf6,#f6ecce)] px-4 py-4 text-center shadow-lift"
+                : "paige-in toon-card relative w-full overflow-hidden rounded-[26px] px-4 py-4 text-center"
             }
             onClick={(e) => e.stopPropagation()}
           >
@@ -134,11 +135,13 @@ export function CelebrationCard({
                     {celebration.emoji}
                   </p>
                 )}
-                <p className="mt-1 font-ui text-[11px] font-extrabold uppercase tracking-[0.16em] text-olive">
-                  Congratulations
-                </p>
-                <h2 className="font-display text-[26px] font-black leading-tight text-walnut-dark">
-                  {celebration.title}
+                <div className="mt-2 flex justify-center">
+                  <ToonRibbon tone="green">Congratulations</ToonRibbon>
+                </div>
+                <h2 className="mt-2 text-center leading-tight">
+                  <ToonNum size="md" tone="gold" className="!inline !text-[26px]">
+                    {celebration.title}
+                  </ToonNum>
                 </h2>
                 <ul className="mt-1.5 space-y-0.5" data-testid="celebration-lines">
                   {celebration.lines.map((l) => (
@@ -161,7 +164,7 @@ export function CelebrationCard({
                     type="button"
                     data-testid="celebration-share"
                     onClick={() => setPreview(true)}
-                    className="press mt-2.5 min-h-12 rounded-full border-2 border-olive/50 bg-ivory/70 px-5 font-ui text-[14px] font-extrabold text-walnut-dark"
+                    className="toon-chip mt-3 min-h-12 px-5 text-[16px]"
                   >
                     📸 Share this
                   </button>

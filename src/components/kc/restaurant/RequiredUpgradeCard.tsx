@@ -29,7 +29,7 @@ export function RequiredUpgradeCard({
       data-testid="psc-upgrade-need"
       data-item={need.upgrade.id}
     >
-      <p className="flex items-center gap-1.5 font-ui text-[11px] font-extrabold uppercase tracking-[0.12em] text-copper">
+      <p className="flex items-center gap-1.5 font-display text-[13.5px] uppercase tracking-[0.05em] text-copper">
         {kitchen
           ? "🏠 Your kitchen must grow"
           : staff

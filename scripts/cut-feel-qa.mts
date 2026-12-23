@@ -472,7 +472,9 @@ console.log("J. Step 5: the Masterful dish's chest");
 
 console.log("K. Step 5b: the cast's voices (CC0 recordings)");
 {
-  const files = Object.keys(FEEL_AUDIO_FILES);
+  const allFiles = Object.keys(FEEL_AUDIO_FILES);
+  // RULE CHANGE developer 2026-12-22: the list also holds the stings and effects (K11); K1-K5 and K9-K10 are about the VOICES
+  const files = allFiles.filter((f) => f.startsWith("voice-"));
   assert(
     files.length === 18 &&
       files.every((f) => f.startsWith("voice-")) &&
@@ -481,7 +483,7 @@ console.log("K. Step 5b: the cast's voices (CC0 recordings)");
       ),
     'K1: eighteen voices (RULE CHANGE developer 2026-12-21, "add more sounds to the side characters": 6 cheers, 5 wows, 7 oops; was six, two a mood) and nothing else (RULE CHANGE 2026-12-18: the nine pack recordings and the pot\'s splash are gone)',
   );
-  const missing = files.filter((f) => !fs.existsSync(`public/audio/${f}.mp3`));
+  const missing = allFiles.filter((f) => !fs.existsSync(`public/audio/${f}.mp3`));
   assert(missing.length === 0, "K2: every file is on disk", missing);
   const bytes = files.reduce((n, f) => n + fs.statSync(`public/audio/${f}.mp3`).size, 0);
   assert(
@@ -496,9 +498,10 @@ console.log("K. Step 5b: the cast's voices (CC0 recordings)");
   );
   const fetchPy = read("scripts/fetch-audio-sources.py");
   const listed = (fetchPy.match(/"feel", "\d+\.mp3"[^\n]*\(Freesound, CC0\)"/g) ?? []).length;
+  const wanted = 18 + 16; // 18 voices + the 16 recordings behind the 15 stings and effects (the two bell notes are two)
   assert(
-    listed === 18 && (fetchPy.match(/"feel", "\d+\.mp3"/g) ?? []).length === 18,
-    "K5: all eighteen voice sources are listed as Freesound CC0 in the fetch script, each with its licence page (RULE CHANGE 2026-12-21: was six)",
+    listed === wanted && (fetchPy.match(/"feel", "\d+\.mp3"/g) ?? []).length === wanted,
+    "K5: every source (18 voices + 16 recordings of the stings and effects) is listed as Freesound CC0 in the fetch script, each with its licence page (RULE CHANGE 2026-12-21: was six; 2026-12-22: the stings)",
     listed,
   );
   const audio = read("src/game/AudioManager.ts");
@@ -533,6 +536,68 @@ console.log("K. Step 5b: the cast's voices (CC0 recordings)");
       nums.every((v, i) => v === i + 1) && n >= 5,
       `K10: the ${m} voices are numbered 1 to ${n} with no gap (the player picks by number)`,
       nums,
+    );
+  }
+  const stings = [
+    "word-1",
+    "word-2",
+    "word-3",
+    "perfect-ting",
+    "golden-jackpot",
+    "slash-1",
+    "slash-2",
+    "slash-3",
+    "impact-1",
+    "impact-2",
+    "impact-3",
+    "fever-start",
+    "fever-loop",
+    "peek-in",
+    "peek-out",
+  ];
+  assert(
+    stings.every((n) => allFiles.includes(n)) && allFiles.length === files.length + stings.length,
+    "K11: the 15 stings and effects (word, perfect, golden, slash, impact, Fever, peek) are listed beside the voices, and nothing else (2026-12-22)",
+    allFiles.filter((f) => !f.startsWith("voice-") && !stings.includes(f)),
+  );
+  const feelList = read("src/game/audio/feelAudioFiles.ts");
+  assert(
+    /"fever-loop": \{[^}]*loop: true/.test(feelList) &&
+      stings
+        .filter((n) => n !== "fever-loop")
+        .every((n) => !new RegExp(`"${n}": \\{[^}]*loop`).test(feelList)),
+    "K12: only the Fever bed loops",
+  );
+  const stingBytes = stings.map((n) => fs.statSync(`public/audio/${n}.mp3`).size);
+  assert(
+    Math.max(...stingBytes) <= 40 * 1024,
+    "K13: each sting is an effect under 40 KB",
+    stingBytes,
+  );
+  {
+    const am = read("src/game/AudioManager.ts");
+    const sc = read("src/game/scenes/PreparationScene.ts");
+    assert(
+      /playWordSting\(tier\)/.test(sc) &&
+        /this\.popWord\(1, PERFECT_WORDS[^\n]*\n\s*AudioManager\.playPerfectTing\(\)/.test(sc) &&
+        /AudioManager\.playGoldenJackpot\(\)/.test(sc) &&
+        /AudioManager\.playSlash\(n\)/.test(sc) &&
+        /AudioManager\.playImpact\(/.test(sc) &&
+        /AudioManager\.playPeek\("in"\)/.test(sc) &&
+        /AudioManager\.playPeek\("out"\)/.test(sc),
+      "K14: a ladder word, a perfect word, a golden cut, a fast run, a burst and the character's peek in and out each play their recording",
+    );
+    assert(
+      /AudioManager\.startFeverLoop\(\)/.test(sc) &&
+        (sc.match(/AudioManager\.stopFeverLoop\(\)/g) ?? []).length >= 3 &&
+        /this\.play\("fever-start"/.test(am) &&
+        /this\.feverVoice && !this\.enabled\) this\.stopFeverLoop\(\)/.test(am),
+      "K15: the Fever bed starts with Fever and stops on its end, a pause, leaving the scene, and whenever sound is not allowed (platform mute, the Sound toggle, an ad)",
+    );
+    const fns = am.slice(am.indexOf("playWordSting("), am.indexOf("playPerfectThunk"));
+    assert(
+      !/Math\.random/.test(fns) && !/createOscillator/.test(fns) && /private variant\(/.test(fns),
+      "K16: the variants rotate by a counter (never a random), never the same one twice in a row, and nothing is made in code",
     );
   }
   const rates = Object.values(CAST_VOICE_RATE);

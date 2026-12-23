@@ -3,6 +3,7 @@ import { useFitScale } from "../common/useFitScale";
 import { KButton, Divider } from "../common/primitives";
 import { ENCOURAGEMENT } from "@/game/qualityCopy";
 import { StatRow } from "../common/Indicators";
+import { ToonNum, ToonRibbon } from "../toon/Toon";
 import { CutPathViz } from "./CutPathViz";
 import { AudioManager } from "@/game/AudioManager";
 import { bestVerdict, formatScorePair } from "@/game/bestVerdict";
@@ -72,20 +73,31 @@ export function KnifeReport({
       <div
         ref={cardRef}
         // bottom of the window in portrait (it grows upward from there), centred in landscape: the card shrinks toward the edge it sits on
-        className="kc-fit anim-up paper [transform-origin:50%_100%] land:[transform-origin:50%_50%] m-3 w-[calc(100%-24px)] rounded-[26px] border border-walnut/20 p-4 shadow-lift @min-[390px]:p-5 land:max-w-[620px]"
+        className="kc-fit anim-up toon-card [transform-origin:50%_100%] land:[transform-origin:50%_50%] m-3 w-[calc(100%-24px)] rounded-[26px] p-4 @min-[390px]:p-5 land:max-w-[620px]"
       >
-        <p className="text-center font-ui text-[11px] font-extrabold uppercase tracking-[0.22em] text-copper">
-          Knife Report
-        </p>
-        <p className="text-center font-hand text-[17px] text-walnut/70">
+        <div className="flex justify-center">
+          <ToonRibbon tone="walnut">Knife Report</ToonRibbon>
+        </div>
+        <p className="text-center font-display text-[15px] text-[var(--toon-ink)]/75">
           {dishName} · {stepName}
         </p>
-        <p className="mt-2 text-center font-display text-[30px] font-black leading-tight text-walnut-dark">
-          {result.qualityLabel}
+        <p className="mt-2 text-center leading-tight">
+          <ToonNum
+            size="xl"
+            tone={
+              result.qualityLabel === "Masterful"
+                ? "gold"
+                : result.qualityLabel === "Clean"
+                  ? "green"
+                  : "cream"
+            }
+          >
+            {result.qualityLabel}
+          </ToonNum>
         </p>
         {/* Level 1–10 UX pass: the line follows the grade (the same words as the
             per-cut toast) instead of "looked lovely" for every result. */}
-        <p className="text-center font-hand text-[18px] text-olive">
+        <p className="text-center font-display text-[17px] text-olive">
           {ENCOURAGEMENT[result.qualityLabel]}
         </p>
 
@@ -96,10 +108,10 @@ export function KnifeReport({
         {isBest ? (
           <>
             <p
-              className="anim-pop mt-2 text-center font-ui text-[13px] font-extrabold uppercase tracking-[0.2em] text-copper"
+              className="anim-pop toon-chip mx-auto mt-2 flex w-fit text-[16px]"
               data-testid="knife-report-best"
             >
-              ✦ New Best!
+              🏆 New Best!
             </p>
             {/* B4 — the old best and this run's score. Only inside the
                 genuine-new-best branch (see the doc above). The visible
@@ -144,7 +156,7 @@ export function KnifeReport({
           </>
         ) : verdict.kind === "first" ? (
           <p
-            className="mt-2 text-center font-hand text-[16px] text-walnut/55"
+            className="mt-2 text-center font-display text-[14px] text-[var(--toon-ink)]/60"
             data-testid="knife-report-first"
           >
             your first plate of this dish
@@ -193,7 +205,7 @@ export function KnifeReport({
               <span className="w-[68px] shrink-0 font-ui text-[12px] font-bold text-walnut/80">
                 Rhythm
               </span>
-              <span className="min-w-0 flex-1 truncate font-hand text-[14px] text-walnut/50">
+              <span className="min-w-0 flex-1 truncate font-ui text-[12px] text-walnut/60">
                 {result.rhythmBonus > 0 ? "steady pace" : "a steady pace adds a bonus"}
               </span>
               <span className="min-w-7 shrink-0 text-right font-ui text-[12px] font-extrabold text-olive @min-[390px]:w-[62px]">
@@ -207,10 +219,10 @@ export function KnifeReport({
         {extra}
 
         <div className="mt-4 flex gap-2">
-          <KButton variant="cream" full onClick={onRetry}>
+          <KButton variant="cream" full className="px-3 text-[15px]" onClick={onRetry}>
             Prepare Again
           </KButton>
-          <KButton full onClick={onContinue}>
+          <KButton full variant="green" className="px-3" onClick={onContinue}>
             Continue
           </KButton>
         </div>

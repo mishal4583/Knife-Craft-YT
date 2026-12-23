@@ -51,19 +51,19 @@ export function DailyGiftCard({
       data-day={s.todayDay}
       data-done={s.done}
       className={cn(
-        "w-[168px] max-w-full rounded-[16px] border-2 px-2.5 py-2 text-left shadow-soft backdrop-blur-sm landx:w-[236px] landx:px-3 landx:py-2.5",
+        "toon-card w-[176px] max-w-full rounded-[18px] px-2.5 py-1.5 text-left landx:w-[240px] landx:px-3 landx:py-2.5",
         ready
-          ? "press border-[#f0bd4a] bg-walnut-dark/70 ring-1 ring-gold/40"
-          : "cursor-default border-[#e0a63a] bg-walnut-dark/55",
+          ? "press [--toon-outline:#8a5a10] ring-2 ring-[#ffd45a]"
+          : "cursor-default saturate-[.85]",
       )}
     >
-      <span className="block font-ui text-[10px] font-extrabold uppercase tracking-[0.14em] text-gold landx:font-display landx:text-[17px] landx:font-black landx:normal-case landx:tracking-normal">
+      <span className="block font-display text-[14px] leading-none text-[#6b3a14] landx:text-[20px]">
         🎁 Daily gift
       </span>
       <span
         className={cn(
-          "block truncate font-ui text-[13px] font-extrabold leading-tight",
-          ready ? "text-ivory" : "text-ivory/65",
+          "block truncate font-display text-[14px] leading-tight",
+          ready ? "text-[#1f6a1f]" : "text-[#6b4a22]",
         )}
         data-testid="kitchen-gift-status"
       >
@@ -76,7 +76,7 @@ export function DailyGiftCard({
       {/* The streak's week: days done, today, and the two rewards. */}
       {/* Hidden on a short screen (320 x 568): the line below still says which day it is. */}
       <span
-        className="mt-1.5 flex items-center gap-[3px] [@media(max-height:600px)]:hidden"
+        className="mt-1 flex items-center gap-[3px] [@media(max-height:600px)]:hidden"
         aria-hidden="true"
       >
         {Array.from({ length: GIFT_STREAK.CYCLE }, (_, i) => {
@@ -90,12 +90,12 @@ export function DailyGiftCard({
               data-gift-day={day}
               data-gift-done={done}
               className={cn(
-                "grid h-[18px] flex-1 place-items-center rounded-[6px] font-ui text-[9.5px] font-extrabold landx:h-[24px] landx:max-w-[24px] landx:rounded-full landx:text-[12px]",
+                "grid h-[18px] flex-1 place-items-center rounded-full border-2 font-display text-[11px] leading-none landx:h-[26px] landx:max-w-[26px] landx:text-[13px]",
                 done
-                  ? "bg-gold text-walnut-dark"
+                  ? "border-[#8a5a10] bg-[linear-gradient(180deg,#ffe27a,#f0a81c)] text-[#4a2610]"
                   : isToday
-                    ? "border border-dashed border-gold/80 text-gold"
-                    : "bg-ivory/15 text-ivory/55",
+                    ? "border-[#2b7d20] bg-[linear-gradient(180deg,#9be86a,#52bb3d)] text-[#1d3a0c] shadow-[0_0_0_3px_rgb(155_232_106/0.45)]"
+                    : "border-[#b58a4a]/70 bg-[var(--toon-well)] text-[#8a6a3a]",
               )}
             >
               {reward ? (day === 7 ? "★" : "$") : day}
@@ -104,7 +104,7 @@ export function DailyGiftCard({
         })}
       </span>
       <span
-        className="mt-1 block font-ui text-[10.5px] font-bold leading-tight text-ivory/80"
+        className="mt-0.5 block font-ui text-[11px] font-bold leading-tight text-[#6b4a22]"
         data-testid="kitchen-gift-line"
       >
         {s.restarted

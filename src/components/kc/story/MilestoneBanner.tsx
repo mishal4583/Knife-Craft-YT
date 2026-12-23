@@ -148,7 +148,7 @@ export function MilestoneBanner({
             </p>
             <p
               className={cn(
-                "mt-1 font-hand leading-snug text-walnut-dark",
+                "mt-1 font-script leading-snug text-walnut-dark",
                 grand ? "text-[21px]" : "text-[18px]",
               )}
             >
@@ -156,7 +156,7 @@ export function MilestoneBanner({
             </p>
             {tier ? (
               <p
-                className="mt-0.5 font-hand text-[19px] font-bold leading-tight text-copper"
+                className="mt-0.5 font-script text-[19px] font-bold leading-tight text-copper"
                 data-testid="banner-tier"
                 data-tier={tier.id}
               >
@@ -174,7 +174,7 @@ export function MilestoneBanner({
               >
                 {stats.map((s) => (
                   <div key={s.label} className="min-w-0">
-                    <p className="font-display text-[22px] font-black leading-none text-walnut-dark">
+                    <p className="font-story text-[22px] font-black leading-none text-walnut-dark">
                       {s.value}
                     </p>
                     <p className="mt-0.5 truncate font-ui text-[11px] font-extrabold uppercase tracking-[0.08em] text-walnut/60">
@@ -215,7 +215,7 @@ export function MilestoneBanner({
             ) : null}
             {quote ? (
               <p
-                className="mt-2 border-t border-walnut/15 pt-2 font-hand text-[16px] leading-snug text-walnut/80"
+                className="mt-2 border-t border-walnut/15 pt-2 font-script text-[16px] leading-snug text-walnut/80"
                 data-testid="banner-grandma"
               >
                 👵 “{quote}”

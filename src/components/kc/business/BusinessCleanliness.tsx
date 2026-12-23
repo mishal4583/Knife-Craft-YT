@@ -51,6 +51,7 @@ import { useCleaningGame } from "../restaurant/CleaningGame";
 import { SinkWash } from "../restaurant/SinkWash";
 import { cleanlinessRoomImageUrl } from "@/game/kitchen/kitchenMapArt";
 import { SupplyIcon } from "@/components/kc/common/SupplyIcon";
+import { ToonSticker } from "@/components/kc/toon/Toon";
 
 /**
  * RESTAURANT → CLEANLINESS & MAINTENANCE (restaurant build, from Level 10 —
@@ -151,7 +152,7 @@ export function BusinessCleanliness({
 
       {flash ? (
         <p
-          className="anim-pop rounded-full bg-sage/90 px-4 py-2 text-center font-ui text-[13.5px] font-extrabold text-ivory shadow-soft"
+          className="anim-pop rounded-full bg-sage/90 px-4 py-2 text-center font-display text-[15.5px] text-ivory shadow-soft"
           role="status"
           data-testid="cleanliness-flash"
         >
@@ -257,18 +258,18 @@ function ReadyCard({
             onClick={() => onArea(a.area)}
             aria-label={`${AREA_META[a.area].title}: ${a.tasks.length === 0 ? "ready" : `${a.tasks.length} to clean`}`}
             className={cn(
-              "press flex min-h-12 flex-col items-center justify-center rounded-2xl border px-1 py-1 font-ui",
+              "press flex min-h-14 flex-col items-center justify-center rounded-2xl border-[3px] border-[var(--toon-outline)] px-1 py-1 font-display shadow-[0_3px_0_var(--toon-outline)]",
               a.tasks.length === 0
-                ? "border-olive/30 bg-sage/15 text-olive"
-                : "border-tomato/30 bg-tomato/10 text-tomato",
+                ? "bg-[linear-gradient(180deg,#d6efb1,#9ad456)] text-[#23440f]"
+                : "bg-[linear-gradient(180deg,#ffd5cb,#f08c7a)] text-[#6a1409]",
             )}
             data-ready-area={a.area}
             data-ready={a.tasks.length === 0 ? "ready" : "attention"}
           >
-            <span className="text-[18px] leading-none" aria-hidden>
+            <span className="text-[22px] leading-none" aria-hidden>
               {AREA_META[a.area].icon}
             </span>
-            <span className="mt-0.5 text-[12.5px] font-extrabold leading-tight">
+            <span className="mt-0.5 text-[15px] leading-tight">
               {a.tasks.length === 0 ? "✓ Ready" : `${a.tasks.length} to clean`}
             </span>
           </button>
@@ -276,14 +277,14 @@ function ReadyCard({
       </div>
       {ready ? (
         <p
-          className="mt-2 rounded-2xl bg-sage/90 px-3 py-3 text-center font-ui text-[15px] font-extrabold text-ivory"
+          className="mt-3 rounded-2xl border-[3px] border-[var(--toon-outline)] bg-[linear-gradient(180deg,#a9ee6a,#4fb52a)] px-3 py-3 text-center font-display text-[19px] text-[var(--toon-ink)] shadow-[0_3px_0_var(--toon-outline)]"
           data-testid="cleanliness-all-ready"
         >
           ✨ Ready for service — every area is spotless
         </p>
       ) : onDuty ? (
         <p
-          className="mt-2 flex items-center gap-1.5 rounded-2xl bg-sage/15 px-3 py-2 font-ui text-[13px] font-extrabold text-olive"
+          className="toon-well mt-2 flex items-center gap-1.5 px-3 py-2 font-display text-[15px] text-[#23440f]"
           data-testid="cleaner-on-duty"
         >
           <CleanerFace className="h-7 w-7" today={!!today} />{" "}
@@ -321,7 +322,7 @@ function DayCleanerCard({
   return (
     <Panel className="p-3" data-testid="day-cleaner">
       <Eyebrow>Not in the mood to clean?</Eyebrow>
-      <p className="mt-1 flex items-center gap-1.5 font-ui text-[12.5px] font-extrabold text-walnut-dark">
+      <p className="mt-1 flex items-center gap-1.5 font-display text-[16px] text-[var(--toon-ink)]">
         <CleanerFace className="h-7 w-7" today /> Hire a Cleaner for today
         <InfoTip label="A Cleaner for today">
           Totally optional: you can always clean everything yourself. A Cleaner cleans and washes
@@ -331,8 +332,8 @@ function DayCleanerCard({
       </p>
       <div className="mt-1.5 grid grid-cols-2 gap-2">
         <KButton
-          variant="sage"
-          className="h-12 px-2 text-[12.5px]"
+          variant="orange"
+          className="h-12 px-2 text-[14px]"
           disabled={save.credits < dayCleaner.price || adBusy}
           onClick={() => onDayCleaner(dayCleaner.onPay())}
         >
@@ -411,7 +412,7 @@ function AreaCard({
     view.status === "clean" ? "bg-sage" : view.status === "attention" ? "bg-gold" : "bg-tomato";
   return (
     <Panel
-      className="overflow-hidden rounded-[24px] border border-[#dfc89e] bg-[#fff8e9] p-0 shadow-[0_8px_22px_rgba(75,44,21,.16)]"
+      className="overflow-hidden rounded-[24px] border border-[#dfc89e] bg-[#f2deb3] p-0 shadow-[0_8px_22px_rgba(75,44,21,.16)]"
       data-testid={`area-${view.area}`}
       data-area-status={view.status}
     >
@@ -484,11 +485,11 @@ function AreaCard({
             data-spot-status={s.status}
             title={s.note}
           >
-            <span className="relative grid h-12 w-12 place-items-center rounded-full border border-[#ead8b7] bg-[#fffaf0] text-[22px] shadow-[0_3px_8px_rgba(76,43,19,.12)]">
+            <span className="relative grid h-12 w-12 place-items-center rounded-full border border-[#ead8b7] bg-[#f2dfb8] text-[22px] shadow-[0_3px_8px_rgba(76,43,19,.12)]">
               <span aria-hidden>{s.icon}</span>
               <span
                 className={cn(
-                  "absolute -bottom-1 -right-1 grid h-5 w-5 place-items-center rounded-full font-ui text-[11px] font-black text-ivory",
+                  "absolute -bottom-1 -right-1 grid h-5 w-5 place-items-center rounded-full font-display text-[13px] text-ivory",
                   s.status === "ok" ? "bg-sage" : s.status === "todo" ? "bg-gold" : "bg-tomato",
                 )}
                 aria-label={
@@ -509,7 +510,7 @@ function AreaCard({
           type="button"
           onClick={onToggle}
           aria-expanded={open}
-          className="press wood min-h-12 w-full rounded-full font-ui text-[14px] font-extrabold text-ivory shadow-soft"
+          className="press wood min-h-12 w-full rounded-full font-display text-[15px] text-ivory shadow-soft"
         >
           {open
             ? "Hide details ‹"
@@ -520,9 +521,10 @@ function AreaCard({
         {open ? (
           <div className="anim-up mt-2 space-y-2" data-testid={`area-details-${view.area}`}>
             {view.tasks.length === 0 ? (
-              <p className="text-center font-ui text-[13.5px] font-bold text-olive">
-                ✨ Nothing to clean here.
-              </p>
+              <div className="text-center">
+                <ToonSticker art="empty-tray" size={72} />
+                <p className="font-ui text-[13.5px] font-bold text-olive">Nothing to clean here.</p>
+              </div>
             ) : null}
             {view.tasks.map((t) => (
               <div
@@ -535,13 +537,13 @@ function AreaCard({
                     {t.rule.icon}
                   </span>
                   <div className="min-w-0 flex-1">
-                    <p className="font-ui text-[14px] font-extrabold leading-tight text-walnut-dark">
+                    <p className="font-display text-[15px] leading-tight text-walnut-dark">
                       {t.rule.label}
                       {t.count > 1 ? ` ×${t.count}` : ""}
                       {t.rule.phase === "closing" ? (
                         // The night chores live here too (developer 2026-10-24), tagged for tonight.
                         <span
-                          className="ml-1.5 inline-block rounded-full bg-walnut-dark/85 px-1.5 py-0.5 align-middle font-ui text-[11px] font-black text-ivory"
+                          className="ml-1.5 inline-block rounded-full bg-walnut-dark/85 px-1.5 py-0.5 align-middle font-display text-[13px] text-ivory"
                           data-closing-task
                         >
                           🌙 Tonight
@@ -573,7 +575,7 @@ function AreaCard({
                       type="button"
                       onClick={() => onStaff(reasons[t.kind] as string)}
                       data-need-staff={reasons[t.kind]}
-                      className="press min-h-12 rounded-full bg-copper/90 px-3 font-ui text-[12.5px] font-extrabold text-ivory"
+                      className="press min-h-12 rounded-full bg-copper/90 px-3 font-display text-[14.5px] text-ivory"
                     >
                       Hire a {reasons[t.kind] === "server" ? "Server" : "Prep Cook"} ›
                     </button>
@@ -587,7 +589,7 @@ function AreaCard({
                         type="button"
                         onClick={() => onBuy(id)}
                         data-need={id}
-                        className="press min-h-12 rounded-full bg-tomato/90 px-3 font-ui text-[12.5px] font-extrabold text-ivory"
+                        className="press min-h-12 rounded-full bg-tomato/90 px-3 font-display text-[14.5px] text-ivory"
                       >
                         Buy {getSupplyItem(id)?.name.split(" ·")[0]} ›
                       </button>
@@ -642,7 +644,7 @@ function StaffCard({
         <div className="min-w-0 flex-1">
           <span
             className={cn(
-              "inline-block rounded-full px-2 py-0.5 font-ui text-[11px] font-extrabold text-ivory",
+              "inline-block rounded-full px-2 py-0.5 font-display text-[13px] text-ivory",
               hired || today ? "bg-sage" : "bg-walnut/50",
             )}
           >
@@ -675,7 +677,7 @@ function StaffCard({
                   onAreas(on ? st.cleanerAreas.filter((x) => x !== a) : [...st.cleanerAreas, a])
                 }
                 className={cn(
-                  "press min-h-12 rounded-full border px-3 font-ui text-[13px] font-extrabold",
+                  "press min-h-12 rounded-full border px-3 font-display text-[15px]",
                   on
                     ? "wood border-walnut-dark/50 text-ivory"
                     : "card-warm border-walnut/20 text-walnut-dark",
@@ -738,7 +740,7 @@ function HistoryCard({ save, level }: { save: SaveData; level: number }) {
           <span
             key={i}
             className={cn(
-              "grid h-9 w-9 place-items-center rounded-full border-2 font-ui text-[16px] font-black",
+              "grid h-9 w-9 place-items-center rounded-full border-2 font-display text-[17px]",
               on ? "border-sage bg-sage text-ivory" : "border-walnut/25 text-walnut/30",
             )}
             aria-hidden
@@ -821,7 +823,7 @@ function SuppliesCard({ save, go }: { save: SaveData; go: (s: ScreenId) => void 
         <button
           type="button"
           onClick={() => openMarketSupplies(go, "cleaning")}
-          className="press min-h-12 rounded-full bg-copper px-3 font-ui text-[13px] font-extrabold text-ivory shadow-soft"
+          className="press min-h-12 rounded-full bg-copper px-3 font-display text-[15px] text-ivory shadow-soft"
         >
           🛒 Market
         </button>
@@ -846,7 +848,7 @@ function SuppliesCard({ save, go }: { save: SaveData; go: (s: ScreenId) => void 
                 <SupplyIcon id={item.id} fallback={item.icon} />
               </span>
               <span className="min-w-0 flex-1">
-                <span className="block truncate font-ui text-[12.5px] font-extrabold text-walnut-dark">
+                <span className="block truncate font-display text-[14.5px] text-walnut-dark">
                   {SHORT_NAME[it.id] ?? item.name.split(" ·")[0]}
                 </span>
                 <span className="mt-0.5 block h-1.5 overflow-hidden rounded-full bg-walnut/15">
@@ -887,7 +889,7 @@ function SuppliesCard({ save, go }: { save: SaveData; go: (s: ScreenId) => void 
               data-owned={owned ? "true" : "false"}
               onClick={() => (owned ? undefined : openMarketSupplies(go, "cleaning", id))}
               className={cn(
-                "press min-h-12 rounded-full border px-3 font-ui text-[12.5px] font-extrabold",
+                "press min-h-12 rounded-full border px-3 font-display text-[14.5px]",
                 owned
                   ? "border-sage/40 bg-sage/15 text-olive"
                   : "border-tomato/40 bg-tomato/10 text-tomato",

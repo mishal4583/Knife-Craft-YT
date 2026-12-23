@@ -139,7 +139,7 @@ export function BusinessRefrigerator({
             name="biz:banners/equipment-scene"
             className="absolute inset-0 h-full w-full object-contain"
           />
-          <h2 className="absolute left-[6.5%] top-[40%] flex h-[30%] w-[36%] items-center justify-center text-center font-display text-[13px] font-black leading-none text-[#fff1cf] drop-shadow-[0_1px_1px_rgba(40,20,5,0.8)] sm:text-[19px]">
+          <h2 className="absolute left-[6.5%] top-[40%] flex h-[30%] w-[36%] items-center justify-center text-center font-display text-[13px] font-black leading-none text-[#efd8a2] drop-shadow-[0_1px_1px_rgba(40,20,5,0.8)] sm:text-[19px]">
             Kitchen equipment
           </h2>
         </section>
@@ -224,7 +224,7 @@ export function BusinessRefrigerator({
           </InfoTip>
         </p>
         {maintenanceStatus !== "OPERATIONAL" ? (
-          <KButton full variant="copper" className="mt-3" onClick={handleMaintenance}>
+          <KButton full variant="orange" className="mt-3" onClick={handleMaintenance}>
             {maintenanceStatus === "BROKEN" ? "Repair" : "Service"} ·{" "}
             {maintenanceCost !== null ? formatUsd(maintenanceCost) : ""}
           </KButton>
@@ -259,7 +259,7 @@ export function BusinessRefrigerator({
               <article
                 key={def.id}
                 className={cn(
-                  "relative flex flex-col rounded-[20px] border bg-[linear-gradient(180deg,#fffaf0,#fcefd6)] p-3",
+                  "relative flex flex-col rounded-[20px] border bg-[linear-gradient(180deg,#f2dfb8,#efd5a4)] p-3",
                   isCurrent
                     ? "border-[#e2b24a] shadow-[0_0_0_2px_rgba(248,199,82,0.45)]"
                     : "border-[#ebd2a0]",

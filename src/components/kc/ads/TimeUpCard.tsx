@@ -44,7 +44,7 @@ export function TimeUpCard({
           type="button"
           onClick={onResult}
           data-testid="timeup-result"
-          className="mt-2 min-h-12 w-full rounded-2xl bg-[#557b47] px-3 py-2 font-ui text-[15px] font-black text-white"
+          className="mt-2 min-h-12 w-full rounded-2xl bg-[#557b47] px-3 py-2 font-display text-[16px] text-white"
         >
           See my result
         </button>

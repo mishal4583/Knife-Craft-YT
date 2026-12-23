@@ -29,7 +29,7 @@ export function DeliveryInspectionChip({
       data-testid="delivery-inspection-chip"
       onClick={() => go("delivery-inspection")}
       className={cn(
-        "press flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl border-2 border-[#c0713a] bg-[linear-gradient(170deg,#fbe4cf,#efc29b)] px-4 font-ui text-[14px] font-extrabold text-walnut-dark shadow-soft",
+        "press flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl border-2 border-[#c0713a] bg-[linear-gradient(170deg,#fbe4cf,#efc29b)] px-4 font-display text-[15px] text-walnut-dark shadow-soft",
         className,
       )}
     >

@@ -25,6 +25,7 @@ import { floorEarnings, isSecondFloorOpen } from "@/game/restaurant/secondFloor"
 import { fillText, floorFill } from "@/game/restaurant/floorFill";
 import { SupplyBottle } from "./SupplyBottle";
 import { InfoTip } from "@/components/kc/common/InfoTip";
+import { ToonScene } from "@/components/kc/toon/Toon";
 import { closingRows, type ClosingRow } from "@/game/restaurant/closingChores";
 
 /**
@@ -91,14 +92,15 @@ export function ClosingTime({
             "radial-gradient(circle at 82% 12%,rgba(255,244,214,0.55) 0 22px,transparent 23px),linear-gradient(180deg,rgba(14,22,62,0.86) 0%,rgba(30,24,52,0.72) 55%,rgba(48,30,24,0.62) 100%)",
         }}
       />
-      <div className="anim-up relative m-3 flex max-h-[calc(100%-24px)] w-[calc(100%-24px)] flex-col rounded-[26px] land:max-w-[680px] border border-walnut/20 bg-[linear-gradient(170deg,var(--color-ivory),var(--color-cream))] shadow-lift">
+      <div className="anim-up relative m-3 flex max-h-[calc(100%-24px)] w-[calc(100%-24px)] flex-col rounded-[26px] land:max-w-[680px] toon-card">
+        <div className="px-3 pt-3">
+          <ToonScene name="closing" className="!aspect-[900/240]" />
+        </div>
         <div className="px-5 pb-2 pt-4">
-          <p className="font-ui text-[12.5px] font-extrabold uppercase tracking-[0.14em] text-walnut/60">
+          <p className="font-display text-[15px] uppercase tracking-[0.05em] text-walnut/60">
             Day {p.day} · Closing time
           </p>
-          <p className="font-display text-[22px] font-black text-walnut-dark">
-            🌙 Time to close up
-          </p>
+          <p className="font-display text-[28px] text-[var(--toon-ink)]">🌙 Time to close up</p>
           {/* Developer 2026-11-08: say it plainly - the restaurant is closed, and when the next day starts. */}
           <p
             className="mt-0.5 font-ui text-[13px] font-bold text-walnut/75"
@@ -142,12 +144,12 @@ export function ClosingTime({
           ) : null}
 
           <div className="mt-3 flex items-center gap-2">
-            <p className="font-ui text-[12.5px] font-extrabold uppercase tracking-wide text-walnut/60">
+            <p className="font-display text-[14.5px] uppercase tracking-wide text-walnut/60">
               Close up
             </p>
             <span
               className={cn(
-                "rounded-full px-2 py-0.5 font-ui text-[11px] font-black",
+                "rounded-full px-2 py-0.5 font-display text-[13px]",
                 left > 0 ? "bg-copper/15 text-copper" : "bg-sage/20 text-olive",
               )}
               data-testid="closing-left"
@@ -164,7 +166,7 @@ export function ClosingTime({
           {cleanerOnDuty(save) ? (
             <p
               data-testid="closing-cleaner-on"
-              className="mt-2 flex items-center gap-2 rounded-xl border border-sage/45 bg-sage/10 px-2.5 py-1.5 font-ui text-[12.5px] font-extrabold text-olive"
+              className="mt-2 flex items-center gap-2 rounded-xl border-[3px] border-[var(--toon-outline)] bg-[#d6efb1] px-2.5 py-1.5 font-display text-[14px] text-[#23440f]"
             >
               <StaffPortrait
                 file={DAY_CLEANER_PORTRAIT}
@@ -268,11 +270,8 @@ export function ClosingTime({
 
           {/* Bug report 2026-11-29: what wore out tonight, and what the day used up the last of. */}
           {p.worn.length > 0 ? (
-            <div
-              className="mt-3 rounded-2xl border border-copper/30 bg-copper/10 p-3"
-              data-testid="closing-worn"
-            >
-              <p className="font-ui text-[12.5px] font-extrabold uppercase tracking-wide text-walnut/60">
+            <div className="toon-well mt-3 p-3" data-testid="closing-worn">
+              <p className="font-display text-[14.5px] uppercase tracking-wide text-walnut/60">
                 Worn out tonight
               </p>
               <ul className="mt-1 space-y-0.5">
@@ -293,7 +292,7 @@ export function ClosingTime({
                   type="button"
                   data-testid="closing-replace"
                   onClick={() => buy(p.worn[0]!.id)}
-                  className="press mt-2 min-h-12 w-full rounded-full border border-walnut-dark/30 bg-ivory/90 px-3 font-ui text-[13px] font-extrabold text-walnut-dark"
+                  className="toon-btn mt-2 min-h-12 w-full rounded-full px-3 font-display text-[15px] [--tb-top:#fbedc9] [--tb-bot:#e9cd96] [--tb-slab:#b88f52] [--tb-ink:#4a2610]"
                 >
                   🛒 Replace them in the Market
                 </button>
@@ -327,17 +326,14 @@ export function ClosingTime({
               type="button"
               data-testid="closing-restock"
               onClick={() => buy(p.used.find((u) => u.left === 0)!.id)}
-              className="press mt-1.5 min-h-12 w-full rounded-full border border-walnut-dark/30 bg-[linear-gradient(170deg,var(--color-gold),var(--color-copper))] px-3 font-ui text-[13px] font-extrabold text-ivory"
+              className="mt-1.5 min-h-12 w-full px-3 font-display text-[15px] toon-btn rounded-full [--tb-top:#ffe17a] [--tb-bot:#f4b02a] [--tb-slab:#b9740f] [--tb-ink:#4a2610]"
             >
               🛒 Restock in the Market · 1 pack = 3 days
             </button>
           ) : null}
 
-          <div
-            className="mt-3 rounded-2xl border border-walnut/15 bg-ivory/70 p-3"
-            data-testid="closing-count"
-          >
-            <p className="font-ui text-[12.5px] font-extrabold uppercase tracking-wide text-walnut/60">
+          <div className="toon-well mt-3 p-3" data-testid="closing-count">
+            <p className="font-display text-[14.5px] uppercase tracking-wide text-walnut/60">
               Today's count
             </p>
             {p.cashAtOpening !== null ? (
@@ -364,7 +360,13 @@ export function ClosingTime({
         </div>
 
         <div className="border-t border-walnut/10 px-5 py-3">
-          <KButton full className="min-h-12" onClick={onClose} disabled={left > 0 || tableCash > 0}>
+          <KButton
+            full
+            variant="green"
+            className="min-h-12"
+            onClick={onClose}
+            disabled={left > 0 || tableCash > 0}
+          >
             {tableCash > 0
               ? "💵 Collect the table cash first"
               : left > 0
@@ -442,10 +444,10 @@ function ChoreRow({
         ) : null}
       </span>
       {done ? (
-        <span className="anim-pop shrink-0 font-ui text-[12px] font-extrabold text-olive">✓</span>
+        <span className="anim-pop shrink-0 font-display text-[14px] text-olive">✓</span>
       ) : locked ? (
         <span
-          className="shrink-0 font-ui text-[12px] font-extrabold text-walnut/60"
+          className="shrink-0 font-display text-[14px] text-walnut/60"
           data-testid="chore-locked"
         >
           💵 First
@@ -455,20 +457,18 @@ function ChoreRow({
           <button
             type="button"
             onClick={() => onBuy(r.needs[0]!)}
-            className="press min-h-12 shrink-0 rounded-full border border-tomato/40 bg-tomato/90 px-3 font-ui text-[12px] font-extrabold text-ivory"
+            className="toon-btn min-h-12 shrink-0 rounded-full px-3 font-display text-[14px] [--tb-top:#d94a32] [--tb-bot:#b02a17] [--tb-slab:#8a2010] [--tb-ink:#fff1cf] [--tb-stroke:#5a140a]"
           >
             🛒 {getSupplyItem(r.needs[0])?.name.split(" ·")[0] ?? "Buy"}
           </button>
         ) : (
-          <span className="shrink-0 font-ui text-[12px] font-extrabold text-walnut/60">
-            ⏳ START
-          </span>
+          <span className="shrink-0 font-display text-[14px] text-walnut/60">⏳ START</span>
         )
       ) : sink ? null : (
         <button
           type="button"
           onClick={onDo}
-          className="press min-h-12 shrink-0 rounded-full border border-walnut-dark/30 bg-[linear-gradient(170deg,var(--color-gold),var(--color-copper))] px-3.5 font-ui text-[12.5px] font-extrabold text-ivory"
+          className="min-h-12 shrink-0 px-3.5 font-display text-[14px] toon-btn rounded-full [--tb-top:#ffe17a] [--tb-bot:#f4b02a] [--tb-slab:#b9740f] [--tb-ink:#4a2610]"
         >
           {verb}
         </button>
@@ -489,10 +489,7 @@ function CleanerOffer({ dayCleaner, credits }: { dayCleaner: DayCleanerOffer; cr
     else setSaid("No Cleaner could be hired right now");
   };
   return (
-    <div
-      data-testid="closing-hire-cleaner"
-      className="mt-2 rounded-2xl border-2 border-gold/50 bg-gradient-to-b from-ivory to-cream p-2.5 shadow-[0_3px_0_rgba(200,150,50,0.18)]"
-    >
+    <div data-testid="closing-hire-cleaner" className="toon-row mt-2 !block !p-2.5">
       <div className="flex items-center gap-2.5">
         <StaffPortrait
           file={DAY_CLEANER_PORTRAIT}
@@ -541,7 +538,7 @@ function CleanerOffer({ dayCleaner, credits }: { dayCleaner: DayCleanerOffer; cr
         ) : null}
       </div>
       {said ? (
-        <p className="mt-1.5 font-ui text-[12px] font-extrabold text-tomato" role="status">
+        <p className="mt-1.5 font-display text-[14px] text-tomato" role="status">
           {said}
         </p>
       ) : null}

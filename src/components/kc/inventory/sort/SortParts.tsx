@@ -30,7 +30,7 @@ export function SortButton({
         onClick();
       }}
       className={cn(
-        "press inline-flex h-12 w-full items-center justify-center rounded-2xl font-ui text-[14.5px] font-extrabold tracking-wide",
+        "press inline-flex h-12 w-full items-center justify-center rounded-2xl font-display text-[15.5px] tracking-wide",
         quiet
           ? "border border-walnut/25 bg-ivory/70 text-walnut"
           : "wood border border-walnut-dark/50 text-ivory shadow-soft",

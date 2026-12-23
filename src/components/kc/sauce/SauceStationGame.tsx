@@ -95,6 +95,7 @@ import { tourDue } from "@/game/poster/tourData";
 import { useGameTour } from "../poster/tourBus";
 import { fitCard } from "../common/useFitScale";
 import { ResultCard } from "../common/ResultCard";
+import { GestureRow } from "@/components/kc/toon/Toon";
 
 /**
  * SAUCE STATION — the screen (rules: business/sauceStation.ts, plan: docs/planning/SAUCE-STATION-MINIGAME-PLAN-2026-11-08.md).
@@ -907,7 +908,7 @@ function Round({
         <Plaque
           testId="sauce-timer"
           className={cn(
-            "h-12 min-w-0 flex-1 font-ui text-[20px] font-black tabular-nums",
+            "h-12 min-w-0 flex-1 font-display text-[19px] tabular-nums",
             low ? "text-tomato" : "text-ivory",
           )}
         >
@@ -923,7 +924,7 @@ function Round({
         </Plaque>
         <Plaque
           testId="sauce-name"
-          className="h-12 min-w-[112px] max-w-[46%] px-2 font-ui text-[13px] font-black leading-tight text-ivory"
+          className="h-12 min-w-[112px] max-w-[46%] px-2 font-display text-[15px] leading-tight text-ivory"
         >
           <span aria-hidden>{sauce.icon}</span>
           <span className="truncate">{sauce.name}</span>
@@ -947,7 +948,7 @@ function Round({
                 testId="sauce-target"
                 className="h-[58px] w-[58px] group-data-[tiny=true]/sauce:h-10 group-data-[tiny=true]/sauce:w-10"
               />
-              <span className="font-ui text-[10px] font-extrabold uppercase tracking-wide text-walnut/70">
+              <span className="font-display text-[12px] uppercase tracking-wide text-walnut/70">
                 Match
               </span>
             </div>
@@ -958,7 +959,7 @@ function Round({
                 className="h-[58px] w-[58px] group-data-[tiny=true]/sauce:h-10 group-data-[tiny=true]/sauce:w-10"
               />
               <span
-                className="font-ui text-[12px] font-black tabular-nums text-walnut-dark"
+                className="font-display text-[14px] tabular-nums text-walnut-dark"
                 data-testid="sauce-match"
               >
                 {liveMatch !== null ? `${liveMatch}%` : taste ? `${taste.match}%` : "Taste ↓"}
@@ -1157,7 +1158,7 @@ function Round({
                     />
                   ) : null}
                   {phase === "mix" && volume > 0 && omega < 0.1 && !auto ? (
-                    <span className="pointer-events-none absolute inset-x-0 bottom-1 text-center font-ui text-[12px] font-extrabold text-white [text-shadow:0_1px_3px_rgba(0,0,0,.8)]">
+                    <span className="pointer-events-none absolute inset-x-0 bottom-1 text-center font-display text-[14px] text-white [text-shadow:0_1px_3px_rgba(0,0,0,.8)]">
                       Circle the {toolName} in the {sauce.vessel === "pan" ? "pot" : "bowl"}
                     </span>
                   ) : null}
@@ -1174,7 +1175,7 @@ function Round({
                 <div className="min-w-0 flex-1">
                   <EmulsionMeter blend={blend} className="w-full" />
                   <p
-                    className="text-center font-ui text-[11px] font-extrabold text-ivory [text-shadow:0_1px_2px_rgba(0,0,0,.7)]"
+                    className="text-center font-display text-[13px] text-ivory [text-shadow:0_1px_2px_rgba(0,0,0,.7)]"
                     data-testid="sauce-speed"
                   >
                     {splitFlag
@@ -1194,7 +1195,7 @@ function Round({
                   aria-pressed={auto}
                   onClick={toggleAuto}
                   className={cn(
-                    "press h-12 min-w-[58px] rounded-2xl border px-2 font-ui text-[12px] font-extrabold leading-tight",
+                    "press h-12 min-w-[58px] rounded-2xl border px-2 font-display text-[14px] leading-tight",
                     hintAt === "whisk" && !reducedMotion && "sauce-hint",
                     auto
                       ? "border-[#2f6b1f] bg-[#cde9b8] text-[#1f4a14]"
@@ -1208,7 +1209,7 @@ function Round({
                   data-testid="sauce-undo"
                   onClick={undo}
                   disabled={log.length === 0}
-                  className="press h-12 w-12 rounded-2xl border border-walnut/30 bg-ivory/85 font-ui text-[18px] font-extrabold text-walnut disabled:opacity-40"
+                  className="press h-12 w-12 rounded-2xl border border-walnut/30 bg-ivory/85 font-display text-[19px] text-walnut disabled:opacity-40"
                   aria-label="Undo the last scoop"
                 >
                   ↶
@@ -1240,7 +1241,7 @@ function Round({
           what is done is ticked, the current one is lit, and the line below says what to do now; the recipe list above is on every tier too (2026-11-17)) */}
           {phase === "mix" ? (
             <ol
-              className="order-2 mx-3 mt-1.5 flex items-center justify-center gap-1.5 font-ui text-[12px] font-extrabold land:mx-2"
+              className="order-2 mx-3 mt-1.5 flex items-center justify-center gap-1.5 font-display text-[14px] land:mx-2"
               aria-label="Steps"
               data-testid="sauce-steps"
               data-now={step.n}
@@ -1284,7 +1285,7 @@ function Round({
             <p
               key={note.text}
               className={cn(
-                "sauce-pop order-3 mx-auto mt-1 rounded-full px-3 py-0.5 font-ui text-[13px] font-extrabold",
+                "sauce-pop order-3 mx-auto mt-1 rounded-full px-3 py-0.5 font-display text-[15px]",
                 note.tone === "good" && "bg-[#e4f1d6] text-[#2f6b1f]",
                 note.tone === "bad" && "bg-[#fbd9cf] text-[#a02a14]",
                 note.tone === "info" && "bg-[#f7edd7] text-walnut-dark",
@@ -1297,7 +1298,7 @@ function Round({
             <p
               data-testid="sauce-step"
               data-step={step.n}
-              className="order-3 mx-3 mt-1 flex items-center gap-2 rounded-full bg-[#2f2118]/80 px-2 py-0.5 land:mx-2 font-ui text-[12.5px] font-extrabold text-ivory"
+              className="order-3 mx-3 mt-1 flex items-center gap-2 rounded-full bg-[#2f2118]/80 px-2 py-0.5 land:mx-2 font-display text-[14.5px] text-ivory"
             >
               <span
                 aria-hidden
@@ -1337,7 +1338,7 @@ function Round({
                           setTab(t.id);
                         }}
                         className={cn(
-                          "flex min-h-12 flex-col items-center justify-center rounded-xl border-2 px-0.5 font-ui text-[11px] font-extrabold leading-[12px] text-ivory disabled:opacity-45",
+                          "flex min-h-12 flex-col items-center justify-center rounded-xl border-2 px-0.5 font-display text-[13px] leading-[12px] text-ivory disabled:opacity-45",
                           tabNow === t.id
                             ? "border-[#ffd25a] bg-[#7a4a22] shadow-[0_0_8px_rgba(255,210,90,0.55)]"
                             : "border-transparent bg-[#8a5a2c]",
@@ -1396,7 +1397,7 @@ function Round({
                   data-testid="sauce-taste"
                   disabled={volume <= 0 || tastesLeft <= 0}
                   onClick={doTaste}
-                  className="press flex h-12 items-center justify-center gap-1.5 rounded-2xl border border-walnut/30 bg-ivory/90 font-ui text-[14px] font-extrabold text-walnut disabled:opacity-45"
+                  className="press flex h-12 items-center justify-center gap-1.5 rounded-2xl border border-walnut/30 bg-ivory/90 font-display text-[15px] text-walnut disabled:opacity-45"
                 >
                   {seal ? (
                     <Sprite sheet="wax-seals" index={sealIndex} emoji="🥄" className="h-6" />
@@ -1622,7 +1623,7 @@ function PantryTile({
         {wait ? (
           <span
             data-testid="sauce-oil-wait"
-            className="pointer-events-none absolute left-1/2 top-[42%] z-10 -translate-x-1/2 whitespace-nowrap rounded-full bg-[#a8321f] px-1.5 py-0.5 font-ui text-[9.5px] font-extrabold text-ivory shadow-soft"
+            className="pointer-events-none absolute left-1/2 top-[42%] z-10 -translate-x-1/2 whitespace-nowrap rounded-full bg-[#a8321f] px-1.5 py-0.5 font-display text-[11.5px] text-ivory shadow-soft"
           >
             ⏳ whisk
           </span>
@@ -1644,7 +1645,7 @@ function PantryTile({
         />
         <span
           className={cn(
-            "relative z-[2] -mt-0.5 flex min-h-[28px] w-full items-center justify-center whitespace-normal break-words rounded-md border px-0.5 text-center font-ui text-[11px] font-extrabold leading-[13px] text-walnut-dark shadow-[0_2px_0_rgba(60,30,10,0.45)] land:text-[12px]",
+            "relative z-[2] -mt-0.5 flex min-h-[28px] w-full items-center justify-center whitespace-normal break-words rounded-md border px-0.5 text-center font-display text-[13px] leading-[13px] text-walnut-dark shadow-[0_2px_0_rgba(60,30,10,0.45)] land:text-[12px]",
             // (a short upright screen: the tag is smaller and lies over the foot of the picture, so the product can be seen)
             "group-data-[tags=slim]/sauce:min-h-[22px] group-data-[tags=slim]/sauce:text-[10px] group-data-[tags=slim]/sauce:leading-[11px]",
             "group-data-[tags=over]/sauce:-mt-[7px] group-data-[tags=over]/sauce:min-h-[19px] group-data-[tags=over]/sauce:text-[9px] group-data-[tags=over]/sauce:leading-[9.5px]",
@@ -1659,21 +1660,21 @@ function PantryTile({
           <span
             aria-hidden
             data-testid={`sauce-want-${item.id}`}
-            className="absolute left-0.5 top-0.5 z-[3] rounded-full bg-[#e0a21c] px-1 font-ui text-[9.5px] font-black leading-[14px] text-walnut-dark"
+            className="absolute left-0.5 top-0.5 z-[3] rounded-full bg-[#e0a21c] px-1 font-display text-[11.5px] leading-[14px] text-walnut-dark"
           >
             {need < 1 ? "pinch" : `+${need}`}
           </span>
         ) : need === 0 ? (
           <span
             aria-hidden
-            className="absolute left-0.5 top-0.5 z-[3] grid h-[15px] w-[15px] place-items-center rounded-full bg-[#5a9a3f] font-ui text-[10px] font-black leading-none text-white"
+            className="absolute left-0.5 top-0.5 z-[3] grid h-[15px] w-[15px] place-items-center rounded-full bg-[#5a9a3f] font-display text-[12px] leading-none text-white"
           >
             ✓
           </span>
         ) : null}
         {count > 0 ? (
           <span
-            className="absolute right-0.5 top-0.5 z-[3] grid h-[17px] min-w-[17px] place-items-center rounded-full bg-[#d23b2a] px-1 font-ui text-[10px] font-black leading-none text-white"
+            className="absolute right-0.5 top-0.5 z-[3] grid h-[17px] min-w-[17px] place-items-center rounded-full bg-[#d23b2a] px-1 font-display text-[12px] leading-none text-white"
             data-testid={`sauce-count-${item.id}`}
           >
             {Number.isInteger(count) ? count : count.toFixed(2).replace(/0$/, "")}
@@ -1712,7 +1713,7 @@ function PantryTile({
       {wait ? (
         <span
           data-testid="sauce-oil-wait"
-          className="pointer-events-none absolute left-1/2 top-[42%] z-10 -translate-x-1/2 whitespace-nowrap rounded-full bg-[#a8321f] px-1.5 py-0.5 font-ui text-[9.5px] font-extrabold text-ivory shadow-soft"
+          className="pointer-events-none absolute left-1/2 top-[42%] z-10 -translate-x-1/2 whitespace-nowrap rounded-full bg-[#a8321f] px-1.5 py-0.5 font-display text-[11.5px] text-ivory shadow-soft"
         >
           ⏳ whisk
         </span>
@@ -1735,28 +1736,28 @@ function PantryTile({
           style={{ height: 30 }}
         />
       </span>
-      <span className="mt-px w-full truncate text-center font-ui text-[10px] font-extrabold leading-none text-walnut-dark">
+      <span className="mt-px w-full truncate text-center font-display text-[12px] leading-none text-walnut-dark">
         {item.name}
       </span>
       {need !== null && need > 0 ? (
         <span
           aria-hidden
           data-testid={`sauce-want-${item.id}`}
-          className="absolute left-0.5 top-0.5 rounded-full bg-[#e0a21c] px-1 font-ui text-[9.5px] font-black leading-[14px] text-walnut-dark"
+          className="absolute left-0.5 top-0.5 rounded-full bg-[#e0a21c] px-1 font-display text-[11.5px] leading-[14px] text-walnut-dark"
         >
           {need < 1 ? "pinch" : `+${need}`}
         </span>
       ) : need === 0 ? (
         <span
           aria-hidden
-          className="absolute left-0.5 top-0.5 grid h-[15px] w-[15px] place-items-center rounded-full bg-[#5a9a3f] font-ui text-[10px] font-black leading-none text-white"
+          className="absolute left-0.5 top-0.5 grid h-[15px] w-[15px] place-items-center rounded-full bg-[#5a9a3f] font-display text-[12px] leading-none text-white"
         >
           ✓
         </span>
       ) : null}
       {count > 0 ? (
         <span
-          className="absolute right-0.5 top-0.5 grid h-[17px] min-w-[17px] place-items-center rounded-full bg-[#d23b2a] px-1 font-ui text-[10px] font-black leading-none text-white"
+          className="absolute right-0.5 top-0.5 grid h-[17px] min-w-[17px] place-items-center rounded-full bg-[#d23b2a] px-1 font-display text-[12px] leading-none text-white"
           data-testid={`sauce-count-${item.id}`}
         >
           {Number.isInteger(count) ? count : count.toFixed(2).replace(/0$/, "")}
@@ -2171,7 +2172,7 @@ function ResultPanel({
               className="mx-auto mt-2 w-full rounded-xl bg-[#7a2a1d]/10 px-2.5 py-1.5 text-left"
               data-testid="sauce-why"
             >
-              <p className="font-ui text-[11px] font-black uppercase tracking-wide text-[#8a3a22]">
+              <p className="font-display text-[13px] uppercase tracking-wide text-[#8a3a22]">
                 Why not 3 stars
               </p>
               {result.reasons.map((r) => (
@@ -2356,6 +2357,13 @@ function HowTo({ tool, onDone }: { tool: string; onDone: () => void }) {
         <p className="text-center font-display text-[20px] font-extrabold text-walnut-dark">
           Sauce Station
         </p>
+        <GestureRow
+          steps={[
+            { g: "tap", word: "Pour" },
+            { g: "stir", word: "Blend" },
+            { g: "hold", word: "Bottle" },
+          ]}
+        />
         <ul className="mt-2 space-y-1.5 land:grid land:grid-cols-3 land:gap-1.5 land:space-y-0">
           {rows.map((r) => (
             <li key={r.title} className="flex items-center gap-2 rounded-2xl bg-white/60 p-2">
@@ -2363,9 +2371,7 @@ function HowTo({ tool, onDone }: { tool: string; onDone: () => void }) {
                 {r.icon}
               </span>
               <span className="min-w-0">
-                <span className="block font-ui text-[14px] font-extrabold text-walnut-dark">
-                  {r.title}
-                </span>
+                <span className="block font-display text-[15px] text-walnut-dark">{r.title}</span>
                 <span className="block font-ui text-[12.5px] text-walnut/75">{r.line}</span>
               </span>
             </li>

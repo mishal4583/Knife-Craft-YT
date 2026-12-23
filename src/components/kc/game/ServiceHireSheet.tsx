@@ -1,5 +1,7 @@
 import { KButton } from "../common/primitives";
 import { PointerHand } from "../common/PointerHand";
+import { InfoTip } from "../common/InfoTip";
+import { ToonCard, ToonRibbon } from "../toon/Toon";
 import { StaffPortrait } from "../business/StaffCard";
 import { staffPortraitFile } from "../business/staffPortraits";
 import { formatUsd } from "@/game/money";
@@ -18,32 +20,37 @@ export function ServiceHireSheet({
   prompt: ServiceHirePrompt;
   onHire: () => void;
 }) {
+  // Cartoon look (plan 2026-12-23, Phase 3): a warm scrim (the old walnut-black one turned the cream card behind it grey-brown), a parchment card with an "orange = spend / hire"
+  // button, a big portrait, one line and the longer explanation behind the info button.
   return (
     <div
       data-testid="service-hire"
       data-hire-role={prompt.role}
-      className="absolute inset-0 z-[80] flex items-end justify-center bg-walnut-dark/45 p-3 sm:items-center"
+      className="absolute inset-0 z-[80] flex items-end justify-center bg-[rgb(110_62_18/0.16)] p-3 sm:items-center"
     >
-      <div className="w-full max-w-[360px] rounded-[22px] border-2 border-copper/50 bg-ivory p-3 shadow-lift">
+      <ToonCard className="relative w-full max-w-[360px] px-4 pb-3 pt-7">
+        <ToonRibbon tone="orange" className="absolute -top-5 left-1/2 -translate-x-1/2">
+          Needed!
+        </ToonRibbon>
         <div className="flex items-center gap-3">
           <span
-            className="h-16 w-16 shrink-0 overflow-hidden rounded-full border-2 border-copper/40 bg-walnut/10"
+            className="h-[84px] w-[84px] shrink-0 overflow-hidden rounded-full border-[3px] border-[var(--toon-outline)] bg-[var(--toon-well)] shadow-[0_3px_0_var(--toon-outline)]"
             data-hire-portrait={prompt.role}
           >
             <StaffPortrait
               file={staffPortraitFile(prompt.role)}
               name={prompt.name}
               emoji={prompt.role === "server" ? "🤵" : "🧾"}
-              className="h-full w-full text-[30px]"
+              className="h-full w-full text-[38px]"
             />
           </span>
           <div className="min-w-0 flex-1">
-            <p className="font-display text-[16px] font-extrabold leading-snug text-walnut-dark">
+            <p className="font-display text-[19px] leading-tight text-[var(--toon-ink)]">
               {prompt.title}
             </p>
-            <p className="mt-0.5 font-hand text-[16px] leading-snug text-walnut/80">
+            <InfoTip label={`About the ${prompt.name}`} className="-ml-2">
               {prompt.gain}
-            </p>
+            </InfoTip>
           </div>
         </div>
         <div className="mt-3 flex items-center gap-2 pb-9">
@@ -55,12 +62,12 @@ export function ServiceHireSheet({
             >
               <PointerHand size={36} />
             </span>
-            <KButton full variant="sage" className="min-h-12" onClick={onHire}>
+            <KButton full variant="orange" size="lg" onClick={onHire}>
               Hire {prompt.name} · {formatUsd(prompt.fee)}
             </KButton>
           </div>
         </div>
-      </div>
+      </ToonCard>
     </div>
   );
 }

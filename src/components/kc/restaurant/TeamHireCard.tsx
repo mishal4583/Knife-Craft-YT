@@ -31,7 +31,7 @@ export function TeamHireCard({
     <div data-testid="team-hire">
       <Panel tone="cream" className="p-3">
         <div className="flex items-center justify-between gap-2">
-          <p className="font-ui text-[12px] font-extrabold uppercase tracking-[0.12em] text-copper">
+          <p className="font-display text-[14.5px] uppercase tracking-[0.05em] text-copper">
             🧑‍🤝‍🧑 Hire your team
           </p>
           <InfoTip label="About your team">
@@ -66,7 +66,7 @@ export function TeamHireCard({
               <div className="relative shrink-0">
                 <KButton
                   size="sm"
-                  variant="sage"
+                  variant="orange"
                   className="min-h-12 shrink-0"
                   disabled={!o.affordable}
                   onClick={() => {

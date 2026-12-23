@@ -45,9 +45,9 @@ function InspectorFace({ pose, width }: { pose: InspectorPose; width: number }) 
   );
 }
 const GRADE_TONE: Record<InspectorGrade, string> = {
-  A: "bg-sage text-ivory",
-  B: "bg-gold text-walnut-dark",
-  C: "bg-tomato text-ivory",
+  A: "border-[#1d5214] bg-[radial-gradient(circle_at_35%_28%,#8fe05e,#3fae3a)] text-white [text-shadow:0_2px_0_#1d5214]",
+  B: "border-[#8a5a10] bg-[radial-gradient(circle_at_35%_28%,#ffe27a,#e8a21c)] text-[#4a2610] [text-shadow:0_1px_0_rgb(255_255_255/0.5)]",
+  C: "border-[#7a1a0c] bg-[radial-gradient(circle_at_35%_28%,#f07a5a,#c0341e)] text-white [text-shadow:0_2px_0_#7a1a0c]",
 };
 
 function Rows({
@@ -67,27 +67,34 @@ function Rows({
           key={r.id}
           data-check={r.id}
           data-verdict={r.verdict}
-          className="flex min-h-12 items-center gap-2 rounded-xl bg-ivory/70 px-2.5 py-1"
+          className={cn(
+            "flex min-h-12 items-center gap-2 rounded-xl border-2 px-2.5 py-1",
+            r.verdict === "PASS"
+              ? "border-[#4a8a3a]/70 bg-[#e3f4bd]"
+              : r.verdict === "FAIL"
+                ? "border-[#a8321c]/70 bg-[#fbd2c4]"
+                : "border-[#b8701a]/70 bg-[#fde6b0]",
+          )}
         >
           <span
             className={cn(
-              "w-5 text-center font-ui text-[14px] font-black",
+              "grid h-6 w-6 shrink-0 place-items-center rounded-full border-2 font-display text-[14px] leading-none text-white [text-shadow:0_1px_0_rgb(0_0_0/0.35)]",
               r.verdict === "PASS"
-                ? "text-sage"
+                ? "border-[#1d5214] bg-[#3fae3a]"
                 : r.verdict === "FAIL"
-                  ? "text-tomato"
-                  : "text-copper",
+                  ? "border-[#7a1a0c] bg-[#d94a32]"
+                  : "border-[#8a3a0c] bg-[#e8782a]",
             )}
           >
             {MARK[r.verdict]}
           </span>
-          <span className="flex-1 font-ui text-[13px] font-bold leading-tight text-walnut-dark">
+          <span className="flex-1 font-display text-[15.5px] leading-tight text-[var(--toon-ink)]">
             {ICON[r.id]} {r.glance}
           </span>
           {onFix && r.verdict !== "PASS" ? (
             <KButton
               size="sm"
-              variant="ghost"
+              variant="orange"
               className="min-h-12 shrink-0 px-3"
               data-testid={`psc-inspector-fix-${r.id}`}
               onClick={() => onFix(r.id)}
@@ -120,7 +127,7 @@ export function HealthInspectorCard({
     const v = view.visit;
     return (
       <div
-        className="mb-2 rounded-2xl border border-walnut/15 bg-ivory/80 p-3"
+        className="toon-card mb-3 rounded-2xl p-3"
         data-testid="psc-inspector"
         data-status="done"
         data-grade={v.grade}
@@ -128,7 +135,7 @@ export function HealthInspectorCard({
         <div className="flex items-center gap-3">
           <span
             className={cn(
-              "grid h-14 w-14 shrink-0 place-items-center rounded-2xl font-display text-[30px] font-black shadow-lift",
+              "grid h-16 w-16 shrink-0 place-items-center rounded-full border-[3px] font-display text-[36px] leading-none shadow-[0_3px_0_var(--toon-outline),inset_0_0_0_3px_rgb(255_255_255/0.28)]",
               GRADE_TONE[v.grade],
             )}
           >
@@ -136,7 +143,7 @@ export function HealthInspectorCard({
           </span>
           <InspectorFace pose={inspectorPoseFor(v.grade)} width={44} />
           <div className="min-w-0 flex-1">
-            <p className="flex items-center gap-1.5 font-ui text-[13.5px] font-extrabold text-walnut-dark">
+            <p className="flex items-center gap-1.5 font-display text-[16px] leading-tight text-[var(--toon-ink)]">
               Health inspection · Grade {v.grade}
               <InfoTip label="About the health inspector">
                 He grades the restaurant as it is: cleaning, expired food, fridge room, soap and
@@ -167,7 +174,7 @@ export function HealthInspectorCard({
   }
   return (
     <div
-      className="mb-2 rounded-2xl border border-copper/40 bg-gold/15 p-3"
+      className="toon-card mb-3 rounded-2xl p-3"
       id="psc-inspector"
       data-testid="psc-inspector"
       data-status="due"
@@ -176,7 +183,7 @@ export function HealthInspectorCard({
       <div className="flex items-center gap-2.5">
         <InspectorFace pose="arrival" width={52} />
         <div className="min-w-0 flex-1">
-          <p className="flex items-center gap-1.5 font-ui text-[13.5px] font-extrabold text-walnut-dark">
+          <p className="flex items-center gap-1.5 font-display text-[16px] leading-tight text-[var(--toon-ink)]">
             Health inspector at the door
             <InfoTip label="About the health inspector">
               He grades the restaurant as it is right now. Fix what you can first, then let him in.
@@ -197,8 +204,8 @@ export function HealthInspectorCard({
       <Rows rows={view.rows} onFix={onFix} cleanerShort={cleanerShort} />
       <KButton
         full
-        variant="copper"
-        className="mt-2 h-auto min-h-12 py-2 leading-tight"
+        variant="green"
+        className="mt-3 h-auto min-h-12 py-2 leading-tight"
         data-testid="psc-inspector-let-in"
         onClick={onLetIn}
       >

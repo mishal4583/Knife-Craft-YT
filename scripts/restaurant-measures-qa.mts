@@ -582,7 +582,8 @@ console.log("A. Audit fixes (2026-10-08)");
   const check = read("src/components/kc/restaurant/PreServiceCheck.tsx");
   const shop = read("src/components/kc/Shop.tsx");
   assert(
-    /ready to prepare · \$\{payText\(save, todayLevel\)\}/.test(kitchen) &&
+    // RULE CHANGE (cartoon plan 2026-12-23): the Next Customer card shows the pay as a coin and a number (`readyLine`), the words "ready to prepare · about" kept as screen-reader text; the pay still comes from `payText(save, todayLevel)`
+    /readyLine\("ready to prepare", payText\(save, todayLevel\)\)/.test(kitchen) &&
       /ready to prepare · \$\{payText\(save, level\)\}/.test(kitchen) &&
       /\{canOpen && !completed \? \(/.test(kitchen) &&
       // RULE CHANGE 2026-11-21 (found by the deep check): the rank card's cap is now `max-w-[calc(100%-84px)]` upright and `land:max-w-[64%]` in a wide window (the wide-window pass, 2026-11-19 / 20)

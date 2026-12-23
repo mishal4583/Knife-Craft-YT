@@ -199,7 +199,7 @@ function PaceTile({
         "flex min-h-[76px] flex-wrap items-center gap-x-2.5 gap-y-1.5 rounded-2xl border px-3 py-2",
         strong
           ? "bz-hot"
-          : "border-[#ebd2a0] bg-[linear-gradient(180deg,#fffaf0,#fcefd6)] shadow-[inset_0_1px_0_rgba(255,255,255,0.8)]",
+          : "border-[#ebd2a0] bg-[linear-gradient(180deg,#f2dfb8,#efd5a4)] shadow-[inset_0_1px_0_rgba(255,255,255,0.8)]",
       )}
     >
       <span className="flex items-center gap-2">

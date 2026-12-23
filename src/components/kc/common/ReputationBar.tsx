@@ -120,7 +120,7 @@ export function RankUpChip({
     <span
       data-testid={short ? "rank-up-chip-short" : "rank-up-chip"}
       className={cn(
-        "inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full border border-[#9bd061]/70 bg-[#233a14]/85 py-[3px] font-ui text-[11px] font-extrabold leading-none text-[#d8f3ae]",
+        "inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full border border-[#9bd061]/70 bg-[#233a14]/85 py-[3px] font-display text-[11px] leading-none text-[#d8f3ae]",
         bar.state === "close" && "kc-rep-close",
         short ? "px-1.5" : "px-2",
         className,
@@ -177,7 +177,7 @@ export function PlateHeading({ className }: { className?: string }) {
   return (
     <p
       className={cn(
-        "flex items-center justify-center gap-1.5 font-ui text-[10px] font-extrabold uppercase tracking-[0.18em] text-[#f3c65a]",
+        "flex items-center justify-center gap-1.5 font-display text-[11px] uppercase tracking-[0.05em] text-[#f3c65a]",
         className,
       )}
     >

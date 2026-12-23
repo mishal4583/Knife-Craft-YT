@@ -19,7 +19,7 @@ export function RequiredToolCard({ need, onBuy }: { need: ToolNeed; onBuy: () =>
       data-item={need.id}
       data-kind={need.kind}
     >
-      <p className="flex items-center gap-1.5 font-ui text-[11px] font-extrabold uppercase tracking-[0.12em] text-copper">
+      <p className="flex items-center gap-1.5 font-display text-[13.5px] uppercase tracking-[0.05em] text-copper">
         {knife ? "🔪 Time for a better knife" : "🪵 Time for a better board"}
         <InfoTip label="Why this is needed">
           A restaurant with money to spare keeps its tools sharp. This one is asked for only when
@@ -69,7 +69,7 @@ export function RequiredToolEquipCard({
       data-item={need.id}
       data-kind={need.kind}
     >
-      <p className="flex items-center gap-1.5 font-ui text-[11px] font-extrabold uppercase tracking-[0.12em] text-copper">
+      <p className="flex items-center gap-1.5 font-display text-[13.5px] uppercase tracking-[0.05em] text-copper">
         {knife ? "🔪 Put your new knife in hand" : "🪵 Put your new board in use"}
         <InfoTip label="Why this is needed">
           You own a better one, but the plain starter is still in use. Equipping it is free and

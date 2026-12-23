@@ -49,7 +49,7 @@ export function StaffStatus({
   return (
     <span
       className={cn(
-        "inline-flex w-fit max-w-full items-center gap-1 whitespace-nowrap rounded-full border px-2 py-0.5 font-ui text-[11px] font-black uppercase tracking-[0.04em] shadow-soft",
+        "inline-flex w-fit max-w-full items-center gap-1 whitespace-nowrap rounded-full border px-2 py-0.5 font-display text-[13px] uppercase tracking-[0.04em] shadow-soft",
         tone === "hired" && "border-olive/50 bg-olive text-ivory",
         tone === "needed" && "border-copper/50 bg-copper text-ivory",
         tone === "locked" && "border-walnut/20 bg-ivory text-walnut/70",
@@ -64,7 +64,7 @@ export function StaffStatus({
 export function StaffPay({ now, later }: { now: ReactNode; later?: string | null }) {
   return (
     <div className="min-w-0">
-      <p className="flex items-center gap-1 font-ui text-[13px] font-black leading-tight text-copper">
+      <p className="flex items-center gap-1 font-display text-[15px] leading-tight text-copper">
         <span aria-hidden className="text-[14px]">
           🪙
         </span>
@@ -194,10 +194,7 @@ export function StaffRow({
           <p className="font-display text-[15px] font-black leading-tight text-walnut-dark">
             {title}
             {subtitle ? (
-              <span className="font-ui text-[12.5px] font-extrabold text-walnut/70">
-                {" "}
-                · {subtitle}
-              </span>
+              <span className="font-display text-[14.5px] text-walnut/70"> · {subtitle}</span>
             ) : null}
           </p>
           {status || info ? (

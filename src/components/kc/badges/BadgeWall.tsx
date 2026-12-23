@@ -30,7 +30,7 @@ export function BadgeWall({ save, onOpenBadges }: { save: SaveData; onOpenBadges
   return (
     <section data-testid="badge-wall" aria-label="Wall of Fame">
       <button type="button" onClick={onOpenBadges} className="press block w-full text-left">
-        <span className="block text-center font-ui text-[12px] font-extrabold uppercase tracking-[0.14em] text-copper">
+        <span className="block text-center font-display text-[14.5px] uppercase tracking-[0.05em] text-copper">
           Wall of Fame
         </span>
         <span className="relative mx-auto mt-1 block aspect-[760/360] w-full max-w-[560px]">

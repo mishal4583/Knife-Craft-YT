@@ -125,7 +125,7 @@ export function SauceShelf({
         </Plaque>
         <Plaque
           testId="sauce-shelf-count"
-          className="h-12 min-w-[84px] px-2 font-ui text-[16px] font-black tabular-nums text-ivory"
+          className="h-12 min-w-[84px] px-2 font-display text-[17px] tabular-nums text-ivory"
         >
           🍾 {n}/{SAUCES.length}
         </Plaque>

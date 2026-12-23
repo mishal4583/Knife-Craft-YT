@@ -34,7 +34,7 @@ function DatePage({ n }: { n: number }) {
           </span>
         }
       />
-      <span className="relative mt-1.5 font-display text-[13px] font-black leading-none text-walnut-dark">
+      <span className="relative mt-1.5 font-story text-[13px] font-black leading-none text-walnut-dark">
         {n}
       </span>
     </span>
@@ -99,7 +99,7 @@ export function BusinessHistory({ save }: { save: SaveData }) {
               </Chip>
             </p>
             <div
-              className="bz-thead mt-3 hidden min-h-11 grid-cols-4 items-center px-4 font-display text-[15px] font-black @min-[620px]:grid"
+              className="bz-thead mt-3 hidden min-h-11 grid-cols-4 items-center px-4 font-story text-[15px] font-black @min-[620px]:grid"
               aria-hidden
             >
               <span className="flex items-center gap-2">
@@ -155,7 +155,7 @@ function DayRow({
 }) {
   return (
     <div
-      className={cn("rounded-[14px]", zebra ? "bg-[#f3dfb6]/55" : "bg-[#fff6e6]/70")}
+      className={cn("rounded-[14px]", zebra ? "bg-[#f3dfb6]/55" : "bg-[#f1dab1]/70")}
       data-history-day={d.day}
     >
       <button
@@ -164,7 +164,7 @@ function DayRow({
         aria-expanded={open}
         onClick={onToggle}
       >
-        <span className="flex items-center gap-2.5 font-display text-[16px] font-black">
+        <span className="flex items-center gap-2.5 font-story text-[16px] font-black">
           <DatePage n={d.day} />
           Day {d.day}
         </span>

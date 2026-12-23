@@ -40,13 +40,11 @@ export function BulkPresets({
           >
             <CrateIcon size={22} full={i === 0} />
             <span className="flex min-w-0 flex-col items-start leading-tight">
-              <span className="truncate font-ui text-[13px] font-black text-walnut-dark">
+              <span className="truncate font-display text-[15px] text-walnut-dark">
                 {q} {label}
               </span>
               {d > 0 ? (
-                <span className="font-ui text-[12px] font-black text-olive">
-                  −{Math.round(d * 100)}%
-                </span>
+                <span className="font-display text-[14px] text-olive">−{Math.round(d * 100)}%</span>
               ) : null}
             </span>
           </button>

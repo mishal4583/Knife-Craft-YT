@@ -216,7 +216,7 @@ export function MarketIngredients({
         />
       ) : null}
       <Panel className="p-3">
-        <div className="flex items-center justify-between gap-2 font-ui text-[12.5px] font-extrabold text-walnut-dark">
+        <div className="flex items-center justify-between gap-2 font-display text-[14.5px] text-walnut-dark">
           <span className="flex items-center gap-1.5">
             ❄️ {fridge.name}
             <InfoTip label="Where the stock goes">
@@ -265,7 +265,7 @@ export function MarketIngredients({
       {event ? (
         <Panel tone="cream" className="p-3">
           <div className="flex items-center justify-between gap-2">
-            <p className="font-ui text-[12px] font-extrabold uppercase tracking-[0.12em] text-copper">
+            <p className="font-display text-[14.5px] uppercase tracking-[0.05em] text-copper">
               🚚 Today · {event.name}
             </p>
             <InfoTip label={`About ${event.name}`}>
@@ -290,7 +290,7 @@ export function MarketIngredients({
             onClick={() => setGroup(g.category)}
             aria-pressed={group === g.category}
             className={cn(
-              "press h-12 min-w-12 shrink-0 rounded-full border px-3.5 font-ui text-[12.5px] font-extrabold",
+              "press h-12 min-w-12 shrink-0 rounded-full border px-3.5 font-display text-[14.5px]",
               group === g.category
                 ? "wood border-walnut-dark/50 text-ivory"
                 : "card-warm border-walnut/15 text-walnut-dark",

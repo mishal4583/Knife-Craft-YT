@@ -371,6 +371,7 @@ export const GAME_ART: Readonly<Record<string, readonly string[]>> = {
     "business/sauce/labels.webp",
   ],
   "car-park": [
+    "toon/scenes/carpark-tall.webp",
     "business/carpark/car-park-backdrop.webp",
     "business/carpark/neighbour-happy.webp",
     "business/carpark/heart-full.webp",

@@ -32,7 +32,7 @@ export function BusinessPaymentLines({
         </div>
       ))}
       <div className="flex items-center justify-between border-t border-walnut/15 pt-1">
-        <p className="font-ui text-[12px] font-extrabold uppercase tracking-[0.14em] text-walnut-dark">
+        <p className="font-display text-[14.5px] uppercase tracking-[0.05em] text-walnut-dark">
           {paid ? "Customer Paid" : "Customer Pays"}
         </p>
         <p className="font-display text-[18px] font-black text-walnut-dark">

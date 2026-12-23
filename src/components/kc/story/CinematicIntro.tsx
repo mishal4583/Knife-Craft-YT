@@ -326,7 +326,7 @@ function CinematicDialogue({ line, leaving }: { line: CinematicLine | null; leav
               {line.speaker}
             </p>
           ) : null}
-          <p className="mx-auto mt-1 max-w-[440px] font-hand text-[31px] font-bold leading-tight text-[#fff6e6] [text-shadow:0_2px_10px_rgba(0,0,0,0.75)]">
+          <p className="mx-auto mt-1 max-w-[440px] font-script text-[31px] font-bold leading-tight text-[#fff6e6] [text-shadow:0_2px_10px_rgba(0,0,0,0.75)]">
             {line.text}
           </p>
         </div>

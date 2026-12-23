@@ -42,12 +42,10 @@ function Stat({
   icon?: ReactNode;
 }) {
   return (
-    <div className="flex min-w-0 items-center gap-3 rounded-[14px] border border-[#ebd2a0] bg-[linear-gradient(180deg,#fffaf0,#fcefd6)] px-2.5 py-2">
+    <div className="flex min-w-0 items-center gap-3 rounded-[14px] border border-[#ebd2a0] bg-[linear-gradient(180deg,#f2dfb8,#efd5a4)] px-2.5 py-2">
       {icon ? <span className="grid w-10 shrink-0 place-items-center">{icon}</span> : null}
       <span className="min-w-0">
-        <span className="block truncate font-ui text-[12px] font-extrabold text-walnut/70">
-          {label}
-        </span>
+        <span className="block truncate font-display text-[14px] text-walnut/70">{label}</span>
         <span className="block truncate font-display text-[19px] font-black leading-tight text-walnut-dark tabular-nums">
           {value}
         </span>

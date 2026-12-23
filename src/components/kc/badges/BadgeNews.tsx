@@ -92,7 +92,7 @@ export function BadgeNews({
     <div
       role="status"
       data-testid="badges-already"
-      className="pointer-events-none fixed left-1/2 top-12 z-[80] w-max max-w-[92vw] -translate-x-1/2 rounded-full border border-gold/70 bg-walnut-dark/95 px-3 py-1.5 text-center font-ui text-[12.5px] font-extrabold text-gold shadow-lift"
+      className="pointer-events-none fixed left-1/2 top-12 z-[80] w-max max-w-[92vw] -translate-x-1/2 rounded-full border border-gold/70 bg-walnut-dark/95 px-3 py-1.5 text-center font-display text-[14.5px] text-gold shadow-lift"
     >
       {already} skill {already === 1 ? "badge" : "badges"} already earned · see Achievements
     </div>

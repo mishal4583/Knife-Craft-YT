@@ -121,7 +121,7 @@ export function CollectionBook({
         {found ? (
           <Panel
             tone="cream"
-            className="mt-2 px-3 py-2 text-center font-ui text-[14px] font-extrabold text-walnut-dark"
+            className="mt-2 px-3 py-2 text-center font-display text-[15px] text-walnut-dark"
             data-testid="collection-found"
           >
             You found: {found.name}!

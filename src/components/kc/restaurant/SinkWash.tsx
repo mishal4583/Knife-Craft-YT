@@ -66,7 +66,7 @@ export function SinkWash({
             onClick={openSink}
             data-testid="sink-wash"
             className={cn(
-              "press min-h-12 shrink-0 rounded-full border border-walnut-dark/30 bg-[linear-gradient(170deg,var(--color-gold),var(--color-copper))] px-3 font-ui text-[12.5px] font-extrabold text-ivory",
+              "press min-h-12 shrink-0 rounded-full border border-walnut-dark/30 bg-[linear-gradient(170deg,var(--color-gold),var(--color-copper))] px-3 font-display text-[14.5px] text-ivory",
               className,
             )}
           >
@@ -88,7 +88,7 @@ export function SinkWash({
             🫧
           </span>
           <div className="min-w-0 flex-1">
-            <p className="font-ui text-[12.5px] font-extrabold leading-tight text-walnut-dark">
+            <p className="font-display text-[14.5px] leading-tight text-walnut-dark">
               {pieces} in the sink
             </p>
             <p
@@ -104,7 +104,7 @@ export function SinkWash({
           <button
             type="button"
             onClick={openSink}
-            className="press min-h-12 shrink-0 rounded-full border border-walnut-dark/30 bg-[linear-gradient(170deg,var(--color-gold),var(--color-copper))] px-3 font-ui text-[12px] font-extrabold text-ivory"
+            className="press min-h-12 shrink-0 rounded-full border border-walnut-dark/30 bg-[linear-gradient(170deg,var(--color-gold),var(--color-copper))] px-3 font-display text-[14px] text-ivory"
           >
             🧽 Wash ›
           </button>
@@ -220,7 +220,7 @@ function DishwashingCard({
                 <span
                   key={l.id}
                   title={item?.name ?? l.id}
-                  className="rounded-full border border-walnut/15 bg-ivory px-2 py-0.5 font-ui text-[12.5px] font-extrabold text-walnut-dark"
+                  className="rounded-full border border-walnut/15 bg-ivory px-2 py-0.5 font-display text-[14.5px] text-walnut-dark"
                 >
                   <SupplyIcon id={l.id} fallback={item?.icon ?? "🍽️"} /> ×{l.n}
                 </span>
@@ -228,7 +228,7 @@ function DishwashingCard({
             })}
           </div>
         ) : (
-          <p className="font-ui text-[13px] font-extrabold text-olive" data-testid="sink-empty">
+          <p className="font-display text-[15px] text-olive" data-testid="sink-empty">
             ✨ Sink empty · next service's dishes land here
           </p>
         )}

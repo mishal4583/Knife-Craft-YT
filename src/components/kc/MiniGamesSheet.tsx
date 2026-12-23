@@ -188,20 +188,20 @@ export function MiniGamesSheet({
                     className="absolute inset-0 h-full w-full drop-shadow-[0_4px_4px_rgba(60,15,0,0.4)]"
                   />
                   {/* (the plaque's middle sits below its chef's hat) */}
-                  <h2 className="relative flex h-full items-center justify-center whitespace-nowrap pt-[9%] font-display text-[18px] [@media(max-width:359px)]:text-[15px] font-black leading-none text-[#fff3d4] [text-shadow:0_2px_2px_rgba(60,8,0,0.75)] [@media(max-height:430px)]:text-[17px]">
+                  <h2 className="relative flex h-full items-center justify-center whitespace-nowrap pt-[9%] font-display text-[18px] [@media(max-width:359px)]:text-[15px] font-black leading-none text-[#efdaa5] [text-shadow:0_2px_2px_rgba(60,8,0,0.75)] [@media(max-height:430px)]:text-[17px]">
                     Mini-games
                   </h2>
                 </div>
               ) : (
                 <div className="relative shrink-0 rounded-[16px] border-[3px] border-[#ffd36b] bg-[linear-gradient(180deg,#d4311f,#8e130c)] px-4 py-1.5 shadow-[0_0_0_2px_#a4611a,0_4px_6px_rgba(60,15,0,0.35)]">
-                  <h2 className="whitespace-nowrap font-display text-[19px] font-black leading-none text-[#fff3d4] [text-shadow:0_2px_2px_rgba(60,8,0,0.7)]">
+                  <h2 className="whitespace-nowrap font-display text-[19px] font-black leading-none text-[#efdaa5] [text-shadow:0_2px_2px_rgba(60,8,0,0.7)]">
                     Mini-games
                   </h2>
                 </div>
               )}
               <p
                 data-testid="minigames-count"
-                className="min-w-0 whitespace-nowrap rounded-full border-2 border-[#d9ae62] [@media(max-width:359px)]:px-1.5 [@media(max-width:359px)]:text-[11px] bg-[#fff6df] px-3 py-1 font-display text-[12.5px] font-black leading-tight text-[#4a2410] shadow-sm"
+                className="min-w-0 whitespace-nowrap rounded-full border-2 border-[#d9ae62] [@media(max-width:359px)]:px-1.5 [@media(max-width:359px)]:text-[11px] bg-[#f0ddad] px-3 py-1 font-display text-[12.5px] font-black leading-tight text-[#4a2410] shadow-sm"
               >
                 {section === "cleaning"
                   ? cleaningLocked
@@ -219,7 +219,7 @@ export function MiniGamesSheet({
               data-testid="minigames-close"
               onClick={onClose}
               className={cn(
-                "press relative grid h-12 w-12 shrink-0 place-items-center rounded-full font-ui text-[22px] font-black leading-none text-white",
+                "press relative grid h-12 w-12 shrink-0 place-items-center rounded-full font-display text-[19px] leading-none text-white",
                 !has("close-button") &&
                   "border-[3px] border-[#ffd36b] bg-[radial-gradient(circle_at_40%_30%,#f2573f,#a8160c_72%)] shadow-[0_0_0_2px_#a4611a,0_4px_6px_rgba(60,15,0,0.4)] [text-shadow:0_2px_2px_rgba(60,8,0,0.6)]",
               )}
@@ -254,7 +254,7 @@ export function MiniGamesSheet({
                 className={cn(
                   "flex shrink-0 gap-1.5",
                   !tabsPainted &&
-                    "rounded-full border-[3px] border-[#ffd36b] bg-[linear-gradient(180deg,#fff1cc,#f4d391)] p-[3px] shadow-[0_0_0_2px_#a4611a,0_3px_5px_rgba(60,20,0,0.3)]",
+                    "rounded-full border-[3px] border-[#ffd36b] bg-[linear-gradient(180deg,#eed9a0,#f4d391)] p-[3px] shadow-[0_0_0_2px_#a4611a,0_3px_5px_rgba(60,20,0,0.3)]",
                 )}
               >
                 {(
@@ -299,7 +299,7 @@ export function MiniGamesSheet({
                             : "flex-1",
                         "min-w-0 whitespace-nowrap [@media(max-width:359px)]:gap-1 [@media(max-width:359px)]:text-[13px]",
                         on
-                          ? "text-[#fff6df] [text-shadow:0_1px_2px_rgba(30,0,40,0.75)]"
+                          ? "text-[#f0ddad] [text-shadow:0_1px_2px_rgba(30,0,40,0.75)]"
                           : "text-[#4a2410]",
                         on &&
                           !tabsPainted &&
@@ -338,7 +338,7 @@ export function MiniGamesSheet({
                       {t.badge ? (
                         <span
                           data-testid={`minigames-tab-badge-${t.id}`}
-                          className="relative grid h-6 min-w-6 place-items-center rounded-full bg-tomato px-1.5 font-ui text-[12px] font-black text-ivory"
+                          className="relative grid h-6 min-w-6 place-items-center rounded-full bg-tomato px-1.5 font-display text-[14px] text-ivory"
                         >
                           {t.badge}
                         </span>
@@ -472,7 +472,7 @@ function Awning({ painted }: { painted: boolean }) {
       <div
         className="h-[14px] drop-shadow-[0_3px_2px_rgba(90,30,0,0.3)]"
         style={{
-          background: `${scallop("#d3321f")} 0 0 / 54px 14px repeat-x, ${scallop("#fff0d2")} 27px 0 / 54px 14px repeat-x`,
+          background: `${scallop("#d3321f")} 0 0 / 54px 14px repeat-x, ${scallop("#efd6a4")} 27px 0 / 54px 14px repeat-x`,
         }}
       />
     </div>
@@ -643,7 +643,7 @@ function Tile({
           "relative mt-0.5 flex min-h-[30px] w-[94%] shrink-0 [@media(max-height:430px)]:mt-0 [@media(max-height:430px)]:min-h-[26px] items-center justify-center font-ui text-[clamp(9.5px,6.8cqw,15px)] font-extrabold leading-tight",
           !pill && "rounded-full bg-black/45",
           ready
-            ? "text-[#fffbe8] [text-shadow:0_1px_2px_rgba(20,70,10,0.8)]"
+            ? "text-[#f2e7b3] [text-shadow:0_1px_2px_rgba(20,70,10,0.8)]"
             : locked || !pill
               ? "text-[#fbeac2] [text-shadow:0_1px_2px_rgba(20,8,0,0.75)]"
               : "text-[#5a3a18]",
@@ -657,7 +657,7 @@ function Tile({
       {mastery ? (
         <span
           data-testid={`mg-mastery-${entry.id}`}
-          className="relative mt-0.5 block max-w-full truncate font-ui text-[11px] font-extrabold leading-tight text-[#fff1c7] [text-shadow:0_1px_2px_rgba(20,8,0,0.8)] [@media(max-height:430px)]:hidden"
+          className="relative mt-0.5 block max-w-full truncate font-display text-[13px] leading-tight text-[#fff1c7] [text-shadow:0_1px_2px_rgba(20,8,0,0.8)] [@media(max-height:430px)]:hidden"
         >
           🏅 {mastery}
         </span>
@@ -690,7 +690,7 @@ function UpNextStrip({
             onClick={() => onTap(item)}
             className={cn(
               "press flex min-h-12 w-full items-center gap-2 rounded-[14px] border-2 px-3 py-1.5 text-left shadow-sm",
-              item.mustPlay ? "border-[#e0762a] bg-[#ffe9c4]" : "border-[#d9ae62] bg-[#fff6df]",
+              item.mustPlay ? "border-[#e0762a] bg-[#ffe9c4]" : "border-[#d9ae62] bg-[#f0ddad]",
             )}
           >
             <span className="min-w-0 flex-1">
@@ -853,7 +853,7 @@ function FestivalCard({
           {/* the title: the painted ribbon on a window on its side, a small red plate otherwise */}
           <span
             className={cn(
-              "block max-w-full rounded-[14px] border-[3px] border-[#ffd36b] bg-[linear-gradient(180deg,#cf2c1b,#850f0a)] px-3 py-1 font-display text-[15px] font-black leading-tight text-[#fff3d4] shadow-[0_3px_6px_rgba(40,0,0,0.5)] [text-shadow:0_2px_2px_rgba(60,8,0,0.75)]",
+              "block max-w-full rounded-[14px] border-[3px] border-[#ffd36b] bg-[linear-gradient(180deg,#cf2c1b,#850f0a)] px-3 py-1 font-display text-[15px] font-black leading-tight text-[#efdaa5] shadow-[0_3px_6px_rgba(40,0,0,0.5)] [text-shadow:0_2px_2px_rgba(60,8,0,0.75)]",
               ribbon
                 ? "land:relative land:flex land:aspect-[480/218] land:w-[104%] land:max-w-none land:items-center land:justify-center land:rounded-none land:border-0 land:bg-transparent land:bg-none land:p-0 land:text-[min(8.8cqw,26px)] land:shadow-none"
                 : "land:w-full land:px-1 land:py-2 land:text-[min(10cqw,24px)]",
@@ -877,7 +877,7 @@ function FestivalCard({
           <span className="flex w-full flex-col items-center gap-1 land:gap-[1.5cqh]">
             <span
               data-testid="mg-festival-status"
-              className="block max-w-full rounded-full bg-[rgba(48,12,4,0.84)] px-2.5 py-0.5 font-ui text-[12px] font-extrabold leading-snug text-[#fbeac2] [@media(max-width:359px)]:px-1.5 [@media(max-width:359px)]:text-[10px] land:text-[clamp(11px,4.6cqw,15px)]"
+              className="block max-w-full rounded-full bg-[rgba(48,12,4,0.84)] px-2.5 py-0.5 font-display text-[14px] leading-snug text-[#fbeac2] [@media(max-width:359px)]:px-1.5 [@media(max-width:359px)]:text-[10px] land:text-[clamp(11px,4.6cqw,15px)]"
             >
               {waiting ? "⭐ " : locked ? "🔒 " : ""}
               <span className="inline-block first-letter:uppercase">{status}</span>
@@ -938,7 +938,7 @@ function CleaningSection({
           "relative flex min-h-[72px] w-full items-center gap-3 rounded-[18px] border-2 px-3 py-2 text-left shadow-soft",
           locked
             ? "cursor-default border-walnut/20 bg-ivory/60 text-walnut/70"
-            : "press border-[#b8873f] bg-[linear-gradient(170deg,#fffaf0,#f6e2b6)] text-walnut-dark",
+            : "press border-[#b8873f] bg-[linear-gradient(170deg,#f2dfb8,#f6e2b6)] text-walnut-dark",
         )}
       >
         <span
@@ -961,7 +961,7 @@ function CleaningSection({
         <span
           data-testid="mg-status-cleaning"
           className={cn(
-            "shrink-0 rounded-full px-2.5 py-1 font-ui text-[12px] font-extrabold leading-tight",
+            "shrink-0 rounded-full px-2.5 py-1 font-display text-[14px] leading-tight",
             locked
               ? "bg-walnut/10 text-walnut/70"
               : waiting > 0

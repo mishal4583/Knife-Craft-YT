@@ -46,7 +46,7 @@ export function AssistantCard() {
             </KButton>
           </>
         ) : (
-          <KButton variant="sage" full className="min-h-12" onClick={paige.hire}>
+          <KButton variant="green" full className="min-h-12" onClick={paige.hire}>
             Hire {ASSISTANT_NAME} · Free
           </KButton>
         )}

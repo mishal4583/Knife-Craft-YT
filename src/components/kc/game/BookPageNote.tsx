@@ -1,3 +1,4 @@
+import { InfoTip } from "../common/InfoTip";
 import { useEffect } from "react";
 import { AudioManager } from "@/game/AudioManager";
 import { VARIANT_MEMORIES, memoryFor, type PresentationTier } from "@/game/signatureDishes";
@@ -37,7 +38,7 @@ export function BookPageNote({
 
   return (
     <div
-      className="anim-pop mt-2 flex items-start gap-2.5 rounded-[16px] border border-gold/40 bg-gold/10 px-2.5 py-2 text-left"
+      className="anim-pop toon-well mt-2 flex items-center gap-2.5 px-2.5 py-2 text-left"
       data-testid="book-note"
       data-tier={tier ?? ""}
       data-variant={variant ?? ""}
@@ -57,23 +58,21 @@ export function BookPageNote({
         ) : null}
       </span>
       <span className="min-w-0">
-        <span className="block font-ui text-[10.5px] font-extrabold uppercase tracking-[0.16em] text-copper">
+        <span className="block font-display text-[16px] leading-tight text-[var(--toon-ink)]">
           📖{" "}
-          {tier === "homemade"
-            ? "A new page in the recipe book"
-            : tier
-              ? "The recipe book remembers"
-              : "A special ingredient"}
+          {tier === "homemade" ? "New page!" : tier ? "In the recipe book" : "Special ingredient"}
         </span>
-        {tier ? <TierBadge tier={tier} className="mt-0.5" /> : null}
-        {tier ? (
-          <span className="mt-0.5 block font-hand text-[14.5px] leading-snug text-walnut-dark/80">
-            {memoryFor(recipeId, tier)}
-          </span>
-        ) : null}
+        <span className="flex items-center">
+          {tier ? <TierBadge tier={tier} className="mt-0.5" /> : null}
+          {tier ? (
+            <InfoTip label="About this recipe page" className="-my-2">
+              {memoryFor(recipeId, tier)}
+            </InfoTip>
+          ) : null}
+        </span>
         {variant ? (
           <span
-            className="mt-0.5 block font-hand text-[14px] leading-snug text-walnut/75"
+            className="mt-0.5 block font-script text-[14px] leading-snug text-walnut/75"
             data-testid="book-note-variant"
           >
             Made with {withArticle(VARIANTS[variant].name)} — {VARIANT_MEMORIES[variant]}

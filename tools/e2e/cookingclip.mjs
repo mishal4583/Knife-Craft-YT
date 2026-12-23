@@ -93,7 +93,7 @@ check(
 );
 check("1e with Sound on, the clip plays with sound", v1 && v1.muted === false, v1);
 await shot(page, "cooking-1-clip");
-await page.waitForFunction(() => /KNIFE REPORT/.test(document.body.innerText), { timeout: 8000 });
+await page.waitForFunction(() => /KNIFE REPORT/i.test(document.body.innerText), { timeout: 8000 });
 check(
   "1f when it ends, the Knife Report follows and the clip is gone",
   await page.evaluate(clipGone),
@@ -105,7 +105,7 @@ check("2a the next dish gets the clip too", await cookUntilClip());
 await sleep(500);
 const t0 = Date.now();
 await page.evaluate(() => document.querySelector('[aria-label="Skip cooking"]').click());
-await page.waitForFunction(() => /KNIFE REPORT/.test(document.body.innerText), { timeout: 3000 });
+await page.waitForFunction(() => /KNIFE REPORT/i.test(document.body.innerText), { timeout: 3000 });
 check("2b SKIP › goes straight to the Knife Report", Date.now() - t0 < 1500, Date.now() - t0);
 
 // ---------- 3. tap to skip ----------
@@ -117,7 +117,7 @@ await sleep(300);
 check("3a2 a tap in the first 800 ms is ignored", await page.evaluate(clipShown));
 await sleep(500);
 await page.mouse.click(215, 500);
-await page.waitForFunction(() => /KNIFE REPORT/.test(document.body.innerText), { timeout: 3000 });
+await page.waitForFunction(() => /KNIFE REPORT/i.test(document.body.innerText), { timeout: 3000 });
 check("3b a tap on the clip skips it", await page.evaluate(clipGone));
 
 // ---------- 4. Sound off → muted ----------
@@ -156,7 +156,7 @@ check(
   v5,
 );
 await shot(page, "cooking-5-cooked");
-await page.waitForFunction(() => /KNIFE REPORT/.test(document.body.innerText), { timeout: 8000 });
+await page.waitForFunction(() => /KNIFE REPORT/i.test(document.body.innerText), { timeout: 8000 });
 check("5c when it ends, the Knife Report follows", await page.evaluate(clipGone));
 
 // ---------- 6. a fruit dish gets the fruit-cup film ----------
@@ -185,7 +185,7 @@ check(
   v6,
 );
 await shot(page, "cooking-6-fruit");
-await page.waitForFunction(() => /KNIFE REPORT/.test(document.body.innerText), { timeout: 8000 });
+await page.waitForFunction(() => /KNIFE REPORT/i.test(document.body.innerText), { timeout: 8000 });
 check("6c when it ends, the Knife Report follows", await page.evaluate(clipGone));
 
 // ---------- 7. a cut-and-plate dish gets the plating film ----------
@@ -213,7 +213,7 @@ check(
   v7,
 );
 await shot(page, "cooking-7-plated");
-await page.waitForFunction(() => /KNIFE REPORT/.test(document.body.innerText), { timeout: 8000 });
+await page.waitForFunction(() => /KNIFE REPORT/i.test(document.body.innerText), { timeout: 8000 });
 check("7c when it ends, the Knife Report follows", await page.evaluate(clipGone));
 
 // ---------- 8. a curry gets the curry-pot film ----------
@@ -241,7 +241,7 @@ check(
   v8,
 );
 await shot(page, "cooking-8-curry");
-await page.waitForFunction(() => /KNIFE REPORT/.test(document.body.innerText), { timeout: 8000 });
+await page.waitForFunction(() => /KNIFE REPORT/i.test(document.body.innerText), { timeout: 8000 });
 check("8c when it ends, the Knife Report follows", await page.evaluate(clipGone));
 
 // ---------- 9. a bread dish gets the bread film ----------
@@ -269,7 +269,7 @@ check(
   v9,
 );
 await shot(page, "cooking-9-bread");
-await page.waitForFunction(() => /KNIFE REPORT/.test(document.body.innerText), { timeout: 8000 });
+await page.waitForFunction(() => /KNIFE REPORT/i.test(document.body.innerText), { timeout: 8000 });
 check("9c when it ends, the Knife Report follows", await page.evaluate(clipGone));
 
 check("console has no errors", logs.filter((l) => /^error|pageerror/i.test(l)).length === 0, logs);

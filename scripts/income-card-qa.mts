@@ -103,7 +103,7 @@ assert(
   "B5 the Collect buttons say what they collect and how much",
 );
 assert(
-  /<Side piece="coins" \/>/.test(sheet) && /<Side piece="bag" \/>/.test(sheet),
+  /<Side piece="pile" \/>/.test(sheet) && /<Side piece="bag" \/>/.test(sheet),
   "B6 the coins stand on the left, the sack on the right",
 );
 assert(

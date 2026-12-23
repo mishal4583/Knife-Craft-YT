@@ -160,15 +160,12 @@ export function BusinessStaff({
               <span className="ml-1 font-hand text-[15px] font-normal text-walnut/65">/ day</span>
             </p>
           </div>
-          <span className="shrink-0 rounded-full border border-olive/25 bg-olive/10 px-3 py-1.5 font-ui text-[12px] font-extrabold text-olive">
+          <span className="shrink-0 rounded-full border border-olive/25 bg-olive/10 px-3 py-1.5 font-display text-[14px] text-olive">
             {hiredRoles.length} / {roster.length} hired
           </span>
         </div>
         {!wagesStarted ? (
-          <p
-            className="mt-1 font-ui text-[12.5px] font-extrabold text-olive"
-            data-testid="staff-free-until"
-          >
+          <p className="mt-1 font-display text-[14.5px] text-olive" data-testid="staff-free-until">
             {halfWages
               ? `💵 Hiring fee once · ½ pay at closing · full ${u.lv(wagesFrom)}`
               : `💵 Hiring fee once · ½ pay ${u.lv(HALF_WAGES_FROM)} · full ${u.lv(wagesFrom)}`}
@@ -267,7 +264,7 @@ export function BusinessStaff({
                   <KButton
                     full
                     size="sm"
-                    variant="sage"
+                    variant="orange"
                     className="min-h-12"
                     onClick={() => handleHire(def.role)}
                   >
@@ -334,7 +331,7 @@ function SpecialistChefs({
               One chef per cuisine · hiring fee once · paid {u.lv(wagesFrom)}
             </p>
           </div>
-          <span className="rounded-full border border-gold/30 bg-gold/10 px-2 py-1 font-ui text-[11px] font-extrabold text-copper">
+          <span className="rounded-full border border-gold/30 bg-gold/10 px-2 py-1 font-display text-[13px] text-copper">
             {SPECIALIST_CHEFS.length} chefs
           </span>
         </div>
@@ -400,7 +397,7 @@ function SpecialistChefs({
                       <KButton
                         full
                         size="sm"
-                        variant="sage"
+                        variant="orange"
                         className="min-h-12"
                         onClick={() => onHire(chef.id)}
                       >

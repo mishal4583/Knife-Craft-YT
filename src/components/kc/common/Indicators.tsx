@@ -6,7 +6,7 @@ export function CurrencyPill({ amount, className }: { amount: number; className?
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-1.5 rounded-full border border-copper/30 bg-ivory/85 px-2.5 py-1 font-ui text-[12.5px] font-extrabold text-walnut-dark shadow-soft",
+        "inline-flex items-center gap-1.5 rounded-full border border-copper/30 bg-ivory/85 px-2.5 py-1 font-display text-[14.5px] text-walnut-dark shadow-soft",
         className,
       )}
     >
@@ -72,7 +72,7 @@ export function StatRow({
           never shrinks: the bar absorbs the squeeze, so a value is never
           clipped. From 390 px up it is the original 62 px. See the Knife
           Report's stats grid. */}
-      <span className="min-w-7 shrink-0 text-right font-ui text-[12px] font-extrabold text-walnut-dark @min-[390px]:w-[62px]">
+      <span className="min-w-7 shrink-0 text-right font-display text-[14px] text-walnut-dark @min-[390px]:w-[62px]">
         {value}
         {typeof next === "number" ? (
           <span className={next > value ? "text-olive" : "text-walnut/40"}> → {next}</span>

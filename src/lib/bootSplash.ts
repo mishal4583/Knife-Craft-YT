@@ -75,6 +75,7 @@ function loadImage(url: string): Promise<void> {
 function loadFonts(): Promise<void> {
   if (typeof document === "undefined" || !document.fonts?.load) return Promise.resolve();
   return Promise.all([
+    document.fonts.load('400 16px "Lilita One"'),
     document.fonts.load('800 16px "Fraunces"'),
     document.fonts.load('700 14px "Nunito"'),
     document.fonts.load('700 16px "Caveat"'),

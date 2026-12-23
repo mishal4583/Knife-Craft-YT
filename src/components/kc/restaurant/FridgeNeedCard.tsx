@@ -55,7 +55,7 @@ export function FridgeNeedCard({
       data-reason={need.reason}
       data-required={need.required ? "1" : "0"}
     >
-      <p className="flex items-center gap-1.5 font-ui text-[13.5px] font-extrabold text-walnut-dark">
+      <p className="flex items-center gap-1.5 font-display text-[15.5px] text-walnut-dark">
         ❄️ {need.required ? "Bigger fridge needed" : "Fridge too small"}
         <InfoTip label="Why a bigger fridge">
           {need.reason === "full"

@@ -37,7 +37,7 @@ export async function stepInfo(page) {
     const p = m ? null : t.match(/([A-Za-z][A-Za-z ]*?)\s*·\s*(\d+)% peeled/i);
     if (p)
       return {
-        report: /KNIFE REPORT/.test(t),
+        report: /KNIFE REPORT/i.test(t),
         ingredient: p[1],
         n: +p[2] >= 100 ? 1 : 0,
         m: 1,
@@ -45,7 +45,7 @@ export async function stepInfo(page) {
         step: (t.match(/STEP (\d+) OF (\d+)/) || []).slice(1).map(Number),
       };
     return {
-      report: /KNIFE REPORT/.test(t),
+      report: /KNIFE REPORT/i.test(t),
       ingredient: m?.[1] ?? null,
       n: m ? +m[2] : null,
       m: m ? +m[3] : null,

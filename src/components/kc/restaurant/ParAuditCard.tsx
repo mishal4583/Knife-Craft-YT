@@ -30,7 +30,7 @@ export function ParAuditCard({
       data-testid="par-audit"
       data-short={audit.short}
     >
-      <p className="flex items-center gap-1.5 font-ui text-[13px] font-extrabold text-walnut-dark">
+      <p className="flex items-center gap-1.5 font-display text-[15px] text-walnut-dark">
         📋 Par audit · Day {audit.day}
         <InfoTip label="About the par audit">
           Every {AUDIT_EVERY} days: {PAR_PER_SEAT} of each piece a seat ({audit.seats} seats) and

@@ -10,7 +10,18 @@ import { CashStackIcon } from "./CashStackIcon";
 type BtnProps = {
   children: ReactNode;
   onClick?: () => void;
-  variant?: "wood" | "cream" | "sage" | "green" | "ghost" | "copper";
+  variant?:
+    | "wood"
+    | "cream"
+    | "sage"
+    | "green"
+    | "ghost"
+    | "copper"
+    | "gold"
+    | "orange"
+    | "red"
+    | "blue"
+    | "walnut";
   size?: "sm" | "md" | "lg";
   full?: boolean;
   disabled?: boolean;
@@ -34,24 +45,43 @@ export function KButton({
   "aria-disabled": ariaDisabled,
   adRep,
 }: BtnProps) {
+  // THE TOON BUTTON (cartoon plan 2026-12-23): one chunky face per ROLE. green = go, gold = reward / collect / ad, orange = spend / hire, red = blocked, blue = info,
+  // cream = the quiet second choice, walnut = dark brown. The old names stay as aliases so no caller changes: sage -> green, copper -> gold, ghost -> cream.
   const base =
-    "press relative inline-flex items-center justify-center gap-2 rounded-2xl font-ui font-extrabold tracking-wide select-none";
+    "toon-btn relative inline-flex items-center justify-center gap-2 rounded-2xl font-display select-none";
   const sizes = {
-    sm: "h-9 px-4 text-[12.5px]",
-    md: "h-12 px-6 text-[14.5px]",
-    lg: "h-14 px-7 text-[15.5px]",
+    sm: "h-10 px-4 text-[14px]",
+    md: "h-12 px-6 text-[16.5px]",
+    lg: "h-14 px-7 text-[19px]",
   }[size];
-  const variants = {
-    wood: "wood text-ivory shadow-soft border border-walnut-dark/50",
-    copper:
-      "text-ivory border border-walnut-dark/40 shadow-soft bg-[linear-gradient(170deg,var(--color-gold),var(--color-copper))]",
-    cream: "card-warm text-walnut-dark",
-    // (the light end is a shade darker than --color-sage so ivory text keeps 4.5:1 on the whole button, `contrast.mjs`, developer 2026-12-17)
-    sage: "text-ivory border border-olive/60 shadow-soft bg-[linear-gradient(170deg,oklch(0.53_0.054_130),var(--color-olive))]",
-    green:
-      "text-white border border-[#2f8a3c] shadow-[0_6px_16px_-4px_rgba(47,138,60,0.65)] bg-[linear-gradient(170deg,#58c85f,#2f9e44)] [text-shadow:0_1px_1px_rgba(20,70,28,0.45)]",
-    ghost: "text-walnut border border-walnut/25 bg-ivory/60",
-  }[variant];
+  const FACES = {
+    green: "",
+    gold: "[--tb-top:#ffe17a] [--tb-bot:#f4b02a] [--tb-slab:#b9740f] [--tb-ink:#4a2610]",
+    orange: "[--tb-top:#ffc47c] [--tb-bot:#f48f33] [--tb-slab:#b5550f] [--tb-ink:#4a2610]",
+    red: "[--tb-top:#d94a32] [--tb-bot:#b02a17] [--tb-slab:#8a2010] [--tb-ink:#fffaf0] [--tb-stroke:#5a140a]",
+    blue: "[--tb-top:#3b86cc] [--tb-bot:#1f5690] [--tb-slab:#173f6a] [--tb-ink:#fffaf0] [--tb-stroke:#102c4c]",
+    cream: "[--tb-top:#fbedc9] [--tb-bot:#e9cd96] [--tb-slab:#b88f52] [--tb-ink:#4a2610]",
+    walnut:
+      "[--tb-top:#6e4120] [--tb-bot:#40230a] [--tb-slab:#341a08] [--tb-ink:#fffaf0] [--tb-stroke:#241204]",
+  } as const;
+  const face = (
+    {
+      wood: "walnut",
+      copper: "gold",
+      cream: "cream",
+      sage: "green",
+      green: "green",
+      ghost: "cream",
+      gold: "gold",
+      orange: "orange",
+      red: "red",
+      blue: "blue",
+      walnut: "walnut",
+    } as const
+  )[variant];
+  // Dark text on the bright faces (green, gold, orange, cream: WCAG AA, `tools/e2e/contrast.mjs`); cream text with a dark outline on the deep ones (red, blue, walnut).
+  const lightFace = face !== "red" && face !== "blue" && face !== "walnut";
+  const variants = FACES[face];
   return (
     <button
       data-ad-rep={adRep ? "" : undefined}
@@ -70,7 +100,16 @@ export function KButton({
       disabled={disabled}
       className={cn(base, sizes, variants, full && "w-full", disabled && "opacity-45", className)}
     >
-      <span className="drop-shadow-[0_1px_0_rgba(0,0,0,0.12)]">{children}</span>
+      <span
+        className={cn(
+          "relative",
+          lightFace
+            ? "[text-shadow:0_1px_0_rgb(255_248_224/0.7)]"
+            : "[-webkit-text-stroke:3px_var(--tb-stroke)] [paint-order:stroke_fill] [text-shadow:0_2px_0_var(--tb-stroke)]",
+        )}
+      >
+        {children}
+      </span>
     </button>
   );
 }
@@ -88,13 +127,14 @@ export function Panel({
   tone?: "paper" | "cream" | "dark";
   ref?: Ref<HTMLDivElement>;
 } & Omit<HTMLAttributes<HTMLDivElement>, "children" | "className">) {
+  // Parchment, outline and a slab (the toon card); "dark" stays the walnut board, now outlined too.
   const tones = {
-    paper: "paper border-walnut/15",
-    cream: "card-warm border-walnut/15",
-    dark: "wood text-ivory border-walnut-dark/60",
+    paper: "toon-card",
+    cream: "toon-card",
+    dark: "wood text-ivory border-[3px] border-[#2a1406] shadow-[0_5px_0_#2a1406,0_12px_20px_-6px_rgba(42,20,6,0.4)]",
   }[tone];
   return (
-    <div className={cn("rounded-[22px] border shadow-soft", tones, className)} {...rest}>
+    <div className={cn("rounded-[22px]", tones, className)} {...rest}>
       {children}
     </div>
   );
@@ -140,16 +180,17 @@ export function Badge({
   children: ReactNode;
   tone?: "cream" | "sage" | "copper" | "locked";
 }) {
+  // The toon chip (cartoon plan 2026-12-23): outlined, display font, one solid colour per role.
   const tones = {
-    cream: "bg-cream/70 text-walnut border-walnut/20",
-    sage: "bg-sage/25 text-olive border-olive/30",
-    copper: "bg-copper/18 text-copper border-copper/35",
-    locked: "bg-walnut/10 text-walnut/60 border-walnut/15",
+    cream: "bg-[#fdf0cf] text-[var(--toon-ink)]",
+    sage: "bg-[#b8e08a] text-[#23440f]",
+    copper: "bg-[#ffd868] text-[var(--toon-ink)]",
+    locked: "bg-[#dcc9a0] text-[var(--toon-ink)]/65",
   }[tone];
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-1 rounded-full border px-2.5 py-[3px] font-ui text-[11px] font-bold uppercase tracking-[0.08em]",
+        "inline-flex items-center gap-1 rounded-full border-2 border-[var(--toon-outline)] px-2.5 py-[1px] font-display text-[12.5px] uppercase tracking-[0.05em] shadow-[0_2px_0_var(--toon-outline)]",
         tones,
       )}
     >
@@ -163,7 +204,7 @@ export function Coin({ n, gold = false }: { n: number; gold?: boolean }) {
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-ivory/80 px-2.5 py-1 font-ui text-[12.5px] font-extrabold text-walnut-dark shadow-soft",
+        "inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-ivory/80 px-2.5 py-1 font-display text-[14.5px] text-walnut-dark shadow-soft",
         gold ? "border-2 border-[#e0a63a] px-[9px] py-[2px]" : "border border-copper/30",
       )}
     >
@@ -207,7 +248,7 @@ export function ScreenHeader({
           // is real DOM: the button's own box IS the hit box, so making it
           // 48px also draws it 48px — the icon glyph inside stays the same
           // 16x16 visual size via place-items-center, unaffected.
-          className="press grid h-12 w-12 shrink-0 place-items-center rounded-full border border-walnut/20 bg-ivory/85 text-walnut shadow-soft"
+          className="toon-btn [--tb-top:#fbedc9] [--tb-bot:#e9cd96] [--tb-slab:#b88f52] [--tb-ink:#4a2610] mb-1 grid h-12 w-12 shrink-0 place-items-center rounded-full p-0"
         >
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden>
             <path
@@ -223,14 +264,14 @@ export function ScreenHeader({
       <div className="min-w-min flex-1">
         <h1
           className={cn(
-            "font-display text-[22px] font-black tracking-tight text-walnut-dark",
+            "font-display text-[26px] tracking-tight text-[var(--toon-ink)] [text-shadow:0_2px_0_rgb(255_246_220/0.9)]",
             wrapTitle ? "leading-[1.05]" : "truncate leading-none",
           )}
         >
           {title}
         </h1>
         {subtitle ? (
-          <p className="mt-1 font-hand text-[16px] leading-none text-walnut/70">{subtitle}</p>
+          <p className="mt-1 font-display text-[14px] leading-none text-[#8a5a24]">{subtitle}</p>
         ) : null}
       </div>
       {right ? <div className="ml-auto shrink-0">{right}</div> : null}

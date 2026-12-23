@@ -66,17 +66,14 @@ export function ShiftChecklist({
           {meta.icon}
         </span>
         <div className="min-w-0 flex-1">
-          <p className="font-ui text-[12.5px] font-extrabold uppercase tracking-wide text-walnut/70">
+          <p className="font-display text-[14.5px] uppercase tracking-wide text-walnut/70">
             {meta.title} · {items.length}
           </p>
           <p className="font-ui text-[12px] text-walnut/60">{meta.goal}</p>
         </div>
       </div>
       {flash ? (
-        <p
-          className="anim-pop mt-1 text-center font-ui text-[13px] font-extrabold text-olive"
-          role="status"
-        >
+        <p className="anim-pop mt-1 text-center font-display text-[15px] text-olive" role="status">
           {flash}
         </p>
       ) : null}
@@ -94,7 +91,7 @@ export function ShiftChecklist({
               >
                 {t.rule.icon}
               </span>
-              <span className="min-w-0 flex-1 font-ui text-[13.5px] font-extrabold leading-snug text-walnut-dark">
+              <span className="min-w-0 flex-1 font-display text-[15.5px] leading-snug text-walnut-dark">
                 {t.rule.label}
               </span>
             </div>
@@ -115,7 +112,7 @@ export function ShiftChecklist({
                   data-need={id}
                   onClick={() => onBuy(id)}
                   className={cn(
-                    "press min-h-12 w-full max-w-full shrink-0 rounded-full bg-tomato/90 px-3 py-1 font-ui text-[12px] font-extrabold leading-tight text-ivory",
+                    "press min-h-12 w-full max-w-full shrink-0 rounded-full bg-tomato/90 px-3 py-1 font-display text-[14px] leading-tight text-ivory",
                   )}
                 >
                   Buy {getSupplyItem(id)?.name.split(" ·")[0]} ›
@@ -129,7 +126,7 @@ export function ShiftChecklist({
         <button
           type="button"
           onClick={onOpenCleanliness}
-          className="press mt-1 min-h-12 w-full rounded-full font-ui text-[12.5px] font-extrabold text-copper"
+          className="press mt-1 min-h-12 w-full rounded-full font-display text-[14.5px] text-copper"
         >
           See every area in Cleanliness ›
         </button>

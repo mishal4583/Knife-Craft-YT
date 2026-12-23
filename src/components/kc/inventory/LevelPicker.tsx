@@ -56,7 +56,7 @@ export function LevelPicker({
         aria-modal="true"
         aria-label={title}
         onClick={(e) => e.stopPropagation()}
-        className="flex max-h-full w-full max-w-[860px] flex-col overflow-hidden rounded-[24px] border-2 border-[#e6c579] bg-[#fff4dc] text-[#492b19] shadow-2xl"
+        className="flex max-h-full w-full max-w-[860px] flex-col overflow-hidden rounded-[24px] border-2 border-[#e6c579] bg-[#f0daab] text-[#492b19] shadow-2xl"
       >
         <div className="flex items-center gap-3 px-4 pb-1 pt-3">
           <div className="min-w-0 flex-1">
@@ -70,7 +70,7 @@ export function LevelPicker({
             onClick={onClose}
             aria-label="Close"
             data-testid={`${testId}-close`}
-            className="grid h-12 w-12 shrink-0 place-items-center rounded-full border-2 border-[#d7a95c] bg-[#fff8e8] text-lg font-black"
+            className="grid h-12 w-12 shrink-0 place-items-center rounded-full border-2 border-[#d7a95c] bg-[#f2deb3] text-lg font-black"
           >
             ✕
           </button>
@@ -103,7 +103,7 @@ export function LevelPicker({
                   t.current
                     ? "border-[#3f7a2e] bg-[#eaf6dc] shadow-[0_0_0_2px_rgba(63,122,46,.35)]"
                     : t.open
-                      ? "border-[#d7a95c] bg-[#fffaf0] active:scale-95"
+                      ? "border-[#d7a95c] bg-[#f2dfb8] active:scale-95"
                       : "cursor-default border-[#dccdb0] bg-[#efe3cb] text-[#8a7357]"
                 }`}
               >

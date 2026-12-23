@@ -46,6 +46,30 @@ SOUNDS = {
 }
 
 
+# name: (layers, peak, fade-out ms, fade-in ms, kbps); a layer is (Freesound id, start s, length s, playback rate, placed at s, gain).
+# developer 2026-12-22 ("fetch and wire them yourself": the word stings, perfect, golden, slash, impact, Fever and peek sounds of docs/planning/CUT-FEEL-V2-CODEX-PROMPTS-2026-12-15.md section 5):
+# real recordings, cut and layered offline (never made in code). A pair of knocks is the same recording twice, the second a little higher.
+EXTRA = {
+    "word-1": ([(218460, 0.0, 0.25, 1.0, 0.0, 1.0), (218460, 0.0, 0.25, 1.18, 0.17, 0.85)], 0.8, 60, 2, 96),
+    "word-2": ([(333696, 0.0, 0.5, 1.0, 0.0, 1.0), (333695, 0.0, 0.7, 1.0, 0.16, 1.0)], 0.8, 200, 2, 96),
+    "word-3": ([(219834, 5.1, 0.9, 1.0, 0.0, 1.0)], 0.8, 220, 40, 96),
+    "perfect-ting": ([(170237, 0.0, 1.0, 1.0, 0.0, 1.0)], 0.8, 220, 2, 96),
+    "golden-jackpot": ([(351304, 0.0, 1.3, 1.0, 0.0, 1.0)], 0.8, 260, 2, 96),
+    "slash-1": ([(59999, 0.0, 0.3, 1.0, 0.0, 1.0)], 0.95, 60, 2, 96),
+    "slash-2": ([(60024, 0.0, 0.3, 1.0, 0.0, 1.0)], 0.5, 90, 2, 96),
+    "slash-3": ([(367182, 0.12, 0.3, 1.0, 0.0, 1.0)], 0.62, 80, 2, 96),
+    "impact-1": ([(449955, 0.0, 0.3, 1.0, 0.0, 1.0)], 0.45, 80, 2, 96),
+    "impact-2": ([(79391, 0.05, 0.3, 1.0, 0.0, 1.0)], 0.6, 80, 2, 96),
+    "impact-3": ([(174635, 1.72, 0.3, 1.0, 0.0, 1.0)], 0.95, 80, 2, 96),
+    "fever-start": ([(151819, 0.8, 1.2, 1.0, 0.0, 1.0)], 0.8, 260, 40, 96),
+    "peek-in": ([(245645, 0.0, 0.2, 1.0, 0.0, 1.0)], 0.8, 30, 1, 96),
+    "peek-out": ([(683096, 0.3, 0.3, 1.0, 0.0, 1.0)], 0.8, 160, 60, 96),
+}
+# (the slash and impact peaks differ on purpose: the three recordings sat about 6-7 dB apart in loudness, so each is levelled to the same loudness, not the same peak)
+# the Fever loop: a seamless shimmer, cut from a recording that already loops and crossfaded again at the seam (a loop is never trimmed or faded)
+LOOPS = {"fever-loop": (567938, 0.6, 4.4, 0.45, 0.6)}  # id, start s, length s, crossfade s, peak
+
+
 def read(path: Path) -> np.ndarray:
     raw = subprocess.run(["ffmpeg", "-v", "quiet", "-i", str(path), "-ac", "1", "-ar", str(SR), "-f", "f32le", "-"], capture_output=True, check=True).stdout
     return np.frombuffer(raw, dtype=np.float32).copy()
@@ -64,6 +88,47 @@ def trim(x: np.ndarray, lead_db: float = -40.0, tail_db: float = -45.0, pre_ms: 
     return x[max(0, a[0] - int(SR * pre_ms / 1000)) : b[-1] + 1]
 
 
+def resample(x: np.ndarray, rate: float) -> np.ndarray:
+    if rate == 1.0:
+        return x
+    idx = np.arange(0, len(x) - 1, rate)
+    return np.interp(idx, np.arange(len(x)), x).astype(np.float32)
+
+
+def encode(name: str, x: np.ndarray, kbps: int) -> None:
+    subprocess.run(
+        ["ffmpeg", "-v", "quiet", "-y", "-f", "f32le", "-ar", str(SR), "-ac", "1", "-i", "-", "-codec:a", "libmp3lame", "-b:a", f"{kbps}k", str(OUT / f"{name}.mp3")],
+        input=np.clip(x, -1, 1).astype(np.float32).tobytes(),
+        check=True,
+    )
+
+
+def extra(name: str, spec) -> tuple[np.ndarray, bool]:
+    layers, peak, out_ms, in_ms, kbps = spec
+    total = max(at + length / rate for (_s, _st, length, rate, at, _g) in layers)
+    mix = np.zeros(int(SR * (total + 0.05)), dtype=np.float32)
+    for sid, start, length, rate, at, gain in layers:
+        src = read(SRC / f"{sid}.mp3")
+        seg = resample(src[int(SR * start) : int(SR * (start + length))], rate) * gain
+        o = int(SR * at)
+        mix[o : o + len(seg)] += seg
+    x = trim(mix)
+    n_in, n_out = min(int(SR * in_ms / 1000), len(x) // 2), min(int(SR * out_ms / 1000), len(x) // 2)
+    x[:n_in] *= np.linspace(0, 1, n_in)
+    x[-n_out:] *= np.linspace(1, 0, n_out)
+    return x * (peak / max(1e-6, float(np.abs(x).max()))), False
+
+
+def seamless(sid: int, start: float, length: float, xfade: float, peak: float) -> np.ndarray:
+    src = read(SRC / f"{sid}.mp3")
+    a, n, f = int(SR * start), int(SR * length), int(SR * xfade)
+    seg = src[a : a + n].copy()
+    pre = src[a - f : a]  # the material that came right before the start
+    t = np.linspace(0, 1, f)
+    seg[-f:] = seg[-f:] * np.cos(t * np.pi / 2) + pre * np.sin(t * np.pi / 2)  # equal power: the end melts into what led into the start
+    return seg * (peak / max(1e-6, float(np.abs(seg).max())))
+
+
 def main() -> None:
     rows = []
     for name, (sid, longest, peak) in SOUNDS.items():
@@ -80,6 +145,18 @@ def main() -> None:
         )
         rows.append((name, round(len(x) / SR, 2)))
         print(name, rows[-1][1], "s")
+    loops = set()
+    for name, spec in EXTRA.items():
+        x, _ = extra(name, spec)
+        encode(name, x, spec[4])
+        rows.append((name, round(len(x) / SR, 2)))
+        print(name, rows[-1][1], "s")
+    for name, (sid, start, length, xfade, peak) in LOOPS.items():
+        x = seamless(sid, start, length, xfade, peak)
+        encode(name, x, 48)
+        loops.add(name)
+        rows.append((name, round(len(x) / SR, 2)))
+        print(name, rows[-1][1], "s (loop)")
     lines = [
         "/**",
         " * The cut feel's recorded sounds: the cast's voices (generated by scripts/make-feel-audio.py from CC0 recordings; credits: docs/AUDIO-CREDITS.md).",
@@ -88,7 +165,8 @@ def main() -> None:
         "export const FEEL_AUDIO_FILES = {",
     ]
     for name, seconds in rows:
-        lines.append(f'  "{name}": {{ file: "audio/{name}.mp3", seconds: {seconds} }},')
+        loop = ", loop: true" if name in loops else ""
+        lines.append(f'  "{name}": {{ file: "audio/{name}.mp3", seconds: {seconds}{loop} }},')
     lines.append("} as const;")
     TS.write_text("\n".join(lines) + "\n", encoding="utf8", newline="\n")
     print("wrote", TS.name, len(rows), "files")

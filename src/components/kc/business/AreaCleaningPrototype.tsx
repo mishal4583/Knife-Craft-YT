@@ -616,7 +616,7 @@ export function AreaCleaningPrototype({
       <section
         // Landscape: the room on the left at full height; the title, tools and progress in a
         // column on the right.
-        className="relative mx-auto flex h-full w-full max-w-[560px] min-h-0 flex-col overflow-hidden bg-[#fff3d9] shadow-[0_24px_90px_rgba(0,0,0,.5)] ring-1 ring-[#d5a65a] land:grid land:max-w-none land:grid-cols-[minmax(0,1fr)_232px] land:grid-rows-[auto_minmax(0,1fr)]"
+        className="relative mx-auto flex h-full w-full max-w-[560px] min-h-0 flex-col overflow-hidden bg-[#f0d9a8] shadow-[0_24px_90px_rgba(0,0,0,.5)] ring-1 ring-[#d5a65a] land:grid land:max-w-none land:grid-cols-[minmax(0,1fr)_232px] land:grid-rows-[auto_minmax(0,1fr)]"
         data-orient-scene={orient}
         style={{ maxHeight: stageHeightLimit }}
         role="dialog"
@@ -627,7 +627,7 @@ export function AreaCleaningPrototype({
         {/* Header: what this cleaning is, and the way out. */}
         <header className="relative z-20 flex shrink-0 items-center gap-2.5 border-b border-[#dfc79e]/70 bg-[linear-gradient(135deg,rgba(255,249,233,.97),rgba(240,215,169,.94))] px-2.5 py-1 shadow-sm land:col-start-2 land:row-start-1 land:gap-2 land:border-l land:px-2.5">
           <span
-            className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-[#6b3d20] text-[20px] text-[#fff2d6] shadow land:hidden"
+            className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-[#6b3d20] text-[20px] text-[#efd8a6] shadow land:hidden"
             aria-hidden
           >
             {area === "kitchen" ? "🍳" : area === "dining" ? "🍽️" : "🚻"}
@@ -646,7 +646,7 @@ export function AreaCleaningPrototype({
                 : (copy?.instruction ?? `Scrub the dirt in the ${roomTitle.toLowerCase()}.`)}
             </p>
             {previewOnly ? (
-              <span className="mt-1 inline-flex rounded-full bg-[#788a70]/15 px-2 py-0.5 font-ui text-[11px] font-black uppercase tracking-wide text-olive">
+              <span className="mt-1 inline-flex rounded-full bg-[#788a70]/15 px-2 py-0.5 font-display text-[13px] uppercase tracking-wide text-olive">
                 Practice · no save or supplies
               </span>
             ) : null}
@@ -757,7 +757,7 @@ export function AreaCleaningPrototype({
             {streak >= 2 && phase === "play" ? (
               <span
                 key={streak}
-                className="kc-clean-pop pointer-events-none absolute right-2 top-2 rounded-full border border-white/80 bg-[#6b3d20]/90 px-3 py-1 font-ui text-[14px] font-black text-[#ffe9b0] shadow"
+                className="kc-clean-pop pointer-events-none absolute right-2 top-2 rounded-full border border-white/80 bg-[#6b3d20]/90 px-3 py-1 font-display text-[15px] text-[#ffe9b0] shadow"
                 data-testid="cleaning-streak"
                 data-streak={streak}
               >
@@ -781,7 +781,7 @@ export function AreaCleaningPrototype({
                 data-testid="cleaning-spotless"
               >
                 <span className="kc-clean-sheen" aria-hidden />
-                <div className="kc-clean-banner rounded-2xl border-2 border-[#e7c37a] bg-[#fffaf0]/95 px-5 py-3 text-center shadow-lg">
+                <div className="kc-clean-banner rounded-2xl border-2 border-[#e7c37a] bg-[#f2dfb8]/95 px-5 py-3 text-center shadow-lg">
                   <p className="font-display text-[28px] font-black leading-none text-walnut-dark">
                     ✨ Spotless! ✨
                   </p>
@@ -819,19 +819,19 @@ export function AreaCleaningPrototype({
                   title={`${t.name} · ${t.use}`}
                   className={`relative flex min-h-12 min-w-12 flex-1 basis-0 flex-col items-center justify-center rounded-xl border px-1 py-1 shadow-sm transition ${
                     activeTool === t.id
-                      ? "border-[#a3602c] bg-[#6b3d20] text-[#fff4dc] ring-2 ring-[#d7a85a]"
-                      : "border-[#d9c39a] bg-[#fffaf0] text-walnut-dark"
+                      ? "border-[#a3602c] bg-[#6b3d20] text-[#f0daab] ring-2 ring-[#d7a85a]"
+                      : "border-[#d9c39a] bg-[#f2dfb8] text-walnut-dark"
                   } ${suggest === t.id ? "kc-clean-suggest" : ""}`}
                 >
                   <CleaningToolIcon tool={t.id} size={26} />
-                  <span className="mt-0.5 max-w-full truncate font-ui text-[11px] font-black leading-tight">
+                  <span className="mt-0.5 max-w-full truncate font-display text-[13px] leading-tight">
                     {t.name}
                   </span>
                 </button>
               ))}
             </div>
           ) : null}
-          <div className="mb-1 flex items-center justify-between font-ui text-[12px] font-extrabold text-walnut-dark">
+          <div className="mb-1 flex items-center justify-between font-display text-[14px] text-walnut-dark">
             <span data-testid="cleaning-stains-left">
               {stainsLeft > 0
                 ? `🫧 ${stainsLeft} ${stainsLeft === 1 ? "stain" : "stains"} left`
@@ -856,7 +856,7 @@ export function AreaCleaningPrototype({
                 style={{ width: `${progress}%` }}
               />
             </div>
-            <span className="w-11 text-right font-ui text-[13px] font-black text-walnut-dark">
+            <span className="w-11 text-right font-display text-[15px] text-walnut-dark">
               {progress}%
             </span>
           </div>
@@ -869,7 +869,7 @@ export function AreaCleaningPrototype({
             {...(toolHint ? { role: "status", "aria-live": "polite" as const } : {})}
           >
             {toolHint ? (
-              <span className="flex min-w-0 items-center gap-1 font-ui text-[12.5px] font-extrabold text-[#8e5423]">
+              <span className="flex min-w-0 items-center gap-1 font-display text-[14.5px] text-[#8e5423]">
                 {suggest ? <CleaningToolIcon tool={suggest} size={16} /> : null}
                 <span className="truncate">{toolHint}</span>
               </span>

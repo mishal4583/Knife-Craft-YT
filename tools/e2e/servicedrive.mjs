@@ -187,7 +187,7 @@ export async function driveService(
     )
       return { ok: true, steps, heldAtServe: true };
     const text = await page.evaluate(() => document.body.innerText);
-    if (/KNIFE REPORT/.test(text)) {
+    if (/KNIFE REPORT/i.test(text)) {
       const label = await clickFirst(page, [/^Continue$/]);
       steps.push(label ?? "report?");
       await sleep(900);

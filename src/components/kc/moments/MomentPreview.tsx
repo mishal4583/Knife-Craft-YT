@@ -142,7 +142,7 @@ export function MomentPreview({
             />
           ) : (
             <p
-              className="grid h-full place-items-center font-hand text-[17px] text-ivory/80"
+              className="grid h-full place-items-center font-script text-[17px] text-ivory/80"
               data-testid="moment-card-status"
             >
               {failed ? "Couldn't draw this card — your game is fine." : "Drawing your card…"}

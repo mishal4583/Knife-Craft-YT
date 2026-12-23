@@ -272,11 +272,18 @@ export function CarParkGame({
       className="relative flex h-full min-h-0 w-full flex-col overflow-hidden bg-[#46372c] text-[#442716] land:grid land:grid-cols-[1fr_1.5fr_1fr] land:grid-rows-[auto_auto_1fr]"
       data-testid="car-park-game"
     >
+      {/* The repainted lot (kit sheet S7, 2026-12-23); the earlier painting stays as the fallback. */}
       <img
-        src={wide ? landscapeGameArt("car-park") : art("car-park-backdrop")}
+        src={`${import.meta.env.BASE_URL}toon/scenes/carpark-${wide ? "wide" : "tall"}.webp`}
         alt=""
         draggable={false}
         className="absolute inset-0 h-full w-full object-cover"
+        onError={(e) => {
+          const el = e.currentTarget;
+          if (el.dataset["fell"]) return;
+          el.dataset["fell"] = "1";
+          el.src = wide ? landscapeGameArt("car-park") : art("car-park-backdrop");
+        }}
       />
       <div className="absolute inset-0 bg-gradient-to-b from-[#2e2113]/25 via-transparent to-[#2e2113]/35" />
       {/* A phone on its side (developer 2026-11-18): the title and the patience on the left, the lot as tall as the screen in the middle, the tow on the right. */}

@@ -67,6 +67,7 @@ import { landscapeGameArt } from "@/game/landscapeArt";
 import { tourDue } from "@/game/poster/tourData";
 import { useGameTour } from "../poster/tourBus";
 import { fitCard } from "../common/useFitScale";
+import { GestureRow } from "@/components/kc/toon/Toon";
 
 type Phase = "play" | "won" | "lost";
 /** A quiet spell (ms) after which one crate that can leave right now glows, with its door. */
@@ -1201,6 +1202,13 @@ export function KitchenDispatchGame({
               🚚
             </p>
             <p className="text-[22px] font-black">Unload the van</p>
+            <GestureRow
+              steps={[
+                { g: "drag", word: "Drag" },
+                { g: "aim", word: "Door" },
+                { g: "timer", word: "Clock" },
+              ]}
+            />
             <ol className="mt-2 grid gap-2 text-left text-[14px] font-bold land:grid-cols-2 land:gap-1.5">
               {[
                 ["📦", "The van's crates sit on the counter."],

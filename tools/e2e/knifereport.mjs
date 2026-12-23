@@ -44,14 +44,14 @@ const MIN_BAR_PX = 32;
 
 const findGrid = () =>
   document.querySelector('[data-testid="knife-report-stats"]') ??
-  [...document.querySelectorAll(".paper .grid")].find((g) => /Evenness/.test(g.textContent)) ??
+  [...document.querySelectorAll(":is(.paper, .toon-card) .grid")].find((g) => /Evenness/.test(g.textContent)) ??
   null;
 
 /** Geometry of the report's stats grid, in the page (layout px unless noted). */
 const measure = (findGridSrc) => {
   const grid = new Function(`return (${findGridSrc})()`)();
   if (!grid) return null;
-  const card = grid.closest(".paper");
+  const card = grid.closest(".paper, .toon-card");
   const c = card.getBoundingClientRect();
   const cs = getComputedStyle(card);
   const inner = {

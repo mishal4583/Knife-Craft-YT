@@ -27,6 +27,7 @@ import type { ScreenId } from "./data";
 import { BottomNav } from "./Kitchen";
 import { Eyebrow } from "./common/Meters";
 import { KButton, Panel, ScreenHeader } from "./common/primitives";
+import { ToonScene } from "./toon/Toon";
 import { CardBackdrop } from "./progress/ProgressKit";
 import { InfoTip } from "./common/InfoTip";
 import { FreshnessGrid, type WatchTile } from "./FreshnessWatch";
@@ -36,8 +37,8 @@ import { AllClear, AreaThumbs, ClosingPlan, MealPills, Plate } from "./ChoreTile
 import type { SupplyCheckRow } from "@/game/restaurant/serviceSupplies";
 
 const urgencyClass = {
-  urgent: "border-tomato/35 bg-tomato/5",
-  low: "border-gold/40 bg-gold/10",
+  urgent: "bg-[linear-gradient(180deg,#ffe3dc,#f5a79a)]",
+  low: "bg-[linear-gradient(180deg,#fff0d2,#fbc27f)]",
 } as const;
 
 function AttentionItem({ row, go }: { row: AttentionRow; go: (s: ScreenId) => void }) {
@@ -52,18 +53,18 @@ function AttentionItem({ row, go }: { row: AttentionRow; go: (s: ScreenId) => vo
         : "Team";
   return (
     <li
-      className={`flex items-center gap-2 rounded-xl border px-3 py-2 ${urgencyClass[row.severity]}`}
+      className={`flex items-center gap-2 rounded-2xl border-[3px] border-[var(--toon-outline)] px-3 py-2 shadow-[0_3px_0_var(--toon-outline)] ${urgencyClass[row.severity]}`}
     >
       <span aria-hidden="true" className="text-lg">
         {row.severity === "urgent" ? "⛔" : "🟠"}
       </span>
-      <p className="min-w-0 flex-1 font-ui text-[12.5px] font-bold leading-snug text-walnut-dark">
+      <p className="min-w-0 flex-1 font-display text-[15px] leading-snug text-[var(--toon-ink)]">
         {row.text}
       </p>
       <button
         type="button"
         onClick={openAction}
-        className="press min-h-11 shrink-0 rounded-full bg-walnut px-3 font-ui text-[11px] font-extrabold text-ivory"
+        className="toon-btn min-h-12 shrink-0 rounded-full px-3 font-display text-[15px] [--tb-top:#ffc47c] [--tb-bot:#f48f33] [--tb-slab:#b5550f] [--tb-ink:#4a2610]"
       >
         {label} ›
       </button>
@@ -211,8 +212,9 @@ export function DailyMaintenance({
         />
 
         <div className="space-y-3 px-4 pb-4">
+          <ToonScene name="supply" />
           <section
-            className="@container relative isolate overflow-hidden rounded-[26px] border border-walnut-dark/50 wood p-4 text-ivory shadow-lift"
+            className="@container relative isolate overflow-hidden rounded-[26px] border-[3px] border-[var(--toon-outline)] wood p-4 text-ivory shadow-[0_5px_0_var(--toon-outline)]"
             data-testid="opening-briefing"
           >
             <CardBackdrop name="briefing" />
@@ -220,12 +222,12 @@ export function DailyMaintenance({
               <div className="flex items-start justify-between gap-3">
                 <div>
                   <Eyebrow dark>Opening briefing · Restaurant Day {day.day}</Eyebrow>
-                  <h2 className="mt-1 font-display text-[22px] font-black leading-tight">
+                  <h2 className="mt-1 font-display text-[26px] leading-tight text-[#fff1cf] [text-shadow:0_3px_0_#2a1204]">
                     {stateLabel}
                   </h2>
                 </div>
                 <span
-                  className={`shrink-0 rounded-full px-2.5 py-1 font-ui text-[10px] font-extrabold ${totalAttention ? "border border-gold/40 bg-walnut-dark/70 text-gold" : "border border-ivory/20 bg-walnut-dark/70 text-ivory"}`}
+                  className={`shrink-0 rounded-full px-2.5 py-1 font-display text-[12px] ${totalAttention ? "border border-gold/40 bg-walnut-dark/70 text-gold" : "border border-ivory/20 bg-walnut-dark/70 text-ivory"}`}
                 >
                   {totalAttention ? `${totalAttention} to review` : "CHECKED"}
                 </span>
@@ -239,14 +241,14 @@ export function DailyMaintenance({
               </p>
               {schedule.length > 0 ? (
                 <div className="mt-3 rounded-xl border border-ivory/15 bg-walnut-dark/25 p-2.5">
-                  <p className="font-ui text-[10px] font-extrabold uppercase tracking-wider text-gold">
+                  <p className="font-display text-[12px] uppercase tracking-wider text-gold">
                     Today’s service plan
                   </p>
                   <MealPills services={schedule} />
                 </div>
               ) : null}
               <div className="mt-3 flex flex-wrap gap-2">
-                <KButton variant="copper" size="sm" onClick={() => go("kitchen")}>
+                <KButton variant="green" size="sm" onClick={() => go("kitchen")}>
                   {day.closingDue ? "Go to closing →" : "Go to today’s service →"}
                 </KButton>
                 <KButton variant="cream" size="sm" onClick={() => go("inventory")}>
@@ -264,7 +266,7 @@ export function DailyMaintenance({
                   Staff · supplies · fridge
                 </p>
               </div>
-              <span className="rounded-full bg-tomato/10 px-2.5 py-1 font-ui text-[11px] font-extrabold text-tomato">
+              <span className="rounded-full bg-tomato/10 px-2.5 py-1 font-display text-[13px] text-tomato">
                 {urgentRows.length}
               </span>
             </div>
@@ -317,7 +319,7 @@ export function DailyMaintenance({
                   </p>
                 </div>
                 <span
-                  className={`rounded-full px-2.5 py-1 font-ui text-[11px] font-extrabold ${dayStockMissing ? "bg-gold/20 text-copper" : "bg-sage/15 text-olive"}`}
+                  className={`rounded-full px-2.5 py-1 font-display text-[13px] ${dayStockMissing ? "bg-gold/20 text-copper" : "bg-sage/15 text-olive"}`}
                 >
                   {dayStockMissing ? `${dayStockMissing} to buy` : "Ready"}
                 </span>
@@ -361,7 +363,7 @@ export function DailyMaintenance({
                   Top up · use or clear old stock
                 </p>
               </div>
-              <span className="rounded-full bg-gold/20 px-2.5 py-1 font-ui text-[11px] font-extrabold text-copper">
+              <span className="rounded-full bg-gold/20 px-2.5 py-1 font-display text-[13px] text-copper">
                 {lowRows.length + inventoryAttention.length + expired.length}
               </span>
             </div>
@@ -397,7 +399,7 @@ export function DailyMaintenance({
                 <AreaThumbs />
               </div>
               <span
-                className={`rounded-full px-2.5 py-1 font-ui text-[10px] font-extrabold ${openingDone ? "bg-sage/15 text-olive" : "bg-gold/20 text-copper"}`}
+                className={`rounded-full px-2.5 py-1 font-display text-[12px] ${openingDone ? "bg-sage/15 text-olive" : "bg-gold/20 text-copper"}`}
               >
                 {opening.length ? `${opening.length} tasks` : "Clear"}
               </span>
@@ -432,7 +434,7 @@ export function DailyMaintenance({
                 </p>
               </div>
               <span
-                className={`rounded-full px-2.5 py-1 font-ui text-[10px] font-extrabold ${closing.length ? "bg-gold/20 text-copper" : "bg-walnut/5 text-walnut/55"}`}
+                className={`rounded-full px-2.5 py-1 font-display text-[12px] ${closing.length ? "bg-gold/20 text-copper" : "bg-walnut/5 text-walnut/55"}`}
               >
                 {closing.length
                   ? `${closing.length} tasks`
@@ -472,7 +474,7 @@ export function DailyMaintenance({
               spoiled={closePlan.spoiled}
             >
               {closePlan.supplies.length ? (
-                <p className="mt-3 font-ui text-[11px] font-extrabold uppercase tracking-wide text-walnut/60">
+                <p className="mt-3 font-display text-[13px] uppercase tracking-wide text-walnut/60">
                   Stock for tonight’s close
                 </p>
               ) : null}
@@ -508,7 +510,7 @@ export function DailyMaintenance({
             <button
               type="button"
               onClick={() => go("business-cleanliness")}
-              className="press mt-2 min-h-11 w-full rounded-full border border-walnut/15 bg-ivory/70 font-ui text-[12px] font-extrabold text-copper"
+              className="press mt-2 min-h-11 w-full rounded-full border border-walnut/15 bg-ivory/70 font-display text-[14px] text-copper"
             >
               Open Cleanliness & Maintenance ›
             </button>
@@ -591,7 +593,7 @@ export function DailyMaintenance({
                         {c.sub}
                       </span>
                     </span>
-                    <span aria-hidden="true" className="font-ui text-[18px] font-black text-copper">
+                    <span aria-hidden="true" className="font-display text-[19px] text-copper">
                       ›
                     </span>
                   </button>
@@ -600,7 +602,7 @@ export function DailyMaintenance({
             </ul>
             {missingTools.length > 0 ? (
               <div className="mt-3 rounded-xl border border-tomato/25 bg-tomato/5 p-3">
-                <p className="font-ui text-[11px] font-extrabold uppercase tracking-wide text-tomato">
+                <p className="font-display text-[13px] uppercase tracking-wide text-tomato">
                   🍳 Tools needed for today’s dishes
                 </p>
                 <SupplyCheckGrid
@@ -625,10 +627,10 @@ export function DailyMaintenance({
             {plan?.supplies.applies ? (
               <div className="mt-3 rounded-xl border border-walnut/10 bg-ivory/70 p-3">
                 <div className="flex items-center justify-between gap-2">
-                  <p className="font-ui text-[11px] font-extrabold uppercase tracking-wide text-walnut/60">
+                  <p className="font-display text-[13px] uppercase tracking-wide text-walnut/60">
                     🍽️ Next service · cutlery & supplies
                   </p>
-                  <span className="font-ui text-[10px] font-extrabold text-walnut/55">
+                  <span className="font-display text-[12px] text-walnut/55">
                     {plan.supplies.dineIn} dine-in · {plan.supplies.takeaway} takeaway
                   </span>
                 </div>
@@ -652,10 +654,10 @@ export function DailyMaintenance({
             {plan?.staff.length ? (
               <div className="mt-3 rounded-xl border border-walnut/10 bg-ivory/70 p-3">
                 <div className="flex items-center justify-between gap-2">
-                  <p className="font-ui text-[11px] font-extrabold uppercase tracking-wide text-walnut/60">
+                  <p className="font-display text-[13px] uppercase tracking-wide text-walnut/60">
                     👩‍🍳 Required team
                   </p>
-                  <span className="font-ui text-[10px] font-extrabold text-walnut/55">
+                  <span className="font-display text-[12px] text-walnut/55">
                     {plan.staff.filter((person) => person.met).length}/{plan.staff.length} ready
                   </span>
                 </div>

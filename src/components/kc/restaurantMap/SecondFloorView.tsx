@@ -503,7 +503,7 @@ export function SecondFloorView({
             ) : null}
             {ownedCount > 0 ? (
               <div className="mt-3" data-testid="floor-hype">
-                <div className="flex items-center justify-between font-ui text-[12.5px] font-extrabold text-walnut-dark">
+                <div className="flex items-center justify-between font-display text-[14.5px] text-walnut-dark">
                   <span className="flex items-center gap-1">
                     🔥 Hype
                     <InfoTip label="How Hype works">
@@ -566,7 +566,7 @@ export function SecondFloorView({
               </KButton>
             </div>
           ) : null}
-          <h4 className="mt-4 font-ui text-[11px] font-extrabold uppercase tracking-[0.14em] text-copper">
+          <h4 className="mt-4 font-display text-[13.5px] uppercase tracking-[0.05em] text-copper">
             Floor team · hired for good, no wages
           </h4>
           {(["server", "cleaner"] as const).map((role) => {
@@ -578,7 +578,7 @@ export function SecondFloorView({
                 key={role}
                 className="mt-2 rounded-2xl border border-walnut/10 bg-ivory/70 p-2.5"
               >
-                <div className="flex items-center justify-between gap-2 font-ui text-[13px] font-extrabold text-walnut-dark">
+                <div className="flex items-center justify-between gap-2 font-display text-[15px] text-walnut-dark">
                   <span>
                     {/* One face per hired Floor Cleaner (two different people); the Server has one portrait. */}
                     {Array.from(
@@ -624,7 +624,7 @@ export function SecondFloorView({
           })}
           {canOpenBranch(save) ? (
             <div className="mt-4" data-testid="open-branch">
-              <h4 className="font-ui text-[11px] font-extrabold uppercase tracking-[0.14em] text-copper">
+              <h4 className="font-display text-[13.5px] uppercase tracking-[0.05em] text-copper">
                 Franchise
               </h4>
               <p className="mt-1 flex items-center gap-1 font-ui text-[12px] leading-snug text-walnut/65">
@@ -756,7 +756,7 @@ export function SecondFloorView({
             ) : null}
           </>
         ) : (
-          <p className="mt-1 font-ui text-[12.5px] font-extrabold text-copper">
+          <p className="mt-1 font-display text-[14.5px] text-copper">
             🧑‍🍳 Half speed, holds {formatUsd(cap)} · hire a Floor Server
           </p>
         )}
@@ -852,7 +852,7 @@ export function SecondFloorView({
               />
             </KButton>
           ) : (
-            <p className="text-center font-ui text-[12.5px] font-extrabold text-sage">Top tier</p>
+            <p className="text-center font-display text-[14.5px] text-sage">Top tier</p>
           )}
         </div>
       </>
@@ -1089,7 +1089,7 @@ export function SecondFloorView({
 
       {!open && ownedCount > 0 && (rushOn || hype >= HYPE_MAX) ? (
         <div
-          className={`absolute bottom-[160px] left-2 right-2 z-20 land:bottom-[120px] land:left-1/2 land:right-auto land:w-[min(760px,calc(100%-24px))] land:-translate-x-1/2 flex min-h-12 items-center justify-between gap-2 rounded-2xl border px-3 py-1.5 font-ui text-[13px] font-extrabold shadow-lg ${rushOn ? "border-copper/50 bg-copper text-ivory" : "border-[#f5c451] bg-ivory/95 text-walnut-dark"}`}
+          className={`absolute bottom-[160px] left-2 right-2 z-20 land:bottom-[120px] land:left-1/2 land:right-auto land:w-[min(760px,calc(100%-24px))] land:-translate-x-1/2 flex min-h-12 items-center justify-between gap-2 rounded-2xl border px-3 py-1.5 font-display text-[15px] shadow-lg ${rushOn ? "border-copper/50 bg-copper text-ivory" : "border-[#f5c451] bg-ivory/95 text-walnut-dark"}`}
           data-testid={rushOn ? "rush-on" : "rush-ready"}
         >
           {rushOn ? (
@@ -1132,7 +1132,7 @@ export function SecondFloorView({
           data-testid="floor-first-machine"
           data-stage={firstGuide.stage}
         >
-          <p className="font-ui text-[11px] font-extrabold uppercase tracking-[0.14em] text-copper">
+          <p className="font-display text-[13.5px] uppercase tracking-[0.05em] text-copper">
             Your first machine
             {dueMachine ? (
               <span className="text-tomato" data-testid="floor-required">
@@ -1264,10 +1264,7 @@ export function SecondFloorView({
           </div>
           <div className="mt-2">{panel}</div>
           {note ? (
-            <p
-              role="status"
-              className="mt-2 text-center font-ui text-[12.5px] font-extrabold text-copper"
-            >
+            <p role="status" className="mt-2 text-center font-display text-[14.5px] text-copper">
               {note}
             </p>
           ) : null}

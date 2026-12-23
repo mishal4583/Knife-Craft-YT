@@ -1292,9 +1292,11 @@ export class PreparationScene extends Phaser.Scene {
       if (paused) {
         this.tweens.pauseAll();
         this.scene.pause();
+        AudioManager.stopFeverLoop();
       } else {
         this.scene.resume();
         this.tweens.resumeAll();
+        if (this.fever) AudioManager.startFeverLoop();
       }
     });
 
@@ -1327,11 +1329,13 @@ export class PreparationScene extends Phaser.Scene {
       this.unsubscribePause?.();
       feelHudHide();
       AudioManager.setMusicSwell(0, 0);
+      AudioManager.stopFeverLoop();
     });
     this.events.once(Phaser.Scenes.Events.DESTROY, () => {
       this.unsubscribePause?.();
       feelHudHide();
       AudioManager.setMusicSwell(0, 0);
+      AudioManager.stopFeverLoop();
     });
 
     this.bus.emit(EVT.SCENE_READY);
@@ -3047,6 +3051,7 @@ export class PreparationScene extends Phaser.Scene {
     const timer = this.time.delayedCall(FEVER.MS, () => this.endFever("time"));
     this.fever = { gfx, timer, trail: [] };
     AudioManager.playFeverStart();
+    AudioManager.startFeverLoop();
     const fx = this.cutFx();
     if (fx) {
       const w = this.scale.width;
@@ -3079,6 +3084,7 @@ export class PreparationScene extends Phaser.Scene {
     f.timer.remove(false);
     f.gfx.destroy();
     this.fever = null;
+    AudioManager.stopFeverLoop();
     if (reason !== "restart") {
       AudioManager.playFeverEnd();
       if (!this.reducedMotion())
@@ -3172,6 +3178,7 @@ export class PreparationScene extends Phaser.Scene {
         this.time.now - this.goldenAt > 700
       ) {
         this.popWord(tier);
+        AudioManager.playWordSting(tier);
         this.tierWordAt = this.time.now;
       }
       if (tier > this.escTier) {
@@ -3291,6 +3298,7 @@ export class PreparationScene extends Phaser.Scene {
     )
       return;
     this.castAt = now;
+    AudioManager.playPeek("in");
     AudioManager.playCastVoice(mood, this.cuts.length, CAST_VOICE_RATE[who] ?? 1, who);
     // The camera is zoomed in on the board (about its middle) while cutting, so a place on the SCREEN has to be turned into the camera's own: without this the head was pushed
     // 8 % further out and a third of it left the screen (developer 2026-12-07, a picture of Captain Carrot cut off at the mouth).
@@ -3406,6 +3414,7 @@ export class PreparationScene extends Phaser.Scene {
       alpha: 0,
       delay: 1500,
       duration: 260,
+      onStart: () => AudioManager.playPeek("out"), // the swish as the head slides away (the tween waits and pauses with the scene)
       onComplete: () => {
         card.destroy();
         bubble.destroy();
@@ -3518,6 +3527,7 @@ export class PreparationScene extends Phaser.Scene {
         angle: ((n * 37) % 60) - 30,
       });
     // the ladder: speed lines when it is fast (the burst that was here is gone, see above)
+    if (tier >= 2 && n % 2 === 0) AudioManager.playSlash(n);
     if (tier >= 2 && n % 2 === 0)
       fx.play("speed-lines", at.x, at.y, {
         size: w * 0.5,
@@ -3547,6 +3557,7 @@ export class PreparationScene extends Phaser.Scene {
       ms: 460,
       grow: 1.5,
     });
+    if (tier >= 2) AudioManager.playImpact(tier + this.cuts.length);
     if (tier >= 2)
       fx.play(tier >= 3 ? "impact-boom" : "impact-star", this.ingCx, this.ingCy, {
         size: w * (tier >= 3 ? 0.5 : 0.36),
@@ -3613,6 +3624,7 @@ export class PreparationScene extends Phaser.Scene {
     ) {
       this.perfectWordAt = now;
       this.popWord(1, PERFECT_WORDS[this.cuts.length % PERFECT_WORDS.length]!, 0.62);
+      AudioManager.playPerfectTing();
     }
     void combo;
   }
@@ -3674,6 +3686,7 @@ export class PreparationScene extends Phaser.Scene {
     this.goldenAt = this.time.now;
     this.tierWordAt = this.time.now;
     this.popWord(2, GOLDEN_WORDS[this.cuts.length % GOLDEN_WORDS.length]!);
+    AudioManager.playGoldenJackpot();
     this.castReact("wow");
     const fx = this.cutFx();
     if (fx) {

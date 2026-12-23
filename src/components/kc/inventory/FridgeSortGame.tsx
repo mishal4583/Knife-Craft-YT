@@ -46,6 +46,7 @@ import { fitCard } from "../common/useFitScale";
 import { TimeUpCard } from "@/components/kc/ads/TimeUpCard";
 import { NO_GAME_ADS, SORT_EXTRA_SECONDS, type GameAdsApi } from "@/game/ads/gameAds";
 import { resultHero } from "../common/resultHeroes";
+import { GestureRow } from "@/components/kc/toon/Toon";
 
 /**
  * FRIDGE SORT — the screen of the "Fridge Sort" mini-game (rules: business/fridgeSort.ts, plan: docs/planning/FRIDGE-SORT-MINIGAME-PLAN-2026-11-03.md).
@@ -743,7 +744,7 @@ export function FridgeSortGame({
           />
           <span
             className={cn(
-              "pointer-events-none absolute z-10 max-w-[98%] truncate whitespace-nowrap rounded-full bg-[#f3e1b8]/95 px-2 py-0.5 font-ui text-[11px] font-extrabold text-walnut-dark shadow-sm max-[360px]:px-1 max-[360px]:text-[10px] land:bg-[#fffaf0] land:px-[1.8cqh] land:py-[.5cqh] land:text-[clamp(13px,2.2cqh,19px)]",
+              "pointer-events-none absolute z-10 max-w-[98%] truncate whitespace-nowrap rounded-full bg-[#f3e1b8]/95 px-2 py-0.5 font-display text-[13px] text-walnut-dark shadow-sm max-[360px]:px-1 max-[360px]:text-[10px] land:bg-[#fffaf0] land:px-[1.8cqh] land:py-[.5cqh] land:text-[clamp(13px,2.2cqh,19px)]",
               ART_CHIP[kind],
             )}
             data-shelf-chip={t.id}
@@ -780,7 +781,7 @@ export function FridgeSortGame({
           .map((p) => (
             <span
               key={p.key}
-              className="pointer-events-none absolute right-2 top-0 font-ui text-[16px] font-black text-olive animate-[floatUp_0.9s_ease-out_forwards]"
+              className="pointer-events-none absolute right-2 top-0 font-display text-[17px] text-olive animate-[floatUp_0.9s_ease-out_forwards]"
             >
               {p.text}
             </span>
@@ -859,7 +860,7 @@ export function FridgeSortGame({
         <Plaque
           testId="sort-timer"
           className={cn(
-            "h-12 min-w-0 flex-1 font-ui text-[22px] font-black tabular-nums land:h-[7cqh] land:min-h-12 land:text-[clamp(24px,4.2cqh,40px)]",
+            "h-12 min-w-0 flex-1 font-display text-[19px] tabular-nums land:h-[7cqh] land:min-h-12 land:text-[clamp(24px,4.2cqh,40px)]",
             low ? "text-tomato" : "text-ivory",
           )}
         >
@@ -867,7 +868,7 @@ export function FridgeSortGame({
         </Plaque>
         <Plaque
           testId="sort-score"
-          className="h-12 min-w-[104px] px-2 font-ui text-[16px] font-black tabular-nums text-ivory land:h-[7cqh] land:min-h-12 land:min-w-[9cqw] land:text-[clamp(20px,3.6cqh,34px)]"
+          className="h-12 min-w-[104px] px-2 font-display text-[17px] tabular-nums text-ivory land:h-[7cqh] land:min-h-12 land:min-w-[9cqw] land:text-[clamp(20px,3.6cqh,34px)]"
         >
           <span aria-hidden className="text-gold">
             ★
@@ -950,7 +951,7 @@ export function FridgeSortGame({
             {moreBelow ? (
               <span
                 data-testid="sort-more-shelves"
-                className="pointer-events-none absolute inset-x-0 bottom-1.5 mx-auto w-fit rounded-full bg-walnut-dark/90 px-3 py-1 font-ui text-[12px] font-extrabold text-ivory shadow land:inset-x-auto land:bottom-[2cqh] land:right-[2.4cqh] land:mx-0 land:border-2 land:border-[#d9a441] land:px-[2.4cqh] land:py-[1.2cqh] land:text-[clamp(14px,2.7cqh,24px)]"
+                className="pointer-events-none absolute inset-x-0 bottom-1.5 mx-auto w-fit rounded-full bg-walnut-dark/90 px-3 py-1 font-display text-[14px] text-ivory shadow land:inset-x-auto land:bottom-[2cqh] land:right-[2.4cqh] land:mx-0 land:border-2 land:border-[#d9a441] land:px-[2.4cqh] land:py-[1.2cqh] land:text-[clamp(14px,2.7cqh,24px)]"
               >
                 ▼ More shelves below
               </span>
@@ -963,13 +964,13 @@ export function FridgeSortGame({
             className="mx-3 mt-1.5 flex items-center gap-1.5 overflow-x-auto rounded-xl bg-[#3b2a1d]/75 px-2 py-1 land:order-last land:mx-0 land:mt-0 land:max-w-full land:gap-[.9cqh] land:flex-wrap land:justify-center land:rounded-[28px] land:border-2 land:border-[#d6a23c] land:bg-[#4a2c16] land:px-[2.6cqh] land:py-[1.3cqh]"
             data-testid="sort-slip"
           >
-            <span className="shrink-0 font-ui text-[11px] font-extrabold text-ivory/80 land:text-[clamp(14px,2.4cqh,22px)] land:text-ivory">
+            <span className="shrink-0 font-display text-[13px] text-ivory/80 land:text-[clamp(14px,2.4cqh,22px)] land:text-ivory">
               🧾 Delivery
             </span>
             {round.ingredients.map((id) => (
               <span
                 key={id}
-                className="flex shrink-0 items-center gap-0.5 rounded-full bg-[#fff7e6]/90 px-1.5 py-0.5 font-ui text-[11px] font-black text-walnut-dark land:px-[1.4cqh] land:py-[.6cqh] land:text-[clamp(13px,2.2cqh,20px)]"
+                className="flex shrink-0 items-center gap-0.5 rounded-full bg-[#fff7e6]/90 px-1.5 py-0.5 font-display text-[13px] text-walnut-dark land:px-[1.4cqh] land:py-[.6cqh] land:text-[clamp(13px,2.2cqh,20px)]"
               >
                 <IngredientIcon
                   id={id}
@@ -1071,7 +1072,7 @@ export function FridgeSortGame({
                     className="h-[0.95em] w-[0.95em] drop-shadow-[0_2px_2px_rgba(60,30,10,0.45)]"
                   />
                   {isSel ? (
-                    <span className="pointer-events-none absolute -top-5 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-walnut-dark px-2 py-0.5 font-ui text-[11px] font-extrabold leading-none text-ivory">
+                    <span className="pointer-events-none absolute -top-5 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-walnut-dark px-2 py-0.5 font-display text-[13px] leading-none text-ivory">
                       {INGREDIENTS[id].name}
                     </span>
                   ) : null}
@@ -1079,7 +1080,7 @@ export function FridgeSortGame({
                     <span
                       aria-hidden
                       className={cn(
-                        "absolute -right-1 -top-1 rounded-full border border-[#c0392b] bg-[#fff1d6] px-1 font-ui text-[10px] font-black leading-[16px] text-[#c0392b]",
+                        "absolute -right-1 -top-1 rounded-full border border-[#c0392b] bg-[#fff1d6] px-1 font-display text-[12px] leading-[16px] text-[#c0392b]",
                         expiryDoubleActive(msLeft, round.timeMs) ? "" : "opacity-40",
                       )}
                     >
@@ -1098,12 +1099,12 @@ export function FridgeSortGame({
               />
             </div>
             {crateLeft.length === 0 && phase !== "done" ? (
-              <span className="absolute inset-x-0 top-[28%] z-30 text-center land:top-[21%] font-ui text-[14px] font-extrabold text-walnut-dark">
+              <span className="absolute inset-x-0 top-[28%] z-30 text-center land:top-[21%] font-display text-[15px] text-walnut-dark">
                 Empty ✓
               </span>
             ) : (
               <span
-                className="absolute bottom-[10%] left-1/2 z-40 land:bottom-[32%] -translate-x-1/2 rounded-full bg-walnut-dark/85 px-3 py-0.5 font-ui text-[12px] font-extrabold text-ivory land:border-2 land:border-[#d6a23c] land:bg-[#4a2c16] land:px-[3.6cqw] land:py-[.6cqw] land:text-[3.8cqw]"
+                className="absolute bottom-[10%] left-1/2 z-40 land:bottom-[32%] -translate-x-1/2 rounded-full bg-walnut-dark/85 px-3 py-0.5 font-display text-[14px] text-ivory land:border-2 land:border-[#d6a23c] land:bg-[#4a2c16] land:px-[3.6cqw] land:py-[.6cqw] land:text-[3.8cqw]"
                 data-testid="sort-ready"
               >
                 {crateLeft.length} piece{crateLeft.length === 1 ? "" : "s"}
@@ -1135,7 +1136,7 @@ export function FridgeSortGame({
             fallback={INGREDIENT_EMOJI[tokens[drag.i]!]}
             className="h-[1em] w-[1em] drop-shadow-[0_8px_8px_rgba(0,0,0,0.45)]"
           />
-          <span className="absolute -top-6 whitespace-nowrap rounded-full bg-walnut-dark px-2 py-0.5 font-ui text-[11px] font-extrabold leading-none text-ivory">
+          <span className="absolute -top-6 whitespace-nowrap rounded-full bg-walnut-dark px-2 py-0.5 font-display text-[13px] leading-none text-ivory">
             {INGREDIENTS[tokens[drag.i]!].name}
           </span>
         </div>
@@ -1152,6 +1153,12 @@ export function FridgeSortGame({
             className="kc-fit m-auto w-full max-w-[330px] rounded-3xl border-4 border-[#b8873f] bg-[#f7edd7] p-4 text-center land:max-w-[640px] land:p-3"
           >
             <p className="font-display text-[22px] font-extrabold text-walnut-dark">Fridge Sort</p>
+            <GestureRow
+              steps={[
+                { g: "tap", word: "Tap" },
+                { g: "drag", word: "Drag" },
+              ]}
+            />
             <ol className="mt-3 grid gap-2 text-left font-ui text-[14px] font-bold text-walnut-dark land:mt-2 land:grid-cols-2 land:gap-1.5">
               <li className="flex items-center gap-2.5 rounded-xl bg-white/50 p-2">
                 <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-copper/15 text-[20px]">
@@ -1348,7 +1355,7 @@ export function FridgeSortGame({
             onAction({ kind: "auto" });
             onExit();
           }}
-          className="absolute right-3 top-[76px] z-30 min-h-12 rounded-full border-2 border-[#d6b46a] bg-walnut-dark px-3 font-ui text-[12px] font-extrabold text-ivory land:right-[2cqw] land:top-[2.4cqh] land:h-[7cqh] land:min-h-12 land:border-[#d6a23c] land:bg-[#fff6dc] land:px-[2.6cqw] land:text-[clamp(15px,3cqh,26px)] land:text-walnut-dark land:shadow-[0_3px_8px_rgba(40,20,5,.35)]"
+          className="absolute right-3 top-[76px] z-30 min-h-12 rounded-full border-2 border-[#d6b46a] bg-walnut-dark px-3 font-display text-[14px] text-ivory land:right-[2cqw] land:top-[2.4cqh] land:h-[7cqh] land:min-h-12 land:border-[#d6a23c] land:bg-[#fff6dc] land:px-[2.6cqw] land:text-[clamp(15px,3cqh,26px)] land:text-walnut-dark land:shadow-[0_3px_8px_rgba(40,20,5,.35)]"
         >
           🧑‍🍳 Prep Cook does it · no stars
         </button>

@@ -83,7 +83,7 @@ export function ReputationNews({
       key={gained.key}
       role="status"
       data-testid="reputation-toast"
-      className="pointer-events-none fixed left-1/2 top-2 z-[80] flex -translate-x-1/2 items-center gap-1.5 whitespace-nowrap rounded-full border border-gold/70 bg-walnut-dark/95 px-3 py-1.5 font-ui text-[13px] font-extrabold text-gold shadow-lift"
+      className="pointer-events-none fixed left-1/2 top-2 z-[80] flex -translate-x-1/2 items-center gap-1.5 whitespace-nowrap rounded-full border border-gold/70 bg-walnut-dark/95 px-3 py-1.5 font-display text-[15px] text-gold shadow-lift"
     >
       <img src={`${import.meta.env.BASE_URL}icons/star.webp`} alt="" className="h-5 w-5" />+
       {gained.points} reputation

@@ -141,7 +141,7 @@ export function RibbonHeading({
 }) {
   if (dark) {
     return (
-      <h2 className="bz-ribbon-dark absolute -left-1.5 -top-3 z-10 flex min-h-10 max-w-[calc(100%-1.5rem)] items-center gap-1.5 py-1 pl-2.5 pr-9 font-display text-[16px] font-black leading-tight">
+      <h2 className="bz-ribbon-dark absolute -left-2 -top-4 z-10 flex min-h-10 max-w-[calc(100%-1.5rem)] items-center gap-1.5 py-1 pl-2.5 pr-9 font-display text-[18px] leading-tight">
         {icon ? <span className="-ml-1 shrink-0">{icon}</span> : null}
         <span className="min-w-0">{children}</span>
         <Art
@@ -152,7 +152,7 @@ export function RibbonHeading({
     );
   }
   return (
-    <h2 className="pg-ribbon absolute -left-1.5 -top-3 z-10 flex min-h-9 items-center gap-1.5 py-1 pl-2.5 pr-7 font-display text-[14.5px] font-black uppercase leading-tight tracking-wide">
+    <h2 className="pg-ribbon absolute -left-2 -top-4 z-10 flex min-h-10 items-center gap-1.5 py-1 pl-2.5 pr-5 font-display text-[17px] uppercase leading-tight tracking-wide">
       {icon ? <span className="shrink-0">{icon}</span> : null}
       <span className="min-w-0">{children}</span>
     </h2>
@@ -205,7 +205,7 @@ export function ProgressCard({
 /** A small gold ribbon inside a card (a sub-heading such as "Knife mastery"). */
 export function SubRibbon({ icon, children }: { icon?: ReactNode; children: ReactNode }) {
   return (
-    <p className="pg-ribbon inline-flex min-h-8 items-center gap-1.5 py-1 pl-2.5 pr-7 font-display text-[13px] font-black uppercase leading-tight tracking-wide">
+    <p className="pg-ribbon inline-flex min-h-8 items-center gap-1.5 py-0.5 pl-2.5 pr-4 font-display text-[15px] uppercase leading-tight tracking-wide">
       {icon ? <span className="shrink-0">{icon}</span> : null}
       <span>{children}</span>
     </p>
@@ -224,16 +224,16 @@ export function ValuePill({
 }) {
   const t =
     tone === "red"
-      ? "bg-[linear-gradient(180deg,#ffe3df,#f9bcb5)] border-[#e08a80] text-[#8c1d14]"
+      ? "bg-[linear-gradient(180deg,#ffd5cb,#f08c7a)] border-[var(--toon-outline)] text-[#6a1409] shadow-[0_2px_0_var(--toon-outline)]"
       : tone === "gold"
-        ? "bg-[linear-gradient(180deg,#ffe9a6,#f9cd62)] border-[#e2b24a] text-[#5a2d08]"
+        ? "bg-[linear-gradient(180deg,#ffe98f,#ffc94a)] border-[var(--toon-outline)] text-[var(--toon-ink)] shadow-[0_2px_0_var(--toon-outline)]"
         : tone === "green"
-          ? "bg-[linear-gradient(180deg,#e9f3d4,#cfe3a3)] border-[#a4c26a] text-[#34531a]"
-          : "pg-pill text-walnut-dark";
+          ? "bg-[linear-gradient(180deg,#d6efb1,#9ad456)] border-[var(--toon-outline)] text-[#23440f] shadow-[0_2px_0_var(--toon-outline)]"
+          : "pg-pill text-[var(--toon-ink)]";
   return (
     <span
       className={cn(
-        "inline-flex min-h-7 items-center justify-center gap-1.5 rounded-full border px-3 py-0.5 text-center font-ui text-[13.5px] font-extrabold leading-tight",
+        "inline-flex min-h-7 items-center justify-center gap-1.5 rounded-full border-2 px-3 py-0.5 text-center font-display text-[15px] leading-tight",
         t,
         className,
       )}
@@ -280,7 +280,7 @@ export function GlossBar({
       aria-valuemax={100}
       aria-valuenow={Math.round(f * 100)}
       className={cn(
-        "relative block w-full overflow-hidden rounded-full border border-[#d8bb86]/80 bg-[#eedabf] shadow-[inset_0_1px_2px_rgba(90,45,8,0.18)]",
+        "relative block w-full overflow-hidden rounded-full border-[3px] border-[var(--toon-outline)] bg-[#e3c28a] shadow-[inset_0_2px_3px_rgba(90,45,8,0.25)]",
         className,
       )}
       style={{ height }}
@@ -296,7 +296,7 @@ export function GlossBar({
         <span className="absolute inset-x-1 top-[2px] h-[35%] rounded-full bg-white/40" />
       </span>
       {children ? (
-        <span className="absolute inset-0 grid place-items-center whitespace-nowrap px-2 font-ui text-[12px] font-black leading-none text-[#2f1a07] [text-shadow:0_1px_0_rgba(255,255,255,0.55)]">
+        <span className="absolute inset-0 grid place-items-center whitespace-nowrap px-2 font-display text-[13px] leading-none text-[#2f1a07] [text-shadow:0_1px_0_rgba(255,255,255,0.55)]">
           {children}
         </span>
       ) : null}
@@ -322,10 +322,10 @@ export function IconRow({
       data-testid={testId}
     >
       {icon ? <span className="grid w-8 shrink-0 place-items-center">{icon}</span> : null}
-      <span className="min-w-0 flex-1 font-ui text-[13.5px] font-bold leading-tight text-walnut-dark">
+      <span className="min-w-0 flex-1 font-display text-[16px] leading-tight text-[var(--toon-ink)]">
         {label}
       </span>
-      <span className="shrink-0 text-right font-ui text-[13.5px] font-extrabold text-walnut-dark">
+      <span className="shrink-0 text-right font-display text-[16px] text-[var(--toon-ink)]">
         {children}
       </span>
     </div>
@@ -345,16 +345,13 @@ export function StatTile({
   dataNumber?: string;
 }) {
   return (
-    <div
-      data-number={dataNumber}
-      className="flex min-h-[64px] items-center gap-3 rounded-2xl border border-[#ebd2a0] bg-[linear-gradient(180deg,#fffaf0,#fcefd6)] px-3 py-2 shadow-[inset_0_1px_0_rgba(255,255,255,0.8)]"
-    >
+    <div data-number={dataNumber} className="toon-row min-h-[64px]">
       <span className="grid w-11 shrink-0 place-items-center">{icon}</span>
       <span className="min-w-0">
-        <span className="block font-display text-[22px] font-black leading-none text-walnut-dark">
+        <span className="block font-display text-[24px] leading-none text-[var(--toon-ink)]">
           {value}
         </span>
-        <span className="mt-0.5 block font-ui text-[12.5px] font-bold leading-tight text-walnut/70">
+        <span className="mt-0.5 block font-display text-[14px] leading-tight text-[#8a5a24]">
           {label}
         </span>
       </span>

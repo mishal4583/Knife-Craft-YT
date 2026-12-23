@@ -28,7 +28,7 @@ export function EndlessDayEvents({ save, compact = false }: { save: SaveData; co
   return (
     <div data-testid="endless-events">
       <Panel tone="cream" className="mb-3 p-3">
-        <p className="font-ui text-[12px] font-extrabold uppercase tracking-[0.14em] text-copper">
+        <p className="font-display text-[14.5px] uppercase tracking-[0.05em] text-copper">
           Today in your restaurant
         </p>
         <ul className="mt-1 space-y-1">

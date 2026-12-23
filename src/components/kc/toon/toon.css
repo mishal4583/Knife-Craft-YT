@@ -1,0 +1,587 @@
+/* THE TOON KIT (cartoon plan 2026-12-23, Phase 2): parchment cards, ribbons, chips, outlined numbers, stars, stamps, tiles and meters. Every class starts with `toon-`.
+   CSS only for now (the Codex pieces drop into the `--toon-art-*` slots later, as the Settings page did). Tokens and `toon-card` / `toon-btn` live in styles.css. */
+
+.toon-well {
+  background: var(--toon-well);
+  color: var(--toon-ink);
+  border: 2px solid color-mix(in oklab, var(--toon-outline) 55%, transparent);
+  border-radius: 16px;
+  box-shadow: inset 0 3px 6px oklch(0.298 0.052 52 / 0.22);
+}
+
+/* ── Ribbon: a title banner with folded tails ── */
+.toon-ribbon {
+  --rb-top: #9be86a;
+  --rb-bot: #52bb3d;
+  --rb-tail: #2b7d20;
+  --rb-ink: #1d3a0c;
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 40px;
+  padding: 4px 26px;
+  font-family: var(--font-display);
+  font-size: 20px;
+  line-height: 1.1;
+  letter-spacing: 0.02em;
+  color: var(--rb-ink);
+  background: linear-gradient(180deg, var(--rb-top), var(--rb-bot));
+  border: 3px solid var(--toon-outline);
+  border-radius: 10px;
+  box-shadow:
+    0 4px 0 var(--toon-outline),
+    inset 0 2px 0 oklch(1 0 0 / 0.4);
+  text-shadow: 0 1px 0 rgb(255 248 224 / 0.6);
+  isolation: isolate;
+}
+.toon-ribbon::before,
+.toon-ribbon::after {
+  content: "";
+  position: absolute;
+  top: 9px;
+  width: 30px;
+  height: 100%;
+  background: var(--rb-tail);
+  border: 3px solid var(--toon-outline);
+  z-index: -1;
+}
+.toon-ribbon::before {
+  left: -20px;
+  border-radius: 8px 0 0 8px;
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%, 34% 50%);
+}
+.toon-ribbon::after {
+  right: -20px;
+  border-radius: 0 8px 8px 0;
+  clip-path: polygon(0 0, 100% 0, 66% 50%, 100% 100%, 0 100%);
+}
+.toon-ribbon[data-tone="gold"] {
+  --rb-top: #ffe17a;
+  --rb-bot: #f4b02a;
+  --rb-tail: #b9740f;
+  --rb-ink: #4a2610;
+}
+.toon-ribbon[data-tone="orange"] {
+  --rb-top: #ffc47c;
+  --rb-bot: #f48f33;
+  --rb-tail: #b5550f;
+  --rb-ink: #4a2610;
+}
+.toon-ribbon[data-tone="red"] {
+  --rb-top: #d94a32;
+  --rb-bot: #b02a17;
+  --rb-tail: #7e1c0d;
+  --rb-ink: #fffaf0;
+  text-shadow: 0 2px 0 #5a140a;
+}
+.toon-ribbon[data-tone="blue"] {
+  --rb-top: #3b86cc;
+  --rb-bot: #1f5690;
+  --rb-tail: #173f6a;
+  --rb-ink: #fffaf0;
+  text-shadow: 0 2px 0 #102c4c;
+}
+.toon-ribbon[data-tone="walnut"] {
+  --rb-top: #6e4120;
+  --rb-bot: #40230a;
+  --rb-tail: #2a1406;
+  --rb-ink: #fffaf0;
+  text-shadow: 0 2px 0 #241204;
+}
+
+/* ── Chip: a picture and a number, no sentence ── */
+.toon-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 34px;
+  padding: 3px 12px 3px 4px;
+  font-family: var(--font-display);
+  font-size: 16px;
+  line-height: 1;
+  color: var(--toon-ink);
+  background: linear-gradient(180deg, var(--toon-paper), var(--toon-card));
+  border: 2.5px solid var(--toon-outline);
+  border-radius: 999px;
+  box-shadow:
+    0 3px 0 var(--toon-outline),
+    inset 0 1.5px 0 oklch(1 0 0 / 0.5);
+}
+.toon-chip[data-tone="dark"] {
+  color: #fff3d0;
+  background: linear-gradient(180deg, #6e4120, #40230a);
+}
+.toon-chip-icon {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  flex: none;
+  background: var(--toon-well);
+  border: 2px solid color-mix(in oklab, var(--toon-outline) 60%, transparent);
+  border-radius: 999px;
+}
+.toon-chip-icon img {
+  width: 22px;
+  height: 22px;
+  object-fit: contain;
+}
+.toon-chip:not(:has(.toon-chip-icon)) {
+  padding-left: 12px;
+}
+
+/* ── Outlined number (money, scores, counts) ── */
+.toon-num {
+  --tn-fill: #ffd34a;
+  --tn-stroke: #4a2610;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--font-display);
+  font-size: 28px;
+  line-height: 1;
+  letter-spacing: 0.02em;
+  color: var(--tn-fill);
+  -webkit-text-stroke: 6px var(--tn-stroke);
+  paint-order: stroke fill;
+  text-shadow: 0 3px 0 var(--tn-stroke);
+  font-variant-numeric: tabular-nums;
+}
+.toon-num[data-size="md"] {
+  font-size: 22px;
+  -webkit-text-stroke-width: 5px;
+}
+.toon-num[data-size="xl"] {
+  font-size: 44px;
+  -webkit-text-stroke-width: 8px;
+}
+.toon-num[data-tone="green"] {
+  --tn-fill: #8be05a;
+}
+.toon-num[data-tone="cream"] {
+  --tn-fill: #fff3d0;
+}
+.toon-num[data-tone="red"] {
+  --tn-fill: #ff7d63;
+}
+.toon-num-coin {
+  width: 1.05em;
+  height: 1.05em;
+  object-fit: contain;
+  -webkit-text-stroke: 0;
+  filter: drop-shadow(0 2px 0 #4a2610);
+}
+
+/* ── Stars ── */
+.toon-stars {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 4px;
+}
+.toon-star {
+  width: var(--ts-size, 44px);
+  height: var(--ts-size, 44px);
+  overflow: visible;
+}
+.toon-star {
+  object-fit: contain;
+  filter: drop-shadow(0 3px 0 rgb(74 38 16 / 0.35));
+}
+.toon-star[data-on="true"] {
+  animation: toon-star-pop 0.5s var(--ease-cozy) both;
+  animation-delay: calc(var(--ts-i, 0) * 0.16s);
+}
+@keyframes toon-star-pop {
+  0% {
+    transform: scale(0.2) rotate(-18deg);
+    opacity: 0;
+  }
+  70% {
+    transform: scale(1.22) rotate(6deg);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1) rotate(0);
+  }
+}
+
+/* ── Stamp: a round ink seal; the game draws the letter ── */
+.toon-stamp {
+  --st-a: #ffd34a;
+  --st-b: #f0a020;
+  display: inline-grid;
+  place-items: center;
+  width: var(--st-size, 84px);
+  height: var(--st-size, 84px);
+  font-family: var(--font-display);
+  font-size: calc(var(--st-size, 84px) * 0.5);
+  line-height: 1;
+  color: #4a2610;
+  /* the painted ink seal (kit art K6); the colour of each tone is in the picture */
+  background: var(--st-img, none) center / contain no-repeat;
+  transform: rotate(-8deg);
+  text-shadow: 0 2px 0 rgb(255 248 224 / 0.55);
+}
+.toon-stamp[data-tone="green"] {
+  --st-a: #9be86a;
+  --st-b: #4aae38;
+}
+.toon-stamp[data-tone="orange"] {
+  --st-a: #ffc47c;
+  --st-b: #ee7e22;
+}
+.toon-stamp[data-tone="red"] {
+  --st-a: #f0654a;
+  --st-b: #bb3320;
+  color: #fffaf0;
+  text-shadow: 0 2px 0 #5a140a;
+}
+.toon-stamp[data-land="true"] {
+  animation: toon-stamp-land 0.45s var(--ease-cozy) both;
+}
+@keyframes toon-stamp-land {
+  0% {
+    transform: scale(2.2) rotate(-28deg);
+    opacity: 0;
+  }
+  65% {
+    transform: scale(0.92) rotate(-6deg);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1) rotate(-8deg);
+  }
+}
+
+/* ── Tile: one big picture, one word, one status ── */
+.toon-tile {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-width: 88px;
+  min-height: 104px;
+  padding: 10px 6px 8px;
+  font-family: var(--font-display);
+  font-size: 15px;
+  line-height: 1.05;
+  text-align: center;
+  color: var(--toon-ink);
+  background: linear-gradient(180deg, var(--toon-paper), var(--toon-card));
+  border: 3px solid var(--toon-outline);
+  border-radius: 18px;
+  box-shadow:
+    0 4px 0 var(--toon-outline),
+    inset 0 2px 0 oklch(1 0 0 / 0.5);
+}
+button.toon-tile {
+  cursor: pointer;
+  transition:
+    transform 0.12s var(--ease-cozy),
+    box-shadow 0.12s var(--ease-cozy);
+}
+button.toon-tile:active {
+  transform: translateY(3px);
+  box-shadow:
+    0 1px 0 var(--toon-outline),
+    inset 0 2px 0 oklch(1 0 0 / 0.4);
+}
+.toon-tile[data-status="bad"] {
+  background: linear-gradient(180deg, #ffd6c8, #f2a58f);
+}
+.toon-tile[data-status="warn"] {
+  background: linear-gradient(180deg, #ffe9a8, #f6c75a);
+}
+.toon-tile[data-status="locked"] {
+  filter: saturate(0.4);
+  opacity: 0.85;
+}
+.toon-tile-pic {
+  width: 56px;
+  height: 56px;
+  object-fit: contain;
+  filter: drop-shadow(0 2px 0 rgb(74 38 16 / 0.3));
+}
+.toon-tile-token {
+  position: absolute;
+  top: -10px;
+  right: -10px;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  filter: drop-shadow(0 2px 0 rgb(74 38 16 / 0.4));
+}
+.toon-tile-token img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+/* ── Meter: a bar that is an object; near the goal it glows ── */
+.toon-meter {
+  --tm-top: #9be86a;
+  --tm-bot: #52bb3d;
+  position: relative;
+  height: 22px;
+  overflow: hidden;
+  background: #40230a;
+  border: 3px solid var(--toon-outline);
+  border-radius: 999px;
+  box-shadow: inset 0 3px 5px rgb(0 0 0 / 0.4);
+}
+.toon-meter[data-tone="gold"] {
+  --tm-top: #ffe17a;
+  --tm-bot: #f4b02a;
+}
+.toon-meter[data-tone="orange"] {
+  --tm-top: #ffc47c;
+  --tm-bot: #f48f33;
+}
+.toon-meter[data-tone="blue"] {
+  --tm-top: #6fb5ee;
+  --tm-bot: #2f7bc4;
+}
+.toon-meter-fill {
+  height: 100%;
+  min-width: 14px;
+  background: linear-gradient(180deg, var(--tm-top), var(--tm-bot));
+  border-radius: 999px;
+  box-shadow: inset 0 3px 0 oklch(1 0 0 / 0.45);
+  transition: width 0.6s var(--ease-cozy);
+}
+.toon-meter[data-near="true"] {
+  animation: toon-near 1.6s ease-in-out infinite;
+}
+@keyframes toon-near {
+  50% {
+    box-shadow:
+      inset 0 3px 5px rgb(0 0 0 / 0.4),
+      0 0 12px 2px rgb(255 214 90 / 0.8);
+  }
+}
+.toon-meter-label {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-family: var(--font-display);
+  font-size: 13px;
+  color: #fff3d0;
+  -webkit-text-stroke: 3px #40230a;
+  paint-order: stroke fill;
+}
+
+html.kc-reduced-motion .toon-star[data-on="true"],
+html.kc-reduced-motion .toon-stamp[data-land="true"],
+html.kc-reduced-motion .toon-meter[data-near="true"] {
+  animation: none;
+}
+html.kc-reduced-motion .toon-meter-fill,
+html.kc-reduced-motion button.toon-tile {
+  transition: none;
+}
+
+/* ---- Rows (Phase 6, 2026-12-23): a picture tile, a row card and a segmented choice, shared by Market / Inventory / Business lists ---- */
+.toon-pic {
+  display: grid;
+  flex: none;
+  width: 48px;
+  height: 48px;
+  place-items: center;
+  border: 3px solid var(--toon-outline);
+  border-radius: 15px;
+  background:
+    radial-gradient(90% 80% at 50% 15%, #fffaf0, transparent 70%),
+    linear-gradient(180deg, #fbe9c0, #efd29a);
+  box-shadow:
+    inset 0 -3px 0 rgba(120, 70, 20, 0.18),
+    0 3px 0 var(--toon-outline);
+  font-size: 26px;
+  line-height: 1;
+}
+.toon-pic[data-size="lg"] {
+  width: 56px;
+  height: 56px;
+  font-size: 32px;
+}
+.toon-pic[data-tone="orange"] {
+  background: linear-gradient(180deg, #ffd9a3, #f9b25c);
+}
+.toon-pic[data-tone="green"] {
+  background: linear-gradient(180deg, #d6efb1, #a5d46b);
+}
+.toon-pic[data-tone="red"] {
+  background: linear-gradient(180deg, #ffc9bd, #f08c7a);
+}
+.toon-pic[data-tone="blue"] {
+  background: linear-gradient(180deg, #cfe6fb, #9cc7ee);
+}
+.toon-pic img {
+  width: 78%;
+  height: 78%;
+  object-fit: contain;
+}
+.toon-row {
+  display: flex;
+  min-height: 64px;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 8px;
+  border: 3px solid var(--toon-outline);
+  border-radius: 18px;
+  background: linear-gradient(180deg, #fdf0cf, #f3dcab);
+  box-shadow: 0 3px 0 var(--toon-outline);
+}
+.toon-row[data-tone="warn"] {
+  background: linear-gradient(180deg, #ffe3bf, #fbc27f);
+}
+.toon-row[data-tone="bad"] {
+  background: linear-gradient(180deg, #ffd5cb, #f3a393);
+}
+.toon-row[data-tone="good"] {
+  background: linear-gradient(180deg, #e4f4c4, #bfe08a);
+}
+.toon-row[data-tone="dim"] {
+  background: linear-gradient(180deg, #ecdcb8, #dcc796);
+  opacity: 0.85;
+}
+.toon-row-title {
+  font-family: var(--font-display);
+  font-size: 16px;
+  line-height: 1.1;
+  color: var(--toon-ink);
+}
+.toon-row-sub {
+  font-family: var(--font-ui);
+  font-size: 12px;
+  font-weight: 800;
+  line-height: 1.2;
+  color: rgba(74, 38, 16, 0.72);
+}
+/* A choice of two to four (Today / 2 days / 3 days): a slab tile, the picked one is wood. */
+.toon-seg {
+  min-height: 48px;
+  border: 3px solid var(--toon-outline);
+  border-radius: 16px;
+  background: linear-gradient(180deg, #fdf0cf, #f0d7a0);
+  box-shadow: 0 3px 0 var(--toon-outline);
+  font-family: var(--font-display);
+  font-size: 15px;
+  color: var(--toon-ink);
+}
+.toon-seg[aria-checked="true"],
+.toon-seg[aria-selected="true"],
+.toon-seg[aria-pressed="true"],
+.toon-seg[data-on="true"] {
+  background: linear-gradient(180deg, #a16638, #6e3f1f);
+  color: #fff1cf;
+  text-shadow: 0 1.5px 0 #2a1204;
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 var(--toon-outline);
+}
+.toon-seg:active {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 var(--toon-outline);
+}
+.toon-seg:focus-visible {
+  outline: 3px solid #2a6fd6;
+  outline-offset: 3px;
+}
+
+/* A painted header (S1-S6 of the kit): the picture fills the strip, a title or a number sits on its quiet middle. */
+.toon-scene {
+  position: relative;
+  overflow: hidden;
+  border-radius: 20px;
+  border: 3px solid var(--toon-outline, #4a2610);
+  background: #f1d9a5;
+  aspect-ratio: 900 / 400;
+  max-height: 210px;
+  width: 100%;
+}
+.toon-scene-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+}
+.toon-scene-body {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 8px 12px;
+}
+@media (min-width: 700px) {
+  .toon-scene {
+    aspect-ratio: 1200 / 330;
+    max-height: 180px;
+  }
+}
+/* the scene is decoration: on a short window the content needs the room */
+@media (max-height: 700px) {
+  .toon-scene {
+    display: none;
+  }
+}
+.toon-scene[data-scene="closing"] .toon-scene-img {
+  object-position: center 30%;
+}
+.toon-scene[data-scene="trophy"] .toon-scene-img,
+.toon-scene[data-scene="recipe"] .toon-scene-img {
+  object-position: center 45%;
+}
+
+/* The chalkboard (kit sheet S3): a wooden frame with a dark-green board; text on it is chalk-cream. */
+.toon-chalk {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  aspect-ratio: 900 / 674;
+  padding: 13% 14% 16%;
+  background: var(--chalk) center / 100% 100% no-repeat;
+}
+
+/* ── Gesture row: painted hands with one word each, at the top of a how-to card ── */
+.toon-gesture-row {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+  margin: 8px 0 4px;
+}
+.toon-gesture {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  min-width: 64px;
+  padding: 4px 8px 5px;
+  font-family: var(--font-display);
+  font-size: 15px;
+  line-height: 1;
+  color: var(--toon-ink, #4a2610);
+  background: #f1d9a5;
+  border: 3px solid var(--toon-outline, #4a2610);
+  border-radius: 16px;
+  box-shadow: 0 3px 0 var(--toon-outline, #4a2610);
+}
+@media (max-height: 640px) {
+  .toon-gesture-row {
+    margin: 4px 0 2px;
+  }
+  .toon-gesture img {
+    width: 40px !important;
+    height: 40px !important;
+  }
+}

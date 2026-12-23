@@ -83,7 +83,7 @@ export function IngredientSupplier({
                 "flex flex-wrap items-center gap-3 rounded-[18px] border p-3",
                 c.current
                   ? "bz-hot"
-                  : "border-[#ebd2a0] bg-[linear-gradient(180deg,#fffaf0,#fcefd6)]",
+                  : "border-[#ebd2a0] bg-[linear-gradient(180deg,#f2dfb8,#efd5a4)]",
               )}
             >
               <PIcon
@@ -100,7 +100,7 @@ export function IngredientSupplier({
                 </p>
                 {c.freshnessBonusDays > 0 || c.qualityBonusPct > 0 ? (
                   <p
-                    className="mt-1 flex flex-wrap gap-1.5 font-ui text-[12px] font-extrabold text-walnut-dark"
+                    className="mt-1 flex flex-wrap gap-1.5 font-display text-[14px] text-walnut-dark"
                     data-testid="supplier-extras"
                   >
                     {c.freshnessBonusDays > 0 ? (

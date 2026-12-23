@@ -36,7 +36,7 @@ export function TeamTile({ person }: { person: TeamTileData }) {
     >
       <p
         className={cn(
-          "flex w-full items-center gap-1 rounded-full px-2 py-1 font-ui text-[10.5px] font-extrabold leading-none",
+          "flex w-full items-center gap-1 rounded-full px-2 py-1 font-display text-[12.5px] leading-none",
           met ? "bg-sage/20 text-olive" : "bg-tomato/12 text-tomato",
         )}
       >
@@ -61,7 +61,7 @@ export function TeamTile({ person }: { person: TeamTileData }) {
         <button
           type="button"
           onClick={person.onHire}
-          className="press mt-auto min-h-11 w-full rounded-full bg-tomato px-3 font-ui text-[12px] font-extrabold text-ivory shadow-[0_2px_0_rgba(60,35,15,0.25)]"
+          className="press mt-auto min-h-11 w-full rounded-full bg-tomato px-3 font-display text-[14px] text-ivory shadow-[0_2px_0_rgba(60,35,15,0.25)]"
         >
           Hire ›
         </button>

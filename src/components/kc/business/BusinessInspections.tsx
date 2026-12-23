@@ -89,7 +89,7 @@ function Icons({ report }: { report: ReturnType<typeof inspectBusiness> }) {
           key={c.category}
           title={`${CATEGORY_LABEL[c.category]}: ${RESULT_TEXT[c.result]}`}
           className={cn(
-            "relative grid h-12 w-12 place-items-center rounded-full border bg-[linear-gradient(180deg,#fffaf0,#fcefd6)] text-[20px] shadow-[inset_0_1px_0_rgba(255,255,255,0.8)]",
+            "relative grid h-12 w-12 place-items-center rounded-full border bg-[linear-gradient(180deg,#f2dfb8,#efd5a4)] text-[20px] shadow-[inset_0_1px_0_rgba(255,255,255,0.8)]",
             c.result === "PASS"
               ? "border-[#cfe0b0]"
               : c.result === "WARNING"
@@ -109,7 +109,7 @@ function Icons({ report }: { report: ReturnType<typeof inspectBusiness> }) {
               fallback={
                 <span
                   className={cn(
-                    "grid h-5 w-5 place-items-center rounded-full font-ui text-[11px] font-black text-ivory",
+                    "grid h-5 w-5 place-items-center rounded-full font-display text-[13px] text-ivory",
                     c.result === "PASS"
                       ? "bg-olive"
                       : c.result === "WARNING"
@@ -301,7 +301,7 @@ export function InspectionScreen({
                     {INSPECTION_CATEGORY_ICON[c.category]}
                   </span>
                   <div className="min-w-0 flex-1">
-                    <p className="font-ui text-[14px] font-extrabold leading-tight text-walnut-dark">
+                    <p className="font-display text-[15px] leading-tight text-walnut-dark">
                       {CATEGORY_LABEL[c.category]}
                     </p>
                     <p className="font-ui text-[12.5px] font-bold leading-tight text-walnut/70">
@@ -327,7 +327,7 @@ export function InspectionScreen({
                   <KButton
                     full
                     size="sm"
-                    variant="copper"
+                    variant="orange"
                     className="mt-2"
                     disabled={save.credits < fix.repair}
                     data-testid="inspection-fix-repair"

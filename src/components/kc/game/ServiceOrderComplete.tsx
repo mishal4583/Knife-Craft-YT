@@ -12,6 +12,7 @@ import {
 import { CashVacuum } from "./CashVacuum";
 import { useRolledNumber } from "./useRolledNumber";
 import { KButton, Panel } from "../common/primitives";
+import { ToonNum, ToonRibbon, toonArt } from "../toon/Toon";
 import { Users, ChefHat } from "lucide-react";
 import { dishArtUrl } from "@/game/dishArt";
 import { Hat, Sprig, Laurel } from "./OrderArrivalCard";
@@ -364,20 +365,41 @@ export function ServiceOrderComplete({
       tone="cream"
       className={
         served && room
-          ? "sv-card min-h-0 w-full flex-1 overflow-y-auto overscroll-contain rounded-b-none rounded-t-[22px] p-5 text-center [@media(max-height:640px)]:px-4 [@media(max-height:640px)]:py-3 land:rounded-[28px] land:p-5"
+          ? "sv-card relative min-h-0 w-full flex-1 overflow-y-auto overscroll-contain rounded-b-none rounded-t-[22px] p-5 text-center [@media(max-height:640px)]:px-4 [@media(max-height:640px)]:py-3 land:rounded-[28px] land:p-5"
           : "anim-pop max-h-[calc(100%-12px)] w-[82%] land:max-w-[560px] overflow-y-auto overscroll-contain p-6 text-center [@media(max-height:640px)]:px-5 [@media(max-height:640px)]:py-4"
       }
     >
-      <p className="sv-head font-ui text-[11px] font-extrabold uppercase tracking-[0.24em] text-copper">
-        <span className="sv-pill">{served ? "Served" : "Order Ready"}</span>
-        {/* Phase 4 (A/C): the plate's presentation tier, on the same line. */}
+      {/* The guest's reaction as a sticker slapped on the card's corner (kit sheet C1, 2026-12-23): a chef's kiss for a Masterful plate, a thumbs-up for a Clean one.
+          Looks only: it pays nothing and a plainer plate shows none (never a scolding). */}
+      {served && reaction ? (
+        <img
+          className="sv-reaction"
+          src={toonArt(reaction === "cheer" ? "chefs-kiss" : "thumbs-up")}
+          alt=""
+          aria-hidden="true"
+          draggable={false}
+          data-testid="guest-reaction"
+          data-reaction={reaction === "cheer" ? "chefs-kiss" : "thumbs-up"}
+          onError={(e) => {
+            e.currentTarget.style.display = "none";
+          }}
+        />
+      ) : null}
+      {/* Cartoon look (plan 2026-12-23, Phase 3): a ribbon, and the plate's presentation tier as a chip under it. */}
+      <div className="sv-head mb-1 flex flex-col items-center gap-1.5">
+        <ToonRibbon tone={served ? "green" : "gold"}>
+          <span className="sv-pill">{served ? "Served!" : "Order Ready"}</span>
+        </ToonRibbon>
         {plateTier ? (
-          <span data-testid="plate-tier" data-tier={plateTier}>
-            <span className="sv-sep"> · </span>
+          <span
+            className="toon-chip !min-h-0 !py-1 text-[14px]"
+            data-testid="plate-tier"
+            data-tier={plateTier}
+          >
             {TIER_INFO[plateTier].icon} {TIER_INFO[plateTier].name}
           </span>
         ) : null}
-      </p>
+      </div>
       <p className="mt-1 font-display text-[24px] font-black leading-tight tracking-tight text-walnut-dark [@media(max-height:640px)]:text-[21px]">
         {recipe.name}
       </p>
@@ -412,7 +434,7 @@ export function ServiceOrderComplete({
           // The clap rides inside the chip: name, avatar and chip stay on one
           // line at 320 px, so a tip line still fits on a 320×568 screen.
           <span
-            className="anim-pop ml-1.5 inline-block whitespace-nowrap rounded-full bg-copper/10 px-2 py-0.5 align-middle font-ui text-[10.5px] font-extrabold uppercase tracking-[0.12em] text-copper"
+            className="anim-pop toon-chip ml-1.5 !min-h-0 whitespace-nowrap !py-0.5 align-middle text-[13px]"
             data-testid="customer-reaction"
           >
             <span className="kc-cheer" aria-hidden="true">
@@ -465,12 +487,10 @@ export function ServiceOrderComplete({
               <BusinessPaymentLines payment={served.businessPayment} paid />
             </div>
           ) : served.coinsAwarded > 0 ? (
-            <p
-              className="kc-stage mt-3 font-hand text-[20px] text-olive [@media(max-height:640px)]:mt-2"
-              style={stage(180)}
-            >
-              <span className="sv-wide-only">💵 </span>
-              {formatUsdChange(served.coinsAwarded)}
+            <p className="kc-stage mt-3 [@media(max-height:640px)]:mt-2" style={stage(180)}>
+              <ToonNum size="xl" coin className="!text-[38px]">
+                {formatUsdChange(served.coinsAwarded)}
+              </ToonNum>
             </p>
           ) : null}
           {preparedBy === "prep-cook" ? (
@@ -483,7 +503,7 @@ export function ServiceOrderComplete({
           ) : null}
           {served.popularExtra && served.popularExtra > 0 && !served.isReplay ? (
             <p
-              className="kc-stage font-ui text-[13px] font-extrabold uppercase tracking-[0.14em] text-tomato"
+              className="kc-stage toon-chip mx-1 mt-2 text-[15px]"
               data-testid="popular-line"
               style={stage(300)}
             >
@@ -493,7 +513,7 @@ export function ServiceOrderComplete({
           {/* Phase 2 (C3): the tip, as its own line under the order pay. */}
           {tip > 0 ? (
             <p
-              className="kc-stage font-ui text-[13px] font-extrabold uppercase tracking-[0.14em] text-copper"
+              className="kc-stage toon-chip mx-1 mt-2 text-[15px]"
               data-testid="tip-line"
               style={stage(360)}
             >
@@ -502,7 +522,7 @@ export function ServiceOrderComplete({
           ) : null}
           {bill && paidCents + tip > 0 ? (
             <p
-              className="mt-1 font-ui text-[12.5px] font-extrabold uppercase tracking-[0.14em] text-walnut/70"
+              className="kc-stage toon-chip mx-1 mt-2 text-[15px]"
               data-testid="bill-line"
               style={stage(420)}
             >
@@ -512,7 +532,8 @@ export function ServiceOrderComplete({
           {/* Phase 2 (B2/B3): the payment (and tip) as cash to sweep in. */}
           {paidCents + tip > 0 && cashAtTable ? (
             <p
-              className="mt-2 font-ui text-[12px] font-extrabold uppercase tracking-[0.16em] text-olive"
+              className="toon-chip mt-2 text-[15px]"
+              data-tone="dark"
               data-testid={remaining > 0 ? "cash-prompt" : "cash-collected"}
             >
               {remaining > 0 ? `💵 ${formatUsd(remaining)} on the table` : "✓ Cash collected"}
@@ -568,7 +589,8 @@ export function ServiceOrderComplete({
               ✓ Today's customers are complete. 🌙 End the day when ready.
             </p>
           ) : null}
-          <div className="mt-5 space-y-2 [@media(max-height:640px)]:mt-3">
+          {/* a bar that stays at the bottom of the card, so the way on is never below the fold (the card now carries ribbon, chips and the big number) */}
+          <div className="sticky bottom-0 z-10 -mx-5 mt-4 space-y-2 px-5 pb-1 pt-3 [background:linear-gradient(180deg,transparent,var(--toon-card)_30%)] [@media(max-height:640px)]:-mx-4 [@media(max-height:640px)]:mt-2 [@media(max-height:640px)]:px-4">
             {afterServe ? (
               <div data-testid="after-serve">
                 <p className="font-hand text-[17px] leading-snug text-walnut/80">

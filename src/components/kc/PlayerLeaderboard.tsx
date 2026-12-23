@@ -17,6 +17,7 @@ import {
   type LeaderboardMode,
 } from "@/game/PlayablesSDK";
 import { normalizeEntries, type LeaderboardEntry } from "@/game/leaderboardEntries";
+import { ToonSticker } from "@/components/kc/toon/Toon";
 
 /**
  * THE PLAYERS' LEADERBOARD (developer 2026-12-04, a Playgama certification run: the game sent its score but offered nothing to press). The game sends the restaurant's Reputation as its
@@ -160,9 +161,12 @@ export function PlayerLeaderboard({ save }: { save: SaveData }) {
         ) : null}
         {mode === "in_game" && phase === "ready" ? (
           rows.length === 0 ? (
-            <p className="mt-2 font-ui text-[13px] font-bold text-walnut/60">
-              No scores yet. Yours can be the first.
-            </p>
+            <div className="mt-2 text-center">
+              <ToonSticker art="come-back" size={64} />
+              <p className="font-ui text-[13px] font-bold text-walnut/60">
+                No scores yet. Yours can be the first.
+              </p>
+            </div>
           ) : (
             <ol className="mt-2 space-y-1" data-testid="player-leaderboard-rows">
               {rows.map((r) => (
@@ -170,7 +174,7 @@ export function PlayerLeaderboard({ save }: { save: SaveData }) {
                   key={`${r.rank}-${r.name}`}
                   className={cn(
                     "flex min-h-12 items-center gap-2 rounded-2xl px-2 py-1.5",
-                    r.you ? "pg-you" : r.rank <= 3 ? "border border-[#ecd9b3] bg-[#fbf1e0]" : "",
+                    r.you ? "pg-you" : r.rank <= 3 ? "border border-[#ecd9b3] bg-[#f0d6ab]" : "",
                   )}
                   data-leaderboard-rank={r.rank}
                   data-leaderboard-you={r.you || undefined}
@@ -178,7 +182,7 @@ export function PlayerLeaderboard({ save }: { save: SaveData }) {
                   <span className="grid w-9 shrink-0 place-items-center font-display text-[16px] font-black text-copper">
                     {r.rank}
                   </span>
-                  <span className="min-w-0 flex-1 truncate font-ui text-[14px] font-extrabold text-walnut-dark">
+                  <span className="min-w-0 flex-1 truncate font-display text-[15px] text-walnut-dark">
                     {r.name}
                     {r.you ? (
                       <span className="ml-1.5 font-hand text-[15px] italic text-copper">You</span>

@@ -340,7 +340,7 @@ export function BusinessSuppliers({
 /** One of the three facts of a contract (minimum order, length, cancel fee): a cream tile with a painted icon. */
 function ContractFact({ icon, label, value }: { icon: ReactNode; label: string; value: string }) {
   return (
-    <div className="flex min-h-[56px] items-center justify-center gap-2 rounded-2xl border border-[#ebd2a0] bg-[linear-gradient(180deg,#fffaf0,#fcefd6)] px-2 py-1.5">
+    <div className="flex min-h-[56px] items-center justify-center gap-2 rounded-2xl border border-[#ebd2a0] bg-[linear-gradient(180deg,#f2dfb8,#efd5a4)] px-2 py-1.5">
       {icon}
       <span className="min-w-0 text-left leading-tight">
         <span className="block font-ui text-[12px] font-bold text-walnut/60">{label}</span>

@@ -47,14 +47,14 @@ export function SinkRack({
             <span className="text-[34px] leading-none drop-shadow-[0_2px_2px_rgba(0,0,0,0.5)]">
               <SupplyIcon id={k.id as never} fallback={k.icon} />
             </span>
-            <span className="font-ui text-[12px] font-black leading-none text-ivory [text-shadow:0_1px_2px_rgba(0,0,0,0.8)]">
+            <span className="font-display text-[14px] leading-none text-ivory [text-shadow:0_1px_2px_rgba(0,0,0,0.8)]">
               ×{k.washed} ✓
             </span>
           </span>
         ))}
         {more > 0 ? (
           <span
-            className="absolute top-[34%] -translate-x-1/2 rounded-full bg-[#2a170c]/80 px-2 py-0.5 font-ui text-[12px] font-black text-ivory"
+            className="absolute top-[34%] -translate-x-1/2 rounded-full bg-[#2a170c]/80 px-2 py-0.5 font-display text-[14px] text-ivory"
             style={{ left: `${SLOT_X[SLOT_X.length - 1]! * 100}%` }}
           >
             +{more}
@@ -76,7 +76,7 @@ export function SinkRack({
           draggable={false}
           className="pointer-events-none absolute inset-x-0 bottom-0 h-[52.4%] w-full object-fill"
         />
-        <span className="absolute bottom-[8%] right-3 rounded-full bg-[#2a170c]/80 px-2.5 py-0.5 font-ui text-[12px] font-extrabold text-[#ffe2a8]">
+        <span className="absolute bottom-[8%] right-3 rounded-full bg-[#2a170c]/80 px-2.5 py-0.5 font-display text-[14px] text-[#ffe2a8]">
           🧺 {cleaned} / {total}
         </span>
       </div>
@@ -87,13 +87,13 @@ export function SinkRack({
       className="flex h-full flex-wrap content-start items-start gap-1.5 overflow-hidden rounded-2xl border border-[#e6b866]/40 bg-[#2a170c]/70 px-2.5 py-2"
       data-testid="wash-up-rack"
     >
-      <span className="font-ui text-[12px] font-extrabold uppercase tracking-wide text-[#ffe2a8]">
+      <span className="font-display text-[14px] uppercase tracking-wide text-[#ffe2a8]">
         🧺 Rack · {cleaned} / {total}
       </span>
       {done.map((k) => (
         <span
           key={`${k.id}-${k.washed}`}
-          className="anim-pop rounded-full border border-olive/40 bg-sage/25 px-2 py-0.5 font-ui text-[13px] font-extrabold text-ivory"
+          className="anim-pop rounded-full border border-olive/40 bg-sage/25 px-2 py-0.5 font-display text-[15px] text-ivory"
           data-rack={k.id}
           data-rack-n={k.washed}
         >

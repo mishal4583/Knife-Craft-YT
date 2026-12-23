@@ -44,6 +44,7 @@ import { ResultCard } from "../common/ResultCard";
 import { TimeUpCard } from "@/components/kc/ads/TimeUpCard";
 import { NO_GAME_ADS, SORT_EXTRA_SECONDS, type GameAdsApi } from "@/game/ads/gameAds";
 import { resultHero } from "../common/resultHeroes";
+import { GestureRow } from "@/components/kc/toon/Toon";
 
 /**
  * THE CABINET STANDS ON THE FLOOR (developer 2026-12-09, their picture of a wooden "Restaurant Inventory" cabinet). Where its feet go in each
@@ -727,7 +728,7 @@ export function StockroomSortGame({
           <Goods id={p.id} className="h-full w-full" />
         )}
         {isSel ? (
-          <span className="pointer-events-none absolute -top-5 left-1/2 z-30 -translate-x-1/2 whitespace-nowrap rounded-full bg-walnut-dark px-2 py-0.5 font-ui text-[11px] font-extrabold leading-none text-ivory">
+          <span className="pointer-events-none absolute -top-5 left-1/2 z-30 -translate-x-1/2 whitespace-nowrap rounded-full bg-walnut-dark px-2 py-0.5 font-display text-[13px] leading-none text-ivory">
             {shortName(p.id)}
           </span>
         ) : null}
@@ -798,7 +799,7 @@ export function StockroomSortGame({
         {locked ? (
           <span className="absolute inset-x-[3%] bottom-[5%] top-[5%] z-30 flex flex-col items-center justify-center gap-0.5 rounded-lg bg-black/55">
             <SrArt name="lock-closed" className="h-[50%] min-h-0 w-auto" />
-            <span className="rounded-full bg-walnut-dark px-2 py-0.5 font-ui text-[11px] font-extrabold leading-none text-ivory">
+            <span className="rounded-full bg-walnut-dark px-2 py-0.5 font-display text-[13px] leading-none text-ivory">
               after {cb.lockAt} stocked
             </span>
           </span>
@@ -815,7 +816,7 @@ export function StockroomSortGame({
             <span
               key={p.key}
               aria-hidden
-              className="pointer-events-none absolute right-2 top-0 z-40 font-ui text-[16px] font-black text-gold [text-shadow:0_1px_2px_rgba(0,0,0,0.6)] animate-[floatUp_0.9s_ease-out_forwards]"
+              className="pointer-events-none absolute right-2 top-0 z-40 font-display text-[17px] text-gold [text-shadow:0_1px_2px_rgba(0,0,0,0.6)] animate-[floatUp_0.9s_ease-out_forwards]"
             >
               {p.text}
             </span>
@@ -854,7 +855,7 @@ export function StockroomSortGame({
         <Plaque
           testId="stock-timer"
           className={cn(
-            "h-12 min-w-0 flex-1 font-ui text-[22px] font-black tabular-nums",
+            "h-12 min-w-0 flex-1 font-display text-[19px] tabular-nums",
             low ? "text-tomato" : "text-ivory",
           )}
         >
@@ -862,7 +863,7 @@ export function StockroomSortGame({
         </Plaque>
         <Plaque
           testId="stock-score"
-          className="h-12 min-w-[104px] px-2 font-ui text-[16px] font-black tabular-nums text-ivory"
+          className="h-12 min-w-[104px] px-2 font-display text-[17px] tabular-nums text-ivory"
         >
           <span aria-hidden className="text-gold">
             ★
@@ -888,7 +889,7 @@ export function StockroomSortGame({
           >
             <SrArt name="boost-undo" className="h-full w-full object-contain" />
             {limitedUndo ? (
-              <span className="absolute -right-1 -top-1 grid h-5 min-w-5 place-items-center rounded-full bg-walnut-dark px-1 font-ui text-[11px] font-black text-ivory">
+              <span className="absolute -right-1 -top-1 grid h-5 min-w-5 place-items-center rounded-full bg-walnut-dark px-1 font-display text-[13px] text-ivory">
                 {undosLeft}
               </span>
             ) : null}
@@ -944,7 +945,7 @@ export function StockroomSortGame({
               show them, and the room goes to the shelves). */}
           {boards > 1 ? (
             <span
-              className="shrink-0 rounded-full bg-[#3b2a1d]/80 px-2 py-1 font-ui text-[11px] font-extrabold text-ivory/90"
+              className="shrink-0 rounded-full bg-[#3b2a1d]/80 px-2 py-1 font-display text-[13px] text-ivory/90"
               data-testid="stock-more-boards"
               title="Finish them all for a bonus"
             >
@@ -1086,6 +1087,12 @@ export function StockroomSortGame({
             <p className="font-display text-[22px] font-extrabold text-walnut-dark">
               Stock the shelves
             </p>
+            <GestureRow
+              steps={[
+                { g: "tap", word: "Tap" },
+                { g: "drag", word: "Drag" },
+              ]}
+            />
             <ol className="mt-2 grid gap-2 text-left font-ui text-[14px] font-bold text-walnut-dark land:grid-cols-2 land:gap-1.5">
               {[
                 ["🛒", "What you bought comes in sets of 3, mixed up on the shelves."],
@@ -1257,7 +1264,7 @@ export function StockroomSortGame({
             onAction({ kind: "auto" });
             onExit();
           }}
-          className="absolute right-3 top-[76px] z-30 min-h-12 rounded-full border-2 border-[#d6b46a] bg-walnut-dark px-3 font-ui text-[12px] font-extrabold text-ivory"
+          className="absolute right-3 top-[76px] z-30 min-h-12 rounded-full border-2 border-[#d6b46a] bg-walnut-dark px-3 font-display text-[14px] text-ivory"
         >
           🧑‍🍳 Prep Cook does it · no stars
         </button>

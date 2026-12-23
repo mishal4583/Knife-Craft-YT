@@ -51,7 +51,7 @@ const pct = async (page) => {
   const t = await text(page);
   const m = t.match(/(\d+)%\s*peeled/i);
   if (m) return +m[1];
-  return /STEP 2 OF|KNIFE REPORT/.test(t) ? 100 : null;
+  return /STEP 2 OF|KNIFE REPORT/i.test(t) ? 100 : null;
 };
 
 const { browser, page, logs } = await launch();

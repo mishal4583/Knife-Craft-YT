@@ -102,7 +102,7 @@ export function RestorationReveal({
         ref={cardRef}
         className="kc-fit anim-pop flex w-full max-w-[400px] flex-col rounded-[26px] border border-gold/40 bg-[linear-gradient(170deg,var(--color-ivory),var(--color-cream))] p-4 text-center shadow-lift"
       >
-        <p className="font-ui text-[11px] font-extrabold uppercase tracking-[0.22em] text-copper">
+        <p className="font-display text-[13.5px] uppercase tracking-[0.05em] text-copper">
           {major ? "The restaurant comes back to life" : "A little more of the restaurant"}
         </p>
         <div
@@ -134,7 +134,7 @@ export function RestorationReveal({
               aria-hidden="true"
             />
           ) : null}
-          <span className="absolute left-2 top-2 rounded-full bg-walnut-dark/70 px-2 py-0.5 font-ui text-[10.5px] font-extrabold uppercase tracking-[0.14em] text-ivory">
+          <span className="absolute left-2 top-2 rounded-full bg-walnut-dark/70 px-2 py-0.5 font-display text-[13px] uppercase tracking-[0.05em] text-ivory">
             {phase === "after" ? "After" : "Before"}
           </span>
         </div>

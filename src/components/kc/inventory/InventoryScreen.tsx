@@ -56,6 +56,7 @@ import { DeliveryInspectionChip } from "./DeliveryInspectionChip";
 import { SauceStationChip } from "../sauce/SauceStationChip";
 import { pinsOf } from "@/game/restaurant/fridgeCheck";
 import { magnetsOf } from "@/game/business/fridgeSort";
+import { ToonSticker } from "@/components/kc/toon/Toon";
 
 /** How many tiles each Needs Attention group shows before "View all" (two rows of three). */
 const ATTENTION_PREVIEW = 6;
@@ -105,7 +106,7 @@ function StatusPill({ status }: { status: InventoryStatus }) {
     <span
       data-status={status}
       className={cn(
-        "inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full border px-2 py-0.5 font-ui text-[11px] font-extrabold uppercase tracking-[0.06em]",
+        "inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full border px-2 py-0.5 font-display text-[13.5px] uppercase tracking-[0.05em]",
         STATUS_PILL[meta.tone],
       )}
     >
@@ -183,7 +184,7 @@ function SummaryCard({
         <span className="block truncate font-display text-[18px] font-black leading-tight text-walnut-dark tabular-nums">
           {value}
         </span>
-        <span className="block truncate font-ui text-[12px] font-extrabold leading-tight text-walnut/65">
+        <span className="block truncate font-display text-[14px] leading-tight text-walnut/65">
           {label}
         </span>
       </span>
@@ -260,7 +261,7 @@ function AttentionRow({
           badge={t.badge}
           size={52}
         />
-        <span className="line-clamp-2 w-full font-ui text-[12px] font-extrabold leading-tight text-walnut-dark">
+        <span className="line-clamp-2 w-full font-display text-[14px] leading-tight text-walnut-dark">
           {item.name}
         </span>
         <AmountChip tone={t.tone}>{amount}</AmountChip>
@@ -294,7 +295,7 @@ function AttentionGroup({
       data-attention-group={group.id}
       className="rounded-[16px] border border-walnut/12 bg-ivory/60 px-3"
     >
-      <summary className="flex min-h-12 cursor-pointer items-center gap-2 font-ui text-[13.5px] font-extrabold text-walnut-dark">
+      <summary className="flex min-h-12 cursor-pointer items-center gap-2 font-display text-[15.5px] text-walnut-dark">
         <span aria-hidden>{group.marker}</span>
         <span className="flex-1">{group.title}</span>
         <span className="rounded-full bg-walnut/10 px-2 tabular-nums">{group.items.length}</span>
@@ -307,7 +308,7 @@ function AttentionGroup({
           <button
             type="button"
             onClick={() => setAll((v) => !v)}
-            className="press col-span-3 h-12 w-full rounded-[12px] font-ui text-[12.5px] font-extrabold text-copper"
+            className="press col-span-3 h-12 w-full rounded-[12px] font-display text-[14.5px] text-copper"
           >
             {all ? "Show fewer" : `View all ${group.items.length} →`}
           </button>
@@ -360,7 +361,7 @@ function StockCard({
           badge={t.badge}
           size={54}
         />
-        <span className="w-full truncate font-ui text-[13px] font-extrabold leading-tight text-walnut-dark">
+        <span className="w-full truncate font-display text-[15px] leading-tight text-walnut-dark">
           {item.name}
         </span>
         <StatusPill status={item.status} />
@@ -371,7 +372,7 @@ function StockCard({
           <span className="min-w-0 flex-1">
             <FreshBar item={item} />
           </span>
-          <span className="shrink-0 font-ui text-[12px] font-extrabold text-walnut/65 tabular-nums">
+          <span className="shrink-0 font-display text-[14px] text-walnut/65 tabular-nums">
             {item.daysRemaining <= 0 ? "🗑️" : `⏳ ${item.daysRemaining}d`}
           </span>
         </span>
@@ -397,7 +398,7 @@ function DetailRow({ label, children }: { label: string; children: ReactNode }) 
   return (
     <div className="flex items-baseline justify-between gap-3 border-b border-walnut/10 py-1.5 last:border-b-0">
       <span className="font-ui text-[12.5px] font-bold text-walnut/60">{label}</span>
-      <span className="text-right font-ui text-[13.5px] font-extrabold text-walnut-dark tabular-nums">
+      <span className="text-right font-display text-[15.5px] text-walnut-dark tabular-nums">
         {children}
       </span>
     </div>
@@ -473,7 +474,7 @@ function DetailSheet({
           <div className="border-b border-walnut/10 py-1.5">
             <div className="flex items-baseline justify-between">
               <span className="font-ui text-[12.5px] font-bold text-walnut/60">Freshness</span>
-              <span className="font-ui text-[13.5px] font-extrabold text-walnut-dark">
+              <span className="font-display text-[15.5px] text-walnut-dark">
                 {FRESHNESS_LABEL[item.freshnessState]}
               </span>
             </div>
@@ -498,7 +499,7 @@ function DetailSheet({
             </>
           ) : null}
         </div>
-        <p className="mt-2 font-ui text-[12px] font-extrabold uppercase tracking-[0.08em] text-walnut/60">
+        <p className="mt-2 font-display text-[14.5px] uppercase tracking-[0.05em] text-walnut/60">
           Used by
         </p>
         {item.menuUses.length > 0 ? (
@@ -572,7 +573,7 @@ function ThrowOutExpired({
     >
       {confirming ? (
         <>
-          <p className="font-ui text-[13.5px] font-extrabold text-walnut-dark">
+          <p className="font-display text-[15.5px] text-walnut-dark">
             Throw out {what}? It frees {formatQuantity(preview.quantity)} units of fridge space and
             counts {formatUsd(preview.value)} as waste. This can't be undone.
           </p>
@@ -754,7 +755,7 @@ export function InventoryScreen({
                   className="absolute inset-0 -z-10 bg-gradient-to-t from-walnut-dark/90 via-walnut-dark/35 to-transparent"
                   aria-hidden="true"
                 />
-                <span className="font-ui text-[14.5px] font-extrabold leading-tight drop-shadow">
+                <span className="font-display text-[15.5px] leading-tight drop-shadow">
                   <span aria-hidden>{k.icon}</span> {k.label}
                 </span>
                 {kind === k.id ? (
@@ -785,7 +786,7 @@ export function InventoryScreen({
                 </span>
                 <span className="min-w-0 flex-1">
                   <span className="flex items-baseline justify-between gap-2">
-                    <span className="truncate font-ui text-[13.5px] font-extrabold text-walnut-dark">
+                    <span className="truncate font-display text-[15.5px] text-walnut-dark">
                       Fridge: {s.fridgeShortName}
                     </span>
                     <span className="shrink-0 font-display text-[15px] font-black text-walnut-dark tabular-nums">
@@ -845,7 +846,7 @@ export function InventoryScreen({
                       🍽️
                     </span>
                     <span className="min-w-0">
-                      <span className="block font-ui text-[13px] font-extrabold text-walnut-dark">
+                      <span className="block font-display text-[15px] text-walnut-dark">
                         No menu yet
                       </span>
                       <span className="block font-ui text-[12px] font-bold text-walnut/65">
@@ -918,6 +919,7 @@ export function InventoryScreen({
 
               {view.items.length === 0 ? (
                 <Panel className="p-4 text-center">
+                  <ToonSticker art="empty-basket" className="mb-1" />
                   <p className="font-hand text-[16px] leading-snug text-walnut/65">
                     Your fridge is empty. Buy ingredients from the Market to start serving Business
                     orders.
@@ -935,7 +937,7 @@ export function InventoryScreen({
                   <div className="flex items-baseline justify-between gap-3">
                     <Eyebrow>🍽 Ready to Cook</Eyebrow>
                     <span
-                      className="font-ui text-[12.5px] font-extrabold text-walnut-dark"
+                      className="font-display text-[14.5px] text-walnut-dark"
                       data-testid="menu-ready"
                     >
                       {s.readyDishes} / {s.menuDishes} dishes ready
@@ -946,7 +948,7 @@ export function InventoryScreen({
                   </div>
                   {view.mostNeeded.length > 0 ? (
                     <>
-                      <p className="mt-2 font-ui text-[12px] font-extrabold uppercase tracking-[0.08em] text-walnut/60">
+                      <p className="mt-2 font-display text-[14.5px] uppercase tracking-[0.05em] text-walnut/60">
                         Most needed ingredients
                       </p>
                       <div className="mt-1 flex flex-wrap gap-2" data-testid="most-needed">
@@ -956,7 +958,7 @@ export function InventoryScreen({
                             type="button"
                             data-ingredient={n.id}
                             onClick={() => openMarketIngredients(go, n.id)}
-                            className="press flex h-12 items-center gap-1.5 rounded-full border border-walnut/15 px-3 font-ui text-[12.5px] font-extrabold text-walnut-dark card-warm"
+                            className="press flex h-12 items-center gap-1.5 rounded-full border border-walnut/15 px-3 font-display text-[14.5px] text-walnut-dark card-warm"
                             aria-label={`${INGREDIENTS[n.id].name}: needed by ${n.blocks} dish${n.blocks === 1 ? "" : "es"}. Restock in Market`}
                           >
                             <span aria-hidden>
@@ -996,7 +998,7 @@ export function InventoryScreen({
                         aria-selected={filter === g.label}
                         onClick={() => setFilter(g.label)}
                         className={cn(
-                          "press h-12 min-w-12 shrink-0 rounded-full border px-3.5 font-ui text-[12.5px] font-extrabold",
+                          "press h-12 min-w-12 shrink-0 rounded-full border px-3.5 font-display text-[14.5px]",
                           filter === g.label
                             ? "wood border-walnut-dark/50 text-ivory"
                             : "card-warm border-walnut/15 text-walnut-dark",
@@ -1006,13 +1008,13 @@ export function InventoryScreen({
                       </button>
                     ))}
                   </div>
-                  <label className="mt-2 flex items-center justify-end gap-2 font-ui text-[12.5px] font-extrabold text-walnut/70">
+                  <label className="mt-2 flex items-center justify-end gap-2 font-display text-[14.5px] text-walnut/70">
                     Sort by
                     <select
                       id="inventory-sort"
                       value={sort}
                       onChange={(e) => setSort(e.target.value as InventorySort)}
-                      className="h-12 rounded-[12px] border border-walnut/20 bg-ivory px-3 font-ui text-[13.5px] font-extrabold text-walnut-dark"
+                      className="h-12 rounded-[12px] border border-walnut/20 bg-ivory px-3 font-display text-[15.5px] text-walnut-dark"
                     >
                       {INVENTORY_SORTS.map((o) => (
                         <option key={o.id} value={o.id}>
@@ -1073,7 +1075,7 @@ export function InventoryScreen({
                       key={stat.label}
                       className="min-w-0 rounded-[14px] border border-walnut/10 bg-ivory/60 px-2.5 py-2"
                     >
-                      <p className="truncate font-ui text-[11px] font-extrabold uppercase tracking-[0.06em] text-walnut/60">
+                      <p className="truncate font-display text-[13.5px] uppercase tracking-[0.05em] text-walnut/60">
                         <span aria-hidden>{stat.icon}</span> {stat.label}
                       </p>
                       <p className="truncate font-display text-[16.5px] font-black leading-tight text-walnut-dark">

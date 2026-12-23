@@ -143,12 +143,12 @@ export function DeliveryRoutineCard({
       data-testid="delivery-routine"
       aria-label="Delivery routine"
       className={cn(
-        "rounded-[20px] border border-[#f3d9a9] bg-[linear-gradient(145deg,#fff9e9,#f6dfb5)] p-3 shadow-soft",
+        "rounded-[20px] border border-[#f3d9a9] bg-[linear-gradient(145deg,#f2e1b3,#f6dfb5)] p-3 shadow-soft",
         className,
       )}
     >
       <div className="flex items-center justify-between gap-2">
-        <p className="font-ui text-[11px] font-extrabold uppercase tracking-[0.16em] text-[#95602c]">
+        <p className="font-display text-[13.5px] uppercase tracking-[0.05em] text-[#95602c]">
           📦 Before you open
         </p>
         <WhyTip />
@@ -214,7 +214,7 @@ export function ServiceGateSheet({
       >
         <div className="flex items-start justify-between gap-2">
           <div>
-            <p className="font-ui text-[11px] font-extrabold uppercase tracking-[0.16em] text-olive">
+            <p className="font-display text-[13.5px] uppercase tracking-[0.05em] text-olive">
               Before you open
             </p>
             <h2 className="font-display text-[21px] font-black leading-tight text-walnut-dark">
@@ -270,7 +270,7 @@ export function ServiceGateSheet({
           <div className="mt-2" data-testid="gate-hire-prep-cook-box">
             <KButton
               full
-              variant="copper"
+              variant="orange"
               className="h-auto min-h-12 px-2 py-1.5 text-[13px] leading-tight"
               data-testid="gate-hire-prep-cook"
               onClick={() => onHirePrepCook()}

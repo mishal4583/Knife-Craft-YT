@@ -96,7 +96,7 @@ export function ClosingPlan({
       data-testid="closing-plan"
       className="mt-3 rounded-2xl border border-walnut/12 bg-gradient-to-b from-ivory to-cream p-3"
     >
-      <p className="font-ui text-[11px] font-extrabold uppercase tracking-wide text-walnut/60">
+      <p className="font-display text-[13px] uppercase tracking-wide text-walnut/60">
         Tonight’s close · {steps.length} steps
       </p>
       <ol className="mt-2 grid grid-cols-2 gap-2 land:grid-cols-4 landx:grid-cols-4">
@@ -109,11 +109,11 @@ export function ClosingPlan({
               data-step={s.id}
               className="relative flex min-w-0 flex-col items-center rounded-[18px] border border-walnut/15 bg-cream/80 px-2 pb-2 pt-2.5 text-center shadow-[0_2px_0_rgba(60,35,15,0.08)]"
             >
-              <span className="absolute left-1.5 top-1.5 grid h-6 w-6 place-items-center rounded-full bg-walnut font-ui text-[12px] font-black text-gold">
+              <span className="absolute left-1.5 top-1.5 grid h-6 w-6 place-items-center rounded-full bg-walnut font-display text-[14px] text-gold">
                 {i + 1}
               </span>
               <Plate name={icon.name} fallback={icon.emoji} className="h-[76px] w-[76px]" />
-              <span className="mt-1 font-ui text-[12px] font-extrabold leading-tight text-walnut-dark">
+              <span className="mt-1 font-display text-[14px] leading-tight text-walnut-dark">
                 {s.label}
               </span>
             </li>
@@ -128,7 +128,7 @@ export function ClosingPlan({
           >
             <div className="flex items-center gap-2">
               <Plate name="bin" fallback="🗑️" className="h-[40px] w-[40px]" />
-              <p className="min-w-0 flex-1 font-ui text-[12.5px] font-extrabold leading-snug text-tomato">
+              <p className="min-w-0 flex-1 font-display text-[14.5px] leading-snug text-tomato">
                 {Math.round(spoiled.quantity * 10) / 10} units expire tonight · use or clear
               </p>
             </div>
@@ -148,7 +148,7 @@ export function ClosingPlan({
                   </li>
                 ))}
                 {more > 0 ? (
-                  <li className="grid h-[42px] min-w-[42px] place-items-center rounded-full bg-tomato/12 px-2 font-ui text-[12px] font-extrabold text-tomato">
+                  <li className="grid h-[42px] min-w-[42px] place-items-center rounded-full bg-tomato/12 px-2 font-display text-[14px] text-tomato">
                     +{more}
                   </li>
                 ) : null}
@@ -158,7 +158,7 @@ export function ClosingPlan({
         ) : (
           <p
             data-testid="closing-spoiled"
-            className="mt-3 flex items-center gap-2 rounded-2xl border border-sage/45 bg-sage/10 px-3 py-2 font-ui text-[12.5px] font-extrabold text-olive"
+            className="mt-3 flex items-center gap-2 rounded-2xl border border-sage/45 bg-sage/10 px-3 py-2 font-display text-[14.5px] text-olive"
           >
             <Plate name="check" fallback="✓" className="h-[30px] w-[30px]" /> Nothing expires
             tonight
@@ -183,7 +183,7 @@ export function AllClear({
   return (
     <p
       data-testid="all-clear"
-      className="mt-3 flex items-center gap-3 rounded-2xl border border-sage/45 bg-gradient-to-b from-sage/15 to-sage/5 px-3 py-2.5 font-ui text-[13.5px] font-extrabold text-olive"
+      className="mt-3 flex items-center gap-3 rounded-2xl border border-sage/45 bg-gradient-to-b from-sage/15 to-sage/5 px-3 py-2.5 font-display text-[15.5px] text-olive"
     >
       <Plate name={icon} fallback={fallback} className="h-[44px] w-[44px]" />
       <span className="min-w-0 flex-1">{children}</span>
@@ -241,7 +241,7 @@ export function MealPills({ services }: { services: { name: string; done: boolea
           <li
             key={service.name}
             data-done={service.done ? "true" : "false"}
-            className={`flex items-center gap-1.5 rounded-full border py-1 pl-1 pr-3 font-ui text-[12.5px] font-extrabold ${service.done ? "border-sage/60 bg-sage/25 text-ivory" : "border-gold/40 bg-ivory/12 text-ivory/95"}`}
+            className={`flex items-center gap-1.5 rounded-full border py-1 pl-1 pr-3 font-display text-[14.5px] ${service.done ? "border-sage/60 bg-sage/25 text-ivory" : "border-gold/40 bg-ivory/12 text-ivory/95"}`}
           >
             <Plate name={meal.name} fallback={meal.emoji} className="h-[30px] w-[30px]" />
             {service.name}

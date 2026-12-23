@@ -31,7 +31,7 @@ export function FridgeSortChip({
       data-state={locked ? "locked" : "open"}
       onClick={() => go("fridge-sort")}
       className={cn(
-        "press flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl border-2 px-4 font-ui text-[14px] font-extrabold shadow-soft",
+        "press flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl border-2 px-4 font-display text-[15px] shadow-soft",
         locked
           ? "border-walnut/20 bg-ivory/60 text-walnut/60"
           : "border-[#b8873f] bg-[linear-gradient(170deg,#f7e3b0,#e8c27a)] text-walnut-dark",

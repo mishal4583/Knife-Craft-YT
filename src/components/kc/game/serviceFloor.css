@@ -155,7 +155,7 @@
   padding: 6px 9px 7px;
   border-radius: 14px;
   border: 1px solid rgba(201, 162, 92, 0.6);
-  background: #fffaf0;
+  background: #f2dfb8;
   box-shadow: 0 4px 10px rgba(0, 0, 0, 0.35);
 }
 
@@ -166,7 +166,7 @@
   bottom: -6px;
   width: 12px;
   height: 12px;
-  background: #fffaf0;
+  background: #f2dfb8;
   border-right: 1px solid rgba(201, 162, 92, 0.6);
   border-bottom: 1px solid rgba(201, 162, 92, 0.6);
   transform: translateX(-50%) rotate(45deg);
@@ -209,7 +209,7 @@
   width: 9%;
   aspect-ratio: 1;
   border-radius: 999px;
-  background: radial-gradient(circle, #fffdf7 55%, #e9dfcc 58%, #fffdf7 70%);
+  background: radial-gradient(circle, #f3e6bd 55%, #e9dfcc 58%, #f3e6bd 70%);
   box-shadow: 0 2px 5px rgba(0, 0, 0, 0.45);
   font-size: 18px;
   transform: translate(-50%, -50%);
@@ -262,7 +262,7 @@
   border-radius: 2px;
   border: 1px solid #2f5a22;
   background:
-    linear-gradient(90deg, transparent 42%, #f4efd9 42%, #f4efd9 58%, transparent 58%),
+    linear-gradient(90deg, transparent 42%, #eee0a1 42%, #eee0a1 58%, transparent 58%),
     repeating-linear-gradient(0deg, transparent 0 2px, rgba(255, 255, 255, 0.22) 2px 3px),
     linear-gradient(160deg, #8fd16a, #4f9a35 60%, #3d7d29);
   box-shadow:
@@ -290,7 +290,7 @@
   width: 14px;
   height: 14px;
   background:
-    radial-gradient(circle, #fff7cf 0 18%, transparent 20%),
+    radial-gradient(circle, #efe2a2 0 18%, transparent 20%),
     conic-gradient(
       from 0deg,
       transparent 0 40deg,
@@ -329,7 +329,7 @@
   white-space: nowrap;
   border: 1px solid rgba(110, 72, 40, 0.35);
   border-radius: 999px;
-  background: #fbf3df;
+  background: #f0dcaa;
   padding: 1px 10px 2px;
   font-family: var(--font-hand, "Caveat", cursive);
   font-size: 15px;
@@ -443,7 +443,7 @@
   font-size: 34px;
   padding: 5px;
   border-radius: 999px;
-  background: #fffaf0;
+  background: #f2dfb8;
   border: 1px solid rgba(201, 162, 92, 0.65);
   transform: translate(-50%, calc(-100% - 0.76 * var(--cell-h) * var(--h)));
 }

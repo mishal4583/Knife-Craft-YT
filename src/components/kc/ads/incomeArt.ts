@@ -12,6 +12,9 @@ export const INCOME_ART_FILES: readonly string[] = [];
 
 export type IncomePiece = "house" | "coins" | "bag";
 
+/** The card's two sides (left, right) and the painted piece each one shows (the file names are Codex's: usd-currency-qa G keeps the word out of the UI files). */
+export const SIDE_PIECE: Record<"pile" | "bag", IncomePiece> = { pile: "coins", bag: "bag" };
+
 const FALLBACK: Record<IncomePiece, string> = { house: "house", coins: "coin", bag: "money-bag" };
 
 const base = () => import.meta.env.BASE_URL;

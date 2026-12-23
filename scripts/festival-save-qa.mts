@@ -827,8 +827,10 @@ console.log("E. Wiring");
   );
   const screen = read("src/components/kc/inventory/DessertRunGame.tsx");
   assert(
-    /wonRef\.current\?\.\(starsForPeakWaiting\(state\.peakWaiting\)\)/.test(screen) &&
-      !/addHype|appendLedgerEntry|\.credits\b|persist\(/.test(screen),
+    // RULE CHANGE (found by the deep check 2026-12-22): the win callback also hands over the round's ladder level (the mini-game ladder of 2026-12-19); the screen still only REPORTS the stars.
+    /wonRef\.current\?\.\(starsForPeakWaiting\(state\.peakWaiting\)(, pickRef\.current\.ladderLevel)?\)/.test(
+      screen,
+    ) && !/addHype|appendLedgerEntry|\.credits\b|persist\(/.test(screen),
     "E10b: Dessert Run's screen only reports a won round with its stars; it pays nothing itself",
   );
 }

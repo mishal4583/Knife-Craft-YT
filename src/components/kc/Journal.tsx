@@ -17,9 +17,10 @@ import type { Measure } from "@/game/business/measure";
 import type { ScreenId } from "./data";
 import { paidLevelReward } from "@/game/levels/levelRewards";
 import type { SaveData } from "@/game/SaveManager";
-import { KButton, Panel, ScreenHeader, Divider, Steam } from "./common/primitives";
+import { KButton, Panel, ScreenHeader, Steam } from "./common/primitives";
 import { dollars, formatUsd, formatUsdChange } from "@/game/money";
 import { BottomNav } from "./Kitchen";
+import { ToonMeter, ToonNum, ToonRibbon, toonCssUrl } from "./toon/Toon";
 import { cn } from "@/lib/utils";
 import {
   pickDailyLevel,
@@ -86,42 +87,57 @@ export function DailyOrder({
         />
 
         <div className="flex flex-1 flex-col justify-center px-4">
-          <div className="paper anim-up relative -rotate-[1deg] rounded-[22px] border border-walnut/20 p-6 shadow-lift">
+          <div className="toon-card anim-up relative rounded-[24px] p-5">
             <Steam className="left-[46%] top-8" />
-            <p className="text-center text-[64px] leading-none">{level.emoji}</p>
-            <p className="mt-3 text-center font-display text-[26px] font-black leading-none text-walnut-dark">
-              {level.title}
-            </p>
-            <p className="mt-1 text-center font-hand text-[18px] text-walnut/65">
-              {level.subtitle}
-            </p>
-            <Divider />
-            <div className="space-y-2 font-ui text-[12.5px] font-bold text-walnut/75">
-              <div className="flex justify-between">
+            <div className="flex justify-center">
+              <ToonRibbon tone="orange">Today's Special</ToonRibbon>
+            </div>
+            {/* The chalkboard (kit sheet S3): today's dish is "written" on it. */}
+            <div
+              className="toon-chalk mt-3"
+              style={{ ["--chalk" as string]: toonCssUrl("chalkboard-frame") }}
+            >
+              <div className="grid h-[76px] w-[76px] shrink-0 place-items-center rounded-full border-[3px] border-[var(--toon-outline)] bg-[radial-gradient(circle_at_50%_30%,#fff1cf,#f3dcab)] text-[46px] leading-none shadow-[0_3px_0_var(--toon-outline)]">
+                {level.emoji}
+              </div>
+              <p className="mt-2 text-center font-display text-[24px] leading-none text-[#fff4d6] [text-shadow:0_2px_0_rgb(0_0_0/0.45)]">
+                {level.title}
+              </p>
+              <p className="mt-1 text-center font-display text-[14px] text-[#e9d7a6]">
+                {level.subtitle}
+              </p>
+            </div>
+            <div className="toon-well mt-4 space-y-2 px-3 py-2.5 font-display text-[16px] text-[var(--toon-ink)]">
+              <div className="flex items-center justify-between">
                 <span>Reward</span>
-                <span className="text-copper">{formatUsdChange(paidLevelReward(level))}</span>
+                <ToonNum size="md" coin>
+                  {formatUsdChange(paidLevelReward(level))}
+                </ToonNum>
               </div>
-              <div className="flex justify-between">
+              <div className="flex items-center justify-between">
                 <span>Today's bonus</span>
-                <span className="text-olive">
-                  {claimed ? "already claimed today" : formatUsdChange(DAILY_ORDER_BONUS_COINS)}
-                </span>
+                {claimed ? (
+                  <span className="text-[14px] text-[#2f7a1d]">already claimed today</span>
+                ) : (
+                  <ToonNum size="md" tone="green" coin>
+                    {formatUsdChange(DAILY_ORDER_BONUS_COINS)}
+                  </ToonNum>
+                )}
               </div>
-              <div className="flex justify-between">
+              <div className="flex items-center justify-between">
                 <span>Streak</span>
-                <span className="text-walnut-dark">
-                  {save.dailyOrder.streak} day{save.dailyOrder.streak === 1 ? "" : "s"}
+                <span>
+                  🔥 {save.dailyOrder.streak} day{save.dailyOrder.streak === 1 ? "" : "s"}
                 </span>
               </div>
             </div>
-            <Divider />
             <div className="mt-4">
-              <KButton full size="lg" onClick={onStartDaily}>
+              <KButton full size="lg" variant="green" onClick={onStartDaily}>
                 {claimed ? "Prepare Again" : "Prepare Order"}
               </KButton>
             </div>
           </div>
-          <p className="pt-4 text-center font-hand text-[16px] text-walnut/45">
+          <p className="pt-4 text-center font-display text-[15px] text-[#8a5a24]">
             ⏳ no rush · missing a day locks nothing
           </p>
         </div>
@@ -170,31 +186,26 @@ export function EndlessService({
 
         <div className="px-4 pt-2">
           <Panel className="p-4">
-            <p className="font-ui text-[11px] font-extrabold uppercase tracking-[0.2em] text-copper">
+            <p className="font-display text-[13.5px] uppercase tracking-[0.05em] text-copper">
               Today
             </p>
-            <div className="mt-2 space-y-2 font-ui text-[12.5px] font-bold text-walnut/75">
+            <div className="mt-2 space-y-2 font-display text-[16px] text-[var(--toon-ink)]">
               <div className="flex justify-between">
                 <span>Earned today</span>
-                <span className="text-walnut-dark">
+                <span>
                   {formatUsd(earnedToday)} / {formatUsd(ENDLESS_DAILY_COIN_CAP)}
                 </span>
               </div>
               <div className="flex justify-between">
                 <span>Status</span>
-                <span className={capReached ? "text-walnut/50" : "text-olive"}>
+                <span className={capReached ? "text-[#8a5a24]" : "text-[#2f7a1d]"}>
                   {capReached ? "Daily earnings limit reached" : "Earning normally"}
                 </span>
               </div>
             </div>
-            <span className="relative mt-2 block h-[6px] overflow-hidden rounded-full bg-walnut/10">
-              <span
-                className="absolute inset-y-0 left-0 rounded-full bg-[linear-gradient(90deg,var(--color-gold),var(--color-copper))]"
-                style={{
-                  width: `${Math.round((earnedToday / ENDLESS_DAILY_COIN_CAP) * 100)}%`,
-                }}
-              />
-            </span>
+            <div className="mt-2">
+              <ToonMeter value={earnedToday / ENDLESS_DAILY_COIN_CAP} tone="gold" />
+            </div>
           </Panel>
         </div>
 
@@ -202,32 +213,32 @@ export function EndlessService({
           {pool.length === 0 ? (
             <Panel className="p-5 text-center">
               <p className="text-[40px] leading-none">🔒</p>
-              <p className="mt-2 font-display text-[17.5px] font-black text-walnut-dark">
+              <p className="mt-2 font-display text-[20px] text-[var(--toon-ink)]">
                 Unlocks {u.final}
               </p>
-              <p className="mt-1 font-hand text-[17px] leading-snug text-walnut/65">
+              <p className="mt-1 font-display text-[15px] leading-snug text-[#8a5a24]">
                 ♾️ Serve orders back to back · 💵 up to {formatUsd(ENDLESS_DAILY_COIN_CAP)} a day
               </p>
             </Panel>
           ) : (
             <Panel className="p-5 text-center">
               <p className="text-[48px] leading-none">🍽️</p>
-              <p className="mt-2 font-display text-[18px] font-black text-walnut-dark">
+              <p className="mt-2 font-display text-[22px] text-[var(--toon-ink)]">
                 {pool.length} service{pool.length === 1 ? "" : "s"} in rotation
               </p>
-              <p className="mt-1 font-hand text-[16px] text-walnut/60">
+              <p className="mt-1 font-display text-[15px] text-[#8a5a24]">
                 {capReached
                   ? "📖 still counts · 💵 earnings back tomorrow"
                   : `up to ${formatUsdChange(remaining)} left today`}
               </p>
               <div className="mt-4">
-                <KButton full size="lg" onClick={onStartEndless}>
+                <KButton full size="lg" variant="green" onClick={onStartEndless}>
                   Prepare
                 </KButton>
               </div>
             </Panel>
           )}
-          <p className="pt-4 text-center font-hand text-[16px] text-walnut/45">
+          <p className="pt-4 text-center font-display text-[15px] text-[#8a5a24]">
             no lives · no timer · stop any time
           </p>
         </div>
@@ -351,7 +362,7 @@ export function Settings({
                   tone="brown"
                   right={
                     nameSaved ? (
-                      <span className="font-ui text-[13px] font-extrabold" role="status">
+                      <span className="font-display text-[15px]" role="status">
                         ✓ Saved
                       </span>
                     ) : null

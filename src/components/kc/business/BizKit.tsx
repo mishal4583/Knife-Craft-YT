@@ -32,10 +32,10 @@ export function GoldButton({
       type="button"
       {...rest}
       className={cn(
-        "press inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-full border px-5 py-2 font-display text-[16px] font-black leading-tight",
+        "toon-btn inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-full px-5 py-2 font-display text-[17px] leading-tight",
         tone === "gold"
-          ? "border-[#d9a22c] bg-[linear-gradient(180deg,#ffe9a0,#f8c752_60%,#e8a52c)] text-[#5a2d08] shadow-[inset_0_1px_0_#fff4c8,0_2px_5px_rgba(120,70,10,0.25)]"
-          : "border-[#c99b4e] bg-[linear-gradient(180deg,#8a5330,#5e3519_60%,#46250f)] text-[#fff4dc] shadow-[inset_0_1px_0_rgba(255,226,160,0.4),0_2px_5px_rgba(60,30,10,0.3)]",
+          ? "[--tb-top:#ffe17a] [--tb-bot:#f4b02a] [--tb-slab:#b9740f] [--tb-ink:#4a2610]"
+          : "[--tb-top:#6e4120] [--tb-bot:#40230a] [--tb-slab:#341a08] [--tb-ink:#fff1cf] [--tb-stroke:#241204]",
         rest.disabled && "opacity-45",
         className,
       )}
@@ -57,14 +57,9 @@ export function IconTile({
   className?: string;
 }) {
   return (
-    <div
-      className={cn(
-        "flex min-h-[72px] items-center gap-3 rounded-2xl border border-[#ebd2a0] bg-[linear-gradient(180deg,#fffaf0,#fcefd6)] px-3 py-2 shadow-[inset_0_1px_0_rgba(255,255,255,0.8)]",
-        className,
-      )}
-    >
+    <div className={cn("toon-row min-h-[72px] !items-center", className)}>
       <span className="grid w-11 shrink-0 place-items-center">{icon}</span>
-      <span className="min-w-0 font-ui text-[13px] font-bold leading-snug text-walnut-dark">
+      <span className="min-w-0 font-display text-[15px] leading-snug text-[var(--toon-ink)]">
         {children}
       </span>
     </div>

@@ -124,7 +124,7 @@ export function MarketPlanPanel({
     <div data-testid="market-plan" ref={ref}>
       <Panel tone="cream" className="p-3">
         <div className="flex items-center justify-between gap-2">
-          <p className="font-ui text-[12px] font-extrabold uppercase tracking-[0.12em] text-copper">
+          <p className="font-display text-[19px] leading-none text-[var(--toon-ink)]">
             🗓️ Plan ahead
           </p>
           <InfoTip label="About Plan ahead">
@@ -148,10 +148,7 @@ export function MarketPlanPanel({
           ) : null}
         </div>
         {focused ? (
-          <p
-            className="mt-1 font-ui text-[12.5px] font-extrabold text-copper"
-            data-testid="market-plan-hint"
-          >
+          <p className="mt-1 font-display text-[14.5px] text-copper" data-testid="market-plan-hint">
             👉 Tap Buy all, then ↩ Back to the Pre-Service Check.
           </p>
         ) : null}
@@ -166,12 +163,7 @@ export function MarketPlanPanel({
                 setDays(d);
                 setShowAll(false);
               }}
-              className={cn(
-                "press h-12 rounded-2xl border font-ui text-[12.5px] font-extrabold",
-                days === d
-                  ? "wood border-walnut-dark/50 text-ivory"
-                  : "card-warm border-walnut/15 text-walnut-dark",
-              )}
+              className="press toon-seg"
             >
               {d === 1 ? "Today" : `${d} days`}
             </button>
@@ -205,31 +197,32 @@ export function MarketPlanPanel({
                 </InfoTip>
               </p>
             ) : null}
-            <ul className="mt-2 divide-y divide-walnut/10">
+            <ul className="mt-3 flex flex-col gap-2">
               {rows.map((row) => {
                 const count = itemCountText(row.ingredientId, row.stock);
                 return (
                   <li
                     key={row.ingredientId}
-                    className="flex min-h-12 items-center gap-2 py-1.5"
+                    className="toon-row"
+                    data-tone={row.forToday ? undefined : "dim"}
                     data-plan-ingredient={row.ingredientId}
                     data-plan-day={row.firstDay}
                   >
-                    <span className="text-[20px]" aria-hidden>
+                    <span className="toon-pic" aria-hidden>
                       <IngredientIcon
                         id={row.ingredientId}
                         fallback={INGREDIENT_EMOJI[row.ingredientId]}
                       />
                     </span>
                     <div className="min-w-0 flex-1">
-                      <p className="font-ui text-[13.5px] font-extrabold leading-tight text-walnut-dark">
+                      <p className="toon-row-title">
                         {INGREDIENTS[row.ingredientId].name}
                         <span
                           className={cn(
-                            "ml-1.5 inline-block whitespace-nowrap rounded-full px-1.5 py-[1px] align-middle font-ui text-[11px] font-extrabold uppercase tracking-wide",
+                            "ml-1.5 inline-block whitespace-nowrap rounded-full border-2 border-[var(--toon-outline)] px-1.5 py-[1px] align-middle font-display text-[11px] uppercase tracking-wide",
                             row.forToday
-                              ? "bg-copper/20 text-copper"
-                              : "bg-walnut/10 text-walnut/60",
+                              ? "bg-[#ffb347] text-[var(--toon-ink)]"
+                              : "bg-[#f3dcab] text-[var(--toon-ink)]/70",
                           )}
                         >
                           {row.forToday
@@ -237,7 +230,7 @@ export function MarketPlanPanel({
                             : (DAY_LABEL[row.firstDay] ?? `Day ${row.firstDay + 1}`)}
                         </span>
                       </p>
-                      <p className="font-ui text-[12px] font-bold text-walnut/60">
+                      <p className="toon-row-sub">
                         Need {formatStockAmount(row.ingredientId, row.stock, measure)}
                         {count ? ` (${count})` : ""}
                       </p>
@@ -245,7 +238,7 @@ export function MarketPlanPanel({
                     <div className="relative shrink-0">
                       <KButton
                         size="sm"
-                        variant="ghost"
+                        variant="orange"
                         className="h-auto min-h-12 shrink-0 px-3 py-1 leading-tight"
                         onClick={() => buy(row)}
                       >
@@ -253,7 +246,7 @@ export function MarketPlanPanel({
                           Buy {row.buyUnits}{" "}
                           {marketUnitLabel(row.ingredientId, measure, row.buyUnits)}
                         </span>
-                        <span className="block text-copper">{formatUsd(row.cost)}</span>
+                        <span className="block text-[15px]">{formatUsd(row.cost)}</span>
                       </KButton>
                       {handStep === "buy" && row === rows[0] ? (
                         <span
@@ -271,9 +264,9 @@ export function MarketPlanPanel({
             {plan.rows.length > FIRST_ROWS ? (
               <KButton
                 size="sm"
-                variant="ghost"
+                variant="cream"
                 full
-                className="mt-1 min-h-12"
+                className="mt-2 min-h-12"
                 onClick={() => setShowAll((v) => !v)}
               >
                 {showAll ? "Show fewer" : `Show all ${plan.rows.length}`}
@@ -282,7 +275,7 @@ export function MarketPlanPanel({
             {purchaseIngredients ? (
               <KButton
                 full
-                variant={affordable ? "copper" : "ghost"}
+                variant={affordable ? "orange" : "cream"}
                 className="mt-2 min-h-12"
                 onClick={buyAll}
               >

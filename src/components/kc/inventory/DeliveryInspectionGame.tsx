@@ -56,6 +56,7 @@ import { useGameTour } from "../poster/tourBus";
 import { fitCard } from "../common/useFitScale";
 import { ResultCard } from "../common/ResultCard";
 import { resultHero } from "../common/resultHeroes";
+import { GestureRow } from "@/components/kc/toon/Toon";
 
 /**
  * DELIVERY INSPECTION — the screen (rules: business/deliveryInspection.ts, plan: docs/planning/DELIVERY-INSPECTION-MINIGAME-PLAN-2026-11-08.md).
@@ -526,7 +527,7 @@ function Round({
           >
             {markersArt ? <MarkerArt cell={isFound ? 0 : 2} /> : null}
             {isFound ? (
-              <span className="absolute -bottom-1 left-1/2 -translate-x-1/2 -rotate-6 whitespace-nowrap rounded bg-[#d23b2a] px-1 font-ui text-[11px] font-black leading-[14px] text-white">
+              <span className="absolute -bottom-1 left-1/2 -translate-x-1/2 -rotate-6 whitespace-nowrap rounded bg-[#d23b2a] px-1 font-display text-[13px] leading-[14px] text-white">
                 {it.mark?.type === "defect"
                   ? DEFECT_LABEL[it.mark.kind].toUpperCase()
                   : "NOT FRESH"}
@@ -550,7 +551,7 @@ function Round({
           <span
             aria-hidden
             data-testid="insp-fine-label"
-            className="pointer-events-none absolute -bottom-1 left-1/2 -translate-x-1/2 whitespace-nowrap rounded bg-[#3f7d2c] px-1.5 font-ui text-[11px] font-black leading-[14px] text-white"
+            className="pointer-events-none absolute -bottom-1 left-1/2 -translate-x-1/2 whitespace-nowrap rounded bg-[#3f7d2c] px-1.5 font-display text-[13px] leading-[14px] text-white"
           >
             {DECOY_LABEL[it.mark.kind]}: fine
           </span>
@@ -619,7 +620,7 @@ function Round({
         <Plaque
           testId="insp-timer"
           className={cn(
-            "h-12 min-w-0 flex-1 font-ui text-[22px] font-black tabular-nums",
+            "h-12 min-w-0 flex-1 font-display text-[19px] tabular-nums",
             low ? "text-tomato" : "text-ivory",
           )}
         >
@@ -627,7 +628,7 @@ function Round({
         </Plaque>
         <Plaque
           testId="insp-score"
-          className="h-12 min-w-[104px] px-2 font-ui text-[16px] font-black tabular-nums text-ivory"
+          className="h-12 min-w-[104px] px-2 font-display text-[17px] tabular-nums text-ivory"
         >
           <span aria-hidden className="text-gold">
             ★
@@ -685,7 +686,7 @@ function Round({
             ))}
           </p>
           <p
-            className="rounded-full bg-[#2a170c]/80 px-2.5 py-1 font-ui text-[12px] font-extrabold text-ivory"
+            className="rounded-full bg-[#2a170c]/80 px-2.5 py-1 font-display text-[14px] text-ivory"
             data-testid="insp-tag"
           >
             📦 Deliveries {roundNo}/{Math.max(1, tag.total)}
@@ -823,7 +824,7 @@ function Round({
         />
         <p
           className={cn(
-            "min-w-0 flex-1 rounded-xl px-2.5 py-1.5 font-ui text-[12.5px] font-extrabold leading-tight land:flex-none land:px-4 land:py-3 land:text-[15px]",
+            "min-w-0 flex-1 rounded-xl px-2.5 py-1.5 font-display text-[14.5px] leading-tight land:flex-none land:px-4 land:py-3 land:text-[15px]",
             note?.tone === "bad"
               ? "bg-[#7a2a1d]/90 text-[#ffe1d6]"
               : note?.tone === "good"
@@ -856,7 +857,7 @@ function Round({
             )}
           >
             <span aria-hidden>🔎</span>
-            <span className="-mt-1 font-ui text-[11px] font-black tabular-nums text-ivory">
+            <span className="-mt-1 font-display text-[13px] tabular-nums text-ivory">
               {Math.ceil(lensMs / 1000)}s
             </span>
           </button>
@@ -1105,7 +1106,7 @@ function GuideChip({
       </span>
       <span
         className={cn(
-          "text-center font-ui text-[11px] font-extrabold leading-[1.1]",
+          "text-center font-display text-[13px] leading-[1.1]",
           good ? "text-[#2f6b1f]" : "text-[#a3281b]",
         )}
       >
@@ -1133,11 +1134,18 @@ function HowTo({ tierNumber, onDone }: { tierNumber: number; onDone: () => void 
         <p className="text-center font-display text-[20px] font-extrabold text-walnut-dark">
           Inspection Guide
         </p>
+        <GestureRow
+          size={48}
+          steps={[
+            { g: "tap", word: "Tap" },
+            { g: "drag", word: "Drag" },
+          ]}
+        />
         <p className="mt-0.5 text-center font-ui text-[13px] font-bold text-walnut/80">
           Find what is <b className="text-tomato">NOT FRESH</b> before time runs out.
         </p>
         <div className="mt-2 rounded-2xl bg-white/60 p-2">
-          <p className="font-ui text-[12px] font-black uppercase tracking-wide text-[#a3281b]">
+          <p className="font-display text-[14px] uppercase tracking-wide text-[#a3281b]">
             ✕ Not fresh · tap it
           </p>
           <ul className={cn("mt-1 grid gap-1", cols)}>
@@ -1153,7 +1161,7 @@ function HowTo({ tierNumber, onDone }: { tierNumber: number; onDone: () => void 
         </div>
         {decoys.length > 0 ? (
           <div className="mt-1.5 rounded-2xl bg-[#e4f1d6]/80 p-2">
-            <p className="font-ui text-[12px] font-black uppercase tracking-wide text-[#2f6b1f]">
+            <p className="font-display text-[14px] uppercase tracking-wide text-[#2f6b1f]">
               ✓ Fine · leave it
             </p>
             <ul className="mt-1 grid grid-cols-3 gap-1">
@@ -1173,9 +1181,6 @@ function HowTo({ tierNumber, onDone }: { tierNumber: number; onDone: () => void 
           </div>
         ) : null}
         <div className="relative mt-1.5 flex items-center gap-3 rounded-2xl bg-white/60 p-2 font-ui text-[12.5px] font-bold text-walnut-dark">
-          <span aria-hidden className="text-[22px]">
-            👆
-          </span>
           <span>
             <b>Tap</b> bad food. <b>Drag</b> fresh food aside to look behind. 🔎 magnifies.
           </span>

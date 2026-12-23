@@ -4,7 +4,7 @@ import { InfoTip } from "./common/InfoTip";
 import { useRef, useState } from "react";
 import type { ScreenId } from "./data";
 import { BottomNav } from "./Kitchen";
-import { Bar, Eyebrow } from "./common/Meters";
+import { ToonMeter, ToonNum, ToonRibbon, ToonScene } from "./toon/Toon";
 import { Coin, KButton, Panel, ScreenHeader } from "./common/primitives";
 import { cn } from "@/lib/utils";
 import type { SaveData } from "@/game/SaveManager";
@@ -67,6 +67,8 @@ export function Achievements({
   const achievements = achievementsFor(save);
   const unlocked = achievements.filter((a) => a.reached).length;
   const waiting = collectableTotal(save);
+  // the trophy shelf (hook 21): the latest earned ones, never anything not yet earned
+  const shelf = achievements.filter((a) => a.reached).slice(-3);
   const ready = achievements.filter(isReady);
   const next = achievements
     .filter((a) => !a.reached && a.target > 1)
@@ -119,12 +121,7 @@ export function Achievements({
                   aria-selected={tab === id}
                   data-testid={`tab-${id}`}
                   onClick={() => setTab(id)}
-                  className={cn(
-                    "press min-h-12 flex-1 rounded-full border-2 px-2 font-ui text-[13.5px] font-extrabold",
-                    tab === id
-                      ? "border-copper bg-copper text-ivory shadow-soft"
-                      : "border-walnut/25 bg-ivory/80 text-walnut/70",
-                  )}
+                  className="press toon-seg flex-1 px-2"
                 >
                   {label}
                 </button>
@@ -135,50 +132,64 @@ export function Achievements({
             <BadgesPanel save={save} onTogglePin={onTogglePin} />
           ) : (
             <>
-              <section className="relative overflow-hidden rounded-[26px] border border-walnut-dark/50 wood p-5 text-ivory shadow-lift">
-                <div
-                  className="absolute -right-6 -top-10 text-[110px] opacity-[0.12]"
-                  aria-hidden="true"
-                >
-                  🏆
+              <ToonScene name="trophy" />
+              <section className="toon-card relative overflow-hidden rounded-[26px] px-4 pb-4 pt-4 text-center">
+                <div className="flex justify-center">
+                  <ToonRibbon tone="gold">Your collection</ToonRibbon>
                 </div>
-                <div className="relative">
-                  <Eyebrow dark>Your collection</Eyebrow>
-                  <div className="mt-1 flex items-end gap-2">
-                    <span className="font-display text-4xl font-bold">{unlocked}</span>
-                    <span className="mb-1 font-ui text-sm text-ivory/75">
-                      of {achievements.length} achievements
-                    </span>
-                  </div>
-                  <div className="mt-3">
-                    <Bar dark tone="sage" fraction={unlocked / achievements.length} />
-                  </div>
-                  {waiting > 0 ? (
-                    <button
-                      type="button"
-                      data-testid="achievements-waiting"
-                      onClick={() => readyRef.current?.scrollIntoView({ behavior: "smooth" })}
-                      className="press mt-2 flex min-h-12 w-full items-center justify-between gap-2 rounded-2xl bg-gold/25 px-3 font-ui text-[13px] font-extrabold text-ivory"
-                    >
-                      <span>💰 {formatUsd(waiting)} waiting to collect</span>
-                      <span aria-hidden>▾</span>
-                    </button>
-                  ) : (
-                    <p
-                      className="mt-2 font-ui text-[12.5px] text-ivory/85"
-                      data-testid="achievements-waiting"
-                    >
-                      Earn achievements to collect cash rewards.
-                    </p>
-                  )}
+                <div className="mt-3 flex items-end justify-center gap-2">
+                  <ToonNum size="xl">{unlocked}</ToonNum>
+                  <span className="mb-2 font-display text-[16px] text-[var(--toon-ink)]">
+                    of {achievements.length} achievements
+                  </span>
                 </div>
+                <div className="mt-2">
+                  <ToonMeter value={unlocked / achievements.length} tone="green" />
+                </div>
+                {shelf.length > 0 ? (
+                  <div
+                    className="mt-3"
+                    data-testid="trophy-shelf"
+                    aria-label="Your latest achievements"
+                  >
+                    <div className="flex items-end justify-center gap-3">
+                      {shelf.map((a) => (
+                        <span
+                          key={a.id}
+                          className="toon-pic"
+                          data-tone="orange"
+                          data-size="lg"
+                          title={a.title}
+                        >
+                          {a.icon}
+                        </span>
+                      ))}
+                    </div>
+                    <div className="wood mx-auto mt-1 h-3 w-[86%] rounded-full border-[3px] border-[var(--toon-outline)]" />
+                  </div>
+                ) : null}
+                {waiting > 0 ? (
+                  <button
+                    type="button"
+                    data-testid="achievements-waiting"
+                    onClick={() => readyRef.current?.scrollIntoView({ behavior: "smooth" })}
+                    className="press toon-btn mt-3 flex min-h-12 w-full items-center justify-between gap-2 rounded-2xl px-3 font-display text-[16px] [--tb-top:#ffe17a] [--tb-bot:#f4b02a] [--tb-slab:#b9740f] [--tb-ink:#4a2610]"
+                  >
+                    <span>💰 {formatUsd(waiting)} waiting to collect</span>
+                    <span aria-hidden>▾</span>
+                  </button>
+                ) : (
+                  <p
+                    className="mt-3 font-display text-[14px] text-[#8a5a24]"
+                    data-testid="achievements-waiting"
+                  >
+                    Earn achievements to collect cash rewards.
+                  </p>
+                )}
               </section>
 
               {note ? (
-                <p
-                  role="status"
-                  className="text-center font-ui text-[13px] font-extrabold text-sage"
-                >
+                <p role="status" className="text-center font-display text-[16px] text-[#2f7a1d]">
                   {note}
                 </p>
               ) : null}
@@ -187,15 +198,13 @@ export function Achievements({
                 <section
                   ref={readyRef}
                   data-testid="achievements-ready"
-                  className="scroll-mt-4 rounded-[22px] border-2 border-gold/70 bg-gold/10 p-3 shadow-soft"
+                  className="toon-card scroll-mt-4 rounded-[22px] p-3 [background:linear-gradient(180deg,#fff0b8,#f7d56e)]"
                 >
-                  <div className="mb-2 flex items-center justify-between gap-2 px-1">
-                    <h2 className="font-ui text-[13px] font-extrabold uppercase tracking-[0.14em] text-copper">
-                      🎁 Ready to collect · {ready.length}
-                    </h2>
+                  <div className="mb-2 flex items-center justify-center gap-2 px-1">
+                    <ToonRibbon tone="orange">🎁 Ready to collect · {ready.length}</ToonRibbon>
                   </div>
                   {ready.length > 1 ? (
-                    <KButton full variant="copper" className="mb-2 min-h-12" onClick={collectAll}>
+                    <KButton full variant="gold" className="mb-2 min-h-12" onClick={collectAll}>
                       {`Collect all · ${formatUsd(waiting)}`}
                     </KButton>
                   ) : null}
@@ -209,23 +218,23 @@ export function Achievements({
 
               {next ? (
                 <Panel className="p-4">
-                  <Eyebrow>Closest reward</Eyebrow>
+                  <p className="font-display text-[15px] text-[#8a5a24]">Closest reward</p>
                   <div className="mt-2 flex items-center gap-3">
-                    <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-gold/20 text-2xl">
+                    <span className="toon-pic" data-tone="orange" data-size="lg" aria-hidden>
                       {next.icon}
                     </span>
                     <div className="min-w-0 flex-1">
-                      <div className="flex justify-between gap-2 font-ui text-[13px] font-extrabold text-walnut-dark">
+                      <div className="flex justify-between gap-2 font-display text-[16px] text-[var(--toon-ink)]">
                         <span className="truncate">{next.title}</span>
                         <span className="shrink-0">
                           {Math.min(next.value, next.target)} / {next.target}
                         </span>
                       </div>
                       <div className="mt-2">
-                        <Bar fraction={next.value / next.target} />
+                        <ToonMeter value={next.value / next.target} tone="gold" />
                       </div>
                       {next.reward > 0 ? (
-                        <p className="mt-1 font-ui text-[12px] text-walnut/65">
+                        <p className="mt-1 font-display text-[14px] text-[#8a5a24]">
                           Pays {formatUsd(next.reward)}
                         </p>
                       ) : null}
@@ -243,12 +252,7 @@ export function Achievements({
                     aria-selected={filter === f.id}
                     data-achievement-filter={f.id}
                     onClick={() => setFilter(f.id)}
-                    className={cn(
-                      "press min-h-12 flex-1 rounded-full border px-2 font-ui text-[12.5px] font-extrabold",
-                      filter === f.id
-                        ? "border-copper bg-copper/15 text-walnut-dark"
-                        : "border-walnut/20 bg-ivory/80 text-walnut/70",
-                    )}
+                    className="press toon-seg flex-1 px-2 !text-[14px]"
                   >
                     {f.label}
                   </button>
@@ -262,8 +266,10 @@ export function Achievements({
                 if (items.length === 0) return null;
                 return (
                   <section key={group.name}>
-                    <h2 className="mb-2 px-1 font-ui text-[12px] font-extrabold uppercase tracking-[0.16em] text-copper">
-                      {group.icon} {group.name}
+                    <h2 className="mb-3 flex justify-center">
+                      <ToonRibbon tone="walnut">
+                        {group.icon} {group.name}
+                      </ToonRibbon>
                     </h2>
                     <div className="space-y-2">
                       {items.map((a) => (
@@ -296,70 +302,58 @@ function AchievementCard({
     <article
       data-achievement={a.id}
       data-ready={ready || undefined}
-      className={cn(
-        "relative rounded-2xl border p-3 shadow-soft",
-        ready
-          ? "border-gold bg-[linear-gradient(120deg,rgba(255,240,200,0.98),rgba(255,248,230,0.98))] ring-2 ring-gold/40"
-          : a.reached
-            ? "border-sage/40 bg-[linear-gradient(120deg,rgba(238,247,225,0.96),rgba(255,248,230,0.96))]"
-            : "border-walnut/10 bg-ivory/75",
-      )}
+      className="toon-row relative items-start !p-2.5"
+      data-tone={ready ? "warn" : a.reached ? "good" : undefined}
     >
       {ready ? (
         <span
           aria-hidden
-          className="absolute -right-1.5 -top-1.5 grid h-5 w-5 place-items-center rounded-full border-2 border-[#fff3db] bg-[#e53c32] font-ui text-[12px] font-black leading-none text-white shadow-md"
+          className="absolute -left-2 -top-2 grid h-6 w-6 place-items-center rounded-full border-[3px] border-[var(--toon-outline)] bg-[#e53c32] font-display text-[14px] leading-none text-white"
         >
           !
         </span>
       ) : null}
-      <div className="flex items-start gap-3">
-        <span
-          className={cn(
-            "grid h-11 w-11 shrink-0 place-items-center rounded-2xl text-[23px]",
-            ready
-              ? "bg-gold/30"
-              : a.reached
-                ? "bg-sage/20"
-                : "bg-walnut/5 grayscale-[0.55] opacity-75",
-          )}
-          aria-hidden="true"
-        >
-          {a.icon}
-        </span>
-        <div className="min-w-0 flex-1">
-          <div className="flex items-start justify-between gap-2">
-            <h3 className="flex items-center gap-1 font-display text-[15px] font-bold leading-tight text-walnut-dark">
-              {a.title}
-              <InfoTip label={`About ${a.title}`}>{a.description}</InfoTip>
-            </h3>
-            {a.reward > 0 ? (
-              <span
-                className={cn(
-                  "shrink-0 rounded-full px-2 py-1 font-ui text-[11px] font-extrabold",
-                  done ? "bg-sage/15 text-sage" : "bg-gold/20 text-walnut-dark",
-                )}
-              >
-                {done ? "✓ Collected" : formatUsd(a.reward)}
+      <span
+        className={cn("toon-pic", !a.reached && "grayscale-[0.45]")}
+        data-tone={ready ? "orange" : a.reached ? "green" : undefined}
+        data-size="lg"
+        aria-hidden="true"
+      >
+        {a.icon}
+      </span>
+      <div className="min-w-0 flex-1">
+        <div className="flex items-start justify-between gap-2">
+          <h3 className="toon-row-title flex items-center gap-1 !text-[17px]">
+            {a.title}
+            <InfoTip label={`About ${a.title}`}>{a.description}</InfoTip>
+          </h3>
+          {a.reward > 0 ? (
+            done ? (
+              <span className="shrink-0 whitespace-nowrap rounded-full border-2 border-[var(--toon-outline)] bg-[#a5d46b] px-2 py-[1px] font-display text-[13px] text-[#23440f]">
+                ✓ Collected
               </span>
-            ) : null}
-          </div>
-          {!a.reached && a.target > 1 ? (
-            <div className="mt-2">
-              <Bar fraction={a.progress ?? a.value / a.target} />
-              <p className="mt-1 font-ui text-[11px] text-walnut/55">
-                {a.note ?? `${Math.min(a.value, a.target)} / ${a.target} ${a.unit}`}
-              </p>
-            </div>
-          ) : null}
-          {ready ? (
-            <div className="mt-2">
-              <KButton full variant="sage" onClick={() => onCollect(a.id, a.title)}>
-                {`Collect ${formatUsd(a.reward)}`}
-              </KButton>
-            </div>
+            ) : (
+              <ToonNum size="md" coin className="shrink-0">
+                {formatUsd(a.reward)}
+              </ToonNum>
+            )
           ) : null}
         </div>
+        {!a.reached && a.target > 1 ? (
+          <div className="mt-2">
+            <ToonMeter value={a.progress ?? a.value / a.target} tone="green" />
+            <p className="toon-row-sub mt-1">
+              {a.note ?? `${Math.min(a.value, a.target)} / ${a.target} ${a.unit}`}
+            </p>
+          </div>
+        ) : null}
+        {ready ? (
+          <div className="mt-2">
+            <KButton full variant="gold" onClick={() => onCollect(a.id, a.title)}>
+              {`Collect ${formatUsd(a.reward)}`}
+            </KButton>
+          </div>
+        ) : null}
       </div>
     </article>
   );

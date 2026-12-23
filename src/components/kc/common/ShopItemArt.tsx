@@ -68,10 +68,8 @@ export function StockPill({ amount, label }: { amount: string; label: string }) 
         🧺
       </span>
       <span className="flex flex-col leading-none">
-        <span className="font-ui text-[11px] font-black uppercase">{amount}</span>{" "}
-        <span className="font-ui text-[9px] font-extrabold uppercase tracking-wide opacity-90">
-          {label}
-        </span>
+        <span className="font-display text-[13px] uppercase">{amount}</span>{" "}
+        <span className="font-display text-[11px] uppercase tracking-wide opacity-90">{label}</span>
       </span>
     </span>
   );

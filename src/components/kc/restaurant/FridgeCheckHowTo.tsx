@@ -12,6 +12,7 @@ import {
 } from "@/game/restaurant/fridgeCheck";
 import { SortButton } from "../inventory/sort/SortParts";
 import { FcArt, InspectionCard, SHELF_LIFE_GUIDE } from "./FridgeCheckParts";
+import { GestureRow } from "@/components/kc/toon/Toon";
 
 /**
  * FRIDGE CHECK — THE HOW-TO TOUR (developer 2026-11-07: "no proper instruction when I played the third mini game... show beginners how the game
@@ -54,7 +55,7 @@ function Chip({ v }: { v: Verdict }) {
   return (
     <span
       className={cn(
-        "inline-block rounded-full px-2.5 py-0.5 font-ui text-[12px] font-black tracking-wide",
+        "inline-block rounded-full px-2.5 py-0.5 font-display text-[14px] tracking-wide",
         CHIP[v].cls,
       )}
     >
@@ -172,19 +173,29 @@ function sortPages(tier: CheckTier, measure: "lb" | "kg", early: boolean): Page[
     {
       title: "Swipe it",
       body: (
-        <ol className="grid gap-2 text-left">
-          <Line icon="👉">
-            Swipe <b>right</b> to <b>KEEP</b>. Swipe <b>left</b> to <b>BIN</b>.
-            {three ? (
-              <>
-                {" "}
-                Swipe <b>up</b> for <b>USE NEXT</b>.
-              </>
-            ) : null}
-          </Line>
-          <Line icon="👆">Or tap a pile below. Each card gets a one-line reason.</Line>
-          <Line icon="⭐">Right answers earn stars and Hype. Three perfect nights earn a pin.</Line>
-        </ol>
+        <div>
+          <GestureRow
+            steps={[
+              { g: "swipe", word: "Swipe" },
+              { g: "tap", word: "Tap" },
+            ]}
+          />
+          <ol className="grid gap-2 text-left">
+            <Line icon="👉">
+              Swipe <b>right</b> to <b>KEEP</b>. Swipe <b>left</b> to <b>BIN</b>.
+              {three ? (
+                <>
+                  {" "}
+                  Swipe <b>up</b> for <b>USE NEXT</b>.
+                </>
+              ) : null}
+            </Line>
+            <Line icon="👆">Or tap a pile below. Each card gets a one-line reason.</Line>
+            <Line icon="⭐">
+              Right answers earn stars and Hype. Three perfect nights earn a pin.
+            </Line>
+          </ol>
+        </div>
       ),
     },
   ];
@@ -196,13 +207,16 @@ function wrapPages(tier: CheckTier): Page[] {
       title: "Wrap and label",
       art: "film-dispenser",
       body: (
-        <ol className="grid gap-2 text-left">
-          <Line icon="📦">The food that stays tonight stands on the shelf.</Line>
-          <Line icon="👆">
-            Tap the food that goes off <b>first</b>. It is wrapped and labelled.
-          </Line>
-          <Line icon="➡️">Then the next one, in order, until the shelf is done.</Line>
-        </ol>
+        <div>
+          <GestureRow steps={[{ g: "tap", word: "Tap" }]} />
+          <ol className="grid gap-2 text-left">
+            <Line icon="📦">The food that stays tonight stands on the shelf.</Line>
+            <Line icon="👆">
+              Tap the food that goes off <b>first</b>. It is wrapped and labelled.
+            </Line>
+            <Line icon="➡️">Then the next one, in order, until the shelf is done.</Line>
+          </ol>
+        </div>
       ),
     },
     {
@@ -223,11 +237,11 @@ function wrapPages(tier: CheckTier): Page[] {
                     fallback={<span className="text-[40px]">🥬</span>}
                     className="!h-[62px] !w-[62px] object-contain"
                   />
-                  <span className="absolute -bottom-1 rounded-full bg-[#12303b]/90 px-2 py-[1px] font-ui text-[11px] font-extrabold text-ivory">
+                  <span className="absolute -bottom-1 rounded-full bg-[#12303b]/90 px-2 py-[1px] font-display text-[13px] text-ivory">
                     {days}
                   </span>
                 </span>
-                <span className="font-ui text-[12px] font-black text-walnut-dark">
+                <span className="font-display text-[14px] text-walnut-dark">
                   {first ? "Tap this FIRST" : "Then this"}
                 </span>
               </div>
@@ -297,7 +311,7 @@ export function FridgeCheckHowTo({
     >
       <div
         ref={cardRef}
-        className="kc-fit kc-fit-split flex w-full max-w-[350px] flex-col rounded-3xl border-4 border-[#6aa5b8] bg-[#f7edd7] p-3.5 text-center"
+        className="kc-fit kc-fit-split flex w-full max-w-[350px] flex-col rounded-3xl border-4 border-[#6aa5b8] bg-[#efd7a2] p-3.5 text-center"
       >
         <div className="min-h-0 flex-1 overflow-y-auto no-scrollbar">
           {page.art ? (
@@ -344,7 +358,7 @@ export function FridgeCheckHowTo({
             type="button"
             data-testid="fc-guide-skip"
             onClick={onDone}
-            className="mx-auto mt-1.5 min-h-12 px-3 font-ui text-[12.5px] font-extrabold text-walnut/70 underline"
+            className="mx-auto mt-1.5 min-h-12 px-3 font-display text-[14.5px] text-walnut/70 underline"
           >
             Skip
           </button>

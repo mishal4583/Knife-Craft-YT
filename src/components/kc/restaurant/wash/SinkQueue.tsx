@@ -45,7 +45,7 @@ function Slot({ view, x, current }: { view: KindView; x: number; current?: boole
           />
         ) : null}
       </span>
-      <span className="mt-0.5 font-ui text-[11px] font-black leading-none text-ivory [text-shadow:0_1px_2px_rgba(0,0,0,0.7)]">
+      <span className="mt-0.5 font-display text-[13px] leading-none text-ivory [text-shadow:0_1px_2px_rgba(0,0,0,0.7)]">
         {view.washed > 0 ? `${view.washed}/${view.n}` : `×${view.n}`}
       </span>
     </span>
@@ -85,7 +85,7 @@ export function SinkQueueStrip({ strip, onOpen }: { strip: StripView; onOpen: ()
         <Slot key={v.id} view={v} x={SLOT_X[i + 1]!} />
       ))}
       <span
-        className="absolute top-1/2 flex -translate-x-1/2 -translate-y-1/2 items-center gap-1 rounded-full border-2 border-[#e6b866]/70 bg-[#2a170c]/80 px-3 font-ui text-[13px] font-black text-ivory"
+        className="absolute top-1/2 flex -translate-x-1/2 -translate-y-1/2 items-center gap-1 rounded-full border-2 border-[#e6b866]/70 bg-[#2a170c]/80 px-3 font-display text-[15px] text-ivory"
         style={{ left: `${SLOT_X[5]! * 100}%`, minHeight: 48 }}
         data-testid="wash-up-more"
       >
@@ -120,7 +120,7 @@ export function SinkQueueSheet({
             onClick={onClose}
             aria-label="Close the list"
             data-testid="wash-up-sheet-close"
-            className="press grid h-12 w-12 place-items-center rounded-full border border-walnut/15 bg-ivory font-ui text-[18px] font-black shadow-soft"
+            className="press grid h-12 w-12 place-items-center rounded-full border border-walnut/15 bg-ivory font-display text-[19px] shadow-soft"
           >
             ▾
           </button>

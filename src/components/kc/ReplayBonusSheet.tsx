@@ -48,7 +48,7 @@ export function ReplayBonusSheet({
         </div>
       ) : (
         <div className="text-center" data-testid="replay-bonus-offer">
-          <p className="font-ui text-[11px] font-extrabold uppercase tracking-[0.2em] text-copper">
+          <p className="font-display text-[13.5px] uppercase tracking-[0.05em] text-copper">
             Level replayed
           </p>
           <p className="mt-1 font-display text-[20px] font-black leading-tight text-walnut-dark">

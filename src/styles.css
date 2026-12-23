@@ -32,6 +32,15 @@
   font-display: swap;
   src: url("./assets/fonts/nunito.woff2") format("woff2");
 }
+/* The cartoon display face (cartoon plan 2026-12-23, chosen from the look lab): chunky and compact, titles, buttons and numbers.
+   SIL Open Font License 1.1 (src/assets/fonts/LILITA-ONE-OFL.txt); one weight, so no faux bold (font-synthesis-weight below). */
+@font-face {
+  font-family: "Lilita One";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("./assets/fonts/lilita-one.woff2") format("woff2");
+}
 @font-face {
   font-family: "Caveat";
   font-style: normal;
@@ -43,12 +52,15 @@
 /* ── KNIFECRAFT design system ─────────────────────────────── */
 
 @theme {
-  --font-display: "Fraunces", Georgia, serif;
+  --font-display: "Lilita One", "Nunito", ui-rounded, system-ui, sans-serif;
+  /* The story pages keep the refined serif. */
+  --font-story: "Fraunces", Georgia, serif;
   --font-ui: "Nunito", ui-rounded, system-ui, sans-serif;
   --font-hand: "Caveat", cursive;
 
-  --color-cream: oklch(0.923 0.045 84.5);
-  --color-ivory: oklch(0.968 0.028 88);
+  /* Beige, never near-white (cartoon plan 2026-12-23: the testers saw the old 92-97 % lightness cards as white). Ivory is now the LIGHT end of the card, not a white. */
+  --color-cream: oklch(0.88 0.068 82);
+  --color-ivory: oklch(0.925 0.055 86);
   --color-walnut: oklch(0.435 0.079 55);
   --color-walnut-dark: oklch(0.298 0.052 52);
   --color-copper: oklch(0.606 0.109 62);
@@ -63,12 +75,19 @@
   --shadow-inset-warm: inset 0 1px 0 oklch(1 0 0 / 0.5);
 
   --ease-cozy: cubic-bezier(0.22, 1, 0.36, 1);
+
+  /* THE TOON KIT (cartoon plan 2026-12-23): parchment cards, a dark-brown outline, thick bottom slabs, a colour language (green go, gold reward, orange spend, red blocked, blue info). */
+  --toon-paper: #f8e8c4;
+  --toon-card: #f1d9a5;
+  --toon-well: #e3c28a;
+  --toon-outline: #4a2610;
+  --toon-ink: #4a2610;
 }
 
 @utility paper {
   background-color: var(--color-ivory);
   background-image:
-    radial-gradient(circle at 18% 12%, oklch(1 0 0 / 0.7), transparent 55%),
+    radial-gradient(circle at 18% 12%, oklch(1 0 0 / 0.32), transparent 55%),
     repeating-linear-gradient(
       112deg,
       oklch(0.435 0.079 55 / 0.035) 0px,
@@ -99,7 +118,7 @@
 }
 
 @utility card-warm {
-  background: linear-gradient(165deg, oklch(0.98 0.02 88), oklch(0.94 0.035 84));
+  background: linear-gradient(165deg, oklch(0.935 0.052 86), oklch(0.9 0.062 83));
   border: 1px solid oklch(0.435 0.079 55 / 0.18);
   box-shadow: var(--shadow-soft), var(--shadow-inset-warm);
 }
@@ -108,58 +127,129 @@
    a gold ribbon heading, a cream value pill and the player's gold row. Colours are read from the developer's mock-ups. */
 @utility pg-card {
   container-type: inline-size;
-  background: linear-gradient(180deg, #fff4e0, #fdeccf);
-  border: 1px solid #e6cb98;
+  background: linear-gradient(180deg, var(--toon-paper), var(--toon-card) 24%, var(--toon-card));
+  border: 3px solid var(--toon-outline);
   box-shadow:
-    var(--shadow-soft),
-    inset 0 1px 0 oklch(1 0 0 / 0.65);
+    0 4px 0 var(--toon-outline),
+    0 10px 16px -6px oklch(0.298 0.052 52 / 0.35),
+    inset 0 2px 0 oklch(1 0 0 / 0.6);
 }
 
+/* The ribbon: a gold slab with the toon outline (no clip, so the outline shows all round). */
 @utility pg-ribbon {
-  background: linear-gradient(180deg, #ffe7a3, #f8c95a 58%, #e8ac3a);
-  color: #5a2d08;
-  border-radius: 10px 0 0 10px;
-  clip-path: polygon(0 0, 100% 0, calc(100% - 12px) 50%, 100% 100%, 0 100%);
+  background: linear-gradient(180deg, #ffe98f, #ffc94a 58%, #f4a824);
+  color: var(--toon-ink);
+  border: 3px solid var(--toon-outline);
+  border-radius: 12px 16px 16px 12px;
   box-shadow:
-    inset 0 1px 0 #fff4c8,
-    inset 0 -2px 0 #d29a2c;
+    inset 0 2px 0 #fff4c8,
+    0 3px 0 var(--toon-outline);
 }
 
 @utility pg-pill {
-  background: linear-gradient(180deg, #fff8e4, #fbe6ac);
-  border: 1px solid #e4c06c;
-  box-shadow: inset 0 1px 0 oklch(1 0 0 / 0.7);
+  background: linear-gradient(180deg, #fdf0cf, #f3dcab);
+  border: 2px solid var(--toon-outline);
+  box-shadow: 0 2px 0 var(--toon-outline);
 }
 
 @utility pg-you {
-  background: linear-gradient(180deg, #fff1bd, #fedc99);
-  border: 1px solid #efc15a;
+  background: linear-gradient(180deg, #fff1bd, #ffd96e);
+  border: 3px solid var(--toon-outline);
 }
 
 /* Business pages (developer 2026-11-25): the walnut ribbon heading, the gold-tinted "this one" row and the brown table head. */
 @utility bz-ribbon-dark {
-  background: linear-gradient(180deg, #86522b, #5e3519 58%, #46250f);
-  color: #fff4dc;
-  border: 1px solid #c99b4e;
+  background: linear-gradient(180deg, #a16638, #6e3f1f 58%, #4a2610);
+  color: #fff1cf;
+  text-shadow: 0 1.5px 0 #2a1204;
+  border: 3px solid var(--toon-outline);
   border-radius: 12px 16px 16px 12px;
   box-shadow:
-    inset 0 1px 0 rgb(255 226 160 / 0.4),
-    0 2px 4px rgb(60 30 10 / 0.25);
+    inset 0 2px 0 rgb(255 226 160 / 0.35),
+    0 3px 0 var(--toon-outline);
 }
 
 @utility bz-hot {
-  background: linear-gradient(180deg, #fff3c4, #fddf95);
-  border: 1px solid #efc15a;
-  box-shadow: inset 0 1px 0 oklch(1 0 0 / 0.6);
+  background: linear-gradient(180deg, #fff3c4, #ffd96e);
+  border: 3px solid var(--toon-outline);
+  box-shadow: 0 2px 0 var(--toon-outline);
 }
 
 @utility bz-thead {
-  background: linear-gradient(180deg, #7b4a27, #5a3218);
-  color: #fff4dc;
+  background: linear-gradient(180deg, #8a5330, #5a3218);
+  color: #fff1cf;
+  border: 3px solid var(--toon-outline);
   border-radius: 14px;
-  box-shadow: inset 0 1px 0 rgb(255 226 160 / 0.3);
+  box-shadow: 0 3px 0 var(--toon-outline);
 }
 
+/* A parchment card: solid beige, a 3 px dark outline, a thick brown slab under it like a pressable toy. */
+@utility toon-card {
+  background: linear-gradient(
+    180deg,
+    var(--toon-paper) 0%,
+    var(--toon-card) 22%,
+    var(--toon-card) 100%
+  );
+  border: 3px solid var(--toon-outline);
+  color: var(--toon-ink);
+  box-shadow:
+    0 5px 0 var(--toon-outline),
+    0 12px 20px -6px oklch(0.298 0.052 52 / 0.38),
+    inset 0 2px 0 oklch(0.99 0.04 90 / 0.7);
+}
+
+/* Handwriting (cartoon plan 2026-12-23): Caveat is thin and small, so hint and helper lines now use the chunky body font; `font-script` keeps Caveat for story pages and notes. */
+.font-hand {
+  font-family: var(--font-ui);
+  font-weight: 800;
+  letter-spacing: 0;
+}
+.font-script {
+  font-family: var(--font-hand);
+}
+
+/* The toon button (KButton): a glossy face, a 3 px outline and a coloured slab that sinks when pressed. --tb-top / --tb-bot = face, --tb-slab = the thickness, --tb-ink = the text. */
+@utility toon-btn {
+  --tb-top: #9be86a;
+  --tb-bot: #52bb3d;
+  --tb-slab: #2b7d20;
+  --tb-ink: #1d3a0c;
+  --tb-stroke: #1d5214;
+  font-family: var(--font-display);
+  letter-spacing: 0.02em;
+  color: var(--tb-ink);
+  background:
+    linear-gradient(180deg, oklch(1 0 0 / 0.24) 0%, oklch(1 0 0 / 0.04) 42%, transparent 43%),
+    linear-gradient(180deg, var(--tb-top), var(--tb-bot));
+  border: 3px solid var(--toon-outline);
+  box-shadow:
+    0 4px 0 var(--tb-slab),
+    0 7px 0 var(--toon-outline),
+    0 12px 14px -4px oklch(0.298 0.052 52 / 0.4),
+    inset 0 2px 0 oklch(1 0 0 / 0.45);
+  transition:
+    transform 0.12s var(--ease-cozy),
+    box-shadow 0.12s var(--ease-cozy),
+    filter 0.2s var(--ease-cozy);
+  &:active:not(:disabled) {
+    transform: translateY(4px);
+    box-shadow:
+      0 0 0 var(--tb-slab),
+      0 3px 0 var(--toon-outline),
+      0 5px 8px -4px oklch(0.298 0.052 52 / 0.4),
+      inset 0 2px 0 oklch(1 0 0 / 0.3);
+    filter: brightness(0.96);
+  }
+  &:disabled {
+    filter: saturate(0.35) brightness(1.04);
+  }
+  /* keyboard focus (the old buttons had none): a clear ring that never shows on a tap */
+  &:focus-visible {
+    outline: 3px solid #2a6fd6;
+    outline-offset: 3px;
+  }
+}
 @utility press {
   transition:
     transform 0.24s var(--ease-cozy),
@@ -851,6 +941,8 @@ html.kc-reduced-motion [data-bar-fill] {
      never re-sizes text on rotation. */
   html,
   body {
+    /* Lilita One has one weight: never fake a bold (it smears the letters). */
+    font-synthesis-weight: none;
     overscroll-behavior: none;
     -webkit-tap-highlight-color: transparent;
     -webkit-text-size-adjust: 100%;
@@ -1031,7 +1123,7 @@ html.kc-reduced-motion .kc-fx {
   border-radius: 7px;
   background:
     radial-gradient(120% 140% at 50% 0%, rgba(255, 255, 255, 0.45), transparent 60%),
-    linear-gradient(180deg, #fbefd2, #ecd6a8);
+    linear-gradient(180deg, #eed8a1, #ecd6a8);
   border: 2px solid #8a5a2b;
   box-shadow:
     0 3px 5px rgba(20, 10, 4, 0.45),
@@ -1187,7 +1279,7 @@ html.kc-reduced-motion .kc-fx {
   border-radius: 3px 8px 3px 3px;
   background:
     repeating-linear-gradient(0deg, rgba(190, 40, 40, 0.8) 0 4px, transparent 4px 8px),
-    repeating-linear-gradient(90deg, rgba(190, 40, 40, 0.8) 0 4px, transparent 4px 8px), #f5ece0;
+    repeating-linear-gradient(90deg, rgba(190, 40, 40, 0.8) 0 4px, transparent 4px 8px), #efd0a6;
   transform: rotate(-8deg);
   box-shadow: 0 2px 3px rgba(20, 10, 4, 0.4);
 }
@@ -1201,7 +1293,7 @@ html.kc-reduced-motion .kc-fx {
   border: 2px solid #8a5a2b;
   border-radius: 4px;
   background: #2f3a33;
-  color: #f4efe2;
+  color: #efdba7;
   font-family: var(--font-hand, "Caveat", cursive);
   font-size: 13px;
   line-height: 0.95;
@@ -1220,7 +1312,7 @@ html.kc-reduced-motion .kc-fx {
   border-radius: 10px;
   border: 1.5px solid #e3c07a;
   background: linear-gradient(180deg, #3f6b3c, #29492a);
-  color: #fff6df;
+  color: #f0ddad;
   box-shadow: 0 2px 4px rgba(10, 20, 8, 0.45);
 }
 .shop-stock-pill__crate {
@@ -1238,7 +1330,7 @@ html.kc-reduced-motion .kc-fx {
   background:
     radial-gradient(90% 60% at 20% 10%, rgba(255, 255, 255, 0.45), transparent 70%),
     radial-gradient(80% 70% at 90% 100%, rgba(190, 140, 70, 0.18), transparent 70%),
-    linear-gradient(180deg, #faefd6, #f0deb8);
+    linear-gradient(180deg, #efd8a3, #f0deb8);
   border-top: 2px solid #8a5a2b;
 }
 .shop-card__rivet {
@@ -1277,7 +1369,7 @@ html.kc-reduced-motion .kc-fx {
   max-width: 100%;
   padding: 5px 12px 5px 6px;
   border-radius: 999px;
-  background: linear-gradient(180deg, #fffaf0, #f6e8c8);
+  background: linear-gradient(180deg, #f2dfb8, #f6e8c8);
   border: 1px solid rgba(140, 90, 40, 0.3);
   box-shadow:
     inset 0 -2px 0 rgba(140, 90, 40, 0.12),
@@ -1302,7 +1394,7 @@ html.kc-reduced-motion .kc-fx {
   position: relative;
   z-index: 1;
   flex: none;
-  background: linear-gradient(180deg, #fff4dc, #ecd29e);
+  background: linear-gradient(180deg, #f0daab, #ecd29e);
   border: 1.5px solid #8a5a2b;
   color: #4a2a14;
   font-family: var(--font-ui, "Nunito", sans-serif);
@@ -1319,7 +1411,7 @@ html.kc-reduced-motion .kc-fx {
   border-radius: 10px;
   background: #3b2010;
   box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.5);
-  color: #fff4dc;
+  color: #f0daab;
   text-align: center;
 }
 .shop-card__stepper-leaf {
@@ -1345,7 +1437,7 @@ html.kc-reduced-motion .kc-fx {
   padding: 4px 6px;
   border-radius: 12px;
   border: 1.5px solid rgba(140, 90, 40, 0.3);
-  background: linear-gradient(180deg, #fffaf0, #f4e5c4);
+  background: linear-gradient(180deg, #f2dfb8, #f4e5c4);
   box-shadow: 0 1px 2px rgba(60, 30, 10, 0.15);
 }
 .shop-card__tile--on {
@@ -1366,43 +1458,60 @@ html.kc-reduced-motion .kc-fx {
   gap: 5px;
   padding: 6px 16px;
   border-radius: 999px;
-  font-family: var(--font-ui, "Nunito", sans-serif);
-  font-size: 13px;
-  font-weight: 900;
-  line-height: 1.15;
+  font-family: var(--font-display, "Lilita One", sans-serif);
+  font-size: 15px;
+  font-weight: 400;
+  letter-spacing: 0.01em;
+  line-height: 1.1;
   text-align: center;
   overflow: hidden;
 }
+/* The toon colour language (2026-12-23): orange = spend. "short" = blocked (red), "done" = owned (green). */
 .shop-card__buy--go {
-  border: 2px solid #2c4a17;
+  border: 3px solid var(--toon-outline, #4a2610);
   background:
-    radial-gradient(120% 90% at 50% 0%, rgba(255, 255, 255, 0.28), transparent 60%),
-    linear-gradient(180deg, #6fa046, #44752a 60%, #335d1f);
-  color: #fffbe9;
-  text-shadow: 0 1px 0 rgba(20, 40, 8, 0.5);
+    radial-gradient(120% 90% at 50% 0%, rgba(255, 255, 255, 0.45), transparent 60%),
+    linear-gradient(180deg, #ffb347, #f58a1f 60%, #e06f0e);
+  color: #4a2610;
+  text-shadow: 0 1px 0 rgba(255, 236, 190, 0.7);
   box-shadow:
-    inset 0 -3px 0 rgba(20, 40, 8, 0.35),
-    0 3px 5px rgba(30, 50, 10, 0.35);
+    inset 0 -3px 0 rgba(120, 50, 0, 0.3),
+    0 4px 0 var(--toon-outline, #4a2610);
 }
 .shop-card__buy--short {
-  border: 2px solid rgba(140, 90, 40, 0.45);
-  background: linear-gradient(180deg, #f6e8c8, #e6cf9f);
-  color: #8e5423;
+  border: 3px solid var(--toon-outline, #4a2610);
+  background:
+    radial-gradient(120% 90% at 50% 0%, rgba(255, 255, 255, 0.3), transparent 60%),
+    linear-gradient(180deg, #ea6a58, #c9402f 60%, #a82f22);
+  color: #fff4e0;
+  text-shadow:
+    0 1.5px 0 #5a1810,
+    0 0 3px #5a1810;
+  box-shadow:
+    inset 0 -3px 0 rgba(80, 10, 0, 0.3),
+    0 4px 0 var(--toon-outline, #4a2610);
 }
 .shop-card__buy--done {
-  border: 2px solid rgba(85, 110, 70, 0.5);
-  background: linear-gradient(180deg, #d9e4c6, #bfd0a5);
-  color: #3e5a2c;
+  border: 3px solid var(--toon-outline, #4a2610);
+  background: linear-gradient(180deg, #b8e08a, #7cc24a 60%, #5aa233);
+  color: #23440f;
+  text-shadow: 0 1px 0 rgba(235, 255, 210, 0.7);
+  box-shadow:
+    inset 0 -3px 0 rgba(30, 80, 10, 0.3),
+    0 4px 0 var(--toon-outline, #4a2610);
 }
 .shop-card__buy--wood {
-  border: 2px solid #3b1e0b;
-  background: linear-gradient(180deg, #9a6236, #6e3f1f);
-  color: #fff4dc;
+  border: 3px solid var(--toon-outline, #4a2610);
+  background: linear-gradient(180deg, #a16638, #6e3f1f);
+  color: #fff1cf;
+  text-shadow: 0 1.5px 0 #2a1204;
+  box-shadow: 0 4px 0 var(--toon-outline, #4a2610);
 }
 .shop-card__buy:disabled {
   opacity: 0.6;
 }
 .shop-card__buy-leaf {
+  display: none;
   position: absolute;
   top: 50%;
   width: 18px;

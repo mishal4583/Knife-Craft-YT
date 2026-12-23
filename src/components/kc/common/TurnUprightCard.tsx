@@ -17,7 +17,7 @@ export function TurnUprightCard({
       role="dialog"
       aria-label={`${game}: turn your phone upright`}
     >
-      <div className="m-auto flex w-full max-w-[560px] items-center gap-4 rounded-[28px] border-2 border-[#e6c579] bg-[#fff4dc] p-4 text-[#492b19] shadow-2xl">
+      <div className="m-auto flex w-full max-w-[560px] items-center gap-4 rounded-[28px] border-2 border-[#e6c579] bg-[#f0daab] p-4 text-[#492b19] shadow-2xl">
         <p className="shrink-0 text-5xl" aria-hidden="true">
           📱
         </p>

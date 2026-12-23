@@ -137,7 +137,7 @@ export function KitchenUpgrades({
               </p>
               {showBenefit(selected.id) ? (
                 <p
-                  className="mt-1 font-ui text-[13px] font-extrabold text-olive"
+                  className="mt-1 font-display text-[15px] text-olive"
                   data-testid="kitchen-benefit"
                 >
                   {shortTierBenefit(selected.id)}
@@ -159,7 +159,7 @@ export function KitchenUpgrades({
               <>
                 <KButton
                   full
-                  variant="copper"
+                  variant="orange"
                   disabled={shortfall > 0}
                   onClick={() => buildKitchenUpgrade(selected.id)}
                 >
@@ -203,7 +203,7 @@ export function KitchenUpgrades({
               data-kitchen={u.id}
               data-state={uState}
               className={cn(
-                "press relative flex flex-col items-center gap-1.5 overflow-hidden rounded-[20px] border bg-[linear-gradient(180deg,#fffaf0,#fcefd6)] p-3 text-center",
+                "press relative flex flex-col items-center gap-1.5 overflow-hidden rounded-[20px] border bg-[linear-gradient(180deg,#f2dfb8,#efd5a4)] p-3 text-center",
                 isCurrent
                   ? "border-[#e2b24a] shadow-[0_0_0_2px_rgba(248,199,82,0.45)]"
                   : "border-[#ebd2a0]",
@@ -247,7 +247,7 @@ export function KitchenUpgrades({
                 {u.description}
               </span>
               {showBenefit(u.id) ? (
-                <span className="relative font-ui text-[12px] font-extrabold leading-snug text-olive">
+                <span className="relative font-display text-[14px] leading-snug text-olive">
                   {shortTierBenefit(u.id)}
                 </span>
               ) : null}

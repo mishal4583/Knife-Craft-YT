@@ -74,6 +74,54 @@ const BORROWED_PAINTINGS: Readonly<Record<string, string>> = {
   "🌯": "taco",
 };
 
+/**
+ * THE CARTOON KIT'S OWN PICTURES (developer 2026-12-23; Codex sheets `Kit Assets/`, cut by `scripts/make-toon-art.py` into `public/toon/`). They win over the older icon sheets
+ * for the emoji they depict, so the trophy, the stars, the coin, the lock and the status ticks are one hand wherever they show. Written by hand; file names are `public/toon/<name>.webp`.
+ */
+export const KIT_PAINTINGS: Readonly<Record<string, string>> = {
+  "🏆": "trophy",
+  "🎁": "gift",
+  "🏅": "medal",
+  "🎖": "medal",
+  "🥇": "medal",
+  "📖": "recipe-book",
+  "👑": "crown",
+  "🔥": "flame",
+  "❤": "heart",
+  "♥": "heart",
+  "👍": "thumbs-up",
+  "⭐": "star-gold",
+  "🌟": "star-glow",
+  "★": "star-gold",
+  "🪙": "coin",
+  "💵": "banknotes",
+  "🔒": "lock",
+  "🔓": "unlock",
+  "✅": "tick",
+  "❌": "cross",
+  "⚠": "warning",
+  "🔔": "bell",
+  "🚚": "van",
+  "📦": "crate",
+  "🏪": "shop",
+  "🏬": "shop",
+  "📋": "t-checklist",
+  "🧴": "t-cleaning",
+  "🧺": "t-ingredients",
+  "🍽": "t-tableware",
+  "⚙": "gear",
+  "👆": "tap",
+  "👇": "tap",
+  "👉": "swipe",
+  "⏱": "timer",
+  "🎯": "aim",
+  "🧑‍🍳": "t-staff",
+  "👨‍🍳": "t-staff",
+  "👩‍🍳": "t-staff",
+  "🍳": "stove",
+  "⚒": "anvil",
+};
+
 export const ICON_FILES: Readonly<Record<string, string>> = {
   ...BORROWED_PAINTINGS,
   ...PAINTED_ICON_FILES,
@@ -86,6 +134,8 @@ export function paintedFor(key: string): string | null {
   // an ingredient's own painting first (the Market, the fridge and the recipes show the same picture), then the icon sheets
   const food = INGREDIENT[key];
   if (food) return `${base()}business/ingredients/${food}.webp`;
+  const kit = KIT_PAINTINGS[key];
+  if (kit) return `${base()}toon/${kit}.webp`;
   const own = ICON_FILES[key];
   if (own) return `${base()}icons/${own}.webp`;
   return null;
@@ -95,4 +145,5 @@ export function paintedFor(key: string): string | null {
 export const PAINTED_EMOJI: readonly string[] = [
   ...Object.keys(INGREDIENT),
   ...Object.keys(ICON_FILES),
+  ...Object.keys(KIT_PAINTINGS),
 ];

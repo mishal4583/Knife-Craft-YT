@@ -81,7 +81,7 @@ function Card({
         <span className="block truncate font-display text-[18px] font-black leading-tight text-walnut-dark tabular-nums">
           {value}
         </span>
-        <span className="block truncate font-ui text-[12px] font-extrabold leading-tight text-walnut/65">
+        <span className="block truncate font-display text-[14px] leading-tight text-walnut/65">
           {label}
         </span>
         <span className="sr-only">{title}</span>
@@ -246,7 +246,7 @@ export function InventorySupplies({ go, save }: { go: (s: ScreenId) => void; sav
             <button
               type="button"
               onClick={() => setAllLow((v) => !v)}
-              className="press mt-1 h-12 w-full rounded-[12px] font-ui text-[12.5px] font-extrabold text-copper"
+              className="press mt-1 h-12 w-full rounded-[12px] font-display text-[14.5px] text-copper"
             >
               {allLow ? "Show fewer" : `View all ${lowAll.length} →`}
             </button>
@@ -282,7 +282,7 @@ export function InventorySupplies({ go, save }: { go: (s: ScreenId) => void; sav
             <span className="text-[18px] leading-none" aria-hidden>
               {SUPPLY_SECTIONS[s].emoji}
             </span>
-            <span className="font-ui text-[12px] font-extrabold leading-tight">
+            <span className="font-display text-[14px] leading-tight">
               {SUPPLY_SECTIONS[s].short}
             </span>
             <span className="font-ui text-[10px] font-bold leading-tight opacity-75">
@@ -293,7 +293,7 @@ export function InventorySupplies({ go, save }: { go: (s: ScreenId) => void; sav
       </div>
 
       <Panel className="p-4">
-        <p className="font-ui text-[11px] font-extrabold uppercase tracking-[0.2em] text-copper">
+        <p className="font-display text-[13.5px] uppercase tracking-[0.05em] text-copper">
           {meta.kicker}
         </p>
         <p className="font-display text-[17.5px] font-black leading-tight text-walnut-dark">
@@ -320,7 +320,7 @@ export function InventorySupplies({ go, save }: { go: (s: ScreenId) => void; sav
               onClick={() => setGroup(g)}
               aria-pressed={group === g}
               className={cn(
-                "press h-12 min-w-12 shrink-0 rounded-full border px-3.5 font-ui text-[12.5px] font-extrabold",
+                "press h-12 min-w-12 shrink-0 rounded-full border px-3.5 font-display text-[14.5px]",
                 group === g
                   ? "wood border-walnut-dark/50 text-ivory"
                   : "card-warm border-walnut/15 text-walnut-dark",
@@ -352,7 +352,7 @@ export function InventorySupplies({ go, save }: { go: (s: ScreenId) => void; sav
                   badge={status === "low" ? "🟡" : undefined}
                   size={48}
                 />
-                <p className="line-clamp-2 w-full font-ui text-[12px] font-extrabold leading-tight text-walnut-dark">
+                <p className="line-clamp-2 w-full font-display text-[14px] leading-tight text-walnut-dark">
                   {shortName(item)}
                 </p>
                 <span className="sr-only">

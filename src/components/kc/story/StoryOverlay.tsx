@@ -143,7 +143,7 @@ export function StoryOverlay({
         ) : null}
         {beat.title ? (
           <p
-            className="kc-story-text font-display text-[26px] font-black text-walnut-dark"
+            className="kc-story-text font-story text-[26px] font-black text-walnut-dark"
             style={delay(1)}
           >
             {beat.title}
@@ -189,7 +189,7 @@ export function StoryOverlay({
               <p className="font-ui text-[12px] font-extrabold uppercase tracking-wide text-walnut/60">
                 {beat.dlg.who}
               </p>
-              <p className="mt-1 font-hand text-[18px] text-walnut-dark">{beat.dlg.say}</p>
+              <p className="mt-1 font-script text-[18px] text-walnut-dark">{beat.dlg.say}</p>
             </Panel>
           </div>
         ) : null}
@@ -200,7 +200,7 @@ export function StoryOverlay({
               <p
                 key={i}
                 className={cn(
-                  "kc-story-text font-hand text-[19px] leading-snug",
+                  "kc-story-text font-script text-[19px] leading-snug",
                   // Light text on the dark "decline" tint (W4 contrast).
                   beat.tint === "sDecline" ? "text-cream" : "text-walnut-dark",
                 )}
@@ -214,7 +214,7 @@ export function StoryOverlay({
 
         {beat.quote ? (
           <p
-            className="kc-story-text max-w-[380px] font-hand text-[22px] italic leading-snug text-walnut-dark/90"
+            className="kc-story-text max-w-[380px] font-script text-[22px] italic leading-snug text-walnut-dark/90"
             style={delay(lineCount + 1)}
           >
             {beat.quote}

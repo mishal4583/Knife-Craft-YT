@@ -36,7 +36,7 @@ export function SauceStationChip({
         data-offer="ad"
         onClick={() => go("sauce-station")}
         className={cn(
-          "press flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl border-2 border-[#b4552f] bg-[linear-gradient(170deg,#fbdcc9,#eeb08f)] px-4 font-ui text-[14px] font-extrabold text-walnut-dark shadow-soft",
+          "press flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl border-2 border-[#b4552f] bg-[linear-gradient(170deg,#fbdcc9,#eeb08f)] px-4 font-display text-[15px] text-walnut-dark shadow-soft",
           className,
         )}
       >
@@ -50,7 +50,7 @@ export function SauceStationChip({
       data-testid="sauce-station-chip"
       onClick={() => go("sauce-station")}
       className={cn(
-        "press flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl border-2 border-[#b4552f] bg-[linear-gradient(170deg,#fbdcc9,#eeb08f)] px-4 font-ui text-[14px] font-extrabold text-walnut-dark shadow-soft",
+        "press flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl border-2 border-[#b4552f] bg-[linear-gradient(170deg,#fbdcc9,#eeb08f)] px-4 font-display text-[15px] text-walnut-dark shadow-soft",
         className,
       )}
     >

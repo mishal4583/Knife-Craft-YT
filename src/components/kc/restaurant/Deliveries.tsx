@@ -108,7 +108,7 @@ export function StandingOrdersCard({
               key={k}
               data-standing-order={k}
               data-on={st[k] ? "true" : "false"}
-              className="flex items-center gap-3 rounded-[18px] border border-[#ebd2a0] bg-[linear-gradient(180deg,#fffaf0,#fcefd6)] p-2.5"
+              className="flex items-center gap-3 rounded-[18px] border border-[#ebd2a0] bg-[linear-gradient(180deg,#f2dfb8,#efd5a4)] p-2.5"
             >
               <PIcon name={meta.art} fallback={meta.icon} size={52} />
               <div className="min-w-0 flex-1">
@@ -187,7 +187,7 @@ export function TonightsOrder({ save, level }: { save: SaveData; level: number }
       className="mt-3 rounded-2xl border border-walnut/15 bg-ivory/70 p-2"
       data-testid="tonights-order"
     >
-      <p className="font-ui text-[12.5px] font-extrabold uppercase tracking-wide text-walnut/70">
+      <p className="font-display text-[14.5px] uppercase tracking-wide text-walnut/70">
         🚚 Tonight's order · arrives in the morning
       </p>
       {orders.map((o) => (

@@ -114,7 +114,7 @@ export function BusinessService({
               {FLOW_STEPS.map((step, i) => (
                 <span key={step} className="flex items-center gap-1">
                   <span
-                    className={`rounded-full px-2 py-0.5 font-ui text-[11px] font-extrabold uppercase tracking-[0.1em] ${i === stepIndex ? "bg-copper text-ivory" : i < stepIndex ? "text-olive" : "text-walnut/45"}`}
+                    className={`rounded-full px-2 py-0.5 font-display text-[13.5px] uppercase tracking-[0.05em] ${i === stepIndex ? "bg-copper text-ivory" : i < stepIndex ? "text-olive" : "text-walnut/45"}`}
                   >
                     {i < stepIndex ? "✓ " : ""}
                     {step}
@@ -144,7 +144,7 @@ export function BusinessService({
           </Panel>
           <Panel className="mb-3 p-3">
             <div className="flex items-center justify-between">
-              <p className="font-ui text-[12px] font-extrabold uppercase tracking-[0.14em] text-walnut/60">
+              <p className="font-display text-[14.5px] uppercase tracking-[0.05em] text-walnut/60">
                 Customers Today
               </p>
               <p className="font-display text-[16.5px] font-black text-walnut-dark">
@@ -195,7 +195,7 @@ export function BusinessService({
             </Panel>
           ) : (
             <Panel className="p-4">
-              <p className="font-ui text-[11px] font-extrabold uppercase tracking-[0.2em] text-copper">
+              <p className="font-display text-[13.5px] uppercase tracking-[0.05em] text-copper">
                 <CustomerBust
                   customerId={order.customer.id}
                   fallback={order.customer.avatarEmoji}

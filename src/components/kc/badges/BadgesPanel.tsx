@@ -16,7 +16,7 @@ import {
   type BadgeView,
 } from "@/game/progression/skillBadges";
 import { useUnlockText } from "../navLevel";
-import { Bar } from "../common/Meters";
+import { ToonMeter } from "../toon/Toon";
 import { KButton } from "../common/primitives";
 import { BadgeArt, BadgeRibbon } from "./BadgeArt";
 import { badgeUrl } from "./badgeUrl";
@@ -55,17 +55,15 @@ export function BadgesPanel({
           Skill Badges
         </h2>
       </div>
-      <p className="text-center font-ui text-[12.5px] font-bold text-walnut/70">
+      <p className="text-center font-display text-[16px] text-[#8a5a24]">
         {held} of {BADGES.length} earned
       </p>
 
       {BADGE_GROUPS.map((group) => (
         <section key={group.id} className="mt-3" data-badge-group={group.id}>
-          <h3 className="mb-1.5 flex items-center gap-2 rounded-full border border-[#d9a94a]/60 bg-[#fbf1e0] py-1 pl-1 pr-3">
-            <img src={badgeUrl(`group-${group.id}`)} alt="" className="h-8 w-8" loading="lazy" />
-            <span className="font-ui text-[12.5px] font-extrabold uppercase tracking-[0.1em] text-copper">
-              {group.name}
-            </span>
+          <h3 className="mb-2 flex items-center gap-2 rounded-full border-[3px] border-[var(--toon-outline)] bg-[linear-gradient(180deg,#fdf0cf,#f0d7a0)] py-1 pl-1 pr-3 shadow-[0_3px_0_var(--toon-outline)]">
+            <img src={badgeUrl(`group-${group.id}`)} alt="" className="h-9 w-9" loading="lazy" />
+            <span className="font-display text-[16px] text-[var(--toon-ink)]">{group.name}</span>
           </h3>
           <ul className="grid grid-cols-3 gap-2 [@media(min-width:600px)]:grid-cols-4 land:grid-cols-6">
             {views
@@ -85,10 +83,10 @@ export function BadgesPanel({
                       secret={v.secret}
                       className="w-full max-w-[118px]"
                     />
-                    <span className="mt-0.5 line-clamp-2 text-center font-ui text-[11.5px] font-extrabold leading-tight text-walnut-dark">
+                    <span className="mt-0.5 line-clamp-2 text-center font-display text-[13px] leading-tight text-[var(--toon-ink)]">
                       {shownName(v)}
                     </span>
-                    <span className="mt-0.5 text-center font-ui text-[11px] font-bold leading-tight text-walnut/60">
+                    <span className="mt-0.5 text-center font-display text-[13px] leading-tight text-[#8a5a24]">
                       {v.tier > 0
                         ? v.badge.hidden
                           ? "Earned"
@@ -153,14 +151,14 @@ function BadgeDetail({
         role="dialog"
         aria-label={shownName(view)}
         onClick={(e) => e.stopPropagation()}
-        className="relative max-h-full w-full max-w-[340px] overflow-y-auto rounded-[26px] border-2 border-gold/70 bg-[#fff6e4] p-4 text-center shadow-lift no-scrollbar"
+        className="toon-card relative max-h-full w-full max-w-[340px] overflow-y-auto rounded-[26px] p-4 text-center no-scrollbar"
       >
         <button
           type="button"
           onClick={onClose}
           aria-label="Close"
           data-testid="badge-detail-close"
-          className="press absolute right-2 top-2 grid h-12 w-12 place-items-center rounded-full bg-walnut/10 font-ui text-[18px] font-black text-walnut-dark"
+          className="press toon-btn absolute right-2 top-2 grid h-12 w-12 place-items-center rounded-full p-0 font-display text-[18px] [--tb-top:#fbedc9] [--tb-bot:#e9cd96] [--tb-slab:#b88f52] [--tb-ink:#4a2610]"
         >
           ✕
         </button>
@@ -174,7 +172,7 @@ function BadgeDetail({
           <BadgeRibbon name={shownName(view)} />
         </div>
         {tier > 0 ? (
-          <p className="mt-1 font-ui text-[12px] font-extrabold uppercase tracking-[0.14em] text-olive">
+          <p className="mt-1 font-display text-[15px] text-[#2f7a1d]">
             {badge.hidden ? "Earned" : `${TIER_NAMES[tier - 1]} earned`}
           </p>
         ) : null}
@@ -188,13 +186,13 @@ function BadgeDetail({
           </p>
         ) : next !== null ? (
           <>
-            <p className="mt-2 font-ui text-[13.5px] font-bold text-walnut-dark">
+            <p className="mt-2 font-display text-[16px] leading-snug text-[var(--toon-ink)]">
               {badge.hidden ? badge.ask(next) : `${TIER_NAMES[tier]}: ${badge.ask(next)}`}
             </p>
             <div className="mt-2">
-              <Bar fraction={Math.min(1, view.value / next)} />
+              <ToonMeter value={Math.min(1, view.value / next)} tone="green" />
             </div>
-            <p className="mt-1 font-ui text-[12px] font-bold text-walnut/65">
+            <p className="mt-1 font-display text-[14px] text-[#8a5a24]">
               {progressText(view, next)}
               {reward > 0 ? ` · +${reward} reputation` : ""}
             </p>
@@ -208,7 +206,7 @@ function BadgeDetail({
           <div className="mt-3">
             <KButton
               full
-              variant={pinned ? "cream" : "copper"}
+              variant={pinned ? "cream" : "gold"}
               disabled={!pinned && wallFull}
               onClick={onPin}
               data-testid="badge-pin"

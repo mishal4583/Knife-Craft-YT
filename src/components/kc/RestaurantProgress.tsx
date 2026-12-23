@@ -87,7 +87,7 @@ export function RestaurantProgress({ go, save }: { go: (s: ScreenId) => void; sa
           <button
             type="button"
             onClick={() => go("achievements")}
-            className="flex min-h-14 w-full items-center justify-between rounded-2xl border border-[#e2b24a] bg-[linear-gradient(120deg,#fff6dc,#f6dca0)] px-4 py-3 text-left shadow-soft transition-transform active:scale-[0.99]"
+            className="flex min-h-14 w-full items-center justify-between rounded-2xl border border-[#e2b24a] bg-[linear-gradient(120deg,#f0deab,#f6dca0)] px-4 py-3 text-left shadow-soft transition-transform active:scale-[0.99]"
           >
             <span className="flex items-center gap-3">
               <span className="grid h-10 w-10 place-items-center rounded-xl bg-walnut text-xl text-ivory">
@@ -204,7 +204,7 @@ function NumbersCard({ save }: { save: SaveData }) {
               {sup.brokenTotal > 0 ? ` · ${sup.brokenTotal} pieces broken` : ""}
             </span>
           </ValuePill>
-          <p className="flex flex-wrap items-center gap-x-1.5 rounded-2xl border border-[#ebd2a0] bg-[#fbf1e0] px-3 py-1 font-hand text-[15px] leading-snug text-walnut/75">
+          <p className="flex flex-wrap items-center gap-x-1.5 rounded-2xl border border-[#ebd2a0] bg-[#f0d6ab] px-3 py-1 font-hand text-[15px] leading-snug text-walnut/75">
             <PIcon name="icons-b/sparkles" fallback="✨" size={18} />
             <span>
               {SPOTLESS_QUALITY_STREAK} spotless in a row → +{SPOTLESS_QUALITY_PCT * 100}% dish
@@ -288,7 +288,7 @@ function StandingCard({ save, p }: { save: SaveData; p: Progress }) {
         </div>
         {s.endlessUnlocked ? (
           <div className="mt-3 rounded-[16px] bg-gold/15 p-3" data-testid="endless-stars">
-            <p className="font-ui text-[12px] font-extrabold uppercase tracking-[0.14em] text-walnut/60">
+            <p className="font-display text-[14.5px] uppercase tracking-[0.05em] text-walnut/60">
               Endless stars
             </p>
             <p className="mt-0.5 font-display text-[22px] font-black leading-tight text-walnut-dark">
@@ -374,10 +374,10 @@ function NextGoal({ p }: { p: Progress }) {
           <p className="font-display text-[21px] font-black uppercase leading-tight tracking-wide text-walnut-dark">
             🏆 Campaign Complete
           </p>
-          <p className="font-ui text-[13.5px] font-extrabold text-walnut-dark">
+          <p className="font-display text-[15.5px] text-walnut-dark">
             {p.level.completed} / {p.level.total}
           </p>
-          <p className="mt-2 font-ui text-[12px] font-extrabold uppercase tracking-[0.18em] text-copper">
+          <p className="mt-2 font-display text-[14.5px] uppercase tracking-[0.05em] text-copper">
             Final Reward · Family Legacy
           </p>
           {p.familyLegacy.waived ? (
@@ -422,9 +422,7 @@ function CampaignLine({
       <span className="min-w-0 flex-1">
         <GlossBar fraction={fraction} label={label} />
       </span>
-      <span className="shrink-0 text-right font-ui text-[13px] font-extrabold text-walnut-dark">
-        {value}
-      </span>
+      <span className="shrink-0 text-right font-display text-[15px] text-walnut-dark">{value}</span>
     </div>
   );
 }
@@ -461,7 +459,7 @@ function CampaignCard({ p }: { p: Progress }) {
         />
       </div>
       <Divider />
-      <p className="mb-1 inline-block rounded-full border border-[#ebd2a0] bg-[#fdf0c9] px-3 py-1 font-ui text-[11px] font-extrabold uppercase tracking-[0.14em] text-walnut-dark">
+      <p className="mb-1 inline-block rounded-full border border-[#ebd2a0] bg-[#fdf0c9] px-3 py-1 font-display text-[13.5px] uppercase tracking-[0.05em] text-walnut-dark">
         Your restaurant along the campaign
       </p>
       <JourneyTrack p={p} />
@@ -501,7 +499,7 @@ function JourneyTrack({ p }: { p: Progress }) {
             style={{ left: `${pos(t)}%` }}
           >
             {t === at ? <span className="h-[36px]" /> : <StatusMark done={t < at} />}
-            <span className="mt-1 font-ui text-[13px] font-extrabold text-walnut-dark">{t}</span>
+            <span className="mt-1 font-display text-[15px] text-walnut-dark">{t}</span>
           </span>
         ))}
         <span
@@ -817,7 +815,7 @@ function Journey({ p }: { p: Progress }) {
                 <PIcon name="icons-a/chevrons" fallback="»" size={22} />
               </span>
             ) : null}
-            <p className="pg-pill rounded-full px-2 py-0.5 font-ui text-[11px] font-extrabold leading-tight text-walnut-dark">
+            <p className="pg-pill rounded-full px-2 py-0.5 font-display text-[13px] leading-tight text-walnut-dark">
               {s.reached ? "✓" : "🔒"} {s.name}
             </p>
             <p className="font-hand text-[14px] leading-none text-walnut/65">
@@ -857,8 +855,8 @@ function Knives({ p }: { p: Progress }) {
               k.equipped
                 ? "border-[#9cc36a] bg-[linear-gradient(180deg,#f3f9e6,#e1efc3)]"
                 : k.owned
-                  ? "border-[#e6bf5e] bg-[linear-gradient(180deg,#fff7d9,#fde9a8)]"
-                  : "border-[#ebd2a0] bg-[#fbf1e0]",
+                  ? "border-[#e6bf5e] bg-[linear-gradient(180deg,#f0e1a8,#fde9a8)]"
+                  : "border-[#ebd2a0] bg-[#f0d6ab]",
             )}
           >
             <span className="grid h-10 w-10 shrink-0 place-items-center">
@@ -948,8 +946,8 @@ function Boards({ p }: { p: Progress }) {
             className={cn(
               "relative flex flex-col items-center gap-1 rounded-2xl border p-2 text-center",
               b.equipped
-                ? "border-[#e2b24a] bg-[linear-gradient(180deg,#fff4cc,#fde19a)] shadow-[0_0_12px_rgba(255,214,120,0.6)]"
-                : "border-[#ebd2a0] bg-[#fbf1e0]",
+                ? "border-[#e2b24a] bg-[linear-gradient(180deg,#eedda0,#fde19a)] shadow-[0_0_12px_rgba(255,214,120,0.6)]"
+                : "border-[#ebd2a0] bg-[#f0d6ab]",
             )}
           >
             <div className={cn(!b.owned && "opacity-45 grayscale")}>
@@ -970,7 +968,7 @@ function Boards({ p }: { p: Progress }) {
                 <PIcon name="icons-a/padlock" fallback="🔒" size={22} />
               </span>
             )}
-            <p className="font-ui text-[11.5px] font-extrabold leading-tight text-walnut-dark">
+            <p className="font-display text-[13.5px] leading-tight text-walnut-dark">
               {b.owned ? (b.equipped ? "✓ in use" : "✓") : "🔒"}{" "}
               {b.board.name.replace(/ Board$/, "")}
             </p>
@@ -1050,7 +1048,7 @@ function Milestones({ p }: { p: Progress }) {
               {!m.done && m.atLevel ? <Badge tone="locked">{u.lv(m.atLevel)}</Badge> : null}
               <span
                 className={cn(
-                  "flex shrink-0 items-center gap-1 text-right font-ui text-[13px] font-extrabold",
+                  "flex shrink-0 items-center gap-1 text-right font-display text-[15px]",
                   m.paid ? "text-olive" : "text-walnut/45",
                 )}
               >
@@ -1099,7 +1097,7 @@ function RankHero({ p }: { p: Progress }) {
               <span className="flex-1">
                 <Bar fraction={p.rank.fraction} />
               </span>
-              <span className="font-ui text-[12.5px] font-extrabold text-ivory">{pct}%</span>
+              <span className="font-display text-[14.5px] text-ivory">{pct}%</span>
             </div>
             <p className="mt-1.5 font-ui text-[12px] font-bold text-ivory/75">
               Next rank · ⭐ {p.nextRank.title} {u.when(p.nextRank.levelRequired)}

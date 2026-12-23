@@ -190,7 +190,7 @@ export function StatChip({
       title={title}
       aria-label={title}
       className={cn(
-        "inline-flex items-center gap-1 whitespace-nowrap rounded-full border px-2 py-[2px] font-ui text-[12px] font-extrabold leading-tight",
+        "inline-flex items-center gap-1 whitespace-nowrap rounded-full border px-2 py-[2px] font-display text-[14px] leading-tight",
         tones,
         className,
       )}

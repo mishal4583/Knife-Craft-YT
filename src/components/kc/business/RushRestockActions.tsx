@@ -71,7 +71,7 @@ export function RushRestockActions({
     <div className="mt-2 space-y-2">
       <KButton
         full
-        variant="copper"
+        variant="orange"
         disabled={!canAfford || !!busy}
         onClick={() => void run("cash")}
       >

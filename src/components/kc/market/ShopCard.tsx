@@ -118,7 +118,7 @@ function BasketIcon({ size = 20 }: { size?: number }) {
 export function ClockIcon() {
   return (
     <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden className="shrink-0">
-      <circle cx="12" cy="12" r="9" fill="#fffaf0" stroke="#6f5a45" strokeWidth="2" />
+      <circle cx="12" cy="12" r="9" fill="#f2dfb8" stroke="#6f5a45" strokeWidth="2" />
       <path d="M12 7v5l3.5 2" stroke="#6f5a45" strokeWidth="2" strokeLinecap="round" fill="none" />
     </svg>
   );
@@ -285,7 +285,7 @@ export function WoodStepper({
         −
       </button>
       <span className="shop-card__value">
-        <span className="font-ui text-[17px] font-black leading-none" data-testid="stepper-value">
+        <span className="font-display text-[18px] leading-none" data-testid="stepper-value">
           {value}
         </span>
         {sub ? (

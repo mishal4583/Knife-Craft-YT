@@ -92,7 +92,7 @@ export function PrepRush({ go }: { go: (s: ScreenId) => void }) {
 
       {/* HUD: always laid out so nothing jumps when the run starts. */}
       <div className="absolute inset-x-0 top-0 z-20 flex items-start gap-2 px-3 pt-3">
-        <div className="flex min-w-0 flex-1 flex-wrap items-center gap-1.5 font-ui text-[12.5px] font-extrabold text-walnut-dark">
+        <div className="flex min-w-0 flex-1 flex-wrap items-center gap-1.5 font-display text-[14.5px] text-walnut-dark">
           <span
             className="rounded-full bg-ivory/85 px-2.5 py-1 shadow-soft"
             data-testid="rush-score"
@@ -140,13 +140,13 @@ export function PrepRush({ go }: { go: (s: ScreenId) => void }) {
             data-testid="rush-intro"
           >
             <p className="text-[40px] leading-none">🏃‍♂️🔪</p>
-            <p className="mt-2 font-display text-[24px] font-black leading-tight text-walnut-dark">
+            <p className="mt-2 font-display text-[30px] leading-tight text-[var(--toon-ink)]">
               Prep Rush
             </p>
             <p className="mt-1 font-hand text-[16px] leading-snug text-walnut/70">
               Ingredients ride the belt — swipe through them before they fall off the end.
             </p>
-            <ul className="mt-3 space-y-1 text-left font-ui text-[12.5px] font-bold text-walnut/80">
+            <ul className="mt-3 space-y-1.5 text-left font-display text-[15px] text-[var(--toon-ink)] [&>li]:rounded-2xl [&>li]:border-[3px] [&>li]:border-[var(--toon-outline)] [&>li]:bg-[#fdf0cf] [&>li]:px-3 [&>li]:py-1.5 [&>li]:shadow-[0_2px_0_var(--toon-outline)]">
               <li>🔪 Swipe through the middle for a clean cut (+{PREP_RUSH.POINTS.CLEAN})</li>
               <li>👆 A tap cuts too, just not cleanly</li>
               <li>
@@ -156,14 +156,14 @@ export function PrepRush({ go }: { go: (s: ScreenId) => void }) {
                 ⏱ {PREP_RUSH.DURATION_MS / 1000}s, or {PREP_RUSH.MAX_MISSES} misses and it's over
               </li>
             </ul>
-            <p className="mt-3 font-hand text-[14px] text-walnut/55">
+            <p className="mt-3 font-display text-[14px] text-[#8a5a24]">
               Just for fun — no money, no stock, no progress.
             </p>
             <div className="mt-4 space-y-2">
-              <KButton full size="lg" onClick={startRun}>
+              <KButton full size="lg" variant="green" onClick={startRun}>
                 Start Rush
               </KButton>
-              <KButton full variant="ghost" onClick={exit}>
+              <KButton full variant="cream" onClick={exit}>
                 Back to Orders
               </KButton>
             </div>
@@ -178,16 +178,16 @@ export function PrepRush({ go }: { go: (s: ScreenId) => void }) {
             className="anim-pop w-[74%] max-w-[320px] p-5 text-center"
             data-testid="rush-paused"
           >
-            <p className="font-display text-[22px] font-black text-walnut-dark">Paused</p>
+            <p className="font-display text-[28px] text-[var(--toon-ink)]">Paused</p>
             <p className="mt-1 font-hand text-[17px] text-walnut/70">the belt will wait</p>
             <div className="mt-4 space-y-2">
-              <KButton full onClick={() => PauseManager.resume()}>
+              <KButton full variant="green" onClick={() => PauseManager.resume()}>
                 Resume
               </KButton>
               <KButton full variant="cream" onClick={startRun}>
                 Restart Rush
               </KButton>
-              <KButton full variant="ghost" onClick={exit}>
+              <KButton full variant="cream" onClick={exit}>
                 Back to Orders
               </KButton>
             </div>
@@ -202,11 +202,12 @@ export function PrepRush({ go }: { go: (s: ScreenId) => void }) {
             className="anim-pop w-full max-w-[340px] p-5 text-center"
             data-testid="rush-results"
           >
-            <p className="font-display text-[22px] font-black text-walnut-dark">
+            <p className="font-display text-[28px] text-[var(--toon-ink)]">
               {result.stats.missed >= PREP_RUSH.MAX_MISSES ? "Belt overflow!" : "Time's up!"}
             </p>
             <p
-              className="mt-1 font-display text-[40px] font-black leading-none text-copper"
+              className="toon-num mt-1 !text-[52px]"
+              data-tone="gold"
               data-testid="rush-final-score"
             >
               {result.stats.score}
@@ -214,7 +215,7 @@ export function PrepRush({ go }: { go: (s: ScreenId) => void }) {
             <p className="font-hand text-[15px] text-walnut/65" data-testid="rush-best">
               {result.isNew ? "🏆 New best this session!" : `Best this session: ${result.best}`}
             </p>
-            <div className="mt-3 grid grid-cols-2 gap-1.5 font-ui text-[12.5px] font-bold text-walnut/80">
+            <div className="mt-3 grid grid-cols-2 gap-2 font-display text-[15px] text-[var(--toon-ink)] [&>span]:rounded-2xl [&>span]:border-[3px] [&>span]:border-[var(--toon-outline)] [&>span]:!bg-[#fdf0cf] [&>span]:shadow-[0_2px_0_var(--toon-outline)]">
               <span className="rounded-xl bg-ivory/70 py-1.5">
                 🥗 {result.stats.prepared} prepared
               </span>
@@ -225,10 +226,10 @@ export function PrepRush({ go }: { go: (s: ScreenId) => void }) {
               </span>
             </div>
             <div className="mt-4 space-y-2">
-              <KButton full size="lg" onClick={startRun}>
+              <KButton full size="lg" variant="green" onClick={startRun}>
                 Replay
               </KButton>
-              <KButton full variant="ghost" onClick={exit}>
+              <KButton full variant="cream" onClick={exit}>
                 Back to Orders
               </KButton>
             </div>

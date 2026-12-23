@@ -1,6 +1,7 @@
 import { useState } from "react";
 import type { ScreenId } from "./data";
 import { KButton, Panel, ScreenHeader, Badge, Divider } from "./common/primitives";
+import { ToonScene } from "./toon/Toon";
 import { BottomNav } from "./Kitchen";
 import { cn } from "@/lib/utils";
 import { getRecipeBookEntries, getRecipeBookCategories } from "@/game/levels/recipeBook";
@@ -74,13 +75,16 @@ export function RecipeBook({
   return (
     <div className="relative h-full w-full overflow-hidden bg-cream">
       <div className="absolute inset-0 wood opacity-90" />
-      <div className="absolute inset-2 rounded-[26px] paper shadow-lift" />
+      <div className="toon-card absolute inset-2 rounded-[26px]" />
       <div className="relative h-full overflow-y-auto no-scrollbar pb-24">
         <ScreenHeader
           title="Recipe Book"
           subtitle="the café's handwritten pages"
           onBack={() => go("kitchen")}
         />
+        <div className="px-4 pb-3">
+          <ToonScene name="recipe" />
+        </div>
 
         {/* Tabs as paper index cards — only real chapters, no empty placeholder categories */}
         <div className="flex gap-2 overflow-x-auto no-scrollbar px-4 pb-3">
@@ -89,12 +93,8 @@ export function RecipeBook({
               key={c}
               type="button"
               onClick={() => setCat(c)}
-              className={cn(
-                "press shrink-0 rounded-t-xl rounded-b-md border px-3 py-1.5 font-ui text-[12px] font-extrabold tracking-wide",
-                c === cat
-                  ? "border-copper/50 bg-gold/30 text-walnut-dark shadow-soft"
-                  : "border-walnut/15 bg-ivory/70 text-walnut/60",
-              )}
+              data-on={c === cat}
+              className="press toon-seg shrink-0 px-3 !text-[14px]"
             >
               {c}
             </button>
@@ -103,10 +103,10 @@ export function RecipeBook({
 
         {/* Phase 4 (A8): the collection at a glance — how many pages are at each tier. */}
         <div
-          className="mx-4 mb-3 flex flex-wrap items-center justify-center gap-x-3 gap-y-1 rounded-[16px] border border-gold/40 bg-gold/10 px-3 py-2 font-ui text-[12px] font-extrabold text-walnut-dark"
+          className="toon-well mx-4 mb-3 flex flex-wrap items-center justify-center gap-x-3 gap-y-1 px-3 py-2 font-display text-[14px] text-[var(--toon-ink)]"
           data-testid="signature-summary"
         >
-          <span className="w-full text-center text-[10.5px] uppercase tracking-[0.18em] text-copper">
+          <span className="w-full text-center font-display text-[14px] uppercase tracking-[0.05em] text-[#8a5a24]">
             Signature dishes
           </span>
           {[...TIER_ORDER].reverse().map((t) => (
@@ -125,18 +125,15 @@ export function RecipeBook({
             const ready = unlocked && !completed;
             if (!unlocked) {
               return (
-                <div
-                  key={entry.level.id}
-                  className="flex w-full items-center gap-3 rounded-[20px] border border-dashed border-walnut/20 p-3 opacity-60"
-                >
-                  <span className="grid h-14 w-14 shrink-0 place-items-center rounded-2xl border border-walnut/15 bg-cream/70 text-[26px]">
-                    🔒
+                <div key={entry.level.id} className="toon-row" data-tone="dim">
+                  {/* a silhouette of the real next dish (hook 26): the shape, never the name */}
+                  <span className="toon-pic relative" data-size="lg" aria-hidden>
+                    <span className="opacity-40 brightness-0">{entry.level.emoji}</span>
+                    <span className="absolute -bottom-1 -right-1 text-[16px]">🔒</span>
                   </span>
                   <span className="min-w-0 flex-1">
-                    <span className="block font-display text-[16.5px] font-black leading-tight text-walnut-dark">
-                      Upcoming Recipe
-                    </span>
-                    <span className="mt-1 block font-hand text-[15px] leading-tight text-walnut/60">
+                    <span className="toon-row-title block !text-[18px]">Upcoming Recipe</span>
+                    <span className="toon-row-sub mt-1 block">
                       finish the recipe above to reveal it
                     </span>
                   </span>
@@ -149,24 +146,19 @@ export function RecipeBook({
                 key={entry.level.id}
                 type="button"
                 onClick={() => onOpen(entry.level.id)}
-                className={cn(
-                  "lift flex w-full items-center gap-3 rounded-[20px] border p-3 text-left card-warm",
-                  tier
-                    ? TIER_STYLE[tier].frame
-                    : ready
-                      ? "border-copper/45 ring-1 ring-gold/25"
-                      : "border-walnut/15",
-                  !unlocked && "opacity-55",
-                )}
+                data-tone={prepared ? "good" : ready ? "warn" : undefined}
+                className={cn("lift toon-row w-full text-left", tier ? TIER_STYLE[tier].frame : "")}
               >
-                <span className="grid h-14 w-14 shrink-0 place-items-center rounded-2xl border border-walnut/15 bg-cream/70 text-[26px]">
+                <span
+                  className="toon-pic"
+                  data-size="lg"
+                  data-tone={prepared ? "green" : ready ? "orange" : undefined}
+                >
                   {unlocked ? entry.level.emoji : "🔒"}
                 </span>
                 <span className="min-w-0 flex-1">
-                  <span className="block font-display text-[16.5px] font-black leading-tight text-walnut-dark">
-                    {entry.level.title}
-                  </span>
-                  <span className="mt-1 block font-hand text-[15px] leading-tight text-walnut/60">
+                  <span className="toon-row-title block !text-[18px]">{entry.level.title}</span>
+                  <span className="toon-row-sub mt-1 block">
                     {unlocked
                       ? entry.ingredientNames.join(" · ")
                       : describeUnlockRequirement(entry.level.unlockRequirements)}
@@ -257,8 +249,8 @@ export function RecipeDetail({
               written yet shows the dish faded. */}
           <div
             className={cn(
-              "relative grid h-[210px] place-items-center overflow-hidden rounded-[26px] border card-warm",
-              tier ? TIER_STYLE[tier].frame : "border-walnut/15",
+              "toon-card relative grid h-[210px] place-items-center overflow-hidden rounded-[26px]",
+              tier ? TIER_STYLE[tier].frame : "",
             )}
             data-testid="signature-illustration"
             data-tier={tier ?? ""}
@@ -267,7 +259,7 @@ export function RecipeDetail({
             {tier ? (
               <span
                 className={cn(
-                  "absolute left-3 top-3 rounded-full px-2.5 py-1 font-ui text-[10.5px] font-extrabold uppercase tracking-[0.12em] shadow-soft",
+                  "absolute left-3 top-3 rounded-full border-[3px] border-[var(--toon-outline)] px-2.5 py-0.5 font-display text-[14px] uppercase tracking-[0.05em] shadow-[0_3px_0_var(--toon-outline)]",
                   TIER_STYLE[tier].ribbon,
                 )}
               >
@@ -282,14 +274,14 @@ export function RecipeDetail({
             >
               {unlocked ? level.emoji : "🔒"}
             </span>
-            <span className="absolute bottom-3 font-hand text-[17px] text-walnut/60">
+            <span className="absolute bottom-3 font-display text-[16px] text-[#8a5a24]">
               {level.subtitle}
             </span>
           </div>
         </div>
 
         {unlocked ? (
-          <p className="px-6 pt-3 text-center font-hand text-[17px] leading-snug text-walnut/70">
+          <p className="px-6 pt-3 text-center font-display text-[16px] leading-snug text-[var(--toon-ink)]/80">
             {level.description}
           </p>
         ) : null}
@@ -300,7 +292,7 @@ export function RecipeDetail({
         {unlocked ? (
           <div className="px-4 pt-3">
             <Panel className="p-4" data-testid="signature-panel">
-              <p className="font-ui text-[11px] font-extrabold uppercase tracking-[0.2em] text-copper">
+              <p className="font-display text-[13.5px] uppercase tracking-[0.05em] text-copper">
                 Signature dish
               </p>
               <ol className="mt-2 space-y-1.5">
@@ -315,8 +307,10 @@ export function RecipeDetail({
                     >
                       <span
                         className={cn(
-                          "mt-[1px] grid h-5 w-5 shrink-0 place-items-center rounded-full text-[11px]",
-                          got ? "bg-sage text-ivory" : "border border-walnut/25 text-walnut/40",
+                          "mt-[1px] grid h-6 w-6 shrink-0 place-items-center rounded-full text-[13px]",
+                          got
+                            ? "border-2 border-[var(--toon-outline)] bg-[#7cc24a] text-[#23440f]"
+                            : "border-2 border-[var(--toon-outline)]/40 text-walnut/40",
                         )}
                         aria-hidden="true"
                       >
@@ -325,13 +319,13 @@ export function RecipeDetail({
                       <span className="min-w-0">
                         <span
                           className={cn(
-                            "block font-ui text-[13.5px] font-extrabold",
+                            "block font-display text-[16px]",
                             got ? "text-walnut-dark" : "text-walnut/55",
                           )}
                         >
                           {TIER_INFO[t].icon} {TIER_INFO[t].name}
                         </span>
-                        <span className="block font-hand text-[14.5px] leading-snug text-walnut/60">
+                        <span className="block font-ui text-[13px] font-bold leading-snug text-walnut/70">
                           {TIER_INFO[t].how}
                         </span>
                       </span>
@@ -391,7 +385,7 @@ export function RecipeDetail({
                   completed (recipeProgress[id].done, pre-existing data),
                   never a numeric/percentage rating. */}
               {!unlocked ? (
-                <span className="font-ui text-[12px] font-extrabold text-walnut/55">
+                <span className="font-display text-[14px] text-walnut/55">
                   {describeUnlockRequirement(level.unlockRequirements)}
                 </span>
               ) : prepared ? (
@@ -401,7 +395,7 @@ export function RecipeDetail({
               )}
             </div>
             <Divider />
-            <p className="font-ui text-[11px] font-extrabold uppercase tracking-[0.2em] text-copper">
+            <p className="font-display text-[13.5px] uppercase tracking-[0.05em] text-copper">
               Ingredients
             </p>
             <ul className="mt-2 space-y-1.5">
@@ -410,13 +404,13 @@ export function RecipeDetail({
                   key={i}
                   className="flex items-center gap-2 font-ui text-[13.5px] font-bold text-walnut-dark"
                 >
-                  <span className="h-1.5 w-1.5 rounded-full bg-sage" />
+                  <span className="h-2.5 w-2.5 rounded-full border-2 border-[var(--toon-outline)] bg-[#7cc24a]" />
                   {i}
                 </li>
               ))}
             </ul>
             <Divider />
-            <p className="font-ui text-[11px] font-extrabold uppercase tracking-[0.2em] text-copper">
+            <p className="font-display text-[13.5px] uppercase tracking-[0.05em] text-copper">
               Techniques
             </p>
             <div className="mt-2 flex flex-wrap gap-1.5">
@@ -427,7 +421,7 @@ export function RecipeDetail({
               ))}
             </div>
             <Divider />
-            <p className="font-ui text-[11px] font-extrabold uppercase tracking-[0.2em] text-copper">
+            <p className="font-display text-[13.5px] uppercase tracking-[0.05em] text-copper">
               Preparation
             </p>
             <ol className="mt-2 space-y-1.5">
@@ -436,7 +430,7 @@ export function RecipeDetail({
                   key={`${s}-${i}`}
                   className="flex items-center gap-2 font-ui text-[13.5px] font-bold text-walnut-dark"
                 >
-                  <span className="grid h-5 w-5 shrink-0 place-items-center rounded-full bg-walnut/10 font-ui text-[11px] text-walnut/60">
+                  <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full border-2 border-[var(--toon-outline)] bg-[#ffe17a] font-display text-[12px] text-[var(--toon-ink)]">
                     {i + 1}
                   </span>
                   {s}
@@ -450,7 +444,7 @@ export function RecipeDetail({
           <KButton
             full
             size="lg"
-            variant={completed ? "ghost" : "sage"}
+            variant={completed ? "cream" : "green"}
             disabled={!unlocked}
             onClick={() => {
               if (!unlocked) return;

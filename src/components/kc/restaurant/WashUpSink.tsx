@@ -982,7 +982,7 @@ export function WashUpSink({
             </Plaque>
             <Plaque
               testId="wash-up-left"
-              className="h-12 min-w-[92px] px-2 font-ui text-[16px] font-black tabular-nums text-ivory"
+              className="h-12 min-w-[92px] px-2 font-display text-[17px] tabular-nums text-ivory"
             >
               <span aria-hidden>🍽️</span> {Math.max(0, total - cleanedCount)}
             </Plaque>
@@ -1911,7 +1911,7 @@ export function WashUpSink({
               {streak >= 2 && phase === "scrub" && !complete ? (
                 <span
                   key={`combo-${streak}`}
-                  className="anim-pop absolute right-2 top-2 z-20 rounded-full bg-gold px-2.5 py-1 font-ui text-[12.5px] font-black text-walnut-dark shadow-soft"
+                  className="anim-pop absolute right-2 top-2 z-20 rounded-full bg-gold px-2.5 py-1 font-display text-[14.5px] text-walnut-dark shadow-soft"
                   data-testid="wash-up-combo"
                   data-combo={streak}
                 >
@@ -1948,7 +1948,7 @@ export function WashUpSink({
 
           {/* the status, the progress and the rack (the dock) */}
           <p
-            className={`absolute ${wide ? "" : "inset-x-3"} z-20 grid place-items-center rounded-2xl border border-[#d5ae6c] bg-[linear-gradient(135deg,#fff8e8,#f2dfbd)] px-3 text-center font-ui text-[14px] font-extrabold leading-tight text-[#50331f]`}
+            className={`absolute ${wide ? "" : "inset-x-3"} z-20 grid place-items-center rounded-2xl border border-[#d5ae6c] bg-[linear-gradient(135deg,#fff8e8,#f2dfbd)] px-3 text-center font-display text-[15px] leading-tight text-[#50331f]`}
             style={place(L.status)}
             role="status"
             data-testid="wash-up-status"
@@ -1973,7 +1973,7 @@ export function WashUpSink({
                   style={{ width: `${progress}%` }}
                 />
               </div>
-              <span className="w-12 rounded-full bg-[#2a170c]/75 px-1 py-0.5 text-center font-ui text-[13px] font-extrabold text-ivory">
+              <span className="w-12 rounded-full bg-[#2a170c]/75 px-1 py-0.5 text-center font-display text-[15px] text-ivory">
                 {progress}%
               </span>
             </div>
@@ -1992,7 +1992,7 @@ export function WashUpSink({
           </div>
           {summary ? (
             <p
-              className={`absolute ${wide ? "" : "inset-x-3"} z-20 grid place-items-center text-center font-ui text-[13px] font-extrabold text-ivory`}
+              className={`absolute ${wide ? "" : "inset-x-3"} z-20 grid place-items-center text-center font-display text-[15px] text-ivory`}
               style={place(L.progress)}
               data-testid="wash-up-summary"
             >

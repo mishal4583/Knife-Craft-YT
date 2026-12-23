@@ -62,10 +62,10 @@ export function FestivalSelect({
           className="h-11 w-11 shrink-0 object-contain"
         />
         <div className="min-w-0">
-          <h1 className="font-display text-[19px] font-black leading-tight text-[#3d1c06]">
+          <h1 className="font-display text-[24px] leading-tight text-[#3d1c06]">
             Festival Competition
           </h1>
-          <p className="font-ui text-[12.5px] font-extrabold text-[#5a2c0c]">
+          <p className="font-display text-[14px] text-[#5a2c0c]">
             Out-cook a rival at the food fair
           </p>
         </div>
@@ -87,23 +87,23 @@ export function FestivalSelect({
               key={event.id}
               data-testid={`festival-card-${event.id}`}
               data-state={state}
-              className={`flex min-h-[88px] items-center gap-2.5 rounded-[20px] border-2 p-2.5 shadow-[0_4px_8px_rgba(70,25,0,0.28)] ${
+              className={`flex min-h-[92px] items-center gap-2.5 rounded-[22px] border-[3px] border-[var(--toon-outline)] p-2.5 shadow-[0_4px_0_var(--toon-outline)] ${
                 playable
-                  ? "border-[#e5a437] bg-[linear-gradient(170deg,#fffaf0,#ffe9bd)]"
-                  : "border-[#d9b787] bg-[#fff4e0]/80"
+                  ? "bg-[linear-gradient(170deg,#fff0b8,#ffd96e)]"
+                  : "bg-[linear-gradient(180deg,#ecdcb8,#dcc796)]"
               }`}
             >
               <span
                 aria-hidden="true"
-                className={`grid h-14 w-14 shrink-0 place-items-center rounded-2xl bg-[#ffe2b0] text-[30px] ${state === "locked" ? "grayscale" : ""}`}
+                className={`grid h-14 w-14 shrink-0 place-items-center rounded-2xl border-[3px] border-[var(--toon-outline)] bg-[#ffe2b0] text-[30px] shadow-[0_3px_0_var(--toon-outline)] ${state === "locked" ? "grayscale" : ""}`}
               >
                 <FestivalMark event={event} size={40} />
               </span>
               <span className="min-w-0 flex-1">
-                <span className="block font-ui text-[11px] font-black uppercase tracking-wide text-[#a4581c]">
+                <span className="block font-display text-[13px] uppercase tracking-wide text-[#a4581c]">
                   Event {event.number}
                 </span>
-                <span className="block font-display text-[15px] font-black leading-tight">
+                <span className="block font-display text-[19px] leading-tight text-[var(--toon-ink)]">
                   {event.name}
                 </span>
                 <span className="mt-0.5 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 font-ui text-[12px] font-bold text-[#7a4a24]">
@@ -147,7 +147,7 @@ export function FestivalSelect({
                 </span>
                 {record ? (
                   <span
-                    className="mt-0.5 block font-ui text-[12px] font-extrabold"
+                    className="mt-0.5 block font-display text-[14px]"
                     data-testid={`festival-record-${event.id}`}
                   >
                     <span aria-label={`${record.stars} of 3 stars`}>
@@ -166,14 +166,14 @@ export function FestivalSelect({
                     onPlay(event);
                   }}
                   data-testid={`festival-play-${event.id}`}
-                  className="press min-h-12 shrink-0 rounded-2xl bg-[linear-gradient(#6fb04a,#437a28)] px-4 font-ui text-[15px] font-black text-white shadow-[0_3px_0_#2f5a1a]"
+                  className="press min-h-12 shrink-0 rounded-2xl border-[3px] border-[var(--toon-outline)] bg-[linear-gradient(#a9ee6a,#4fb52a)] px-5 font-display text-[20px] text-[var(--toon-ink)] shadow-[0_4px_0_var(--toon-outline)]"
                 >
                   Play
                 </button>
               ) : (
                 <span
                   data-testid={`festival-lock-${event.id}`}
-                  className="max-w-[104px] shrink-0 text-center font-ui text-[11.5px] font-extrabold leading-tight text-[#7a4a24]"
+                  className="max-w-[108px] shrink-0 text-center font-display text-[13px] leading-tight text-[#7a4a24]"
                 >
                   {open ? (
                     <span aria-hidden="true" className="block text-[18px]">

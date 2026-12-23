@@ -6,7 +6,7 @@ import { cn } from "@/lib/utils";
 import { FitInBox } from "../common/FitInBox";
 import { useEscapeClose } from "../common/useEscapeClose";
 import { posterUrl } from "../poster/posterArt";
-import { KIND_ICON, hasIncomeArt, iconUrl, incomeArtUrl } from "./incomeArt";
+import { KIND_ICON, SIDE_PIECE, hasIncomeArt, iconUrl, incomeArtUrl } from "./incomeArt";
 import "./adBonusSheet.css";
 
 /** Where the sheet is in its flow (App.tsx runs it; this only shows it). */
@@ -85,21 +85,22 @@ function AbButton({
   );
 }
 
-/** The coins (left) or the sack (right) beside the amount: the painted piece when it exists, otherwise small icons from public/icons. */
-function Side({ piece }: { piece: "coins" | "bag" }) {
-  if (hasIncomeArt(piece)) {
+/** The pile of gold (left) or the sack (right) beside the amount: the painted piece when it exists, otherwise small icons from public/icons. */
+function Side({ piece }: { piece: "pile" | "bag" }) {
+  const art = SIDE_PIECE[piece];
+  if (hasIncomeArt(art)) {
     return (
       <span className="ab-side ab-side-art" aria-hidden="true">
-        <img src={incomeArtUrl(piece)} alt="" draggable={false} />
+        <img src={incomeArtUrl(art)} alt="" draggable={false} />
       </span>
     );
   }
-  const url = incomeArtUrl(piece);
-  return piece === "coins" ? (
-    <span className="ab-side ab-side-coins" aria-hidden="true">
-      <img className="ab-coin-a" src={url} alt="" draggable={false} />
-      <img className="ab-coin-b" src={url} alt="" draggable={false} />
-      <img className="ab-coin-c" src={url} alt="" draggable={false} />
+  const url = incomeArtUrl(art);
+  return piece === "pile" ? (
+    <span className="ab-side ab-side-pile" aria-hidden="true">
+      <img className="ab-pile-a" src={url} alt="" draggable={false} />
+      <img className="ab-pile-b" src={url} alt="" draggable={false} />
+      <img className="ab-pile-c" src={url} alt="" draggable={false} />
     </span>
   ) : (
     <span className="ab-side ab-side-bag" aria-hidden="true">
@@ -227,9 +228,11 @@ export function AdBonusSheet({
               <img className="ab-moon" src={iconUrl("moon")} alt="" aria-hidden="true" />
             ) : null}
             <div className={cn("ab-mid", !(welcome && !done) && "ab-mid-plain")}>
-              {welcome && !done ? <Side piece="coins" /> : null}
+              {welcome && !done ? <Side piece="pile" /> : null}
               <div>
-                {welcome && !done ? <p className="ab-kicker">Welcome back!</p> : null}
+                {welcome && !done && title !== copy.title ? (
+                  <p className="ab-kicker">Welcome back!</p>
+                ) : null}
                 <p className={cn("ab-amount", headline.length > 12 && "ab-amount-long")}>
                   {headline}
                 </p>

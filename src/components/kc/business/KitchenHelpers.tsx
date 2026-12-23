@@ -119,7 +119,7 @@ export function KitchenHelpers({
                     <KButton
                       full
                       size="sm"
-                      variant="copper"
+                      variant="orange"
                       className="min-h-12 px-2 text-[12px]"
                       onClick={() => hire(st.id, st.name, st.price, st.unlockLevel)}
                     >

@@ -73,18 +73,18 @@ export function CityRankHero({ save }: { save: SaveData }) {
       : undefined;
   return (
     <div
-      className="@container relative isolate overflow-hidden rounded-[26px] border border-walnut-dark/50 wood px-4 pb-4 pt-10 shadow-lift"
+      className="@container relative isolate overflow-hidden rounded-[26px] border-[3px] border-[var(--toon-outline)] wood px-4 pb-4 pt-10 shadow-[0_5px_0_var(--toon-outline)]"
       data-testid="city-rank-hero"
     >
       <CardBackdrop name="ranking" />
       <div className="absolute inset-x-0 top-0 h-32 bg-[radial-gradient(60%_100%_at_50%_0%,rgba(255,247,232,0.3),transparent_70%)]" />
-      <span className="absolute left-1/2 top-0 z-10 -translate-x-1/2 whitespace-nowrap rounded-b-2xl border border-t-0 border-[#d29a2c] bg-[linear-gradient(180deg,#ffe7a3,#f1b84a)] px-7 py-1 font-display text-[14px] font-black uppercase tracking-[0.16em] text-[#5a2d08] shadow-md">
+      <span className="absolute left-1/2 top-0 z-10 -translate-x-1/2 whitespace-nowrap rounded-b-2xl border-[3px] border-t-0 border-[var(--toon-outline)] bg-[linear-gradient(180deg,#ffe98f,#f4b02a)] px-7 py-1 font-display text-[17px] uppercase tracking-[0.06em] text-[var(--toon-ink)] shadow-[0_3px_0_var(--toon-outline)]">
         City ranking
       </span>
       <div className="relative grid grid-cols-[auto_1fr] items-center gap-x-3 @min-[560px]:grid-cols-[auto_1fr_auto]">
         <PIcon name="pieces/trophy" fallback="🏆" size={64} />
         <div className="min-w-0">
-          <p className="font-display text-[28px] font-black leading-tight text-ivory">
+          <p className="font-display text-[34px] leading-tight text-[#fff1cf] [text-shadow:0_3px_0_#2a1204]">
             #{c.rank} <span className="text-[17.5px] text-ivory/75">of {c.total}</span>
           </p>
           <p className="font-hand text-[17px] text-gold/90">
@@ -114,7 +114,7 @@ export function CityRankHero({ save }: { save: SaveData }) {
             </div>
             {chef ? (
               <p
-                className="mt-1 flex items-start gap-1.5 font-hand text-[16px] leading-snug text-gold/90"
+                className="mt-1 flex items-start gap-1.5 font-script text-[16px] leading-snug text-gold/90"
                 data-testid="rival-chef-line"
               >
                 <ChefFace seed={c.next.id} size={34} />
@@ -129,7 +129,7 @@ export function CityRankHero({ save }: { save: SaveData }) {
         )}
         {behind && c.passed ? (
           <p
-            className="mt-1.5 flex items-start gap-1.5 font-hand text-[16px] leading-snug text-gold/90"
+            className="mt-1.5 flex items-start gap-1.5 font-script text-[16px] leading-snug text-gold/90"
             data-testid="rival-chef-respect"
           >
             <ChefFace seed={c.passed.id} size={34} />
@@ -183,7 +183,7 @@ export function CityLeaderboard({ save }: { save: SaveData }) {
                     row.player
                       ? "pg-you"
                       : row.rank <= 3
-                        ? "border border-[#ecd9b3] bg-[#fbf1e0]"
+                        ? "border border-[#ecd9b3] bg-[#f0d6ab]"
                         : "",
                   )}
                   data-city-rank={row.rank}
@@ -212,7 +212,7 @@ export function CityLeaderboard({ save }: { save: SaveData }) {
                     </span>
                   )}
                   <span className="min-w-0 flex-1">
-                    <span className="block truncate font-ui text-[14px] font-extrabold leading-tight text-walnut-dark">
+                    <span className="block truncate font-display text-[15px] leading-tight text-walnut-dark">
                       {row.rival ? row.rival.name : restaurantNameOf(save)}
                     </span>
                     <span
@@ -333,7 +333,7 @@ export function ChefTitleCard({ save }: { save: SaveData }) {
             data-tier={s.tier}
             title={s.title ?? `${s.identity.name}: not yet`}
             className={cn(
-              "inline-flex min-h-8 items-center gap-1 rounded-full border px-2.5 py-1 font-ui text-[11px] font-extrabold",
+              "inline-flex min-h-8 items-center gap-1 rounded-full border px-2.5 py-1 font-display text-[13px]",
               s.tier > 0
                 ? "border-[#e2b24a] bg-[linear-gradient(180deg,#fff0b8,#fbd978)] text-walnut-dark"
                 : "border-walnut/15 bg-ivory/60 text-walnut/55",
@@ -426,15 +426,13 @@ export function PrestigeCard({ save }: { save: SaveData }) {
             <div
               key={part.id}
               data-part={part.id}
-              className="flex min-h-12 items-center gap-2 rounded-xl border border-[#ebd2a0] bg-[#fbf1e0] px-2 py-1.5"
+              className="flex min-h-12 items-center gap-2 rounded-xl border border-[#ebd2a0] bg-[#f0d6ab] px-2 py-1.5"
             >
               <PIcon name={art} fallback={emoji} size={26} />
               <span className="min-w-0 flex-1 font-ui text-[12px] font-bold leading-tight text-walnut/75">
                 {part.label} <span className="block text-walnut-dark">{part.value}</span>
               </span>
-              <span className="shrink-0 font-ui text-[12.5px] font-extrabold text-olive">
-                +{part.points}
-              </span>
+              <span className="shrink-0 font-display text-[14.5px] text-olive">+{part.points}</span>
             </div>
           );
         })}
@@ -509,8 +507,8 @@ export function LeagueCard({ save }: { save: SaveData }) {
             key={r.id}
             data-row={r.player ? "player" : "rival"}
             className={cn(
-              "flex min-h-11 items-center gap-2 rounded-2xl px-2 py-1 font-ui text-[13.5px] font-extrabold",
-              r.player ? "pg-you text-walnut-dark" : "bg-[#fbf1e0] text-walnut-dark",
+              "flex min-h-11 items-center gap-2 rounded-2xl px-2 py-1 font-display text-[15.5px]",
+              r.player ? "pg-you text-walnut-dark" : "bg-[#f0d6ab] text-walnut-dark",
               i + 1 === PROMOTION_RANK && "mb-2 border-b border-dashed border-walnut/30",
             )}
           >

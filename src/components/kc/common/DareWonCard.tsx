@@ -43,7 +43,7 @@ export function DareWonCard({
       data-testid="dare-won-card"
     >
       {/* the gold frame, glowing */}
-      <div className="relative rounded-[28px] border-[4px] border-[#e8a93c] bg-[linear-gradient(180deg,#fff9e6,#fde6b4)] px-3.5 pb-3 pt-0 [@media(max-height:640px)]:pb-2 shadow-[0_0_0_3px_rgba(255,236,170,0.55),0_0_34px_8px_rgba(255,196,64,0.55),0_14px_26px_rgba(60,30,8,0.45)] ">
+      <div className="relative rounded-[28px] border-[4px] border-[#e8a93c] bg-[linear-gradient(180deg,#f1e2b1,#fde6b4)] px-3.5 pb-3 pt-0 [@media(max-height:640px)]:pb-2 shadow-[0_0_0_3px_rgba(255,236,170,0.55),0_0_34px_8px_rgba(255,196,64,0.55),0_14px_26px_rgba(60,30,8,0.45)] ">
         {/* the painted ribbon (the chef's hat and the leaves are part of it), its words sit on its flat middle */}
         <div className="pointer-events-none relative mx-auto -mt-[56px] mb-0.5 w-[calc(100%+26px)] max-w-[460px] [@media(max-height:640px)]:-mt-[30px] [@media(max-height:640px)]:max-w-[220px] [container-type:inline-size] ">
           <img
@@ -54,7 +54,7 @@ export function DareWonCard({
             className="block aspect-[760/273] w-full select-none object-contain"
           />
           <h2
-            className="absolute inset-x-[19%] bottom-[30%] top-[35%] flex items-center justify-center whitespace-nowrap font-display font-black leading-[1.05] text-[#fff3d6] [font-size:clamp(15px,6.4cqw,26px)] [text-shadow:0_2px_3px_rgba(70,10,6,0.85)]"
+            className="absolute inset-x-[19%] bottom-[30%] top-[35%] flex items-center justify-center whitespace-nowrap font-display font-black leading-[1.05] text-[#efdaa6] [font-size:clamp(15px,6.4cqw,26px)] [text-shadow:0_2px_3px_rgba(70,10,6,0.85)]"
             data-testid="dare-won-heading"
           >
             Dare Completed!
@@ -77,7 +77,7 @@ export function DareWonCard({
             </div>
           ) : null}
           <div className="min-w-0 flex-1 pb-1">
-            <p className="font-ui text-[11px] font-extrabold uppercase tracking-[0.18em] text-[#8a5a1c] [@media(max-height:640px)]:hidden">
+            <p className="font-display text-[13.5px] uppercase tracking-[0.05em] text-[#8a5a1c] [@media(max-height:640px)]:hidden">
               — Well done! —
             </p>
             <p className="font-display text-[22px] font-black leading-tight text-walnut-dark [@media(max-height:460px)]:text-[20px]">
@@ -94,7 +94,7 @@ export function DareWonCard({
           </div>
         </div>
         <ul
-          className="mt-2 space-y-0.5 rounded-2xl [@media(max-height:640px)]:mt-1 border border-[#f0cf88] bg-[#fffdf4]/90 px-2.5 py-1.5"
+          className="mt-2 space-y-0.5 rounded-2xl [@media(max-height:640px)]:mt-1 border border-[#f0cf88] bg-[#f3e9bb]/90 px-2.5 py-1.5"
           data-testid="celebration-lines"
         >
           {rows.map((r) => (
@@ -106,7 +106,7 @@ export function DareWonCard({
                 draggable={false}
                 className="h-8 w-8 shrink-0 select-none [@media(max-height:640px)]:h-6 [@media(max-height:640px)]:w-6 object-contain"
               />
-              <span className="min-w-0 font-ui text-[14px] font-extrabold leading-tight text-walnut-dark [@media(max-height:640px)]:text-[12px]">
+              <span className="min-w-0 font-display text-[15px] leading-tight text-walnut-dark [@media(max-height:640px)]:text-[12px]">
                 {r.text}
               </span>
             </li>
@@ -123,7 +123,7 @@ export function DareWonCard({
             className="h-[48px] w-[63px] shrink-0 drop-shadow-[0_3px_5px_rgba(60,40,10,0.35)] [@media(max-height:640px)]:h-[38px] [@media(max-height:640px)]:w-[50px]"
           />
           <div className="min-w-0 flex-1">
-            <p className="font-ui text-[10px] font-extrabold uppercase tracking-[0.2em] text-[#4f6b2a]">
+            <p className="font-display text-[12.5px] uppercase tracking-[0.05em] text-[#4f6b2a]">
               Paige
             </p>
             <p

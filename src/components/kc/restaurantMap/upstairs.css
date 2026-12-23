@@ -16,7 +16,7 @@
     inset 0 1px 0 rgba(255, 238, 196, 0.65),
     inset 0 -3px 0 rgba(0, 0, 0, 0.22),
     0 7px 16px rgba(35, 16, 4, 0.55);
-  color: #fff4dc;
+  color: #f0daab;
   text-align: left;
 }
 .upstairs-btn.is-locked {
@@ -71,7 +71,7 @@
   right: 8px;
   padding: 1px 8px;
   border-radius: 999px;
-  border: 2px solid #fff4dc;
+  border: 2px solid #f0daab;
   background: linear-gradient(180deg, #ef6a4f, #c9382a);
   font-family: "Nunito", sans-serif;
   font-weight: 900;

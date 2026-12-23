@@ -11,19 +11,19 @@ export const TIER_STYLE: Record<
   { badge: string; frame: string; ribbon: string }
 > = {
   homemade: {
-    badge: "bg-sage/25 text-olive border-olive/30",
-    frame: "border-walnut/15",
-    ribbon: "bg-sage/80 text-ivory",
+    badge: "bg-[#b8e08a] text-[#23440f]",
+    frame: "",
+    ribbon: "bg-[#7cc24a] text-[#23440f]",
   },
   "chefs-special": {
-    badge: "bg-copper/18 text-copper border-copper/40",
-    frame: "border-copper/45 ring-1 ring-copper/20",
-    ribbon: "bg-[linear-gradient(170deg,var(--color-gold),var(--color-copper))] text-ivory",
+    badge: "bg-[#ffb347] text-[var(--toon-ink)]",
+    frame: "ring-[3px] ring-[#f48f33]/70",
+    ribbon: "bg-[linear-gradient(170deg,#ffc47c,#f48f33)] text-[var(--toon-ink)]",
   },
   "grandmas-signature": {
-    badge: "bg-gold/30 text-walnut-dark border-gold/70 shadow-[0_0_0_2px_rgba(216,168,78,0.18)]",
-    frame: "border-gold/80 ring-2 ring-gold/40",
-    ribbon: "bg-[linear-gradient(170deg,#f6d77a,#d8a84e)] text-walnut-dark",
+    badge: "bg-[#ffe17a] text-[var(--toon-ink)]",
+    frame: "ring-[3px] ring-[#f4b02a]",
+    ribbon: "bg-[linear-gradient(170deg,#ffe98f,#f4b02a)] text-[var(--toon-ink)]",
   },
 };
 
@@ -32,7 +32,7 @@ export function TierBadge({ tier, className }: { tier: PresentationTier; classNa
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-1 whitespace-nowrap rounded-full border px-2.5 py-[3px] font-ui text-[11px] font-extrabold uppercase tracking-[0.06em]",
+        "inline-flex items-center gap-1 whitespace-nowrap rounded-full border-2 border-[var(--toon-outline)] px-2.5 py-[1px] font-display text-[13px] uppercase tracking-[0.05em] shadow-[0_2px_0_var(--toon-outline)]",
         TIER_STYLE[tier].badge,
         className,
       )}

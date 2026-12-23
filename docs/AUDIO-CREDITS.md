@@ -127,6 +127,28 @@ Twelve more recordings, all **Freesound CC0 uploads** (the site's own high-quali
 | `voice-wince-6` | aww.wav | phmiller42 | https://freesound.org/people/phmiller42/sounds/124996/ |
 | `voice-wince-7` | Displeasure - Urrr | Sadiquecat | https://freesound.org/people/Sadiquecat/sounds/801098/ |
 
+## Stings and effects of the cut feel (developer 2026-12-22)
+
+Fifteen files from **Freesound CC0 uploads** (the site's own high-quality preview files), each page read on 2026-12-22 for its public-domain-zero link and author; candidates that were CC BY, CC BY-NC or synthesised by code (Qvantor's packs, Assetsmith's generated swing) were left out, so every one is a real recording. `scripts/fetch-audio-sources.py` fetches them and `scripts/make-feel-audio.py` cuts, layers (the two wood knocks are one recording twice, the second a little higher; the two bell notes are two recordings in a row), levels and encodes them; the Fever loop is crossfaded at its seam. Played by `AudioManager` (`playWordSting`, `playPerfectTing`, `playGoldenJackpot`, `playSlash`, `playImpact`, `playPeek`, `startFeverLoop`, and the recorded rise under `playFeverStart`), all quiet, never over the knife's own sound. No sound is made in code (`audio-qa` Y1).
+
+| Game file | Freesound sound | Author | Licence page |
+| --- | --- | --- | --- |
+| `word-1` | Wood block hit (twice, the second a little higher) | thomasjaunism | https://freesound.org/people/thomasjaunism/sounds/218460/ |
+| `word-2` | Thin bell ding 1 and Thin bell ding 2 (two notes in a row) | Khrinx | https://freesound.org/people/Khrinx/sounds/333696/ and https://freesound.org/people/Khrinx/sounds/333695/ |
+| `word-3` | Cymbal Swell 1.wav (the rise) | rubberduckie | https://freesound.org/people/rubberduckie/sounds/219834/ |
+| `perfect-ting` | Glass Ting.wav | LuttoAudio | https://freesound.org/people/LuttoAudio/sounds/170237/ |
+| `golden-jackpot` | Cha Ching.wav | deleted_user_96253 | https://freesound.org/people/deleted_user_96253/sounds/351304/ |
+| `slash-1` | Sword or Bullet Swish/Swosh 12.flac | qubodup | https://freesound.org/people/qubodup/sounds/59999/ |
+| `slash-2` | swosh swinging sword 37.flac | qubodup | https://freesound.org/people/qubodup/sounds/60024/ |
+| `slash-3` | swing.mp3 | GaussTheWizard | https://freesound.org/people/GaussTheWizard/sounds/367182/ |
+| `impact-1` | Wooden Thud (Mono) | Breviceps | https://freesound.org/people/Breviceps/sounds/449955/ |
+| `impact-2` | wood_hit.wav (the first hit) | j1987 | https://freesound.org/people/j1987/sounds/79391/ |
+| `impact-3` | Wood Knocking (one knock) | altfuture | https://freesound.org/people/altfuture/sounds/174635/ |
+| `fever-start` | Orch 006 cymbal roll.wav (the rise) | Karma-Ron | https://freesound.org/people/Karma-Ron/sounds/151819/ |
+| `fever-loop` | Seamless Shimmer Loop.wav (4.4 s, crossfaded again at the seam) | BaDoink | https://freesound.org/people/BaDoink/sounds/567938/ |
+| `peek-in` | Cartoon Pop (Clean) | unfa | https://freesound.org/people/unfa/sounds/245645/ |
+| `peek-out` | Woosh (one soft swish) | florianreichelt | https://freesound.org/people/florianreichelt/sounds/683096/ |
+
 ## The sizzle, the applause and the smoother cloth (developer 2026-12-07)
 
 Two new recordings, both **Freesound CC0 uploads** (the site's own high-quality preview files). Each page was read on 2026-12-07: it carries the public-domain-zero link and the author named here.

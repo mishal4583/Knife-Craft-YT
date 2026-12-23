@@ -60,7 +60,7 @@ export function RestaurantAttentionPanel({
         </p>
         {urgent > 0 ? (
           <span
-            className="rounded-full bg-tomato/12 px-2 py-0.5 font-ui text-[12.5px] font-black text-tomato"
+            className="rounded-full bg-tomato/12 px-2 py-0.5 font-display text-[14.5px] text-tomato"
             title={`${urgent} needed to start`}
           >
             ⛔ {urgent}
@@ -68,7 +68,7 @@ export function RestaurantAttentionPanel({
         ) : null}
         {low > 0 ? (
           <span
-            className="rounded-full bg-copper/15 px-2 py-0.5 font-ui text-[12.5px] font-black text-copper"
+            className="rounded-full bg-copper/15 px-2 py-0.5 font-display text-[14.5px] text-copper"
             title={`${low} running low`}
           >
             🟠 {low}
@@ -133,7 +133,7 @@ export function RestaurantAttentionPanel({
         <button
           type="button"
           onClick={() => setAll((v) => !v)}
-          className="press mt-1 min-h-12 w-full rounded-full font-ui text-[13.5px] font-extrabold text-copper"
+          className="press mt-1 min-h-12 w-full rounded-full font-display text-[15.5px] text-copper"
         >
           {all ? "Show less" : `View all ${a.rows.length}`}
         </button>

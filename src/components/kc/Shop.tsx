@@ -232,9 +232,7 @@ type Card = {
 /** Small uppercase copper label — the same section label Business and Rack use. */
 function Eyebrow({ children }: { children: ReactNode }) {
   return (
-    <p className="font-ui text-[11px] font-extrabold uppercase tracking-[0.2em] text-copper">
-      {children}
-    </p>
+    <p className="font-display text-[13.5px] uppercase tracking-[0.05em] text-copper">{children}</p>
   );
 }
 
@@ -547,22 +545,22 @@ export function Shop({
                 data-category={item.id}
                 data-needs={needCount[item.id] || undefined}
                 className={cn(
-                  "press relative flex h-[64px] flex-col items-center justify-center gap-0.5 rounded-[18px] border px-1",
+                  "press relative flex h-[68px] flex-col items-center justify-center gap-0.5 rounded-[18px] border-[3px] border-[var(--toon-outline)] px-1 shadow-[0_3px_0_var(--toon-outline)]",
                   active
-                    ? "wood border-walnut-dark/50 text-ivory shadow-soft"
-                    : "card-warm border-walnut/15 text-walnut-dark",
+                    ? "wood text-ivory"
+                    : "bg-[linear-gradient(180deg,var(--toon-paper),var(--toon-card))] text-[var(--toon-ink)]",
                 )}
               >
                 {needCount[item.id] ? (
                   <span
-                    className="absolute -right-1 -top-1 grid h-6 min-w-6 place-items-center rounded-full bg-copper px-1.5 font-ui text-[11px] font-extrabold text-ivory shadow-soft"
+                    className="absolute -right-1.5 -top-1.5 grid h-6 min-w-6 place-items-center rounded-full border-2 border-[#8a3a0c] bg-[#e8782a] px-1.5 font-display text-[13px] leading-none text-white [text-shadow:0_1px_0_rgb(0_0_0/0.35)]"
                     aria-label={`${needCount[item.id]} needed`}
                   >
                     {needCount[item.id]}
                   </span>
                 ) : soonCount[item.id] ? (
                   <span
-                    className="absolute -right-1 -top-1 grid h-6 min-w-6 place-items-center rounded-full bg-gold px-1.5 font-ui text-[11px] font-extrabold text-walnut-dark shadow-soft"
+                    className="absolute -right-1.5 -top-1.5 grid h-6 min-w-6 place-items-center rounded-full border-2 border-[#8a5a10] bg-[#ffd45a] px-1.5 font-display text-[13px] leading-none text-[#4a2610]"
                     aria-label={`${soonCount[item.id]} important`}
                     data-needs-soon={soonCount[item.id]}
                   >
@@ -578,12 +576,10 @@ export function Shop({
                     <PointerHand size={38} />
                   </span>
                 ) : null}
-                <span className="text-[20px] leading-none" aria-hidden>
+                <span className="text-[24px] leading-none" aria-hidden>
                   {item.emoji}
                 </span>
-                <span className="font-ui text-[12px] font-extrabold leading-tight">
-                  {item.label}
-                </span>
+                <span className="font-display text-[13.5px] leading-tight">{item.label}</span>
               </button>
             );
           })}

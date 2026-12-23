@@ -81,7 +81,7 @@ export function GuideCard({
         aria-label={step.title}
         className="paper w-full max-w-[420px] rounded-3xl p-4 shadow-lift"
       >
-        <p className="flex items-center gap-1.5 font-ui text-[11px] font-extrabold uppercase tracking-[0.18em] text-copper">
+        <p className="flex items-center gap-1.5 font-display text-[13.5px] uppercase tracking-[0.05em] text-copper">
           🎯 Next step
         </p>
         <p className="mt-1 font-display text-[20px] font-black leading-tight text-walnut-dark">

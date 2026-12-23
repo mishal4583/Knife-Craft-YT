@@ -77,7 +77,7 @@ export function SupplyShortTile({
     >
       <p
         className={cn(
-          "flex w-full items-center gap-1 rounded-full px-2 py-1 font-ui text-[10.5px] font-extrabold leading-none",
+          "flex w-full items-center gap-1 rounded-full px-2 py-1 font-display text-[12.5px] leading-none",
           blocking ? "bg-tomato/12 text-tomato" : "bg-gold/25 text-copper",
         )}
       >
@@ -92,7 +92,7 @@ export function SupplyShortTile({
         {[p.size, ...p.tags.filter((t) => t !== "Menu guests")].filter(Boolean).join(" · ") || " "}
       </p>
       <div className="mt-auto pt-1.5">
-        <div className="flex items-baseline justify-between font-ui text-[10px] font-extrabold uppercase tracking-wide text-walnut/55">
+        <div className="flex items-baseline justify-between font-display text-[12px] uppercase tracking-wide text-walnut/55">
           <span>Have / need</span>
           <span className={cn("text-[13px] normal-case", blocking ? "text-tomato" : "text-copper")}>
             {row.have} / {row.need}
@@ -115,7 +115,7 @@ export function SupplyShortTile({
           type="button"
           onClick={onRestock}
           className={cn(
-            "press mt-2 min-h-11 w-full rounded-full px-3 font-ui text-[12px] font-extrabold text-ivory shadow-[0_2px_0_rgba(60,35,15,0.25)]",
+            "press mt-2 min-h-11 w-full rounded-full px-3 font-display text-[14px] text-ivory shadow-[0_2px_0_rgba(60,35,15,0.25)]",
             blocking ? "bg-tomato" : "bg-walnut",
           )}
         >
@@ -137,14 +137,14 @@ export function SupplyReadyChip({ row }: { row: SupplyCheckRow }) {
     >
       <Picture id={row.id} className="h-[46px] w-[46px] shrink-0" />
       <span className="min-w-0 flex-1">
-        <span className="block truncate font-ui text-[12px] font-extrabold leading-tight text-walnut-dark">
+        <span className="block truncate font-display text-[14px] leading-tight text-walnut-dark">
           {p.name}
         </span>
         <span className="block truncate font-ui text-[10.5px] font-bold leading-tight text-walnut/55">
           {[p.size, ...p.tags].filter(Boolean).join(" · ") || " "}
         </span>
       </span>
-      <span className="shrink-0 rounded-full bg-sage/20 px-2 py-1 font-ui text-[11px] font-extrabold text-olive">
+      <span className="shrink-0 rounded-full bg-sage/20 px-2 py-1 font-display text-[13px] text-olive">
         ✓ {row.have}/{row.need}
       </span>
     </li>
@@ -183,7 +183,7 @@ export function SupplyCheckGrid({
       ) : null}
       {ready.length ? (
         <div>
-          <p className="mb-1.5 font-ui text-[10.5px] font-extrabold uppercase tracking-wider text-olive">
+          <p className="mb-1.5 font-display text-[12.5px] uppercase tracking-wider text-olive">
             ✓ Ready · {ready.length}
           </p>
           <ul className="grid grid-cols-1 gap-2 min-[420px]:grid-cols-2 land:grid-cols-3 landx:grid-cols-4">

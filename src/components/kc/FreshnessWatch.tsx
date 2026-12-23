@@ -80,7 +80,7 @@ export function FreshnessTile({ tile }: { tile: WatchTile }) {
     >
       <p
         className={cn(
-          "flex w-full items-center gap-1 self-start rounded-full px-2 py-1 font-ui text-[10.5px] font-extrabold leading-none",
+          "flex w-full items-center gap-1 self-start rounded-full px-2 py-1 font-display text-[12.5px] leading-none",
           tone.chip,
         )}
       >
@@ -109,9 +109,7 @@ export function FreshnessTile({ tile }: { tile: WatchTile }) {
       <p className="mt-1 truncate text-center font-display text-[15px] font-black leading-tight text-walnut-dark">
         {tile.name}
       </p>
-      <p className="text-center font-ui text-[12.5px] font-extrabold text-walnut/80">
-        {tile.amount}
-      </p>
+      <p className="text-center font-display text-[14.5px] text-walnut/80">{tile.amount}</p>
       {tile.need ? (
         <p className="truncate text-center font-ui text-[10.5px] font-bold text-walnut/55">
           Today needs {tile.need}
@@ -121,7 +119,7 @@ export function FreshnessTile({ tile }: { tile: WatchTile }) {
       <div className="mt-auto">
         {tile.freshness !== null ? (
           <div className="pt-1.5">
-            <div className="flex items-center justify-between font-ui text-[10px] font-extrabold uppercase tracking-wide text-walnut/55">
+            <div className="flex items-center justify-between font-display text-[12px] uppercase tracking-wide text-walnut/55">
               <span>Freshness</span>
               <span className={expired ? "text-tomato" : undefined}>{tile.days}</span>
             </div>
@@ -145,7 +143,7 @@ export function FreshnessTile({ tile }: { tile: WatchTile }) {
           type="button"
           onClick={tile.onAction}
           className={cn(
-            "press mt-2 min-h-11 w-full rounded-full px-3 font-ui text-[12px] font-extrabold shadow-[0_2px_0_rgba(60,35,15,0.25)]",
+            "press mt-2 min-h-11 w-full rounded-full px-3 font-display text-[14px] shadow-[0_2px_0_rgba(60,35,15,0.25)]",
             tone.button,
           )}
         >

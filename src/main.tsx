@@ -35,31 +35,53 @@ class GameErrorBoundary extends Component<{ children: ReactNode }, { failed: boo
           placeItems: "center",
           padding: 24,
           background: "#f6e9cf",
-          color: "#432a1b",
-          fontFamily: "system-ui, sans-serif",
+          color: "#4a2610",
+          fontFamily: '"Lilita One", system-ui, sans-serif',
           textAlign: "center",
         }}
       >
-        <section style={{ maxWidth: 360 }}>
-          <div aria-hidden="true" style={{ fontSize: 40 }}>
-            🍽️
-          </div>
-          <h1 style={{ margin: "12px 0 8px", fontSize: 24 }}>The game hit a snag</h1>
-          <p style={{ margin: "0 0 20px", lineHeight: 1.5 }}>
+        {/* The toon look (cartoon plan 2026-12-23), inline so it never depends on a stylesheet that may be the thing that failed. */}
+        <section
+          style={{
+            maxWidth: 340,
+            padding: "22px 20px 24px",
+            border: "3px solid #4a2610",
+            borderRadius: 24,
+            background: "linear-gradient(180deg, #f8e8c4, #f1d9a5)",
+            boxShadow: "0 5px 0 #4a2610",
+          }}
+        >
+          <img
+            src={`${import.meta.env.BASE_URL}toon/oops.webp`}
+            alt=""
+            aria-hidden="true"
+            width={120}
+            height={120}
+            style={{ width: 120, height: 120, objectFit: "contain" }}
+            onError={(e) => {
+              e.currentTarget.style.display = "none";
+            }}
+          />
+          <h1 style={{ margin: "12px 0 8px", fontSize: 28, fontWeight: 400, lineHeight: 1.1 }}>
+            The game hit a snag
+          </h1>
+          <p style={{ margin: "0 0 20px", fontSize: 17, lineHeight: 1.35, color: "#8a5a24" }}>
             This screen could not load. Reload the game to continue.
           </p>
           <button
             type="button"
             onClick={() => reloadFresh(true)}
             style={{
-              border: "1px solid #8c572c",
-              borderRadius: 14,
-              padding: "12px 20px",
-              background: "#75451f",
-              color: "#fff8e9",
+              minHeight: 52,
+              border: "3px solid #4a2610",
+              borderRadius: 18,
+              padding: "10px 28px",
+              background: "linear-gradient(180deg, #9be25a, #4fb52a)",
+              color: "#4a2610",
               font: "inherit",
-              fontWeight: 700,
+              fontSize: 20,
               cursor: "pointer",
+              boxShadow: "0 4px 0 #4a2610",
             }}
           >
             Reload game

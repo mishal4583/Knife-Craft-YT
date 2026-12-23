@@ -516,9 +516,9 @@ function FridgeMapOverlay({ tier }: { tier: 'basic' | 'commercial' | 'profession
     <div className="fridge-map-overlay" aria-hidden="true">
       <svg viewBox="0 0 300 160" preserveAspectRatio="none">
         <defs>
-          <linearGradient id="fridge-cabinet" x1="0" x2="1"><stop offset="0" stopColor={steel ? '#68777d' : '#a8b4b7'} /><stop offset=".12" stopColor={steel ? '#eef2ef' : '#fffdf4'} /><stop offset=".82" stopColor={steel ? '#bec8c8' : '#eee9d8'} /><stop offset="1" stopColor={steel ? '#65747a' : '#a8ada6'} /></linearGradient>
+          <linearGradient id="fridge-cabinet" x1="0" x2="1"><stop offset="0" stopColor={steel ? '#68777d' : '#a8b4b7'} /><stop offset=".12" stopColor={steel ? '#eef2ef' : '#f3e9bb'} /><stop offset=".82" stopColor={steel ? '#bec8c8' : '#eee9d8'} /><stop offset="1" stopColor={steel ? '#65747a' : '#a8ada6'} /></linearGradient>
           <linearGradient id="fridge-steel-door" x1="0" x2="1"><stop offset="0" stopColor="#78868b" /><stop offset=".18" stopColor="#e8edeb" /><stop offset=".52" stopColor="#aebabc" /><stop offset=".82" stopColor="#f2f4f1" /><stop offset="1" stopColor="#79878b" /></linearGradient>
-          <linearGradient id="fridge-enamel-door" x1="0" x2="1"><stop offset="0" stopColor="#d8d4c6" /><stop offset=".16" stopColor="#fffef5" /><stop offset=".72" stopColor="#f0edde" /><stop offset="1" stopColor="#c4c3b8" /></linearGradient>
+          <linearGradient id="fridge-enamel-door" x1="0" x2="1"><stop offset="0" stopColor="#d8d4c6" /><stop offset=".16" stopColor="#f3eebc" /><stop offset=".72" stopColor="#efe2a2" /><stop offset="1" stopColor="#c4c3b8" /></linearGradient>
           <linearGradient id="fridge-glass" x1="0" x2="1"><stop offset="0" stopColor="#78969e" stopOpacity=".86" /><stop offset=".13" stopColor="#d2e6e7" stopOpacity=".92" /><stop offset=".82" stopColor="#bed7da" stopOpacity=".88" /><stop offset="1" stopColor="#6f8a91" stopOpacity=".92" /></linearGradient>
           <linearGradient id="fridge-handle" x1="0" x2="1"><stop offset="0" stopColor="#59686d" /><stop offset=".45" stopColor="#f5f6ef" /><stop offset="1" stopColor="#748187" /></linearGradient>
           <linearGradient id="fridge-floor" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stopColor="#b7c2c5" /><stop offset="1" stopColor="#75868b" /></linearGradient>

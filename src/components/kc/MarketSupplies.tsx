@@ -183,7 +183,7 @@ export function MarketSupplies({
     <div className="space-y-3" data-testid={`market-supplies-${section}`}>
       <Panel className="p-3">
         <div className="flex items-center justify-between gap-2">
-          <p className="font-ui text-[12px] font-extrabold uppercase tracking-[0.12em] text-copper">
+          <p className="font-display text-[14.5px] uppercase tracking-[0.05em] text-copper">
             {meta.emoji} {meta.kicker}
           </p>
           <InfoTip label={`About ${meta.short}`}>
@@ -236,9 +236,7 @@ export function MarketSupplies({
 
       {neededNow.length > 0 ? (
         <Panel className="border-copper/50 p-3" data-testid={`market-needed-${section}`}>
-          <p className="font-ui text-[13px] font-extrabold text-walnut-dark">
-            📌 {neededNow.length} needed
-          </p>
+          <p className="font-display text-[15px] text-walnut-dark">📌 {neededNow.length} needed</p>
           <p className="mt-0.5 font-ui text-[12px] leading-snug text-walnut/70">
             ⬇️ Listed first · amount preset
           </p>
@@ -246,7 +244,7 @@ export function MarketSupplies({
             <KButton
               full
               className="h-12 px-2 text-[12.5px]"
-              variant="copper"
+              variant="orange"
               onClick={() => buyAllNeeded(neededNow)}
             >
               {`Buy everything needed · ${formatUsd(quoteOf(neededNow))}`}
@@ -266,7 +264,7 @@ export function MarketSupplies({
         </Panel>
       ) : soonCount > 0 ? (
         <Panel className="border-gold/60 p-3" data-testid={`market-soon-${section}`}>
-          <p className="font-ui text-[13px] font-extrabold text-walnut-dark">⭐ Important</p>
+          <p className="font-display text-[15px] text-walnut-dark">⭐ Important</p>
           <p className="mt-0.5 font-ui text-[12px] leading-snug text-walnut/70">
             ⬇️ Listed first · each card says which level
           </p>
@@ -274,7 +272,7 @@ export function MarketSupplies({
             <KButton
               full
               className="h-12 px-2 text-[12.5px]"
-              variant="copper"
+              variant="orange"
               onClick={() => buyAllNeeded(neededSoon)}
               data-testid={`market-buy-soon-${section}`}
             >
@@ -296,7 +294,7 @@ export function MarketSupplies({
             onClick={() => setGroup(g)}
             aria-pressed={group === g}
             className={cn(
-              "press h-12 min-w-12 shrink-0 rounded-full border px-3.5 font-ui text-[12.5px] font-extrabold",
+              "press h-12 min-w-12 shrink-0 rounded-full border px-3.5 font-display text-[14.5px]",
               group === g
                 ? "wood border-walnut-dark/50 text-ivory"
                 : "card-warm border-walnut/15 text-walnut-dark",
@@ -305,7 +303,7 @@ export function MarketSupplies({
             {g}
             {needCountOf(g) > 0 ? (
               <span
-                className="ml-1.5 inline-grid h-5 min-w-5 place-items-center rounded-full bg-copper px-1 font-ui text-[11px] font-extrabold text-ivory"
+                className="ml-1.5 inline-grid h-5 min-w-5 place-items-center rounded-full bg-copper px-1 font-display text-[13px] text-ivory"
                 aria-label={`${needCountOf(g)} needed`}
                 data-group-needs={needCountOf(g)}
               >
@@ -444,7 +442,7 @@ export function NeedNote({
       )}
       data-testid="need-note"
     >
-      <p className="font-ui text-[11.5px] font-extrabold leading-tight text-copper">
+      <p className="font-display text-[13.5px] leading-tight text-copper">
         📌 {needLabel(need)} · buy {need.buy} {unit}
       </p>
       {/* Have / need at a glance; why it's needed on hover (developer 2026-10-23). */}

@@ -566,7 +566,7 @@ function Round({
         <Plaque
           testId="fc-timer"
           className={cn(
-            "h-12 min-w-0 flex-1 font-ui text-[22px] font-black tabular-nums",
+            "h-12 min-w-0 flex-1 font-display text-[19px] tabular-nums",
             low ? "text-tomato" : "text-ivory",
           )}
         >
@@ -582,7 +582,7 @@ function Round({
         </Plaque>
         <Plaque
           testId="fc-score"
-          className="h-12 min-w-[104px] px-2 font-ui text-[16px] font-black tabular-nums text-ivory"
+          className="h-12 min-w-[104px] px-2 font-display text-[17px] tabular-nums text-ivory"
         >
           <span aria-hidden className="text-gold">
             ★
@@ -757,14 +757,14 @@ function Round({
                         {done ? (
                           <span className="absolute -bottom-0 left-1/2 w-[70px] -translate-x-1/2">
                             <FcArt name={sticker} className="w-full" />
-                            <span className="absolute inset-0 grid place-items-center font-ui text-[9.5px] font-black leading-none text-walnut-dark">
+                            <span className="absolute inset-0 grid place-items-center font-display text-[11.5px] leading-none text-walnut-dark">
                               {stickerText(c)}
                             </span>
                           </span>
                         ) : (
                           // The days left are ALWAYS shown while wrapping (developer 2026-11-17 rule: instructions are never a difficulty): the
                           // order to wrap in cannot be worked out without them. A harder tier is time and count here, not a hidden fact.
-                          <span className="absolute bottom-0 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-[#12303b]/90 px-1.5 py-[1px] font-ui text-[10.5px] font-extrabold text-ivory">
+                          <span className="absolute bottom-0 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-[#12303b]/90 px-1.5 py-[1px] font-display text-[12.5px] text-ivory">
                             {c.daysLeft <= 0 ? "today" : `${c.daysLeft} d`}
                           </span>
                         )}

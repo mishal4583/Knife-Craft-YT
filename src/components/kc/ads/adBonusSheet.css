@@ -6,7 +6,7 @@
   z-index: 40;
   display: flex;
   flex-direction: column;
-  padding: 64px 12px 12px;
+  padding: 78px 12px 12px;
 }
 .ab-scrim {
   position: absolute;
@@ -218,19 +218,19 @@
   width: 100%;
   height: 100%;
 }
-.ab-side-coins .ab-coin-a {
+.ab-side-pile .ab-pile-a {
   left: 2px;
   bottom: 4px;
   width: 36px;
   height: 36px;
 }
-.ab-side-coins .ab-coin-b {
+.ab-side-pile .ab-pile-b {
   left: 32px;
   bottom: 0;
   width: 38px;
   height: 38px;
 }
-.ab-side-coins .ab-coin-c {
+.ab-side-pile .ab-pile-c {
   left: 16px;
   bottom: 24px;
   width: 38px;

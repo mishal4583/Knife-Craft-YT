@@ -1535,10 +1535,7 @@ function FestivalDoubleOffer({
   const [paid, setPaid] = useState(false);
   if (paid)
     return (
-      <p
-        className="mt-2 font-ui text-[13px] font-black text-walnut-dark"
-        data-testid="fest-doubled"
-      >
+      <p className="mt-2 font-display text-[15px] text-walnut-dark" data-testid="fest-doubled">
         Prize doubled: +{formatUsd(prize)} more
       </p>
     );

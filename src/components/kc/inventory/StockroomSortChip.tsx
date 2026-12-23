@@ -29,7 +29,7 @@ export function StockroomSortChip({
       data-testid="stockroom-sort-chip"
       onClick={() => go("stockroom-sort")}
       className={cn(
-        "press flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl border-2 border-[#b8873f] bg-[linear-gradient(170deg,#f7e3b0,#e8c27a)] px-4 font-ui text-[14px] font-extrabold text-walnut-dark shadow-soft",
+        "press flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl border-2 border-[#b8873f] bg-[linear-gradient(170deg,#f7e3b0,#e8c27a)] px-4 font-display text-[15px] text-walnut-dark shadow-soft",
         className,
       )}
     >
@@ -70,7 +70,7 @@ export function StockroomBadges({ save, className }: { save: SaveData; className
           }}
         />
       ))}
-      <span className="font-ui text-[11px] font-extrabold text-walnut/60">{n}/12</span>
+      <span className="font-display text-[13px] text-walnut/60">{n}/12</span>
     </div>
   );
 }

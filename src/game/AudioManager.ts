@@ -111,6 +111,10 @@ class AudioManagerImpl {
   private platformEnabled = true;
   private userSoundEnabled = true;
   private initialized = false;
+  /** The recording each cut-feel variant family played last (slash / impact), so one never repeats back to back. */
+  private lastVariant: Record<string, number> = {};
+  /** The Fever loop while it plays (null otherwise). */
+  private feverVoice: { src: AudioBufferSourceNode; gain: GainNode } | null = null;
   /** The recording each cast mood played last (so one never repeats back to back). */
   private lastCastVoice: Record<"hype" | "wow" | "wince", number> = {
     hype: -1,
@@ -460,6 +464,8 @@ class AudioManagerImpl {
   /** Starts the mood's loop (crossfading from another), fades the fader to the mood's level, or fades out and stops. */
   private updateMusic(fadeIn = 0.9): void {
     if (typeof window === "undefined") return;
+    // The Fever bed is a sustained sound: when the platform mutes, the player turns Sound off, the game pauses or an ad starts it must stop at once (the platform's audio state always wins).
+    if (this.feverVoice && !this.enabled) this.stopFeverLoop();
     const wanted = this.musicWanted();
     const ctx = wanted ? this.ensureContext() : this.ctx;
     if (!ctx) return;
@@ -813,6 +819,7 @@ class AudioManagerImpl {
       ...[523, 659, 784, 1047].map((hz, i) => note(hz, i * 0.06, 0.5)),
       note(3520, 0.05, 0.12),
     ]);
+    this.play("fever-start", { gain: 0.4 }); // developer 2026-12-22: a recorded cymbal rise under the notes
   }
 
   /** Phase 3 (A) — Fever ends: the same notes falling, softer — "well done", not "stop". */
@@ -862,6 +869,94 @@ class AudioManagerImpl {
     this.lastCastVoice[mood] = pick;
     const id = `voice-${mood}-${1 + pick}` as AudioId;
     this.play(id, { gain: 0.55, rate: Math.max(0.6, Math.min(1.4, rate)) });
+  }
+
+  /**
+   * The cut feel's stings and effects (developer 2026-12-22, "fetch and wire them yourself"; recorded CC0 files from public/audio, docs/AUDIO-CREDITS.md; all quiet, under the knife's own sound).
+   * A ladder word's sting: tier 1 a wooden "tok-tok", tier 2 a two-note bell, tier 3 a cymbal swell.
+   */
+  playWordSting(tier: number): void {
+    if (!this.enabled) return;
+    if (!this.ensureContext()) return;
+    const t = Math.max(1, Math.min(3, Math.floor(tier)));
+    this.play(`word-${t}` as AudioId, { gain: [0.5, 0.7, 0.6][t - 1]! });
+  }
+
+  /** A perfect cut's word: a crisp glassy ting. */
+  playPerfectTing(): void {
+    if (!this.enabled) return;
+    if (!this.ensureContext()) return;
+    this.play("perfect-ting", { gain: 0.6 });
+  }
+
+  /** The golden cut: a coin cascade with a bright chime. */
+  playGoldenJackpot(): void {
+    if (!this.enabled) return;
+    if (!this.ensureContext()) return;
+    this.play("golden-jackpot", { gain: 0.5 });
+  }
+
+  /** One of `count` recordings of a family, never the same one twice in a row (a counter, never a random). */
+  private variant(family: string, count: number, nth: number): number {
+    let pick = Math.abs(Math.floor(nth)) % count;
+    if (pick === this.lastVariant[family]) pick = (pick + 1) % count;
+    this.lastVariant[family] = pick;
+    return 1 + pick;
+  }
+
+  /** A thin blade swish laid under a fast run of cuts (three recordings). */
+  playSlash(nth: number): void {
+    if (!this.enabled) return;
+    if (!this.ensureContext()) return;
+    this.play(`slash-${this.variant("slash", 3, nth)}` as AudioId, { gain: 0.3 });
+  }
+
+  /** A soft wooden thump for the burst effects (three recordings). */
+  playImpact(nth: number): void {
+    if (!this.enabled) return;
+    if (!this.ensureContext()) return;
+    this.play(`impact-${this.variant("impact", 3, nth)}` as AudioId, { gain: 0.42 });
+  }
+
+  /** The cast character sliding in (a cartoon pop) and out (a soft swish). */
+  playPeek(dir: "in" | "out"): void {
+    if (!this.enabled) return;
+    if (!this.ensureContext()) return;
+    this.play(dir === "in" ? "peek-in" : "peek-out", { gain: dir === "in" ? 0.4 : 0.3 });
+  }
+
+  /** Fever's bed: a seamless shimmer under the cutting while Fever lasts. Starts softly, stops with a fade; call stopFeverLoop() on every way out (end, pause, leaving). */
+  startFeverLoop(): void {
+    if (!this.enabled || this.feverVoice) return;
+    const ctx = this.ensureContext();
+    if (!ctx) return;
+    const started = this.play("fever-loop", { gain: 0.0001, loop: true });
+    if (!started) return;
+    started.gain.gain.setTargetAtTime(0.3, ctx.currentTime, 0.25);
+    this.feverVoice = started;
+  }
+
+  stopFeverLoop(): void {
+    const voice = this.feverVoice;
+    if (!voice) return;
+    this.feverVoice = null;
+    const ctx = this.ctx;
+    const end = () => {
+      try {
+        voice.src.stop();
+        voice.src.disconnect();
+        voice.gain.disconnect();
+      } catch {
+        /* already stopped */
+      }
+    };
+    if (!ctx) {
+      end();
+      return;
+    }
+    voice.gain.gain.cancelScheduledValues(ctx.currentTime);
+    voice.gain.gain.setTargetAtTime(0.0001, ctx.currentTime, 0.12);
+    setTimeout(end, 500);
   }
 
   /** The deeper thunk of a perfect (clean) cut: a real knife-on-board recording, slowed to a lower pitch offline. */

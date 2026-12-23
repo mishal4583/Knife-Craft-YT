@@ -152,9 +152,8 @@ console.log("C. Touch targets");
 {
   const kitchen = read("src/components/kc/Kitchen.tsx");
   assert(
-    /inline-flex min-h-12 shrink-0 items-center gap-1 rounded-full border border-\[#8f4d1e\]/.test(
-      kitchen,
-    ),
+    // RULE CHANGE (cartoon plan 2026-12-23): View Details is the chunky `toon-btn` now (the old brown border classes went); the 48 px minimum is unchanged
+    /toon-btn[^"]*inline-flex min-h-12 shrink-0 items-center gap-1 rounded-full/.test(kitchen),
     "C1: View Details is 48 px",
   );
   const css = read("src/components/kc/restaurantMap/RestaurantMap.css");

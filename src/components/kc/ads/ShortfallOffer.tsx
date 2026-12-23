@@ -14,7 +14,7 @@ export function ShortfallOffer({ price, item }: { price: number; item?: string }
       type="button"
       data-testid="shortfall-offer"
       onClick={() => api.openShortfall(price, item)}
-      className="press mt-2 flex min-h-12 w-full items-center justify-center gap-1 rounded-full border border-gold bg-gold/20 px-3 font-ui text-[13px] font-extrabold text-walnut-dark"
+      className="press mt-2 flex min-h-12 w-full items-center justify-center gap-1 rounded-full border border-gold bg-gold/20 px-3 font-display text-[15px] text-walnut-dark"
     >
       📺 Watch · +{formatUsd(amount)}
     </button>
