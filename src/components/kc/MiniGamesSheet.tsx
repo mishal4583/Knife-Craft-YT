@@ -375,7 +375,7 @@ export function MiniGamesSheet({
             {section === "games" ? (
               <ul className="-mx-1 grid min-h-0 flex-1 auto-rows-[minmax(182px,1fr)] grid-cols-2 gap-x-2.5 gap-y-3 overflow-y-auto overscroll-contain px-2 pb-3 pt-3 [-webkit-overflow-scrolling:touch] land:auto-rows-[minmax(132px,1fr)] land:grid-cols-4 land:gap-x-2 land:gap-y-2.5 land:pt-2">
                 {COOK_TEST_SECTION && RESTAURANT_MODE ? (
-                  <li className="col-span-full">
+                  <li className="col-span-full row-span-2 min-[520px]:row-span-1">
                     <CookTestSection
                       onPlay={(screen) => {
                         onClose();

@@ -74,15 +74,35 @@ if (parts.includes("sizes"))
       const out = [];
       const cards = [...document.querySelectorAll('[data-testid="cook-test"] button')];
       if (cards.length !== 4) out.push(`${cards.length} cards`);
+      const box = document.querySelector('[data-testid="cook-test"]').getBoundingClientRect();
+      const last = cards.at(-1)?.getBoundingClientRect();
+      if (!last || last.bottom > box.bottom) out.push("cards run out of the section");
       cards[0]?.scrollIntoView({ block: "center" });
       for (const c of cards) {
         const r = c.getBoundingClientRect();
         if (r.left < 0 || r.right > innerWidth || r.width < 44 || r.height < 47) out.push("card");
         for (const t of c.querySelectorAll("span"))
-          if (t.scrollWidth > t.clientWidth + 1) out.push(t.textContent);
+          if (
+            t.scrollWidth > t.clientWidth + 1 ||
+            t.scrollHeight > t.clientHeight + 2 ||
+            t.getBoundingClientRect().bottom > r.bottom
+          )
+            out.push(t.textContent);
       }
       return out;
     });
+    // the dish pictures load as the sheet opens: a card without its picture is a fault, not a slow load
+    const pictures = await page
+      .waitForFunction(
+        () =>
+          [...document.querySelectorAll('[data-testid="cook-test"] img')].filter(
+            (i) => i.complete && i.naturalWidth > 0,
+          ).length === 4,
+        { timeout: 20000 },
+      )
+      .then(() => true)
+      .catch(() => false);
+    if (!pictures) bad.push("a picture is missing");
     await shot(page, `cooktest-${w}x${h}`);
     check(`T1 ${w}x${h}: the section and its four cards fit`, bad.length === 0, bad);
   }

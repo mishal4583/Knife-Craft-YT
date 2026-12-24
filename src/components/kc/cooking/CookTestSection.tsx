@@ -14,7 +14,7 @@ export function CookTestSection({ onPlay }: { onPlay: (screen: CookTestScreen) =
       <h3 className="font-display text-[16px] leading-tight text-[var(--toon-ink)]">
         Cooking test
       </h3>
-      <div className="grid flex-1 grid-cols-4 gap-1.5">
+      <div className="grid flex-1 grid-cols-2 min-[520px]:grid-cols-4 gap-1.5">
         {COOK_TEST_LEVELS.map((n) => {
           const id = getLevel(`level-${n}`)?.recipeId;
           const art = dishArtUrl(id);
@@ -26,20 +26,20 @@ export function CookTestSection({ onPlay }: { onPlay: (screen: CookTestScreen) =
               data-testid={`cook-test-${n}`}
               aria-label={`Cooking test ${n}, ${name}`}
               onClick={() => onPlay(`cook-test-${n}`)}
-              className="toon-btn press relative flex rounded-[14px] min-h-[96px] min-w-0 flex-col items-center justify-center gap-0.5 px-1 py-1.5"
+              className="toon-btn press relative flex rounded-[14px] min-h-[96px] land:min-h-[76px] min-w-0 flex-col items-center justify-center gap-0.5 px-1 py-1.5"
             >
               {art ? (
                 <img
                   src={art}
                   alt=""
                   draggable={false}
-                  className="h-[52px] w-full object-contain"
+                  className="h-[52px] w-full land:h-[36px] object-contain"
                 />
               ) : null}
               <span className="absolute left-1 top-1 grid h-[22px] min-w-[22px] place-items-center rounded-full border-2 border-[var(--toon-outline)] bg-[var(--toon-card)] font-display text-[12px] leading-none text-[var(--toon-ink)]">
                 {n}
               </span>
-              <span className="line-clamp-2 text-center font-ui text-[12px] font-bold leading-[1.1]">
+              <span className="text-center font-ui text-[12px] font-bold leading-[1.1]">
                 {name}
               </span>
             </button>
