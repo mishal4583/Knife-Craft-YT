@@ -301,6 +301,7 @@ import { recordEndlessDayStars, starsForDay } from "@/game/restaurant/restaurant
 import { RESTAURANT_MODE } from "@/game/config/restaurantMode";
 import { YOUTUBE_OPENING } from "@/game/config/youtubeOpening";
 import { cookTestLevelOf } from "@/game/config/cookTest";
+import { CookTestLevel } from "@/components/kc/cooking/CookTestLevel";
 import { mapDishIds } from "@/game/restaurant/mapDishes";
 import { preloadRestaurantScreens } from "@/components/kc/restaurantChunk";
 import { settleMementos } from "@/game/collection/mementos";
@@ -6127,24 +6128,14 @@ export function App() {
             board={equippedBoard}
           />
         ) : cookTestLevel ? (
-          <Preparation
-            // TESTING ONLY (config/cookTest.ts): the level's dish by itself. Nothing is handed over that could pay, count, save or tell the platform.
-            key={`cook-test-${cookTestLevel.id}`}
+          <CookTestLevel
             level={cookTestLevel}
-            onExit={() => go("kitchen")}
-            onComplete={() => 0}
-            credits={save.credits}
-            previousBest={0}
+            save={save}
             knife={equippedKnife}
-            {...(cuttingKitchenArt ? { kitchenArt: cuttingKitchenArt } : {})}
-            {...(cuttingKitchenSkin ? { kitchenSkin: cuttingKitchenSkin } : {})}
-            floor={{
-              stage: kitchenMapArtStage(save.equippedKitchenUpgradeId),
-              mapUrl: kitchenMapImageUrl(save.equippedKitchenUpgradeId),
-              reducedMotion: save.settings.reducedMotion,
-            }}
-            ovenCooking
             board={equippedBoard}
+            art={cuttingKitchenArt}
+            skin={cuttingKitchenSkin}
+            onExit={() => go("kitchen")}
           />
         ) : showCampaignPrep ? (
           <Preparation
