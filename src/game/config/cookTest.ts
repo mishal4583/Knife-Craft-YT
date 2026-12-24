@@ -3,7 +3,7 @@
  *
  * TESTING ONLY, not a feature: the Mini-games sheet shows these levels' dishes at any point of the game, so the stove can be tried on a phone without playing up to them.
  * Each is the real thing (cut, oven, stove, Knife Report) with nothing behind it: no money, no stock, no progress, no record, no platform message.
- * BEFORE A YOUTUBE RELEASE turn it off: `COOK_TEST_ON = false` (or build with `VITE_COOK_TEST=0`). Because it is a test, its cards may name levels.
+ * BEFORE A YOUTUBE RELEASE turn it off: `COOK_TEST_ON = false` (or build with `VITE_COOK_TEST=0`). The cards show the dish and a bare number (2, 3, 5, 6): restaurant screens never name a level (`service-loop-qa` U1).
  */
 const COOK_TEST_ON = true;
 export const COOK_TEST_SECTION: boolean =

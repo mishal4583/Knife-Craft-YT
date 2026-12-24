@@ -24,9 +24,9 @@ export function CookTestSection({ onPlay }: { onPlay: (screen: CookTestScreen) =
               key={n}
               type="button"
               data-testid={`cook-test-${n}`}
-              aria-label={`Test level ${n}, ${name}`}
+              aria-label={`Cooking test ${n}, ${name}`}
               onClick={() => onPlay(`cook-test-${n}`)}
-              className="toon-btn press flex rounded-[14px] min-h-[96px] min-w-0 flex-col items-center justify-center gap-0.5 px-1 py-1.5"
+              className="toon-btn press relative flex rounded-[14px] min-h-[96px] min-w-0 flex-col items-center justify-center gap-0.5 px-1 py-1.5"
             >
               {art ? (
                 <img
@@ -36,10 +36,10 @@ export function CookTestSection({ onPlay }: { onPlay: (screen: CookTestScreen) =
                   className="h-[52px] w-full object-contain"
                 />
               ) : null}
-              <span className="whitespace-nowrap font-display text-[14px] leading-tight">
-                Level {n}
+              <span className="absolute left-1 top-1 grid h-[22px] min-w-[22px] place-items-center rounded-full border-2 border-[var(--toon-outline)] bg-[var(--toon-card)] font-display text-[12px] leading-none text-[var(--toon-ink)]">
+                {n}
               </span>
-              <span className="line-clamp-2 text-center font-ui text-[11px] font-bold leading-[1.1]">
+              <span className="line-clamp-2 text-center font-ui text-[12px] font-bold leading-[1.1]">
                 {name}
               </span>
             </button>
