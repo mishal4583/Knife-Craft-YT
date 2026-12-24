@@ -43,9 +43,8 @@ export const CHAOS = {
   GIANT_SCALE: 1.35,
   /** The largest share of the board's half-width / half-height a scaled ingredient may take. */
   MAX_BOARD_FRAC: 0.86,
-  /** Rush Hour: the pass is busy — plating, the hand-off and the cooking film run this much faster. */
+  /** Rush Hour: the pass is busy — plating and the hand-off run this much faster. */
   RUSH_PACE: 1.6,
-  RUSH_CLIP_RATE: 1.5,
   /** Grandma's Challenge: reach Clean ×this on one ingredient. */
   GRANDMA_COMBO: 8,
   /** Perfect Plating: the plating judge's stamp needs this Evenness on the Knife Report. */

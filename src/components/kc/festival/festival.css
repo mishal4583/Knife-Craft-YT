@@ -2041,3 +2041,150 @@ img.fest-drinktag {
     animation: none !important;
   }
 }
+
+/* ORDER HELP (developer 2026-12-24): what is on the plate is ticked and steps back, so what is left stands out; the trays still needed glow; a plate wears its customer's number */
+.fest-need-cell[data-made] > * {
+  opacity: 0.35;
+}
+.fest-need-cell[data-made]::after {
+  content: "✓";
+  position: absolute;
+  left: 0;
+  top: -5px;
+  font: 900 24px/1 sans-serif;
+  color: #2f8f2f;
+}
+.fest-tray[data-needed] .fest-tray-food {
+  filter: drop-shadow(0 0 3px #ffe27a) drop-shadow(0 0 9px #ffc93a);
+}
+.fest-tray[data-needed] .fest-tray-name {
+  background: #ffd44a;
+  color: #3d2210;
+}
+.fest-plate-no {
+  position: absolute;
+  left: 4%;
+  bottom: 6%;
+  z-index: 3;
+  min-width: 24px;
+  height: 24px;
+  border: 2.5px solid #4a2814;
+  border-radius: 12px;
+  background: #ffd44a;
+  color: #3d2210;
+  font: 900 15px/19px var(--font-ui, sans-serif);
+  text-align: center;
+  pointer-events: none;
+}
+.fest-rush {
+  position: absolute;
+  left: 71%;
+  top: 11.5%;
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 3px 18px 6px;
+  border: 4px solid #4a2814;
+  border-radius: 20px;
+  background: linear-gradient(180deg, #ffb545, #ef7f22);
+  box-shadow: 0 5px 0 #4a2814;
+  color: #fff3d6;
+  text-align: center;
+  white-space: nowrap;
+  pointer-events: none;
+  transform: translate(-50%, -50%);
+  animation: fest-rush 2.2s ease-out both;
+}
+/* on its side the order cards are along the top: the banner sits on the counter's edge, over nothing that has to be read */
+.fest-wide .fest-rush {
+  left: 50%;
+  top: 56%;
+}
+.fest-saver-offers {
+  display: flex;
+  gap: 10px;
+  margin: 8px 0 12px;
+}
+.fest-saver-offer {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 8px 6px 9px;
+  border: 3px solid #1d5a18;
+  border-radius: 18px;
+  background: linear-gradient(180deg, #6cc63c, #35952a);
+  box-shadow: 0 4px 0 #1d5a18;
+  color: #fff6df;
+  text-align: center;
+}
+.fest-saver-offer:active {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 #1d5a18;
+}
+.fest-saver-offer img {
+  width: 50px;
+  height: 50px;
+  object-fit: contain;
+}
+.fest-saver-offer b {
+  font: 400 17px/1.15 var(--font-display, sans-serif);
+  text-shadow: 0 2px 0 #1d5a18;
+}
+.fest-saver-offer span {
+  font: 800 12.5px/1.2 var(--font-ui, sans-serif);
+}
+.fest-rush b {
+  font: 400 25px/1.1 var(--font-display, sans-serif);
+  -webkit-text-stroke: 5px #4a2814;
+  paint-order: stroke fill;
+}
+.fest-rush span {
+  font: 900 14px/1.2 var(--font-ui, sans-serif);
+  color: #3d2210;
+}
+@keyframes fest-rush {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.6);
+  }
+  12% {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1.08);
+  }
+  20%,
+  85% {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(1);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .fest-rush {
+    animation: none;
+  }
+}
+@media (max-height: 420px) {
+  .fest-saver-tip {
+    display: none;
+  }
+  .fest-saver-offers {
+    margin: 4px 0 8px;
+  }
+  .fest-saver-offer {
+    display: grid;
+    grid-template-columns: 44px 1fr;
+    column-gap: 8px;
+    text-align: left;
+  }
+  .fest-saver-offer img {
+    grid-row: span 2;
+    width: 44px;
+    height: 44px;
+  }
+}

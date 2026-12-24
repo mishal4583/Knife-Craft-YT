@@ -13,6 +13,7 @@ const AD_ICON: Partial<Record<GameAdSpot, "time" | "continue" | "double" | "powe
   festival_double: "double",
   festival_helper: "power",
   festival_power: "power",
+  festival_rescue: "power",
 };
 const adIconUrl = (spot: GameAdSpot) =>
   `${import.meta.env.BASE_URL}ads/ad-${AD_ICON[spot] ?? "play"}.webp`;

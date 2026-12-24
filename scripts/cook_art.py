@@ -1,0 +1,88 @@
+"""Shared by the stove's picture scripts (make-cook-line-art.py, make-cook-food-art.py): loading, trimming, and cutting Codex's sheets (Cook Assets/)."""
+import os
+
+import numpy as np
+from PIL import Image
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+FEST = os.path.join(ROOT, "Festival competition assets")
+CODEX = os.path.join(ROOT, "Cook Assets")
+OUT = os.path.join(ROOT, "public", "cook")
+INK = (62, 40, 28)
+
+
+def load(*parts):
+    return Image.open(os.path.join(*parts)).convert("RGBA")
+
+
+def box_of(im):
+    return im.getchannel("A").point(lambda v: 255 if v > 8 else 0).getbbox()
+
+
+def trim(im, pad=2):
+    x0, y0, x1, y1 = box_of(im)
+    return im.crop((max(0, x0 - pad), max(0, y0 - pad), min(im.width, x1 + pad), min(im.height, y1 + pad)))
+
+
+def fit(im, w, h=None):
+    k = w / im.width if h is None else min(w / im.width, h / im.height)
+    return im.resize((max(1, round(im.width * k)), max(1, round(im.height * k))), Image.LANCZOS)
+
+
+def save(im, name, q=88):
+    im.save(os.path.join(OUT, name + ".webp"), quality=q, method=6)
+    print(name, im.size)
+    return im
+
+
+def bands(on, n):
+    """The `n` runs of a sheet that hold something, split at the empty gaps (the painted pieces do not keep exactly to the grid)."""
+    runs, start = [], None
+    for i, v in enumerate(list(on) + [False]):
+        if v and start is None:
+            start = i
+        elif not v and start is not None:
+            if i - start > 12:
+                runs.append((start, i))
+            start = None
+    assert len(runs) == n, (len(runs), n)
+    return runs
+
+
+def grid(sheet, cols, rows=4):
+    solid = np.array(sheet.getchannel("A")) > 40
+    return bands(solid.any(0), cols), bands(solid.any(1), rows)
+
+
+def column(sheet, cols, c):
+    """The four stages of one column, each in the same square, so a piece never moves between its stages."""
+    X, Y = grid(sheet, cols)
+    ims = [sheet.crop((X[c][0] - 4, Y[r][0] - 4, X[c][1] + 4, Y[r][1] + 4)) for r in range(4)]
+    boxes = [box_of(x) for x in ims]
+    side = max(max(b[2] - b[0], b[3] - b[1]) for b in boxes)
+    out = []
+    for im, b in zip(ims, boxes):
+        mx, my = (b[0] + b[2]) / 2, (b[1] + b[3]) / 2
+        out.append(im.crop((round(mx - side / 2) - 3, round(my - side / 2) - 3, round(mx + side / 2) + 3, round(my + side / 2) + 3)))
+    return out
+
+
+def lay(looks, cell, turns):
+    """`looks`: a list of looks, each a list of stages. One picture: a row a stage, a column a look in each of the `turns` (angle, mirrored)."""
+    n = len(looks[0])
+    out = Image.new("RGBA", (cell[0] * len(looks) * len(turns), cell[1] * n))
+    for a, look in enumerate(looks):
+        for r, one in enumerate(look):
+            for t, (angle, flip) in enumerate(turns):
+                p = one.transpose(Image.FLIP_LEFT_RIGHT) if flip else one
+                if angle:
+                    p = trim(p.rotate(angle, Image.BICUBIC, expand=True))
+                p = fit(p, cell[0] - 4, cell[1] - 4)
+                x = (a * len(turns) + t) * cell[0]
+                out.alpha_composite(p, (x + (cell[0] - p.width) // 2, r * cell[1] + (cell[1] - p.height) // 2))
+    return out
+
+
+def cells(sheet, cols, picks, cell, turns):
+    """Columns `picks` of a 4-row Codex sheet, each in the `turns`."""
+    return lay([column(sheet, cols, c) for c in picks], cell, turns)

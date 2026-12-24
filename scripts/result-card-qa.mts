@@ -250,5 +250,14 @@ console.log("E. the painted result pictures and the ad icons (Codex, developer 2
   );
 }
 
+// F: fast taps (2026-12-24): the card opens under the board the player is still tapping, so a press in its first half second reaches no button
+assert(
+  /const TAP_GUARD_MS = 500;/.test(card) &&
+    /onClickCapture=\{\(e\) => \{\s*if \(performance\.now\(\) - openedAt < TAP_GUARD_MS\) e\.stopPropagation\(\);/.test(
+      card,
+    ),
+  "F1 a tap in the card's first half second presses nothing",
+);
+
 console.log(failures === 0 ? "\nRESULT-CARD-QA: ALL PASS" : `\nRESULT-CARD-QA: ${failures} FAILED`);
 process.exit(failures === 0 ? 0 : 1);

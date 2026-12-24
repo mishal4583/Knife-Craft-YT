@@ -316,6 +316,8 @@ console.log("E. The mini-games' ads");
     "festival_double",
     // RULE CHANGE (developer 2026-12-20, "watch ad to continue ... in festivals"): a used-up festival power-up bought back with an ad (app-only)
     "festival_power",
+    // RULE CHANGE (developer 2026-12-24, the star saver): Patience for an ad when the third star is about to be lost and no booster is left (app-only)
+    "festival_rescue",
   ] as GameAdSpot[];
   const spots = (Object.keys(GAME_AD_CAP) as GameAdSpot[]).filter((s) => !appOnly.includes(s));
   const config = read("config/playgama-bridge-config.json");

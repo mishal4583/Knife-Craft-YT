@@ -240,7 +240,7 @@ export function AdBonusSheet({
               {giftLook ? (
                 <span className="ab-side ab-gift-side" aria-hidden="true">
                   <i className="ab-cloth" />
-                  <img className="ab-gs-coins" src={toonArt("coins-3")} alt="" draggable={false} />
+                  <img className="ab-gs-pile" src={toonArt("coins-3")} alt="" draggable={false} />
                   <img className="ab-gs-hat" src={toonArt("chef-hat")} alt="" draggable={false} />
                 </span>
               ) : null}

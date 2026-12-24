@@ -1,5 +1,8 @@
 import { ResultCard } from "@/components/kc/common/ResultCard";
 import { toonArt } from "../toon/Toon";
+import { ToonDialog, ToonDlgButton } from "../toon/ToonDialog";
+import { fitCard } from "../common/useFitScale";
+import { useEscapeClose } from "../common/useEscapeClose";
 import { FestivalMark } from "../poster/FestivalMark";
 import { formatUsd } from "@/game/money";
 import type { FestivalReward } from "@/game/festival/rewards";
@@ -36,7 +39,11 @@ import {
 import {
   accuracyOf,
   act,
+  buildingFor,
   cookerOf,
+  isRush,
+  missingFrom,
+  openDishes,
   plateTaker,
   resultOf,
   slotPhase,
@@ -49,6 +56,7 @@ import {
 } from "@/game/festival/kitchen";
 import { nextAction } from "@/game/festival/bot";
 import { rivalAt, rivalPlan } from "@/game/festival/rival";
+import { RESCUE_GAP_MS, RESCUE_MAX, rescueNeeded, type Rescue } from "@/game/festival/rescue";
 import type {
   Action,
   CookerId,
@@ -118,6 +126,7 @@ const PAINT_MS = 80;
 const GHOST_MS = 1500;
 const HINT_MS = 1600;
 const SAY_MS = 3200;
+const RUSH_BANNER_MS = 2200;
 const COACH_ORDERS = 2;
 
 const at = ([x, y, w, h]: Rect): CSSProperties => ({
@@ -252,6 +261,7 @@ export function FestivalGame({
   onBoost,
   onHelp,
   helped = false,
+  eased = false,
 }: {
   /** The optional rewarded offers on a lost round (ads/gameAds.ts), the required festival's failed rounds, and the boosted replay. */
   ads?: GameAdsApi;
@@ -263,6 +273,8 @@ export function FestivalGame({
   /** The start card's "start with a helper" (ads/gameAds.ts `festival_helper`): this round at the boosted pace. `helped`: it already is. */
   onHelp?: () => void;
   helped?: boolean;
+  /** The free help after a lost round is on for this stage (festival/assist.ts). */
+  eased?: boolean;
   event: FestivalEvent;
   /** The pace it is played at (the stage's, or the developer's preview). */
   pace: Pace;
@@ -322,6 +334,11 @@ export function FestivalGame({
   const [ghosts, setGhosts] = useState<Ghost[]>([]);
   const [hint, setHint] = useState("");
   const [says, setSays] = useState("");
+  /** The final rush has just begun: its banner. */
+  const [rushOn, setRushOn] = useState(false);
+  /** The star saver (festival/rescue.ts): the round waits while its card is up. */
+  const [rescue, setRescue] = useState<(Rescue & { ad: boolean; first: boolean }) | null>(null);
+  const rescueRef = useRef({ shown: 0, at: -Infinity, adShown: false });
   const [shake, setShake] = useState(0);
   const [result, setResult] = useState<RoundResult | null>(null);
 
@@ -350,8 +367,8 @@ export function FestivalGame({
 
   useEffect(() => PauseManager.subscribe(setHeld), []);
   useEffect(() => {
-    stoppedRef.current = paused || held || phase !== "play";
-  }, [paused, held, phase]);
+    stoppedRef.current = paused || held || rescue !== null || phase !== "play";
+  }, [paused, held, rescue, phase]);
   // The pictures come before the first customer (festivalPreload.ts: usually already fetched while the list and the poster were open): the start card waits for them,
   // for 20 seconds at most, so a slow line never keeps the player out of a round.
   const [artDone, setArtDone] = useState(() => festivalProgress(menu) >= 1);
@@ -405,7 +422,11 @@ export function FestivalGame({
             e.id,
             state.customers.filter((c) => c.id !== e.id),
           );
-          AudioManager.playSfx("bell");
+          if (isRush(round, e.id) && !isRush(round, e.id - 1)) {
+            setRushOn(true);
+            later(() => setRushOn(false), RUSH_BANNER_MS);
+            AudioManager.playSfx("festGo");
+          } else AudioManager.playSfx("bell");
         } else if (e.type === "served" || e.type === "left") {
           const key = ++ghostKey.current;
           const sad = e.type === "left";
@@ -419,7 +440,8 @@ export function FestivalGame({
               id: e.id,
               look: looksRef.current.get(e.id) ?? 0,
               mood: sad ? "impatient" : "excited",
-              text: e.type === "served" ? `+${e.points}` : "Too slow!",
+              text:
+                e.type === "left" ? "Too slow!" : `${e.close ? "Just in time! " : ""}+${e.points}`,
               sad,
             },
           ]);
@@ -453,7 +475,7 @@ export function FestivalGame({
         }
       }
     },
-    [later, lookFor],
+    [later, lookFor, round],
   );
 
   const finish = useCallback(
@@ -491,6 +513,7 @@ export function FestivalGame({
           setView(step.state);
         }
         if (step.state.done) finish(step.state);
+        else saveStarRef.current(step.state);
         // food on the heat sizzles (developer 2026-12-07): the bed lives only while this is called, so a pause or the round's end stops it by itself
         const heating = sizzlingOn(menu, step.state);
         if (heating > 0) AudioManager.washStroke("sizzle", Math.min(1, 0.35 + heating * 0.2));
@@ -579,8 +602,45 @@ export function FestivalGame({
     setView(stateRef.current);
   };
 
+  // THE STAR SAVER (developer 2026-12-24): as a customer about to leave would take the third star, the round pauses and shows what a booster can do. With none left it
+  // offers an ad for one (opt-in, once a round, the same rules as a refill: never the coached round or the required festival's first try).
+  const saveStar = (state: RoundState) => {
+    const past = rescueRef.current;
+    if (state.now - past.at < RESCUE_GAP_MS) return;
+    const need = rescueNeeded(round, state);
+    // (with no booster left only the ad could help, and that has its own one pause a round)
+    if (!need || (need.powers.length > 0 ? past.shown >= RESCUE_MAX : past.adShown)) return;
+    const ad =
+      need.powers.length === 0 &&
+      stage !== null &&
+      !coach &&
+      !refilling &&
+      (event.id !== REQUIRED_FESTIVAL.id || losses > 0) &&
+      ads.offer("festival_rescue");
+    if (!need.powers.length && !ad) return;
+    rescueRef.current = {
+      shown: past.shown + (ad ? 0 : 1),
+      at: state.now,
+      adShown: past.adShown || ad,
+    };
+    stoppedRef.current = true;
+    setView(state);
+    setRescue({ ...need, ad, first: past.shown === 0 && !ad });
+    AudioManager.playSfx("festRivalAhead");
+  };
+  const saveStarRef = useRef(saveStar);
+  saveStarRef.current = saveStar;
+  const spendPower = (power: PowerId) => {
+    const step = act(round, stateRef.current, { kind: "power", power });
+    stateRef.current = step.state;
+    take(step.events, step.state);
+    setView(step.state);
+    setRescue(null);
+  };
+
   const start = () => {
     refilledRef.current = new Set();
+    rescueRef.current = { shown: 0, at: -Infinity, adShown: false };
     // a Start tapped while the pictures are still arriving begins the round the moment they are here
     if (!artDone) {
       setStartWanted(true);
@@ -626,7 +686,42 @@ export function FestivalGame({
       </>
     ) : null;
 
-  const stopped = paused || held;
+  const stopped = paused || held || rescue !== null;
+  // whose dish is on which plate, and what the plate in hand (else the front customer) still needs: the ticks, the plates' numbers and the glowing trays
+  const builds = buildingFor(round.kitchen, view);
+  const waitingDishes = openDishes(round.kitchen, view);
+  const focus = waitingDishes.find((d) =>
+    builds.some(
+      (b) => b.plate === view.selected && b.customer.id === d.customer.id && b.at === d.at,
+    ),
+  );
+  const focusDish =
+    focus ?? waitingDishes.find((d) => d.customer.id === queueOf(view.customers)[0]?.id);
+  const focusBuild = builds.find(
+    (b) => b.customer.id === focusDish?.customer.id && b.at === focusDish?.at,
+  );
+  const cookingNow = Object.values(view.cookers).flatMap((slots) =>
+    slots.flatMap((s) => (s && !s.dish ? [s.item] : [])),
+  );
+  const glowing = new Set<FoodId>();
+  if (focusDish && phase === "play" && !coach) {
+    // (one on the heat covers one of what is missing, not all of it: a double patty still glows while the first cooks)
+    const onHeat = [...cookingNow];
+    for (const item of missingFrom(
+      focusBuild ? view.plates[focusBuild.plate]! : [],
+      focusDish.parts,
+    )) {
+      const k = onHeat.indexOf(item);
+      if (k >= 0) onHeat.splice(k, 1);
+      else glowing.add(item);
+    }
+  }
+  /** What is already made of a customer's dish: on its plate, or all of it when it is baking. */
+  const madeOf = (customer: Customer, k: number): readonly FoodId[] | "all" => {
+    const build = builds.find((b) => b.customer.id === customer.id && b.at === k);
+    if (build) return view.plates[build.plate]!.map((p) => p.item);
+    return waitingDishes.some((d) => d.customer.id === customer.id && d.at === k) ? [] : "all";
+  };
   const accuracy = Math.round(accuracyOf(view) * 100);
   const best = Math.max(1, view.score, rival.final);
 
@@ -913,23 +1008,26 @@ export function FestivalGame({
                   <div className="fest-need" data-testid="fest-need">
                     <span className="fest-need-title">Ingredients Required</span>
                     <div className="fest-need-grid" data-rows={shape.rows}>
-                      {needsOf(customer.wants).map((need, cellIndex) => (
-                        <span
-                          key={need.key}
-                          className={`fest-need-cell ${need.done ? "fest-done" : ""}`}
-                          data-testid="fest-need-cell"
-                          data-item={need.item}
-                          style={
-                            shape.widths
-                              ? { width: Math.floor(shape.widths[cellIndex]!) }
-                              : undefined
-                          }
-                        >
-                          <FoodPicture item={need.item} className="fest-need-pic" />
-                          <FitName name={FOOD_NAMES[need.item]!} />
-                          <b className="fest-need-n">×{need.n}</b>
-                        </span>
-                      ))}
+                      {needsOf(customer.wants, (k) => madeOf(customer, k)).map(
+                        (need, cellIndex) => (
+                          <span
+                            key={need.key}
+                            className={`fest-need-cell ${need.done ? "fest-done" : ""}`}
+                            data-testid="fest-need-cell"
+                            data-item={need.item}
+                            data-made={need.made || undefined}
+                            style={
+                              shape.widths
+                                ? { width: Math.floor(shape.widths[cellIndex]!) }
+                                : undefined
+                            }
+                          >
+                            <FoodPicture item={need.item} className="fest-need-pic" />
+                            <FitName name={FOOD_NAMES[need.item]!} />
+                            <b className="fest-need-n">×{need.left || need.n}</b>
+                          </span>
+                        ),
+                      )}
                     </div>
                   </div>
                   <Hearts left={left} />
@@ -1060,6 +1158,17 @@ export function FestivalGame({
                       className="fest-onplate"
                     />
                   ) : null}
+                  {builds.some((b) => b.plate === i) ? (
+                    <b
+                      className="fest-plate-no"
+                      data-testid={`fest-plate-no-${i}`}
+                      aria-hidden="true"
+                    >
+                      {line.findIndex(
+                        (c) => c.id === builds.find((b) => b.plate === i)!.customer.id,
+                      ) + 1}
+                    </b>
+                  ) : null}
                   {wanted ? (
                     <span className="fest-serve">{menu.bake ? "Bake" : "Serve"}</span>
                   ) : null}
@@ -1083,6 +1192,7 @@ export function FestivalGame({
                 onClick={(e) => e.detail === 0 && tap({ kind: "tray", item: tray.item })}
                 className={`fest-station fest-tray ${layout.sauces && SAUCE_PLACES.includes(placeOf(menu, tray.item)) ? "fest-saucebottle" : ""}`}
                 data-place={placeOf(menu, tray.item)}
+                data-needed={glowing.has(tray.item) || undefined}
                 style={at(rect)}
               >
                 <TrayPicture item={tray.item} className="fest-tray-food" />
@@ -1205,6 +1315,13 @@ export function FestivalGame({
             </div>
           ) : null}
 
+          {rushOn && phase === "play" ? (
+            <div className="fest-rush" role="status" data-testid="fest-rush">
+              <b>Final rush!</b>
+              <span>Combos count double</span>
+            </div>
+          ) : null}
+
           {coachAction ? (
             <div
               className="fest-hint fest-hint-coach"
@@ -1306,6 +1423,14 @@ export function FestivalGame({
                   Each power-up works once a round.
                 </InfoTip>
               </p>
+              <p className="fest-line" data-testid="fest-any-order">
+                {round.kitchen.words.base} first, then any order
+              </p>
+              {eased && !helped ? (
+                <p className="fest-line" data-testid="fest-eased">
+                  🤝 A little easier now: customers wait longer
+                </p>
+              ) : null}
               {helped ? (
                 <p className="fest-line" data-testid="fest-helped">
                   🤝 Helper on: customers wait longer, the rival is slower
@@ -1340,7 +1465,20 @@ export function FestivalGame({
         </div>
       ) : null}
 
-      {stopped && !tourOn && phase === "play" ? (
+      {rescue && phase === "play" && !tourOn ? (
+        <StarSaver
+          rescue={rescue}
+          ads={ads}
+          onUse={spendPower}
+          onAd={() => {
+            stateRef.current = addPowerCharge(stateRef.current, "patience");
+            spendPower("patience");
+          }}
+          onClose={ui(() => setRescue(null))}
+        />
+      ) : null}
+
+      {stopped && !rescue && !tourOn && phase === "play" ? (
         <div className="fest-veil" data-testid="fest-paused">
           <section className="fest-card">
             <h2 className="fest-title">
@@ -1444,6 +1582,14 @@ export function FestivalGame({
                       : "Serve one after another to build a combo."}
                 </span>
               ),
+              // what kept the stars away, said plainly (developer 2026-12-24)
+              result.won && result.stars < 3 ? (
+                <span key="m" data-testid="fest-missed-star">
+                  {result.stars === 1
+                    ? `Star 2: cook ${Math.round(round.pace.accuracyGoal * 100)}% perfectly. You had ${Math.floor(result.accuracy * 100)}%.`
+                    : `Star 3: ${result.lost} ${result.lost === 1 ? "customer" : "customers"} left. Serve number 1 first, or use Patience.`}
+                </span>
+              ) : null,
               result.won && after !== null ? (
                 <span key="u" data-testid="fest-unlocked">
                   Stage {after}: {rivalOf(event.rivals[stageIndex(after)]).chefName} ·{" "}
@@ -1535,6 +1681,85 @@ export function FestivalGame({
           />
         </>
       ) : null}
+    </div>
+  );
+}
+
+/** The power-ups the star saver can offer, and what each does. */
+const SAVER_TEXT: Partial<Record<PowerId, string>> = {
+  patience: "Everyone waits longer",
+  freeze: "Waiting stops for 8 seconds",
+};
+
+/**
+ * THE STAR SAVER's card (developer 2026-12-24: "when players are about to lose the three star, pause the game and show them a hint to use those boosters ... and watch an ad to
+ * refill"). The round is stopped behind it; "Keep cooking" (and the X and Esc) always goes on without one.
+ */
+function StarSaver({
+  rescue,
+  ads,
+  onUse,
+  onAd,
+  onClose,
+}: {
+  rescue: Rescue & { ad: boolean; first: boolean };
+  ads: GameAdsApi;
+  onUse: (power: PowerId) => void;
+  onAd: () => void;
+  onClose: () => void;
+}) {
+  useEscapeClose(onClose);
+  const offers = POWERS.filter((p) => rescue.powers.includes(p.id));
+  const wide = useLandscape();
+  return (
+    <div className="fest-veil" data-testid="fest-saver" role="dialog" aria-label="Save your star">
+      <ToonDialog
+        ref={fitCard}
+        inline
+        title="Save your star!"
+        emblem="star-gold"
+        maxWidth={wide ? 460 : 330}
+        className="kc-fit m-auto"
+        onClose={onClose}
+      >
+        <p className="td-note !text-[15px]">
+          Customer {rescue.place} is about to leave, and your third star with them.
+        </p>
+        {offers.length ? (
+          <div className="fest-saver-offers">
+            {offers.map((p) => (
+              <button
+                key={p.id}
+                type="button"
+                className="fest-saver-offer"
+                data-testid={`fest-saver-${p.id}`}
+                onClick={() => onUse(p.id)}
+              >
+                <img src={festivalUrl(p.picture)} alt="" draggable={false} />
+                <b>Use {p.name}</b>
+                <span>{SAVER_TEXT[p.id]}</span>
+              </button>
+            ))}
+          </div>
+        ) : null}
+        {rescue.ad ? (
+          <GameAdButton
+            ads={ads}
+            spot="festival_rescue"
+            title="Patience"
+            note="Everyone waits longer · used at once"
+            onRewarded={onAd}
+          />
+        ) : null}
+        <div className="td-buttons">
+          <ToonDlgButton look="cream" onClick={onClose} testId="fest-saver-close">
+            Keep cooking
+          </ToonDlgButton>
+        </div>
+        {rescue.first && offers.length ? (
+          <p className="td-note fest-saver-tip">You can tap your boosters at any time.</p>
+        ) : null}
+      </ToonDialog>
     </div>
   );
 }
@@ -1901,17 +2126,27 @@ function FitName({ name }: { name: string }) {
 /** What an order needs, one cell per ingredient with its count: the dish's parts (the base and the main too, as the pans are), then each side or drink. A cell is done with its own item. */
 const needsOf = (
   wants: readonly { item: OrderItem; done: boolean }[],
-): { key: string; item: FoodId; n: number; done: boolean }[] =>
-  wants.flatMap((w, k) =>
-    w.item.kind === "dish"
-      ? countParts(w.item.parts).map(([item, n]) => ({
-          key: `${k}-${item}`,
-          item,
-          n,
+  /** The parts already made of the k-th thing (its plate's, or "all"): ticked off at once, so nothing has to be remembered (developer 2026-12-24). */
+  made: (k: number) => readonly FoodId[] | "all" = () => [],
+): { key: string; item: FoodId; n: number; left: number; done: boolean; made: boolean }[] =>
+  wants.flatMap((w, k) => {
+    if (w.item.kind !== "dish")
+      return [
+        {
+          key: `${k}-${w.item.item}`,
+          item: w.item.item,
+          n: 1,
+          left: 1,
           done: w.done,
-        }))
-      : [{ key: `${k}-${w.item.item}`, item: w.item.item, n: 1, done: w.done }],
-  );
+          made: false,
+        },
+      ];
+    const have = w.done ? [] : made(k);
+    return countParts(w.item.parts).map(([item, n]) => {
+      const left = have === "all" ? 0 : Math.max(0, n - have.filter((p) => p === item).length);
+      return { key: `${k}-${item}`, item, n, left, done: w.done, made: !w.done && left === 0 };
+    });
+  });
 
 const countParts = (parts: readonly FoodId[]): [FoodId, number][] => [
   ...parts.reduce((seen, p) => seen.set(p, (seen.get(p) ?? 0) + 1), new Map<FoodId, number>()),

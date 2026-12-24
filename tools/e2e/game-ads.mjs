@@ -9,6 +9,7 @@
 //   Z  every ad asked for its own placement; no console errors
 // Screenshots: out/gameads-*.png. Prints PASS/FAIL per check and exits 1 on any failure. About six minutes (the clocks are real).
 import {
+  plant,
   MOVED_IN_BUSINESS,
   PAIGE_QUIET,
   INSPECTOR_AWAY,
@@ -49,9 +50,11 @@ const BEFORE = [
   ["stockroom", 2],
   ["inspection", 3],
   ["fridge-sort", 5],
+  // (RULE CHANGE 2026-12-18: every mini-game is required before Level 15; the festival is its own record, below)
+  ["sauce", 8],
   ["fridge-check", 9],
   ["car-park", 13],
-  ["kitchen-dispatch", 15],
+  ["kitchen-dispatch", 14],
 ];
 const saveAt = (n, business = {}) =>
   seedSave({
@@ -64,6 +67,14 @@ const saveAt = (n, business = {}) =>
       staff: { hiredRoles: ["server", "cashier"] },
       firstPlays: BEFORE.filter(([, before]) => before < n).map(([id]) => id),
       carPark: { howto: true },
+      ...(n >= 6
+        ? {
+            festivals: {
+              v: 1,
+              record: { burger: { plays: 3, wins: 3, best: 900, stars: 2, cleared: 3, wonAt: 5 } },
+            },
+          }
+        : {}),
       ...business,
     },
     levelProgress: {
@@ -152,17 +163,8 @@ const waitFor = async (sel, ms) => {
 };
 const base = (process.env.KC_URL || "http://localhost:4173/").split("?")[0];
 const openAt = async (query, save) => {
-  await page.goto(`${base}${query}`, { waitUntil: "domcontentloaded" });
-  await page.waitForFunction(() => window.bridge, { timeout: 20000 });
-  await page.evaluate(
-    async (s, key) => {
-      localStorage.clear();
-      await window.bridge.storage.set([key], [JSON.stringify(s)]);
-    },
-    save,
-    SAVE_KEY,
-  );
-  await page.reload({ waitUntil: "networkidle0" });
+  // (the harness's own way: writing through the page could be lost when the stand-in platform had not loaded yet, and the round then ran on an empty save)
+  await plant(page, save, `${base}${query}`);
   await page.waitForFunction(
     () => document.elementFromPoint(5, 5)?.closest("#loading-overlay") === null,
     { timeout: 20000 },
@@ -375,9 +377,11 @@ check(
 await collect();
 
 // V1 + V2: the van (its clock is real)
-await openAt("?kitchenDispatch=15", saveAt(15));
+await openAt("?kitchenDispatch=13", saveAt(13));
 await page.waitForSelector('[data-testid="kitchen-dispatch-game"]', { timeout: 20000 });
 if (await has('[data-testid="kd-slip-close"]')) await tap('[data-testid="kd-slip-close"]');
+// (the first play opens with the how-to card; the clock starts after it)
+await tapText(/^Got it/, 600);
 const crates = () =>
   page.evaluate(
     () => document.querySelector('[data-testid="kitchen-dispatch-game"]').dataset.crates,
@@ -431,13 +435,19 @@ await collect();
 // F1: the festival, lost by serving nobody
 await openAt(
   "?festival=1&stage=1",
-  saveAt(10, {
+  saveAt(5, {
     festivals: { v: 1, record: { burger: { plays: 1, wins: 0, best: 0, stars: 0, cleared: 0 } } },
   }),
 );
 await waitFor('[data-testid^="fest"]', 20_000);
 await tapText(/^(Start|Let's cook|Ready|Open the stall|Play)/, 800);
-const ended = await waitFor('[data-testid="fest-result"][data-won="false"]', 200_000);
+// (RULE CHANGE 2026-12-24: the star saver stops an untouched round; "Keep cooking" goes on)
+let ended = false;
+for (let t = 0; t < 480 && !ended; t++) {
+  if (await has('[data-testid="fest-saver-close"]'))
+    await page.click('[data-testid="fest-saver-close"]').catch(() => {});
+  ended = await waitFor('[data-testid="fest-result"][data-won="false"]', 500);
+}
 const fest = {
   boost: await has('[data-testid="game-ad-festival_boost"]'),
   pass: await has('[data-testid="game-ad-festival_pass"]'),

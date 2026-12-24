@@ -15,7 +15,7 @@ import {
   readSave,
   shot,
 } from "./harness.mjs";
-import { playToReport } from "./solver.mjs";
+import { cookDish, playToReport } from "./solver.mjs";
 
 const results = [];
 const check = (id, ok, detail) => {
@@ -118,6 +118,8 @@ for (const [i, [n, dish, food]] of LEVELS.entries()) {
       .find((x) => /Take it out/.test(x.textContent))
       ?.click(),
   );
+  // RULE CHANGE (developer 2026-12-24, real cooking): the baked bread is topped at the stove before the Knife Report.
+  const topped = await cookDish(page);
   await page
     .waitForFunction(() => /KNIFE REPORT/i.test(document.body.innerText), { timeout: 10000 })
     .catch(() => null);
@@ -144,6 +146,7 @@ for (const [i, [n, dish, food]] of LEVELS.entries()) {
       inOven?.state === "baking" &&
       inOven.clip &&
       inOven.title === `Baking ${dish}` &&
+      topped &&
       report.report &&
       !report.oven &&
       paidOnce,

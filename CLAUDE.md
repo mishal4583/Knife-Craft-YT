@@ -28,7 +28,8 @@ identical Playables). Remote (developer 2026-12-04): `origin` = `https://github.
 - **Interstitial pacing (RULE CHANGE developer 2026-12-19; plan `docs/planning/INTERSTITIAL-ADS-PLAN-2026-12-19.md`, rules from YouTube's Monetization requirements read in `zabava-playables-docs.pdf`):** on THIS build the game paces its own interstitials, because YouTube only "requests an ad to be shown" and publishes no frequency limit (§2's "the game keeps NO timer or counter" was Playgama's Bridge rule and stays only there). One gate, `ads/interstitialPolicy.ts` + `ads/adPacing.ts` (all numbers there): none before 5 finished services or a 4-minute-old session, 4 minutes between ads, 3 quiet minutes after a rewarded ad, 3 a session, never after a loss. An interstitial only at a natural transition between two DIFFERENT screens, started by the player's own tap, never during play and never on a retry (Monetization 2.2); mini-games: only `ResultCard` `leaves` buttons after a WIN, only the van, Dessert Run and a finished festival (never the delivery routine's small games, never a required first play). Guard: `ad-pacing-qa`.
 - **Festival "double the prize" (developer 2026-12-19, `ads/gameAds.ts` `festival_double`; audit `docs/planning/GAME-ADS-AUDIT-2026-12-19.md`):** the one mini-game rewarded ad that pays money (an exception to "no money" there): on the win card of a stage whose prize was just paid, the prize again, once a stage, one `rewarded-ad` ledger entry. Never on a loss or an ad's pass. Guard: `festival-double-qa`.
 - **Collection (YouTube build; `game/collection/`, cosmetics only, never money):** guest cards (a Masterful dish earns a chest, once a game day, stash of 3) and mementos GIVEN for a skill-badge tier or services finished (`collection/mementos.ts`; no chest, no money, no Reputation), reached from the Mini-games sheet > Collection tab. Guards `collection-qa`, `mementos-qa`, `tools/e2e/collection.mjs`.
-- **Still to do for YouTube:** thumbnails without logos, store text, the developer's accessibility-tag choices (`docs/youtube/ACCESSIBILITY-TAGS.md`: tick only what it
+- **Cooking test section (developer 2026-12-24, TESTING ONLY, `config/cookTest.ts`):** the Mini-games sheet has four cards that play the dishes of levels 2, 3, 5 and 6 with nothing saved. Set `COOK_TEST_ON = false` before the build is handed to Mediacube / YouTube.
+- **Still to do for YouTube:** the cooking test section off, thumbnails without logos, store text, the developer's accessibility-tag choices (`docs/youtube/ACCESSIBILITY-TAGS.md`: tick only what it
   says is safe), Mediacube's offer text read in MC Play, a real check in YouTube's test tool.
 
 ## 0. READ FIRST
@@ -118,7 +119,7 @@ identical Playables). Remote (developer 2026-12-04): `origin` = `https://github.
   ("keep going") offer shows from the SECOND failed try, then every other one (`keepGoingDue`; Playgama 2.2.4 "never after every failure"); a
   pass is a level skip and keeps its own rule. **RULE CHANGE on THIS (YouTube) build, developer 2026-12-20, "watch ad to continue in dessert run and all":** the
   recovery offer shows after EVERY failed try (YouTube's Monetization 2.1 asks only that it be opt-in and never needed), except a required game's FIRST failed try (§10); and a
-  used-up festival power-up (Patience, Cook now, Freeze) can be bought back with an ad, once per power a round (`festival_power`, 6 a day).
+  used-up festival power-up (Patience, Cook now, Freeze) can be bought back with an ad, once per power a round (`festival_power`, 6 a day). **Star saver (developer 2026-12-24):** a festival round pauses when the next customer to leave would cost the third star and offers the boosters left, or one ad for Patience (`festival_rescue`, 3 a day, once a round); "Keep cooking" always stays. Festival pace is tuned with human-like players (`festival-human-qa`), never with the perfect bot alone.
 - **Leaderboard:** the score is the restaurant's total Reputation, sent by `sendScore` only where the platform has a leaderboard; one main
   board, id `reputation` (config and `LEADERBOARD_ID`). **The player can always REACH it where the platform has one** (developer 2026-12-04, a Playgama
   Extended Certification run was stuck: scores were sent but nothing could be pressed; `PlayerLeaderboard.tsx` on Restaurant Progress, `leaderboardMode()`):
@@ -337,10 +338,11 @@ Release zip: the CONTENTS of `dist/` →
     last button ends on the Kitchen.
   - The FINALE (frozen copy) plays at L56 (right after the GRAND SERVICE
     milestone, the midpoint); THE LAST PAGE plays at L91 (mask bit 2048).
-- **Clips:** the only bundled videos are the six cooking clips
-  (`CookingClip.tsx`) and the oven's bread film (`OvenStep.tsx`, `src/assets/video/oven-bread.*`,
-  built from the developer's `Bread.mp4` by `scripts/make-oven-bread-video.py`; developer
-  2026-11-03: no skip button, the AI logo is cropped out). A tap can't skip the plating in
+- **Cooking (RULE CHANGE, developer 2026-12-24):** the six cooking films are gone; after the last cut the player cooks every dish at the stove (`components/kc/cooking/`, rules `game/cooking/`;
+  REFERENCE "The stove"). It never changes the knife grade, pay or stock, never blocks (burnt food only costs time), always says the next step, and guests wait meanwhile. A new dish needs a method and its foods (`cook-line-qa`).
+- **Clips:** the only bundled video is the oven's bread film (`OvenStep.tsx`, `src/assets/video/oven-bread.*`,
+  the developer's cartoon clip through `scripts/make-oven-bread-cartoon-video.py` since 2026-12-24 (players: the
+  first film was too realistic for a game: a clip shown in the game must look drawn); no skip button, no AI logo). A tap can't skip the plating in
   its first 1.2 s.
 - **Coaching** (`src/game/coaching.ts`): only on the first play of a level
   that teaches the technique. It never commits a cut or touches scoring.

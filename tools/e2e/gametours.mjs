@@ -51,7 +51,8 @@ const SEED = {
   "fridge-check": [30, { inventory: STOCK }],
   sauce: [30, {}],
   "car-park": [40, {}],
-  "dessert-run": [19, {}],
+  // (RULE CHANGE 2026-12-18: Dessert Run opens at 14 and its poster shows until 15; this save was at 19)
+  "dessert-run": [14, { firstPlays: ["kitchen-dispatch"] }],
   "kitchen-dispatch": [40, {}],
 };
 const EXPECT = {
@@ -123,7 +124,9 @@ async function fresh(n, extra, w = 390, h = 844) {
 /** Press the poster's button, then whatever how-to or Start button is in the way, until the tour is up (or give up). */
 async function toTour(id, { poster = true } = {}) {
   await page.waitForSelector(q(`minigame-${id}`), { timeout: 8000 });
-  await page.click(q(`minigame-${id}`));
+  // a game that has just opened puts its own poster up over the sheet; a tap on the tile would then only close it
+  const upAlready = await page.$(`[data-testid="poster"][data-poster="next-mini-${id}"]`);
+  if (!(poster && upAlready)) await page.click(q(`minigame-${id}`));
   if (poster) {
     await page.waitForSelector(q("poster-go"), { timeout: 15000 });
     await sleep(1200);
@@ -297,7 +300,12 @@ check(
 {
   await fresh(12);
   await page.waitForSelector(q("mg-festival"), { timeout: 8000 });
-  await sleep(400);
+  await sleep(1200);
+  // the Car Park opens at this level, so its own "now open" poster is up first
+  if (await page.$(q("poster-close"))) {
+    await page.click(q("poster-close"));
+    await sleep(700);
+  }
   await page.click(q("mg-festival"));
   await page.waitForSelector(q("festival-play-burger"), { timeout: 15000 });
   // the festival list's own tutorial overlay (a different one) is up on a first visit

@@ -57,16 +57,16 @@ export const PACES: readonly Pace[] = [
  * THE STAGES' RAMP (RULE CHANGE, developer 2026-11-28: "keep only 3 stages ... try to increase customers as players progress stages and festivals").
  * CUSTOMERS: every stage has 3 more than the one before it, and every festival has 1 more than the festival before at the same stage (Burger 5, 8, 11;
  * the Championship 19, 22, 25). A new festival starts below the last one's final, since its food is new. WAITING AT ONCE never falls from a festival to
- * the next at the same stage: Burger 2, 3, 3; four at once comes in later festivals (in the simulation it, more than the count, is what makes a round
- * hard). The timing (cooking, patience, spoiling, the rival) comes from the table above: the first stage a row an event, the other two three rows on.
+ * the next at the same stage: Burger 2, 2, 3; four at once only in the finals of the last three festivals (RULE CHANGE developer 2026-12-24: in the simulation
+ * it, more than the count, is what makes a round impossible). Cooking, spoiling and the rival come from the table above: the first stage a row an event, the
+ * other two three rows on. How long customers wait and how far apart they come is `WAIT_S` and `arriveMsOf`, below.
  */
 const STAGE_ROW = [1, 4, 4] as const;
 const AT_ONCE = [
-  { to: 1, stages: [2, 3, 3] },
-  { to: 4, stages: [3, 3, 3] },
-  { to: 7, stages: [3, 3, 4] },
-  { to: 11, stages: [3, 4, 4] },
-  { to: 15, stages: [4, 4, 4] },
+  { to: 1, stages: [2, 2, 3] },
+  { to: 4, stages: [2, 3, 3] },
+  { to: 12, stages: [3, 3, 3] },
+  { to: 15, stages: [3, 3, 4] },
 ] as const;
 /** Burners and plates (the same number of each). */
 const STATIONS = [
@@ -95,9 +95,46 @@ export const gentle = (event: number): number =>
 export const accuracyGoalOf = (event: number, stage: number): number =>
   Math.min(0.9, Math.round((0.55 + 0.04 * (event - 1) + 0.03 * (stage - 1)) * 100) / 100);
 
-/** How many customers may leave and the round still earns its third star: one in the first four festivals (RULE CHANGE 2026-12-19), none after, so it tightens as the festivals pass. */
+/**
+ * How many customers may leave and the round still earns its third star: one in the first four festivals (RULE CHANGE 2026-12-19), then none in stages 1 and 2. RULE CHANGE
+ * (developer 2026-12-24): a later festival's third stage, 15 customers and more, forgives one too, and the last three finals (23 to 25 customers) two.
+ */
 export const LENIENT_FESTIVALS = 4;
-export const lostAllowedOf = (event: number): number => (event <= LENIENT_FESTIVALS ? 1 : 0);
+export const GRAND_FINALS_FROM = 13;
+export const lostAllowedOf = (event: number, stage: number): number =>
+  stage >= FINAL_STAGE && event >= GRAND_FINALS_FROM
+    ? 2
+    : event <= LENIENT_FESTIVALS || stage >= FINAL_STAGE
+      ? 1
+      : 0;
+const FINAL_STAGE = 3;
+
+/**
+ * HOW LONG A CUSTOMER WAITS, in seconds, festival by festival, stages 1-3. RULE CHANGE (developer 2026-12-24, a play test: "very hard to score three stars in the first burger
+ * festival itself because the customers are coming too fast ... add more time for customers patience"; docs/planning/FESTIVAL-DIFFICULTY-PLAN-2026-12-24.md). It used to come from the
+ * table above (45 s falling to 37 s while more waited at once and orders grew), so customers left while the player cooked well. Each number is tuned with a human-like player
+ * (scripts/festival-human-qa.mts), not with the simulated one that never forgets: later orders are bigger, so they may wait longer and still be harder.
+ */
+export const WAIT_S: readonly (readonly [number, number, number])[] = [
+  [44, 46, 66],
+  [44, 62, 62],
+  [43, 58, 58],
+  [42, 56, 57],
+  [56, 56, 55],
+  [54, 57, 54],
+  [52, 59, 52],
+  [38, 64, 54],
+  [58, 78, 64],
+  [51, 66, 68],
+  [48, 66, 64],
+  [48, 64, 64],
+  [47, 68, 96],
+  [45, 72, 90],
+  [43, 68, 98],
+];
+/** The gap between customers: 8 s at the first festival, 4.1 s to 3.3 s at the last (RULE CHANGE developer 2026-12-24, was 4.9 to 2.5). */
+export const arriveMsOf = (event: number, stage: number): number =>
+  Math.round((8 - 0.28 * (event - 1) - 0.4 * (stage - 1)) * 1000);
 
 /** The pace of a stage (1-3) of an event number (1-15), both clamped. */
 export function stagePace(event: number, stage: number): Pace {
@@ -107,13 +144,13 @@ export function stagePace(event: number, stage: number): Pace {
   const g = gentle(e);
   const timing: Pace = {
     ...base,
-    arriveMs: Math.round(base.arriveMs * (1 + 0.4 * g)),
-    patienceMs: Math.round(base.patienceMs * (1 + 0.25 * g)),
+    arriveMs: arriveMsOf(e, s + 1),
+    patienceMs: WAIT_S[e - 1]![s]! * 1000,
     // (the window food stays at its best, the "perfect" window, grows by 40 % in festival 1, was 25 %: perfect cooks are what the stars ask for)
     readyMs: Math.round(base.readyMs * (1 + 0.4 * g)),
     overMs: Math.round(base.overMs * (1 + 0.25 * g)),
     accuracyGoal: accuracyGoalOf(e, s + 1),
-    lostAllowed: lostAllowedOf(e),
+    lostAllowed: lostAllowedOf(e, s + 1),
   };
   const stations = STATIONS.find((row) => e <= row.to)!.stages[s]!;
   return {

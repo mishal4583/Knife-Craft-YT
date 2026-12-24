@@ -338,6 +338,8 @@ const read = (rel: string) => fs.readFileSync(path.resolve(ROOT, rel), "utf8");
       .split("\n")
       .forEach((line, i) => {
         const t = line.trim();
+        // (a kit picture's file id, `toonArt("coins-3")`, is not wording either: developer 2026-12-24; only that argument is left out, the rest of the line is still read)
+        line = line.replace(/toonArt\("[a-z0-9-]+"\)/g, "toonArt()");
         if (/^(\/\/|\*|\/\*|\{\/\*)/.test(t)) return;
         // RULE CHANGE (developer 2026-11-25, painted pages): a picture's file name ("icons-a/coins", public/progress and public/business/art) is not player-facing
         // wording, so a "/" before the word is allowed like a "." is. RestaurantProgress.tsx:570 had failed this check since the Progress redesign for that reason.

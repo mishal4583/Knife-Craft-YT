@@ -17,12 +17,15 @@ import {
   boot,
   seedSave,
   MOVED_IN_BUSINESS,
+  REQUIRED_PLAYS_DONE,
+  ROUTINE_DONE_DAY_1,
+  sweepCash,
   clickButton,
   sleep,
   readSave,
   shot,
 } from "./harness.mjs";
-import { playToReport } from "./solver.mjs";
+import { cookDish, playToReport } from "./solver.mjs";
 
 const results = [];
 const check = (id, ok, detail) => {
@@ -40,14 +43,19 @@ const CASES = [
     ["baguette", "cheddar", "apple"],
   ],
   ["B4", "camp-baguette-crostini-prep", "Baguette Crostini Prep", ["baguette", "tomato"]],
-];
+].filter(([id]) => !process.env.KC_CASES || process.env.KC_CASES.split(",").includes(id)); // KC_CASES=B1,B2: parts side by side
 const N = 6;
 const saveAt = (food) => {
   const s = seedSave({
     business: {
       ...MOVED_IN_BUSINESS,
+      // Repaired 2026-12-24: older than the required first games and the required Server and Cashier.
+      ...REQUIRED_PLAYS_DONE,
+      ...ROUTINE_DONE_DAY_1,
+      staff: { hiredRoles: ["server", "cashier"] },
+      refrigerator: { refrigeratorId: "professional-refrigerator" },
       inventory: Object.fromEntries(
-        food.map((id) => [id, { ingredientId: id, quantity: 8, unitCost: 0, purchaseDay: 1 }]),
+        food.map((id) => [id, { ingredientId: id, quantity: 30, unitCost: 0, purchaseDay: 1 }]),
       ),
     },
     credits: 5000,
@@ -55,6 +63,7 @@ const saveAt = (food) => {
       currentLevelId: `level-${N}`,
       highestUnlockedLevelId: `level-${N}`,
       completedLevelIds: Array.from({ length: N - 1 }, (_, i) => `level-${i + 1}`),
+      campaignVersion: 4,
     },
     story: { introDone: true, milestoneMask: 0, finaleSeen: false },
   });
@@ -145,6 +154,8 @@ for (const [id, swap, dish, food] of CASES) {
       .find((x) => /Take it out/.test(x.textContent))
       ?.click(),
   );
+  // RULE CHANGE (developer 2026-12-24, real cooking): the baked bread is topped at the stove before the Knife Report.
+  const topped = await cookDish(page);
   await page
     .waitForFunction(() => /KNIFE REPORT/i.test(document.body.innerText), { timeout: 10000 })
     .catch(() => null);
@@ -157,6 +168,8 @@ for (const [id, swap, dish, food] of CASES) {
   const before = await readSave(page);
   await clickButton(page, /^Serve to /);
   await sleep(2500);
+  await sweepCash(page); // (the pay lies on the table until it is collected, since 2026-10-31)
+  await sleep(800);
   const after = await readSave(page);
   const added = settlements(after).slice(settlements(before).length);
   const moved = (after.economyLedger ?? []).slice((before.economyLedger ?? []).length);
@@ -170,6 +183,7 @@ for (const [id, swap, dish, food] of CASES) {
       !inOven.clip &&
       inOven.title === `Baking ${dish}` &&
       baguetteTray(inOven) &&
+      topped &&
       report.report &&
       !report.oven &&
       paidOnce,

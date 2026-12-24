@@ -769,7 +769,7 @@ console.log("E. Wiring");
   const game = read("src/components/kc/festival/FestivalGame.tsx");
   assert(
     /PauseManager\.subscribe\(setHeld\)/.test(game) &&
-      /paused \|\| held \|\| phase !== "play"/.test(game) &&
+      /paused \|\| held \|\| rescue !== null \|\| phase !== "play"/.test(game) &&
       /Math\.min\(100, now - last\)/.test(game),
     "E7: the round waits for the platform's and ads' pause, and a hidden tab never makes food jump",
   );

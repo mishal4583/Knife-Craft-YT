@@ -1,14 +1,23 @@
 // The plating skip guard (developer report 2026-10-08: "when you tap one extra after cutting the
 // plating and chef taking animation skips automatically, the sound while it skips is very annoying").
-// Level 3 in the built game (re-baselined 2026-10-18 for the 150-level campaign: Level 3 uses
+// Level 2 in the built game (since 2026-12-24; before: Level 3, re-baselined 2026-10-18 for the 150-level campaign: Level 3 uses
 // real stock, so the fridge holds its tomato and cucumber, and the Pre-Service Check's START
 // begins the service):
-//   1. baseline: the last cut, no more taps: time until the cooking clip appears;
-//   2. an extra tap 150 ms after the last cut does NOT skip: the clip comes at the baseline time;
-//   3. a deliberate tap 1.8 s after the last cut still fast-forwards the plating (clip sooner);
+//   1. baseline: the last cut, no more taps: time until the stove appears;
+//   2. an extra tap 150 ms after the last cut does NOT skip: the stove comes at the baseline time;
+//   3. a deliberate tap 1.8 s after the last cut still fast-forwards the plating (stove sooner);
 //   4. that skipped plating plays no plate chimes (no oscillator started once the skip tap is in).
 // Prints PASS/FAIL per check and exits 1 on any failure.
-import { MOVED_IN_BUSINESS, launch, boot, seedSave, sleep, clickButton } from "./harness.mjs";
+import {
+  MOVED_IN_BUSINESS,
+  REQUIRED_PLAYS_DONE,
+  ROUTINE_DONE_DAY_1,
+  launch,
+  boot,
+  seedSave,
+  sleep,
+  clickButton,
+} from "./harness.mjs";
 import { CX, CY, HALF_W, playToReport, stepInfo } from "./solver.mjs";
 
 const results = [];
@@ -28,8 +37,8 @@ await page.evaluateOnNewDocument(() => {
     return orig.apply(this, a);
   };
 });
-const clipShown = () =>
-  document.querySelector('[data-testid="cooking-clip"]')?.getAttribute("aria-hidden") === "false";
+// RULE CHANGE (developer 2026-12-24): the stove opens where the cooking film did.
+const clipShown = () => !!document.querySelector('[data-testid="cook-step"]');
 const tapAt = async (x, y) => {
   await page.mouse.move(x, y);
   await page.mouse.down();
@@ -37,35 +46,52 @@ const tapAt = async (x, y) => {
   await page.mouse.up();
 };
 const food = Object.fromEntries(
-  ["tomato", "cucumber", "carrot"].map((id) => [
+  ["tomato", "cucumber", "carrot", "potato"].map((id) => [
     id,
-    { ingredientId: id, quantity: 6, unitCost: 0, purchaseDay: 1 },
+    { ingredientId: id, quantity: 9, unitCost: 0, purchaseDay: 1 },
   ]),
 );
 const save = seedSave({
-  business: { ...MOVED_IN_BUSINESS, inventory: food },
+  // Repaired 2026-12-24: Level 2's dish (the seed was older than the required first games and the new campaign).
+  business: {
+    ...MOVED_IN_BUSINESS,
+    ...REQUIRED_PLAYS_DONE,
+    ...ROUTINE_DONE_DAY_1,
+    staff: { hiredRoles: ["server", "cashier"] },
+    refrigerator: { refrigeratorId: "professional-refrigerator" },
+    inventory: food,
+  },
   settings: { sound: true, music: false, reducedMotion: false },
   levelProgress: {
-    currentLevelId: "level-3",
-    highestUnlockedLevelId: "level-3",
-    completedLevelIds: ["level-1", "level-2"],
+    currentLevelId: "level-2",
+    highestUnlockedLevelId: "level-2",
+    completedLevelIds: ["level-1"],
+    campaignVersion: 4,
   },
   story: { introDone: true, milestoneMask: 0, finaleSeen: false },
 });
 
-/** Plays Level 3 to one cut before the end, makes the last cut, then `extraTapAfter` ms later one more tap (or none). Returns ms from the last cut to the clip, and oscillators started after the extra tap. */
+/** Plays Level 2 to one cut before the end, makes the last cut, then `extraTapAfter` ms later one more tap (or none). Returns ms from the last cut to the clip, and oscillators started after the extra tap. */
 async function run(extraTapAfter) {
   await boot(page, save);
-  await clickButton(page, /Prepare$/);
+  await clickButton(page, /^Open for service$/);
   await sleep(800);
   // the restaurant build opens the day first
   await clickButton(
     page,
     /^((?:OPEN THE RESTAURANT|🚪 Open restaurant)|(?:START SERVICE|🔥 Start service))$/,
   );
-  await page.waitForFunction(() => /·\s*\d+\/\d+\s+[a-z-]+/i.test(document.body.innerText), {
-    timeout: 30000,
-  });
+  await page
+    .waitForSelector('[data-testid="service-floor"][data-mode="arrive"]', { timeout: 15000 })
+    .catch(() => null);
+  await sleep(1500);
+  await page.evaluate(() => document.querySelector('[data-testid="service-floor"]')?.click());
+  await page.waitForFunction(
+    () => /·\s*(?:\d+\/\d+\s+[a-z-]+|\d+% peeled)/i.test(document.body.innerText),
+    {
+      timeout: 30000,
+    },
+  );
   // last step, one cut to go
   const r = await playToReport(page, {
     until: () => {
@@ -87,10 +113,8 @@ async function run(extraTapAfter) {
     await sleep(1200);
     s = await stepInfo(page);
   }
-  // The HUD keeps its last count once the level is done; the clip is mounted (hidden) from PLATING_STARTED.
-  const plating = await page.evaluate(
-    () => !!document.querySelector('[data-testid="cooking-clip"]'),
-  );
+  // The HUD keeps its last count once the level is done; a stove already up means the queued tap finished it.
+  const plating = await page.evaluate(clipShown);
   if (plating || s.n !== s.m - 1) return null;
   await tapAt(CX - HALF_W + ((s.n + 0.5) / s.m) * 2 * HALF_W, CY);
   const t0 = Date.now();
@@ -117,7 +141,7 @@ async function measured(extraTapAfter) {
 const base = await measured(null);
 const extra = await measured(150);
 const skip = await measured(1800);
-check("1 baseline: the last cut → plating → chef takes the plate → clip", base.ms > 2000, base);
+check("1 baseline: the last cut → plating → chef takes the plate → stove", base.ms > 2000, base);
 check(
   "2 an extra tap 150 ms after the last cut does not skip the plating",
   extra.ms >= base.ms - 400,

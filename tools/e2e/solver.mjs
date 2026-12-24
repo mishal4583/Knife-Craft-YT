@@ -55,6 +55,42 @@ export async function stepInfo(page) {
   });
 }
 
+/** One tap at what the stove's instruction points to, with the mouse on the real button. Null while there is nothing to do but watch. */
+export async function cookTap(page) {
+  const at = await page.evaluate(() => {
+    const g = document.querySelector('[data-testid="cook-game"]');
+    if (!g || g.dataset.ready !== "1" || g.dataset.served === "1") return null;
+    const { target, targetId } = g.dataset;
+    const el =
+      target === "step"
+        ? document.querySelector(".ck-now")
+        : target === "item" || target === "ware"
+          ? document.querySelector(`[data-testid="cook-${target}-${targetId}"]`)
+          : target === "plate" || target === "bell"
+            ? document.querySelector(`[data-testid="cook-${target}"]`)
+            : null;
+    if (!el) return null;
+    const r = el.getBoundingClientRect();
+    return { id: el.dataset.testid, x: r.left + r.width * 0.45, y: r.top + r.height * 0.45 };
+  });
+  if (!at) return null;
+  await page.mouse.click(at.x, at.y);
+  return at.id;
+}
+
+/** Waits for the stove (it opens when the bread is out of the oven, or after the last cut) and cooks the dish through. False if it never opened. */
+export async function cookDish(page, { waitMs = 15000, maxMs = 60000 } = {}) {
+  const up = await page
+    .waitForSelector('[data-testid="cook-step"]', { timeout: waitMs })
+    .catch(() => null);
+  const end = Date.now() + maxMs;
+  while (up && Date.now() < end && (await page.$('[data-testid="cook-step"]'))) {
+    await cookTap(page);
+    await sleep(220);
+  }
+  return !!up;
+}
+
 async function tap(page, x, y) {
   await page.mouse.move(x, y);
   await page.mouse.down();
@@ -163,6 +199,13 @@ export async function playToReport(
         );
       }
       await sleep(150);
+      continue;
+    }
+    // Real cooking (2026-12-24): after the last cut the dish is cooked at the stove — do what its instruction says, like a player.
+    if (await page.evaluate(() => !!document.querySelector('[data-testid="cook-step"]'))) {
+      if (log[log.length - 1] !== "cook") log.push("cook");
+      await cookTap(page);
+      await sleep(220);
       continue;
     }
     // Phase 2 (2026-10-21; the cloth since 2026-10-24): a messy board offers the

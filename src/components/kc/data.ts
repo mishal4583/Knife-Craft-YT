@@ -1,3 +1,4 @@
+import type { CookTestScreen } from "@/game/config/cookTest";
 // The `Knife` type + `KNIVES` mock array used to live here (owned/price/
 // stats hardcoded per entry, disconnected from SaveManager). Phase 8
 // replaced it with one authoritative catalog — see
@@ -58,6 +59,10 @@ export type ScreenId =
   | "dessert-run"
   /** The Festival Fast Food Competition: the fifteen festivals and their rounds (game/festival). Opens at Level 5 (FESTIVAL_FIRST_LEVEL). */
   | "festival"
+  /** The stove (real cooking) try-out, opened only by ?cook=1 (game/cooking/cookLine.ts); the levels cook in Preparation. */
+  | "cook"
+  /** The Mini-games sheet's cooking test: one level's dish, for testing only (config/cookTest.ts). */
+  | CookTestScreen
   /** Kitchen Dispatch (sliding ingredient crates) phone-feel preview; not yet connected to the daily routine. */
   | "kitchen-dispatch"
   /** Fridge Check practice: the closing-night inspection on the real stock, free play with no reward (restaurant/fridgeCheck.ts). */

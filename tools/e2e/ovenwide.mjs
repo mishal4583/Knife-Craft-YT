@@ -9,7 +9,7 @@
 //   6. no console errors.
 // Prints PASS/FAIL per check and exits 1 on any failure.
 import { MOVED_IN_BUSINESS, launch, boot, seedSave, sleep, shot, clickButton } from "./harness.mjs";
-import { playToReport, geometryFromCanvas } from "./solver.mjs";
+import { cookDish, playToReport, geometryFromCanvas } from "./solver.mjs";
 
 const results = [];
 const check = (id, ok, detail) => {
@@ -107,6 +107,7 @@ const oven = () =>
       btnH: b ? Math.round(b.height) : null,
       btnOn: b ? b.top >= 0 && b.bottom <= innerHeight && b.right <= innerWidth : null,
       panelLeftShare: panel ? Math.round((panel.left / innerWidth) * 100) / 100 : null,
+      panelBottomShare: panel ? Math.round((panel.bottom / innerHeight) * 100) / 100 : null,
       panelOn: panel
         ? panel.top >= 0 && panel.bottom <= innerHeight && panel.right <= innerWidth
         : null,
@@ -121,7 +122,7 @@ await sleep(1200);
 const first = await oven();
 await shot(page, "ovenwide-1-in");
 check(
-  "1 in a 1280x720 window the oven step plays the wide film full frame (no skip), the controls in a bottom-right panel clear of the middle, a 48 px button on screen",
+  "1 in a 1280x720 window the oven step plays the wide film full frame (no skip), the controls in a top-right panel over the flames, never over the loaf in the lower half (RULE CHANGE 2026-12-24, was bottom right), a 48 px button on screen",
   cut.stopped &&
     !!first &&
     first.wide &&
@@ -131,7 +132,8 @@ check(
     first.btnH >= 47.5 &&
     first.btnOn &&
     first.panelOn &&
-    first.panelLeftShare >= 0.7,
+    first.panelLeftShare >= 0.7 &&
+    first.panelBottomShare <= 0.5,
   first,
 );
 
@@ -171,16 +173,19 @@ check(
   out?.state === "done" && out.result === "Golden and crisp!",
   out,
 );
+// RULE CHANGE (developer 2026-12-24, real cooking): the baked bread is topped at the stove before the Knife Report.
+const topped = await cookDish(page);
 await page
   .waitForFunction(() => /KNIFE REPORT/i.test(document.body.innerText), { timeout: 10000 })
   .catch(() => null);
 check(
   "4b then the Knife Report, no oven left",
-  await page.evaluate(
-    () =>
-      /KNIFE REPORT/i.test(document.body.innerText) &&
-      !document.querySelector('[data-testid="oven-step"]'),
-  ),
+  topped &&
+    (await page.evaluate(
+      () =>
+        /KNIFE REPORT/i.test(document.body.innerText) &&
+        !document.querySelector('[data-testid="oven-step"]'),
+    )),
 );
 
 // ---------- other windows (a fresh bake each) ----------

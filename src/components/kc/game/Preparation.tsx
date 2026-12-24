@@ -1,6 +1,6 @@
 import type { AfterServeChip } from "@/game/restaurant/afterServe";
 import { REPUTATION } from "@/game/restaurant/reputation";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { paidLevelReward } from "@/game/levels/levelRewards";
 import { GameBridge, type GameBridgeEvent } from "@/game/GameBridge";
 import { PauseManager } from "@/game/PauseManager";
@@ -72,8 +72,10 @@ import { GameViewport } from "./GameViewport";
 import { GameHUD } from "./GameHUD";
 import { CutResultPanel } from "./CutResultPanel";
 import { KnifeReport } from "./KnifeReport";
-import { CookingClip } from "./CookingClip";
-import { dishKindFor } from "@/game/recipes/dishKind";
+import { CookStep } from "../cooking/CookStep";
+import { warmStoveArt } from "../cooking/stoveDraw";
+import { cookRecipe } from "@/game/cooking/cookRecipes";
+import type { CookResult } from "@/game/cooking/cookLine";
 import { taughtTechniques, showsBeginnerHint, COACH_TEXT, CUT_WAYS } from "@/game/coaching";
 import { GameAdButton } from "@/components/kc/ads/GameAdButton";
 import { NO_GAME_ADS, type GameAdsApi } from "@/game/ads/gameAds";
@@ -290,6 +292,8 @@ export function Preparation({
     };
     /** Phase 2: told when the player starts / stops other work here (cleaning the board) — the door clock waits meanwhile. */
     onOtherWork?: (busy: boolean) => void;
+    /** A campaign level the player has finished before: the cook may do the cooking. */
+    replay?: boolean;
     /** Phase 9C (restaurant/serviceSupplies.ts orderServiceFor): this customer takes a parcel — no table, a bag at the door. */
     takeaway?: boolean;
     /** Phase 9B: who carries the plate — the hired Server, otherwise the cook. */
@@ -369,7 +373,7 @@ export function Preparation({
    * painting. Presentation only; absent: no floor (the classic game).
    */
   floor?: { stage: KitchenMapArtStage; mapUrl: string; reducedMotion: boolean };
-  /** Transformation Phase C (restaurant build): the interactive oven replaces the cooking film for its recipes (ovenStep.ts). */
+  /** Transformation Phase C (restaurant build): the bread dishes bake in the interactive oven (ovenStep.ts) before they are topped at the stove. */
   ovenCooking?: boolean;
 }) {
   const landscape = useLandscape();
@@ -435,8 +439,13 @@ export function Preparation({
     ...(s.destination ? { destination: s.destination } : {}),
   }));
   const firstStep = steps[0]!;
-  // Phase C: this dish is baked in the interactive oven instead of the film.
+  // Phase C: this dish's bread is baked in the interactive oven first.
   const ovenStep = !!ovenCooking && ovenStepFor(view.recipeId);
+  /** How the dish is cooked at the stove (cookRecipes.ts); null only for a dish the kitchen does not know. */
+  const cookPlan = useMemo(() => cookRecipe(view.recipeId), [view.recipeId]);
+  useEffect(() => {
+    if (cookPlan) warmStoveArt(cookPlan);
+  }, [cookPlan]);
 
   const bridgeRef = useRef<GameBridge | null>(null);
   if (!bridgeRef.current) bridgeRef.current = new GameBridge();
@@ -665,21 +674,32 @@ export function Preparation({
     const t = window.setTimeout(() => setWalkOutNote(false), 3500);
     return () => window.clearTimeout(t);
   }, [walkedOut]);
-  // Phase 2 (developer 2026-10-30): cleaning the board is other work — the door clock waits.
-  const cleaningBoard = cleanupOffered && phase === "prep";
-  const onOtherWork = service?.onOtherWork;
-  useEffect(() => {
-    onOtherWork?.(cleaningBoard);
-  }, [cleaningBoard, onOtherWork]);
-  useEffect(() => () => onOtherWork?.(false), [onOtherWork]);
   // A peel step's progress (0–1) from the scene's PEEL_PROGRESS — HUD feedback only.
   const [peelFraction, setPeelFraction] = useState(0);
   const [paused, setPaused] = useState(false);
   const [result, setResult] = useState<CutResult | null>(null);
   const [rewardCoins, setRewardCoins] = useState(0);
-  // The cooking film after every dish: "off", buffering while the plate is
-  // plated ("ready"), then "playing" once the hands have taken it away.
-  const [cooking, setCooking] = useState<"off" | "ready" | "playing">("off");
+  // Real cooking after every dish (developer 2026-12-24): "off", "ready" while the plate is plated, then "baking" (the bread's oven) and
+  // "cooking" (the stove) once the hands have taken it away.
+  const [cooking, setCooking] = useState<"off" | "ready" | "baking" | "cooking">("off");
+  /** The stars this dish was cooked with. Cutting the same order again does not cook it twice. */
+  const [cooked, setCooked] = useState<CookResult | "skipped" | null>(null);
+  const cookedRef = useRef(cooked);
+  cookedRef.current = cooked;
+  const cookingDone = (result: CookResult | "skipped") => {
+    setCooked(result);
+    setCooking("off");
+    setPhase("result");
+  };
+  // At the stove nobody in the dining room loses patience (developer 2026-12-24).
+  const atTheStove = cooking === "baking" || cooking === "cooking";
+  // Phase 2 (developer 2026-10-30): cleaning the board is other work — the door clock waits.
+  const cleaningBoard = cleanupOffered && phase === "prep";
+  const onOtherWork = service?.onOtherWork;
+  useEffect(() => {
+    onOtherWork?.(cleaningBoard || atTheStove);
+  }, [cleaningBoard, atTheStove, onOtherWork]);
+  useEffect(() => () => onOtherWork?.(false), [onOtherWork]);
 
   const idealPaths = useRef<CutPath[]>([]);
   const playerPaths = useRef<CutPath[]>([]);
@@ -975,8 +995,11 @@ export function Preparation({
         // Phase 3 (C): the friendly inspector reads the restaurant as it is now.
         if (orderChaos.current === "inspection")
           setInspection(specialsRef.current?.inspect?.() ?? null);
-        // The chef cooks the dish (CookingClip), then the Knife Report.
-        setCooking("playing");
+        // The player cooks the dish, then the Knife Report.
+        if (cookedRef.current || (!ovenStep && !cookPlan)) {
+          setCooking("off");
+          setPhase("result");
+        } else setCooking(ovenStep ? "baking" : "cooking");
       }
     });
 
@@ -1786,27 +1809,26 @@ export function Preparation({
         />
       ) : null}
 
-      {cooking === "playing" && ovenStep ? (
+      {cooking === "baking" ? (
         <OvenStep
           dish={{ emoji: view.emoji, name: view.title }}
           tray={trayItemFor(view.recipeId)}
           reducedMotion={!!floor?.reducedMotion}
-          onDone={() => {
-            setCooking("off");
-            setPhase("result");
-          }}
+          onDone={() => (cookPlan ? setCooking("cooking") : cookingDone("skipped"))}
         />
       ) : null}
 
-      {cooking !== "off" && !ovenStep ? (
-        <CookingClip
-          playing={cooking === "playing"}
-          kind={dishKindFor(view.recipeId, view.title)}
-          {...(orderSpecials.chaos === "rush-hour" ? { rate: CHAOS.RUSH_CLIP_RATE } : {})}
-          onDone={() => {
-            setCooking("off");
-            setPhase("result");
+      {cooking === "cooking" && cookPlan ? (
+        <CookStep
+          recipe={cookPlan}
+          name={view.title}
+          reducedMotion={!!floor?.reducedMotion}
+          onPause={() => {
+            bridge.pauseGame();
+            levelPaused();
           }}
+          {...(service?.replay ? { onLetCook: () => cookingDone("skipped") } : {})}
+          onDone={cookingDone}
         />
       ) : null}
 
@@ -1816,6 +1838,7 @@ export function Preparation({
           stepName={steps.length > 1 ? "Preparation" : activeTechnique.name}
           result={result}
           previousBest={baselineBest.current}
+          {...(cooked && cooked !== "skipped" && cooked.cooked ? { cookStars: cooked.stars } : {})}
           specials={[
             ...specialsReportLines({
               chaos: orderSpecials.chaos,

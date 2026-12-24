@@ -424,6 +424,8 @@ while (Date.now() - t8 < 130_000 && (await data("phase")) !== "lost") await slee
 const lost = (await data("phase")) === "lost";
 if (lost) {
   await shot(page, "kitchendispatch-lost");
+  // (since 2026-12-24 the card ignores taps in its first half second)
+  await sleep(700);
   await page.click('[data-testid="kd-restart"]');
   await sleep(500);
   check(
@@ -756,6 +758,8 @@ const boughtAt = (n) => {
     { rows, doors, held },
   );
 }
+// (the browser remembers only 250 loaded files unless told otherwise; the toon art of 2026-12-23 fills that before the van opens, so its pictures were loaded but not listed)
+await page.evaluateOnNewDocument(() => performance.setResourceTimingBufferSize(3000));
 // K16: the painted cargo art (the developer's Van Cargo Assets): the crate skins, the door badges and the clipboard slip, an 8-door slip whole on its paper at every shape of window
 for (const [w, h] of [
   [320, 568],

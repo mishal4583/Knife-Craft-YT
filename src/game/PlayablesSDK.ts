@@ -152,6 +152,7 @@ export const AD_PLACEMENT = {
   festivalDouble: "festival_double",
   /** Rewarded (developer 2026-12-20): a festival power-up (Patience, Cook now, Freeze) that is used up, one more charge for an ad. Optional, no money. */
   festivalPower: "festival_power",
+  festivalRescue: "festival_rescue",
 } as const;
 export type InterstitialPlacement =
   typeof AD_PLACEMENT.levelCompleted | typeof AD_PLACEMENT.businessDayEnd;
@@ -191,7 +192,8 @@ export type RewardedPlacement =
   | typeof AD_PLACEMENT.cutGuide
   | typeof AD_PLACEMENT.floorPolish
   | typeof AD_PLACEMENT.festivalDouble
-  | typeof AD_PLACEMENT.festivalPower;
+  | typeof AD_PLACEMENT.festivalPower
+  | typeof AD_PLACEMENT.festivalRescue;
 /** The defaults (also the config's placementFallback values). */
 export const INTERSTITIAL_PLACEMENT: InterstitialPlacement = AD_PLACEMENT.levelCompleted;
 export const REWARDED_PLACEMENT: RewardedPlacement = AD_PLACEMENT.replayBonus;

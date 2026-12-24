@@ -241,9 +241,10 @@ const prep = fs.readFileSync(
   "utf8",
 );
 check(
-  "A5 cleaning the board on the service screen is other work",
+  "A5 cleaning the board and cooking at the stove (RULE CHANGE, developer 2026-12-24) are other work",
   /const cleaningBoard = cleanupOffered && phase === "prep";/.test(prep) &&
-    /onOtherWork\?\.\(cleaningBoard\)/.test(prep),
+    /const atTheStove = cooking === "baking" \|\| cooking === "cooking";/.test(prep) &&
+    /onOtherWork\?\.\(cleaningBoard \|\| atTheStove\)/.test(prep),
 );
 const skip = app.slice(
   app.indexOf("useEffect(() => {\n    if (!guestWalkedOut"),

@@ -1,4 +1,5 @@
 """
+SUPERSEDED 2026-12-24 by make-oven-bread-cartoon-video.py (the realistic film; running this overwrites the cartoon one).
 Builds the LANDSCAPE oven film (src/assets/video/oven-bread-wide.{mp4,webm} + oven-bread-wide-poster.webp) from the two clips the developer generated with Gemini
 (developer 2026-11-23: "take necessary frames from these videos because Gemini is not properly generating it, and integrate the oven game properly").
 Run: python scripts/make-oven-bread-wide-video.py   (needs ffmpeg on the PATH, numpy and opencv-python)

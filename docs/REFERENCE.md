@@ -2251,46 +2251,9 @@ finaleSeen }` — no new fields. QA `story-legacy-qa`; browser
   (`top-[13%]`) and wait for the Level Complete card (the finale and THE
   LAST PAGE still come first).
 - Intro screenshots: `playgama/screenshots/intro/`.
-- **Cooking clip** — after EVERY preparation, once the chef's hands have
-  carried the plate away (RECIPE_COMPLETED) and before the Knife Report,
-  `src/components/kc/game/CookingClip.tsx` plays one of six short chef
-  films, each 540×960 WebM + MP4 (~0.25–0.65 MB) with a `-poster.webp`:
-  **fruit-cup** (`chef-fruit.*`, 3.84 s, from `Fruit cups.mp4`: 2.13–4.46 s
-  spooning → 6.50–8.00 s honey drizzle), **salad** (`chef-salad.*`, 2.97 s,
-  from `Salads.mp4`), **plating** (`chef-plating.*`, 3.84 s, from
-  `Plating.mp4`: 1.42–3.25 s tomato slices into a bowl → 8.0–10.0 s herbs
-  and the pull-back over the plated counter), **curry-pot**
-  (`chef-curry.*`, 3.67 s, from `Curry.mp4`: 2.04–3.96 s spoon stirring the
-  curry → 6.04–7.79 s the chef over the big steaming pot), **bread**
-  (`chef-bread.*`, 4.0 s, from `Bread.mp4`: 3.0–7.0 s — tomato spooned
-  onto toasted bread, then hands finishing the crostini board) and
-  **chef-cooking** (stove,
-  `chef-cooking.*`, 3.75 s). `src/game/recipes/dishKind.ts` `dishKindFor(recipeId,
-name)` decides, in order: **fruit** (every ingredient a Fruit, or a
-  Business Dessert — 11 recipes, Level 84); **salad** ("Salad"/"Slaw" in the
-  dish/recipe name, or a Business Salad — 14 recipes, Level 10);
-  **curry** (curry, masala, chutney, minestrone, velouté, soup, French
-  onion, dal, stew in the name, or a Business Curry — 18 recipes,
-  Levels 51–69, Level 58);
-  **bread** (the recipe uses bread or a baguette, or bread, toast,
-  bruschetta or crostini in the name — 11 recipes, Levels 11–13, 18, 26,
-  29, 30, 49, 74, 80; e2e Level 11);
-  **cooked** (a Protein ingredient, a cooking word in the name — stir-fry,
-  wok, sauté, rings, gratin, bread, toast, bruschetta… — or a Business
-  Stir-Fry/Entree — 103 recipes, Level 36);
-  else **plated** (cut-and-plate dishes — 75 recipes incl. Levels 1–9). The clip
-  buffers from PLATING_STARTED, is
-  skippable (SKIP › or a tap, 800 ms guard), pauses with PauseManager,
-  (the plating and the chef taking the plate before it can be fast-forwarded
-  by a tap only from 1.2 s after the last action — `PLATING_SKIP_GUARD_MS`,
-  so an extra tap after the last cut does nothing — and a skipped plating
-  plays no plate chimes; browser `tools/e2e/platingskip.mjs`; the plate sound itself is a soft low sine phrase, at most one every 200 ms — HANDOFF 50),
-  is muted unless `AudioManager.soundAllowed`, and falls straight through
-  on error / stall / `prefers-reduced-motion`. All six sources carry the same
-  AI watermark (centre 600,1160 of 720×1280), painted out with ffmpeg
-  `delogo` (`x=562:y=1122:w=76:h=76`, then scale 540:960; H.264 crf 27 /
-  VP9 crf 38), and the SKIP › pill sits over that spot. Source uploads:
-  `gemini_generated_video_aa3f242a - Trim.mp4`, `Salads.mp4`, `Fruit cups.mp4`, `Plating.mp4`, `Curry.mp4`, `Bread.mp4` (on `main`).
+- **Cooking clip: REMOVED (developer 2026-12-24).** The six chef films, their wide versions and `CookingClip.tsx` / `FilmBackdrop.tsx` are gone (in git history up to `62f723c`); after
+  every preparation the player cooks the dish at the stove (see "The stove"). `recipes/dishKind.ts` stays: `dishService.ts` reads it. The plating and the chef taking the plate can still be
+  fast-forwarded by a tap only from 1.2 s after the last action (`PLATING_SKIP_GUARD_MS`; browser `tools/e2e/platingskip.mjs`), and a skipped plating plays no plate chimes.
 
 - **Beginner coaching** (`src/game/coaching.ts`) — a ghost demonstration
   on the board plus a how-to card. PreparationScene draws it
@@ -2447,8 +2410,8 @@ name)` decides, in order: **fruit** (every ingredient a Fruit, or a
   width): `.kc-prep [data-game-viewport]` is 0.912 × the height wide and 120 % tall
   (empty top and bottom cropped), right of the order card; the how-to / guide cards
   (`kc-prep-side`) sit under the order card, off the board; the HUD strip passes touches
-  through. Phaser reads the canvas box, so cuts land exactly. The cooking clip plays
-  whole in a 9:16 box over a blurred copy of its poster.
+  through. Phaser reads the canvas box, so cuts land exactly. (2026-12-24: the
+  stove has its own landscape layout.)
 - **Prep Rush:** `PrepRushScene` sizes the food, belt and bins by `min(width, height)`
   (portrait: the width, as before).
 - **Cleaning:** a job opens on its 16:9 painting when that painting shows it
@@ -2628,8 +2591,8 @@ remove anything important)."
   - Serve calls the existing `service.onServe` once, and the plate shows only for a real serve;
   - no save field; the Business Day still runs only after Level 150 (`businessDayAllowed`).
 - **Reduced Motion:** no walking, the end state at once. Any tap skips ahead, once.
-- **Cooking:** the existing cooking clip still plays after the cut. No new interactive
-  cooking step yet (proposal in `docs/reports/TRANSFORMATION-PHASEB-2026-10-25.md`).
+- **Cooking:** (since 2026-12-24 the player cooks every dish, see "The stove"; the older
+  proposal is (proposal in `docs/reports/TRANSFORMATION-PHASEB-2026-10-25.md`).
 - **Tests:** QA `service-floor-qa`; browser `tools/e2e/servicefloor.mjs` (F1–F8) and
   `servicefloorstages.mjs` (all six stages at 320/390/768, plus Reduced Motion). The shared
   e2e solver and phase4's `startOrder` tap through the arrival.
@@ -3028,7 +2991,7 @@ painted kitchens, wood/paper, Fraunces / Nunito / Caveat bundled locally).
 Touch targets ≥ 48 px. Test at 320×568, 360×640, 390×844, 430×900,
 768×1024. Do not add animation libraries or large assets; prefer CSS
 transform/opacity. No external fonts, video or network requests at runtime
-(only the Bridge CDN script); the bundled videos are the six cooking clips (§9).
+(only the Bridge CDN script); the only bundled video is the oven's bread film (§9).
 Text sizes (developer 2026-10-08 "a little more size", then 2026-10-09
 "a little too much — optimize, don't decrease too much"): the React UI's
 small text sits about halfway between the original and the first bump,
@@ -3590,6 +3553,16 @@ Not built (needs a design choice): a mini-game dare (D3). No mini-game is guaran
 
 `business.dessertCleared` (optional, no money) keeps the farthest dessert of the 50 the player WON (`business/dessertProgress.ts`; `freePlayWon` writes it, `DessertRunGame` reads it): Dessert Run opens on `dessertFrontier` = max(the player's own level's dessert, cleared + 1) and that dessert is unlocked in the picker. Paige's Notebook shows `Today's Dare` (`PaigeNotebook.tsx` `DareCard`) from the same `dareToday` the Kitchen reads, and answers through `handleDare`.
 
+## Festival difficulty and help (RULE CHANGE developer 2026-12-24; plan `docs/planning/FESTIVAL-DIFFICULTY-PLAN-2026-12-24.md`)
+
+- **Pace** (`festival/tiers.ts`): patience is `WAIT_S[festival][stage]`, the arrival gap `arriveMsOf` (8 s falling to about 3.3 s); neither comes from `PACES` any more. Waiting at once 2/2/3 (F1), 2/3/3 (F2-4),
+  3/3/3 (F5-12), 3/3/4 (F13-15). `lostAllowedOf(event, stage)`: 1 in F1-4 and in every third stage, 2 in the finals of F13-15, else 0. Tune only with `festival-human-qa` (human-like players in `scripts/festival-human.ts`).
+- **Free help after a loss** (`festival/assist.ts`): every festival, up to 2 steps, for the losses of the open stage only (`record.lostHere`, back to none when it is won); the Burger Festival keeps its own (5 steps, all its losses). The start card says so.
+- **Order help** (`kitchen.ts` `buildingFor`, `missingFrom`; the simulated player uses the same rule): what is on the plate is ticked on its order card, the plate wears the customer's number, the trays still needed glow
+  (not in the coached round). A tap on the chosen plate when nobody can use it takes a topping off.
+- **Star saver** (`festival/rescue.ts`, `StarSaver` in `FestivalGame.tsx`; ad `festival_rescue`): see Part E of the plan. **Final rush:** the last 3 customers of a round of 8 or more, combo steps count double.
+- Guards: `festival-human-qa` (`<part> <parts>` to split it), `festival-rescue-qa`, `festival-rival-qa` G, `tools/e2e/festivalhelp.mjs`.
+
 ## Festival stars (RULE CHANGE developer 2026-12-19: easier in early festivals, harder step by step)
 
 Stars (`festival/kitchen.ts` `resultOf`): 0 a loss; 1 a win; 2 a win with accuracy (perfect / cooked) at or above `pace.accuracyGoal`; 3 that too with at most `pace.lostAllowed` customers gone. `tiers.ts` sets both per festival and stage: `accuracyGoalOf` = 55 % + 4 per festival + 3 per stage up to 90 % (festival 10 on), `lostAllowedOf` = 1 for festivals 1 to 4, else 0; the timing relief (`gentle`, customers' gap +40 %, patience, food life and the perfect window) fades by festival 9 (`GENTLE_FESTIVALS`). The rival, customer counts, stations and pay do not move. Guard: `festival-rival-qa` G.
@@ -3691,3 +3664,14 @@ Audit and decisions: `docs/planning/GAME-ADS-AUDIT-2026-12-19.md`. The loss side
 ## Income card: the ad-bonus sheet like the Second Floor Income mock-up (developer 2026-12-21)
 
 `components/kc/ads/AdBonusSheet.tsx` is the one sheet of every ad bonus; it is dressed as a gold-framed cream card (`adBonusSheet.css`, every class `ab-`): a picture over a green ribbon, the red round close button (`public/poster/close.webp`), the amount in a gold pill, a green main button, a gold ad button (still `📺 Watch ...`, still `data-ad-rep`), a cream Later / No thanks. The welcome-back card is the mock-up itself: ribbon "Second Floor Income" (when the floor holds money), the moon, "Welcome back!", the free total (floor + tables; the ad's extra only on its own button), coins on the left and the money sack on the right (`incomeArt.ts`: painted pieces in `public/business/incomecard/` listed in `INCOME_ART_FILES`, small icons from `public/icons` until then). It sits in `FitInBox`, closes with Esc through `useEscapeClose` and with the X, neither while an ad is on screen. Presentation only. Plan and the Codex prompt for the three painted pieces: `docs/planning/INCOME-CARD-PLAN-2026-12-21.md`. Guards: `income-card-qa`, `tools/e2e/incomecard.mjs`, `welcomeback.mjs`, `adbonuses.mjs`.
+
+## The stove: real cooking (developer 2026-12-24; plan `docs/planning/REAL-COOKING-PLAN-V2-2026-12-24.md`, steps 1-5)
+
+Every dish of the game is cooked or plated by the player after the last cut, where the films were. It never changes the knife grade, the pay or the stock, and a dish is always finished.
+- **In a level** (`Preparation.tsx`, `cooking` = off / ready / baking / cooking): a bread dish bakes in `OvenStep` first, then `CookStep.tsx` opens the stove; then the Knife Report, with a "Cooking" stars chip only when something was cooked (a cold plate has none). The door clock waits (`onOtherWork`). "Prepare Again" does not cook twice and keeps the stars. A level finished before has a Skip button. Dishes made by the Prep Cook or auto service open no stove. The stars are not saved (plan step 6).
+- **Recipes** `game/cooking/cookRecipes.ts`: one `METHODS` table (grill, pan, wok, pot, boil, fry, oven, toast; the rest is cold) and one build rule a method turn a campaign recipe's cut ingredients into at most 8 steps (`cookRecipe(id)`, memoised). A new dish needs a method there and its foods in `COOK_FOODS` / `FOODS`; `cook-line-qa` R fails until its pictures exist.
+- **Rules** `game/cooking/cookLine.ts` (pure: `act` / `tick` / `guideOf` / `resultOf`). Food goes raw -> golden -> over -> burnt. Grill pieces are flipped once and taken off; a pan or wok needs oil, warms for `HOT_MS`, and food left untossed for `STICK_MS` sticks. Water, stock and frying oil fill the pot (`WET_RATE`; nothing sticks in them; a sauce simmers `SIMMER_MS`). Toast is laid first (`base`), a cold plate is dressed last. Raw food cools the pan: what is golden browns at `COOL_RATE` until everything is cooked. Burnt food is binned and its tray refills (time only). Three stars = golden 0.93 or more, nothing burnt, stuck at most once.
+- **Screen** `components/kc/cooking/`: `CookGame.tsx` (buttons, sounds, clock; stops with `PauseManager`; shown once its pictures are in), `stoveLayout.ts` (where everything stands, upright / small / landscape), `stoveDraw.ts` (the canvas), `CookStep.tsx` (in a level), `CookScreen.tsx` (the try-out, `?cook=1..11`), `cook.css` (`ck-`).
+- **The kitchen** (developer 2026-12-24: "matching to a real restaurant and our restaurant kitchen in the map as well as our kitchen cutting area"): the map's cooking line at full size. `drawRoom` paints it once on its own canvas, `drawStove` draws only what moves.
+- **Art** three scripts, run in this order -> `public/cook/`: `make-cook-art.py` (from the festival art), `make-cook-line-art.py` (Codex's pans, vegetables and strips; the room), `make-cook-food-art.py` (every other food, the trays, oven, bowl). Food without a Codex sheet in `Cook Assets/` uses a stand-in made from the game's own pictures; the script prints which. Prompts: `docs/planning/REAL-COOKING-CODEX-PROMPTS-2026-12-24.md`.
+- **Guards** `cook-line-qa` (all 222 dishes: contents, pictures, no raw meat, always finishable, star bands for simulated newcomers, average and skilled players), `tools/e2e/cooklevel.mjs` (real levels), `tools/e2e/cookline.mjs` (the try-out, seven window sizes), `cookshots.mjs` (pictures only). Every browser test that plays a level cooks through `solver.mjs` `cookTap`.

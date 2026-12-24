@@ -17,6 +17,9 @@
  *     RULE CHANGE 2026-12-19 (developer: "make the festival little easy to score 3 stars in early festivals and gradually increase the difficulty"; a 78 % perfect round
  *     stayed at one star against a 79 % goal): the goal starts at 55 % (+4 a festival, +3 a stage) and reaches 90 % at festival 10; the relief lasts to festival 9 and
  *     the perfect window grows 40 % (was 25 %) in festival 1
+ *     RULE CHANGE 2026-12-24 (developer, a play test: "customers are coming too fast ... add more time for customers patience"): how long customers wait (`WAIT_S`) and how far
+ *     apart they come (`arriveMsOf`) are set stage by stage, no longer read from the table; `festival-human-qa` proves them with human-like players. A third stage forgives one
+ *     customer who left in every festival, the last three finals two
  *
  * Run: npx tsx scripts/festival-rival-qa.mts
  */
@@ -308,11 +311,18 @@ console.log("E. The stages");
       (p, i) => p.arriveMs > raw(1, i + 1).arriveMs && p.overMs > raw(1, i + 1).overMs,
     ) &&
       grid[GENTLE_FESTIVALS - 1]!.every(
-        (p, i) =>
-          p.arriveMs === raw(GENTLE_FESTIVALS, i + 1).arriveMs &&
-          p.overMs === raw(GENTLE_FESTIVALS, i + 1).overMs,
+        (p, i) => p.overMs === raw(GENTLE_FESTIVALS, i + 1).overMs,
+      ) &&
+      // RULE CHANGE 2026-12-24: the arrival gap is its own line, falling a little every festival and every stage, and never as short as the table's
+      grid.every((row, e) =>
+        row.every(
+          (p, s) =>
+            p.arriveMs > raw(e + 1, s + 1).arriveMs &&
+            (s === 0 || p.arriveMs < row[s - 1]!.arriveMs) &&
+            (e === 0 || p.arriveMs < grid[e - 1]![s]!.arriveMs),
+        ),
       ),
-    "G2: festival 1 is slower and kinder than the table; festival 9 is the table exactly (RULE CHANGE 2026-12-19, was 8)",
+    "G2: festival 1 is slower and kinder than the table; from festival 9 food spoils as in the table; customers come a little faster every festival, never as fast as the table",
   );
   assert(
     JSON.stringify(grid[0]!.map((p) => p.accuracyGoal)) === "[0.55,0.58,0.61]" &&
@@ -350,29 +360,38 @@ console.log("E. The stages");
 
   // RULE CHANGE 2026-12-19: one customer may leave in the first four festivals and the round still earns its third star
   const fest = (n: number) => FESTIVAL_EVENTS[n - 1]!;
-  const probe = (n: number, lost: number) => {
-    const round = fest(n).round!(paceOfStage(fest(n), 3), 7);
+  const probe = (n: number, lost: number, stage = 3) => {
+    const round = fest(n).round!(paceOfStage(fest(n), stage), 7);
     const run = playRound(round, 400);
     const state = { ...run.state, lost };
     return { round, stars: resultOf(round, state, 0).stars };
   };
   assert(
-    lostAllowedOf(1) === 1 &&
-      lostAllowedOf(LENIENT_FESTIVALS) === 1 &&
-      lostAllowedOf(LENIENT_FESTIVALS + 1) === 0,
-    "G6: one customer may leave in the first four festivals, none from the fifth (it tightens as the festivals pass)",
+    lostAllowedOf(1, 1) === 1 &&
+      lostAllowedOf(LENIENT_FESTIVALS, 1) === 1 &&
+      [1, 2].every((s) => lostAllowedOf(LENIENT_FESTIVALS + 1, s) === 0) &&
+      [1, 2].every((s) => lostAllowedOf(15, s) === 0) &&
+      lostAllowedOf(LENIENT_FESTIVALS + 1, 3) === 1 &&
+      lostAllowedOf(12, 3) === 1 &&
+      lostAllowedOf(13, 3) === 2 &&
+      lostAllowedOf(15, 3) === 2,
+    "G6: one customer may leave in the first four festivals; from the fifth none in stages 1 and 2, one in the third, two in the last three finals (RULE CHANGE 2026-12-24)",
   );
   const early = probe(2, 1);
-  const late = probe(5, 1);
+  const late = probe(5, 1, 2);
   assert(
     early.stars === 3 && (early.round.pace.lostAllowed ?? 0) === 1 && probe(2, 2).stars === 2,
     "G7: in festival 2 one customer who left still gives three stars, two give two",
     { early: early.stars, two: probe(2, 2).stars },
   );
   assert(
-    late.stars === 2 && probe(5, 0).stars === 3 && (late.round.pace.lostAllowed ?? 0) === 0,
-    "G8: from festival 5 any customer who left keeps the round at two stars (the old rule)",
-    { late: late.stars, none: probe(5, 0).stars },
+    late.stars === 2 &&
+      probe(5, 0, 2).stars === 3 &&
+      (late.round.pace.lostAllowed ?? 0) === 0 &&
+      probe(5, 1).stars === 3 &&
+      probe(5, 2).stars === 2,
+    "G8: from festival 5 any customer who left keeps stages 1 and 2 at two stars; the third stage forgives one, not two (RULE CHANGE 2026-12-24)",
+    { late: late.stars, none: probe(5, 0, 2).stars, final: [probe(5, 1).stars, probe(5, 2).stars] },
   );
   let three2 = 0;
   for (let k = 1; k <= N; k++) {

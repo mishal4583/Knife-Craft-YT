@@ -20,8 +20,6 @@ import {
   landscapeKitchenArt,
   landscapeLoadingArt,
   landscapeDiningArt,
-  landscapeClipArt,
-  type ClipId,
   landscapeMapArt,
   landscapeSecondFloorArt,
   landscapeStoryArt,
@@ -61,15 +59,6 @@ const STAGES = [
   "flourishing-cafe",
   "grand",
 ] as const;
-const CLIPS: ClipId[] = [
-  "chef-cooking",
-  "chef-salad",
-  "chef-fruit",
-  "chef-plating",
-  "chef-curry",
-  "chef-bread",
-  "oven-bread",
-];
 const SCENES = ["scene1", "scene2", "scene3A", "scene3B", "scene3C", "scene4", "scene5"];
 const all = [
   ...GAMES.map((g) => landscapeGameArt(g)),
@@ -79,14 +68,14 @@ const all = [
   ...SCENES.map((s) => landscapeStoryArt(s)),
   landscapeLoadingArt(),
   ...STAGES.map((s) => landscapeDiningArt(s)),
-  ...CLIPS.map((c) => landscapeClipArt(c)),
 ].map(rel);
 
 console.log("A. The set is complete");
 const missing = all.filter((f) => !fs.existsSync(path.join(ROOT, "public", f)));
 assert(
-  all.length === 44 && new Set(all).size === 44 && missing.length === 0,
-  "A1: 44 distinct pictures (10 games, 6 Kitchens, 7 maps, 7 scenes, loading, 6 dining rooms, 7 film backgrounds), all in public/landscape-art/true",
+  // RULE CHANGE (developer 2026-12-24, real cooking): the seven cooking-film backgrounds went with the films (44 -> 37).
+  all.length === 37 && new Set(all).size === 37 && missing.length === 0,
+  "A1: 37 distinct pictures (10 games, 6 Kitchens, 7 maps, 7 scenes, loading, 6 dining rooms), all in public/landscape-art/true",
   missing,
 );
 
@@ -221,11 +210,10 @@ console.log("\nD. Everything else");
   );
   assert(
     // RULE CHANGE (developer 2026-11-23: the landscape oven film arrived, composed from the two Gemini clips): the oven film is no longer a portrait film in the middle of a
-    // painted oven picture; the 16:9 film (oven-bread-wide.*) covers the window and the controls sit over it. The cooking films' portrait path keeps its matching picture.
-    /landscapeClipArt\(CLIP_ART\[kind\]\)/.test(read("src/components/kc/game/CookingClip.tsx")) &&
-      /oven-bread-wide\.webm/.test(read("src/components/kc/game/OvenStep.tsx")) &&
+    // painted oven picture; the 16:9 film (oven-bread-wide.*) covers the window and the controls sit over it.
+    /oven-bread-wide\.webm/.test(read("src/components/kc/game/OvenStep.tsx")) &&
       !/FilmBackdrop/.test(read("src/components/kc/game/OvenStep.tsx")),
-    "D7: each portrait cooking film sits in the middle of its own matching wide picture; the oven film is the full-frame 16:9 film",
+    "D7: the oven film is the full-frame 16:9 film",
   );
   assert(
     // RULE CHANGE (developer 2026-11-22: "use this image as the loading screen"): the wide loading screen is the ONE finished picture loading/wide.webp (scripts/make-loading-wide.py)
@@ -236,24 +224,13 @@ console.log("\nD. Everything else");
       fs.existsSync(path.join(ROOT, "public", "loading", "wide.webp")),
     "D5: the loading screen is the finished wide picture (with the real fill over its empty track) in a wide window only",
   );
-  // Developer 2026-11-21: the Gemini-made 16:9 cooking films (scripts/make-wide-cooking-videos.py): played full frame in a landscape window by the kinds that have one.
-  const clip = read("src/components/kc/game/CookingClip.tsx");
-  const wideKinds = ["fruit", "salad"];
+  // RULE CHANGE (developer 2026-12-24, "start building for all the levels"): the six cooking films are gone; the player cooks at the stove, which has its own landscape layout.
+  const stove = read("src/components/kc/cooking/stoveLayout.ts");
   assert(
-    wideKinds.every(
-      (k) =>
-        new RegExp(`${k}: \{ webm: ${k}WideWebm, mp4: ${k}WideMp4, poster: ${k}WidePoster \}`).test(
-          clip,
-        ) &&
-        ["webm", "mp4"].every((e) =>
-          fs.existsSync(path.join(ROOT, "src/assets/video", `chef-${k}-wide.${e}`)),
-        ) &&
-        fs.existsSync(path.join(ROOT, "src/assets/video", `chef-${k}-wide-poster.webp`)),
-    ) &&
-      /const wide = landscape \? WIDE_CLIPS\[kind\] : undefined/.test(clip) &&
-      /data-testid="cooking-clip-wide"/.test(clip) &&
-      /<FilmBackdrop/.test(clip),
-    "D8: a landscape window plays the wide film FULL FRAME for the fruit and salad kinds (files built); the other kinds keep the portrait film on its backdrop; an upright phone keeps the portrait film",
+    /landscape|wide/i.test(stove) &&
+      fs.existsSync(path.join(ROOT, "public/cook/wall-wide.webp")) &&
+      !fs.readdirSync(path.join(ROOT, "src/assets/video")).some((f) => !/^oven-bread/.test(f)),
+    "D8: the stove has a landscape layout and its own wide wall; the only film left is the oven's bread",
   );
 }
 

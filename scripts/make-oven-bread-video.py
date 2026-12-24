@@ -1,4 +1,5 @@
 """
+SUPERSEDED 2026-12-24 by make-oven-bread-cartoon-video.py (the realistic film; running this overwrites the cartoon one).
 Builds the oven step's bread film (src/assets/video/oven-bread.{mp4,webm} + poster) from the developer's source clip Bread.mp4 (root, 720x1280,
 10 s, AI-generated). Run: python scripts/make-oven-bread-video.py   (needs ffmpeg on the PATH)
 

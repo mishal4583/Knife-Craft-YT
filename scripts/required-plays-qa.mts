@@ -394,6 +394,20 @@ console.log("G. The Burger Festival's safety net");
       assistSteps(winBurger(many, 1), "burger", 1) === 0,
     "G2: a step a lost round, capped; no other festival, and never a stage already won",
   );
+  // RULE CHANGE (developer 2026-12-24): every other festival helps too, two steps at most, for the losses of that stage only
+  const pizza = (s: SaveData, won: boolean, stage: number) =>
+    recordFestivalRound(s, "pizza", { score: 0, stars: won ? 1 : 0, won, stage });
+  const two = pizza(pizza(pizza(fresh, false, 1), false, 1), false, 1);
+  const on = pizza(two, true, 1);
+  assert(
+    assistSteps(pizza(fresh, false, 1), "pizza", 1) === 1 &&
+      assistSteps(two, "pizza", 1) === 2 &&
+      assistSteps(on, "pizza", 1) === 0 &&
+      assistSteps(on, "pizza", 2) === 0 &&
+      assistSteps(pizza(on, false, 1), "pizza", 2) === 0 &&
+      assistSteps(pizza(on, false, 2), "pizza", 2) === 1,
+    "G2b: another festival eases only the stage that was lost, and winning it ends the help",
+  );
   const run = (reaction: number, seed: number) => {
     let save = fresh;
     let tries = 0;

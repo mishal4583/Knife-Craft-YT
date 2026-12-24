@@ -1,4 +1,4 @@
-import { useId, type ReactNode } from "react";
+import { useState, useId, type ReactNode } from "react";
 import { requestGameLeaveBreak } from "@/game/ads/adBreaks";
 import { cn } from "@/lib/utils";
 import { useLandscape } from "@/components/kc/game/layoutMode";
@@ -206,6 +206,9 @@ function Btn({
   );
 }
 
+/** The card opens over the board the player is still tapping: a press this soon after it appears was meant for the game, not for a button. */
+const TAP_GUARD_MS = 500;
+
 export function ResultCard({
   testId,
   data,
@@ -258,6 +261,7 @@ export function ResultCard({
   adGame?: string | undefined;
 }) {
   const wide = useLandscape();
+  const [openedAt] = useState(() => performance.now());
   const onLeave = adGame && tone === "win" ? () => requestGameLeaveBreak(adGame) : undefined;
   const attrs: Record<string, string | number | boolean | undefined> = {};
   for (const [k, v] of Object.entries(data ?? {})) attrs[`data-${k}`] = v;
@@ -276,7 +280,15 @@ export function ResultCard({
     ) : null;
 
   return (
-    <div className="rc-veil" data-testid={testId} data-tone={tone} {...attrs}>
+    <div
+      className="rc-veil"
+      data-testid={testId}
+      data-tone={tone}
+      {...attrs}
+      onClickCapture={(e) => {
+        if (performance.now() - openedAt < TAP_GUARD_MS) e.stopPropagation();
+      }}
+    >
       <FitInBox maxWidth={wide ? 760 : 380} testId={`${testId}-fit`} className="rc-fit">
         {(compact) => (
           <section

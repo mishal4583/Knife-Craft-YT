@@ -11,6 +11,10 @@
  *    what nobody ordered stays where it is. A mistake never blocks: burnt food is tapped away and a plate can go in the bin.
  *  - A pizza oven (`bake`): the mains go on raw; tapping a finished pizza that someone wants puts the whole of it in the oven, and tapping it
  *    once baked serves it. A pizza already in the oven counts as made, so the counter builds the next one.
+ *  - A plate nobody can use any more: tapping it when it is the chosen one takes its last topping off again (developer 2026-12-24, a wrong tap is one tap
+ *    to undo; cooked food still goes in the bin).
+ *  - THE SHAPE OF A ROUND (developer 2026-12-24): the last RUSH_ORDERS are the final rush, where
+ *    a combo counts double.
  *  - Score: the parts' points (overcooked food counts 60 %), up to 30 % more for patience left, times the combo of orders served in a row (x1.0 to
  *    x1.5). A customer who leaves, and burnt food, break the combo.
  */
@@ -39,6 +43,13 @@ export const OVER_QUALITY = 0.6;
 export const SPEED_BONUS = 0.3;
 export const COMBO_STEP = 0.1;
 export const COMBO_CAP = 5;
+/** The final rush: the last customers of a round long enough to have a middle; their combo steps count double. */
+export const RUSH_ORDERS = 3;
+export const RUSH_MIN_ORDERS = 8;
+export const isRush = (round: RoundConfig, id: number): boolean =>
+  round.orders.length >= RUSH_MIN_ORDERS && id >= round.orders.length - RUSH_ORDERS;
+/** Served with less than this share of their patience left: a close call, cheered by the screen. */
+export const CLOSE_CALL = 0.2;
 /** A delivered item gives a waiting customer this share of their patience back. */
 export const PATIENCE_BACK = 0.12;
 export const PATIENCE_POWER = 0.4;
@@ -100,16 +111,24 @@ export function slotProgress(def: CookerDef, slot: NonNullable<Slot>): number {
 const key = (parts: readonly FoodId[]) => sortParts(parts).join("+");
 export const plateKey = (plate: Plate) => key(plate.map((p) => p.item));
 
-/** Is every part on the plate (and the extra one) part of this dish? */
-function fitsDish(plate: Plate, extra: FoodId, parts: readonly FoodId[]): boolean {
+/** Is every one of these part of the dish? */
+function within(items: readonly FoodId[], parts: readonly FoodId[]): boolean {
   const left = [...parts];
-  for (const item of [...plate.map((p) => p.item), extra]) {
+  for (const item of items) {
     const at = left.indexOf(item);
     if (at < 0) return false;
     left.splice(at, 1);
   }
   return true;
 }
+const fits = (plate: Plate, parts: readonly FoodId[]) =>
+  within(
+    plate.map((p) => p.item),
+    parts,
+  );
+/** Is every part on the plate (and the extra one) part of this dish? */
+const fitsDish = (plate: Plate, extra: FoodId, parts: readonly FoodId[]): boolean =>
+  within([...plate.map((p) => p.item), extra], parts);
 
 /**
  * THE LINE (bug report 2026-11-29: "customers are coming from both sides ... let them come through one side and leave through another like a queue,
@@ -144,6 +163,37 @@ export function openDishes(round: KitchenConfig, state: RoundState) {
     inside.splice(at, 1);
     return false;
   });
+}
+
+/** A plate being built, and the waiting dish it is being built for. */
+export type Building = { plate: number; customer: Customer; at: number; parts: readonly FoodId[] };
+
+/**
+ * WHICH CUSTOMER EACH STARTED PLATE IS FOR (one rule for the order card's ticks, the plate's number, the glowing trays and the simulated player): the
+ * longest waiting dish takes the fullest plate that still fits it, then the next one. Longest waiting first; a plate that fits nobody is not listed.
+ */
+export function buildingFor(kitchen: KitchenConfig, state: RoundState): Building[] {
+  const taken = new Set<number>();
+  return openDishes(kitchen, state).flatMap(({ customer, at, parts }) => {
+    let best = -1;
+    state.plates.forEach((plate, i) => {
+      if (taken.has(i) || !plate.length || !fits(plate, parts)) return;
+      if (best < 0 || plate.length > state.plates[best]!.length) best = i;
+    });
+    if (best < 0) return [];
+    taken.add(best);
+    return [{ plate: best, customer, at, parts }];
+  });
+}
+
+/** What a plate still needs for a dish. */
+export function missingFrom(plate: Plate, parts: readonly FoodId[]): FoodId[] {
+  const left = [...parts];
+  for (const p of plate) {
+    const at = left.indexOf(p.item);
+    if (at >= 0) left.splice(at, 1);
+  }
+  return left;
 }
 
 /** The customer who has waited longest for exactly this, if anyone has. */
@@ -210,7 +260,12 @@ const withPlate = (state: RoundState, at: number, plate: Plate): RoundState => (
 });
 
 /** The score of a customer whose last item has just arrived. */
-export function orderScore(kitchen: KitchenConfig, customer: Customer, combo: number): number {
+export function orderScore(
+  kitchen: KitchenConfig,
+  customer: Customer,
+  combo: number,
+  rush = false,
+): number {
   const base = customer.wants.reduce((sum, w) => {
     const parts = w.item.kind === "dish" ? w.item.parts : [w.item.item];
     const points = parts.reduce((p, item) => p + (kitchen.points[item] ?? 0), 0);
@@ -218,7 +273,8 @@ export function orderScore(kitchen: KitchenConfig, customer: Customer, combo: nu
   }, 0);
   const speed = base * SPEED_BONUS * Math.max(0, Math.min(1, customer.patience / customer.max));
   return Math.round(
-    (base + speed) * (1 + COMBO_STEP * Math.min(COMBO_CAP, Math.max(0, combo - 1))),
+    (base + speed) *
+      (1 + COMBO_STEP * (rush ? 2 : 1) * Math.min(COMBO_CAP, Math.max(0, combo - 1))),
   );
 }
 
@@ -248,7 +304,7 @@ function deliver(
       events,
     };
   const combo = state.combo + 1;
-  const points = orderScore(round.kitchen, fed, combo);
+  const points = orderScore(round.kitchen, fed, combo, isRush(round, fed.id));
   const next: RoundState = {
     ...state,
     customers: state.customers.filter((c) => c.id !== fed.id),
@@ -257,7 +313,8 @@ function deliver(
     served: state.served + 1,
     score: state.score + points,
   };
-  events.push({ type: "served", seat: fed.seat, id: fed.id, points, combo });
+  const close = customer.patience < customer.max * CLOSE_CALL;
+  events.push({ type: "served", seat: fed.seat, id: fed.id, points, combo, close });
   return { state: { ...next, done: finished(round, next) }, events };
 }
 
@@ -390,7 +447,21 @@ function actPlate(round: RoundConfig, state: RoundState, at: number): Step {
       state,
       `Tap the ${round.kitchen.words.base.toLowerCase()} to start a ${round.kitchen.words.dish}`,
     );
-  return hint(state, "No one ordered it like this yet");
+  const build = buildingFor(round.kitchen, state).find((b) => b.plate === at);
+  if (build) return hint(state, "Not finished yet. See its order card");
+  const dishes = openDishes(round.kitchen, state);
+  // a spare plate that is right for somebody, or one built before anyone has ordered, is left alone
+  if (!dishes.length || dishes.some((d) => fits(plate, d.parts)))
+    return hint(state, "No one ordered it like this yet");
+  // a plate nobody can use: the topping that spoils it comes off (else the last one put on)
+  const loose = plate.flatMap((p, i) =>
+    p.item !== round.kitchen.base && !cookedParts(round, [p]).length ? [i] : [],
+  );
+  const without = (i: number) => plate.filter((_, k) => k !== i);
+  const off =
+    [...loose].reverse().find((i) => dishes.some((d) => fits(without(i), d.parts))) ?? loose.at(-1);
+  if (off === undefined) return hint(state, "No one ordered this. Tap the bin");
+  return { state: withPlate(state, at, without(off)), events: [{ type: "binned" }] };
 }
 
 function actBin(round: RoundConfig, state: RoundState): Step {

@@ -51,7 +51,7 @@ export const trayItemFor = (recipeId: string): TrayItem =>
 export const ovenStepFor = (recipeId: string): boolean => OVEN_STEP_RECIPES.includes(recipeId);
 
 /**
- * Developer 2026-11-03: the oven shows a FILM of the bread baking (src/assets/video/oven-bread.*, built by scripts/make-oven-bread-video.py):
+ * Developer 2026-11-03: the oven shows a FILM of the bread baking (src/assets/video/oven-bread.*, built by scripts/make-oven-bread-cartoon-video.py since 2026-12-24):
  * raw and pale at first, then golden, then deep brown and finally burnt. The film is 8.0 s: PLACE_MS of the bread going in, then BAKE_MS of
  * baking, and the timings below mirror it. The golden window is VERY thin (8 % of the bake, about half a second): the small challenge is to tap
  * "Take it out" at the perfect moment. Still presentation only: no grade, score or pay depends on it.

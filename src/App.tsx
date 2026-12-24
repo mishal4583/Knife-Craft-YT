@@ -300,6 +300,7 @@ import { withVanClear } from "@/game/business/vanClears";
 import { recordEndlessDayStars, starsForDay } from "@/game/restaurant/restaurantStanding";
 import { RESTAURANT_MODE } from "@/game/config/restaurantMode";
 import { YOUTUBE_OPENING } from "@/game/config/youtubeOpening";
+import { cookTestLevelOf } from "@/game/config/cookTest";
 import { mapDishIds } from "@/game/restaurant/mapDishes";
 import { preloadRestaurantScreens } from "@/components/kc/restaurantChunk";
 import { settleMementos } from "@/game/collection/mementos";
@@ -1172,6 +1173,10 @@ export function App() {
         const festivalPreviewAsked =
           typeof location !== "undefined" && /[?&]festival(?:=|&|$)/.test(location.search);
         if (festivalPreviewAsked) setScreen("festival");
+        // The stove (real cooking, developer 2026-12-24), the same kind: ?cook=1, 2 or 3 cooks one of the three first dishes.
+        const cookPreviewAsked =
+          typeof location !== "undefined" && /[?&]cook(?:=|&|$)/.test(location.search);
+        if (cookPreviewAsked) setScreen("cook");
         // Economy V2.5 — kitchen tiers are bought (Restaurant Development);
         // this only keeps the kitchen on the highest tier owned. Saves from
         // before V2.5 already got their level-earned tiers in
@@ -1189,7 +1194,8 @@ export function App() {
         // completion) surface their real accumulated progress instead —
         // that catch-up IS the source's own documented forward-only
         // behavior, not a special case invented here.
-        const previewing = dessertRunPreview || kitchenDispatchPreview || festivalPreviewAsked;
+        const previewing =
+          dessertRunPreview || kitchenDispatchPreview || festivalPreviewAsked || cookPreviewAsked;
         if (!previewing && shouldRunIntro(synced)) {
           // The YouTube build has no story intro (config/youtubeOpening.ts): the player names the restaurant and cuts.
           if (isFreshSave && !(RESTAURANT_MODE && YOUTUBE_OPENING)) setShowIntro(true);
@@ -5147,6 +5153,8 @@ export function App() {
     restaurantDayOf(save).closingDue &&
     dayCeremonyAt(restaurantLevelOf(save.levelProgress)) &&
     (screen === "board" || screen === "kitchen");
+  /** The cooking test's level (config/cookTest.ts), while one is being tried. */
+  const cookTestLevel = getLevel(`level-${cookTestLevelOf(screen) ?? 0}`);
   const musicMood: MusicMood =
     // The save is still loading (developer 2026-11-08): the slow loading music, which carries on into the Kitchen's piece.
     !save
@@ -5155,7 +5163,10 @@ export function App() {
         ? "off"
         : closingShown
           ? "night"
-          : screen === "gameplay" || screen === "prep-rush" || screen === "festival"
+          : screen === "gameplay" ||
+              screen === "prep-rush" ||
+              screen === "festival" ||
+              cookTestLevel
             ? "cutting" // (the festival is a rush: the livelier loop, developer 2026-11-29)
             : "kitchen";
   useEffect(() => AudioManager.setMusicMood(musicMood), [musicMood]);
@@ -5952,6 +5963,9 @@ export function App() {
                 : {}),
               ...(doorQueue && isCampaignService ? { door: doorView(doorQueue) } : {}),
               onOtherWork: setServiceOtherWork,
+              ...(isCampaignService && queueLevel && isCompleted(queueLevel.id, save.levelProgress)
+                ? { replay: true }
+                : {}),
               ...(sameDishAhead > 0 ? { sameDishAhead } : {}),
               ...(ticketsAfter > 0 ? { ticketsAfter } : {}),
               onCollectTableCash: collectTableCash,
@@ -6110,6 +6124,26 @@ export function App() {
                   ovenCooking: true,
                 }
               : {})}
+            board={equippedBoard}
+          />
+        ) : cookTestLevel ? (
+          <Preparation
+            // TESTING ONLY (config/cookTest.ts): the level's dish by itself. Nothing is handed over that could pay, count, save or tell the platform.
+            key={`cook-test-${cookTestLevel.id}`}
+            level={cookTestLevel}
+            onExit={() => go("kitchen")}
+            onComplete={() => 0}
+            credits={save.credits}
+            previousBest={0}
+            knife={equippedKnife}
+            {...(cuttingKitchenArt ? { kitchenArt: cuttingKitchenArt } : {})}
+            {...(cuttingKitchenSkin ? { kitchenSkin: cuttingKitchenSkin } : {})}
+            floor={{
+              stage: kitchenMapArtStage(save.equippedKitchenUpgradeId),
+              mapUrl: kitchenMapImageUrl(save.equippedKitchenUpgradeId),
+              reducedMotion: save.settings.reducedMotion,
+            }}
+            ovenCooking
             board={equippedBoard}
           />
         ) : showCampaignPrep ? (

@@ -39,7 +39,8 @@ export type GameAdSpot =
   | "cut_guide"
   | "floor_polish"
   | "festival_double"
-  | "festival_power";
+  | "festival_power"
+  | "festival_rescue";
 
 /** How many of each a player may watch in a day. A festival has three stages to pass. */
 export const GAME_AD_CAP: Readonly<Record<GameAdSpot, number>> = {
@@ -67,6 +68,8 @@ export const GAME_AD_CAP: Readonly<Record<GameAdSpot, number>> = {
   festival_double: 3,
   /** A festival power-up used up mid-round, bought back with an ad (developer 2026-12-20): once per power-up a round, six in a day. */
   festival_power: 6,
+  /** The star saver (developer 2026-12-24): the round pauses as a customer about to leave would take the third star, and with no booster left an ad gives Patience, used at once; once a round. */
+  festival_rescue: 3,
 };
 
 /** Failed tries before a PASS is offered: the game is tried for real first. */

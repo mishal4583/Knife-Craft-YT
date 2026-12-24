@@ -104,15 +104,3 @@ export const landscapeDiningArt = (stage: KitchenMapArtStage): string => {
     ) + 1;
   return `${base()}landscape-art/true/dining-0${Math.max(1, n)}.webp`;
 };
-
-/** The wide background of a cooking film: the film's frame is its middle, drawn over it at the same scale (CookingClip, OvenStep). */
-export type ClipId =
-  | "chef-cooking"
-  | "chef-salad"
-  | "chef-fruit"
-  | "chef-plating"
-  | "chef-curry"
-  | "chef-bread"
-  | "oven-bread";
-export const landscapeClipArt = (id: ClipId): string =>
-  `${base()}landscape-art/true/clip-${id}.webp`;

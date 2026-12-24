@@ -20,7 +20,7 @@ import {
   readSave,
   shot,
 } from "./harness.mjs";
-import { playToReport } from "./solver.mjs";
+import { cookDish, playToReport } from "./solver.mjs";
 
 const results = [];
 const check = (id, ok, detail) => {
@@ -162,6 +162,8 @@ await shot(page, "oven-2-golden");
 await sleep(200);
 const out = await oven();
 await shot(page, "oven-3-out");
+// RULE CHANGE (developer 2026-12-24, real cooking): the baked bread is topped at the stove before the Knife Report.
+const topped = await cookDish(page);
 await page
   .waitForFunction(() => /KNIFE REPORT/i.test(document.body.innerText), { timeout: 10000 })
   .catch(() => null);
@@ -174,6 +176,7 @@ check(
   tapped &&
     out?.state === "done" &&
     out.result === "Golden and crisp!" &&
+    topped &&
     report.report &&
     !report.oven,
   { tapped, out, report },
@@ -201,13 +204,15 @@ await boot(page, saveAt5(true));
 await startLevel5();
 await playToReport(page, { maxMs: 150000, until: untilOven });
 const rm0 = await oven();
+// RULE CHANGE (developer 2026-12-24, real cooking): the baked bread is topped at the stove before the Knife Report.
+const toppedAlone = await cookDish(page);
 await page
   .waitForFunction(() => /KNIFE REPORT/i.test(document.body.innerText), { timeout: 15000 })
   .catch(() => null);
 const rmEnd = await page.evaluate(() => /KNIFE REPORT/i.test(document.body.innerText));
 check(
   "O5 Reduced Motion: baking at once with the painted oven (no film, no sliding tray); left alone it comes out by itself, burnt, then the Knife Report",
-  rm0?.state === "baking" && rm0.film === "off" && !rm0.video && rmEnd,
+  rm0?.state === "baking" && rm0.film === "off" && !rm0.video && toppedAlone && rmEnd,
   { rm0, rmEnd },
 );
 

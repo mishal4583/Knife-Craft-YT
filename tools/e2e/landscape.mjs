@@ -313,23 +313,8 @@ check("6 turning the phone mid-level keeps the order", !!before && before === af
   after,
 });
 const geom = await geometryFromCanvas(page);
-const played = await playToReport(page, {
-  geom,
-  until: () =>
-    document.querySelector('[data-testid="cooking-clip"]')?.getAttribute("aria-hidden") === "false",
-});
-let report = played.ok;
-if (played.stopped) {
-  await page
-    .waitForFunction(
-      () =>
-        document.querySelector('[data-testid="cooking-clip"]')?.getAttribute("aria-hidden") !==
-        "false",
-      { timeout: 20000 },
-    )
-    .catch(() => null);
-  report = (await playToReport(page, { geom })).ok;
-}
+const played = await playToReport(page, { geom, maxMs: 150000 });
+const report = played.ok;
 const reportShown = await page.evaluate(() => /KNIFE REPORT/i.test(document.body.innerText));
 check(
   "4b Level 3 plays to its Knife Report in landscape",

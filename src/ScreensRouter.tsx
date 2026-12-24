@@ -171,6 +171,7 @@ const SauceStationGame = lazy(() =>
 );
 const SauceShelf = lazy(() => loadRestaurantScreens().then((m) => ({ default: m.SauceShelf })));
 
+const CookScreen = lazy(() => loadRestaurantScreens().then((m) => ({ default: m.CookScreen })));
 const FestivalScreen = lazy(() =>
   loadRestaurantScreens().then((m) => ({ default: m.FestivalScreen })),
 );
@@ -726,6 +727,16 @@ export function ScreensRouter({
                       }
                       ads={gameAds}
                       onExit={() => leaveTo("restaurant-map")}
+                    />
+                  </div>
+                </Suspense>
+              ) : null}
+              {screen === "cook" ? (
+                <Suspense fallback={<RestaurantLoading go={routeGo} active="kitchen" />}>
+                  <div className="relative h-full w-full overflow-hidden">
+                    <CookScreen
+                      reducedMotion={save.settings.reducedMotion}
+                      onExit={() => routeGo("kitchen")}
                     />
                   </div>
                 </Suspense>

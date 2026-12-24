@@ -586,7 +586,8 @@ console.log("Z. Mini-game sounds");
   );
   assert(
     /const ui = \(fn: \(\) => void\) => \(\) => \{\s*AudioManager\.playSfx\("tap"\)/.test(fest) &&
-      (fest.match(/onClick=\{ui\(/g) ?? []).length >= 10 &&
+      // (the result card takes its buttons as data, `onClick: ui(...)`, since it moved to the shared ResultCard; both spellings count, all 13 of them)
+      (fest.match(/onClick(?:=\{|: )ui\(/g) ?? []).length >= 13 &&
       !/onClick=\{onAgain\}|onClick=\{onExit\}|onClick=\{onList\}/.test(fest) &&
       /AudioManager\.playSfx\("tap"\)/.test(select),
     "F2: the festival's stage, pause, restart, leave and result buttons tap, and so do the festival list's Play and Back",

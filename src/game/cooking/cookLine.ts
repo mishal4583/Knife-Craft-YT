@@ -1,0 +1,787 @@
+/**
+ * THE STOVE (real cooking, developer 2026-12-24: "need almost realistic cooking like festivals"; plan docs/planning/REAL-COOKING-PLAN-V2-2026-12-24.md).
+ * One dish cooked as it is really made: heat the pan, put things in in the right order, flip or toss them, season, plate, send. PURE rules: time and
+ * taps in, state and events out. No React, no wallet, no save, no stock, no Math.random. Every food browns by itself, with the festival's phases.
+ *
+ *  - GRILL: each piece is laid on its own spot. A piece that `turns` has two sides; the side on the heat browns, the other one is what the player sees.
+ *  - PAN / WOK: each food goes in as a heap. Left untossed it sticks (`STICK_MS`) and browns too fast until it is tossed.
+ *  - POT: boiling water (nothing sticks, and what is tender stays tender for a while) or a curry: base, spice, the main thing, stock, stir.
+ *  - OVEN: a tray under the top heat; it bakes by itself. A PLATE-ONLY dish has no cookware at all: arrange, dress, send.
+ *  - Nothing raw is ever served. Burnt food goes in the bin and its tray fills again: it costs time, never stock or money, so a dish can always be finished.
+ */
+export type WareId = "grill" | "pan" | "wok" | "pot" | "oven";
+/** The free kitchen basics: never bought, never run out. */
+export type BasicId = "oil" | "salt" | "soy" | "water" | "stock" | "spice";
+
+export type CookFood = {
+  name: string;
+  /** Raw to golden, how long it stays golden, how long it is overdone before it is burnt (ms of heat; a side, when it turns). */
+  cookMs: number;
+  goldenMs: number;
+  overMs: number;
+  /** It has two sides and is flipped by hand (the grill). */
+  turns?: boolean;
+};
+const fresh = (name: string): CookFood => ({ name, cookMs: 3000, goldenMs: 4000, overMs: 4000 });
+
+/** Garlic, ginger, chilli and onion are the base: quick to turn golden, and they wait there for the rest. */
+const FOODS = {
+  steak: { name: "Steak", cookMs: 4600, goldenMs: 2500, overMs: 3400, turns: true },
+  "steak-strip": { name: "Steak", cookMs: 5200, goldenMs: 8500, overMs: 5000 },
+  chicken: { name: "Chicken", cookMs: 4800, goldenMs: 2700, overMs: 3500, turns: true },
+  "chicken-strip": { name: "Chicken", cookMs: 5600, goldenMs: 8500, overMs: 5000 },
+  salmon: { name: "Salmon", cookMs: 5000, goldenMs: 4400, overMs: 4400 },
+  tofu: { name: "Tofu", cookMs: 4600, goldenMs: 4600, overMs: 4600 },
+  mushroom: { name: "Mushrooms", cookMs: 5600, goldenMs: 3400, overMs: 3600 },
+  carrot: { name: "Carrots", cookMs: 6000, goldenMs: 4600, overMs: 4400 },
+  pepper: { name: "Peppers", cookMs: 4400, goldenMs: 2400, overMs: 4600 },
+  garlic: { name: "Garlic", cookMs: 2000, goldenMs: 14000, overMs: 6000 },
+  ginger: { name: "Ginger", cookMs: 2000, goldenMs: 14000, overMs: 6000 },
+  chilli: { name: "Chilli", cookMs: 2000, goldenMs: 14000, overMs: 6000 },
+  onion: { name: "Onion", cookMs: 4200, goldenMs: 8000, overMs: 5000 },
+  tomato: { name: "Tomato", cookMs: 3600, goldenMs: 5000, overMs: 5000 },
+  potato: { name: "Potato", cookMs: 6600, goldenMs: 3800, overMs: 4600 },
+  sweetpotato: { name: "Sweet potato", cookMs: 6400, goldenMs: 3800, overMs: 4600 },
+  pumpkin: { name: "Pumpkin", cookMs: 6200, goldenMs: 3800, overMs: 4600 },
+  turnip: { name: "Turnip", cookMs: 6400, goldenMs: 3800, overMs: 4600 },
+  beetroot: { name: "Beetroot", cookMs: 6600, goldenMs: 3800, overMs: 4600 },
+  cauliflower: { name: "Cauliflower", cookMs: 5600, goldenMs: 3600, overMs: 4400 },
+  broccoli: { name: "Broccoli", cookMs: 4800, goldenMs: 3200, overMs: 4400 },
+  cabbage: { name: "Cabbage", cookMs: 4000, goldenMs: 3400, overMs: 4400 },
+  spinach: { name: "Spinach", cookMs: 2600, goldenMs: 3600, overMs: 4200 },
+  asparagus: { name: "Asparagus", cookMs: 4600, goldenMs: 3200, overMs: 4200 },
+  corn: { name: "Corn", cookMs: 5200, goldenMs: 3400, overMs: 4400 },
+  eggplant: { name: "Eggplant", cookMs: 5200, goldenMs: 3400, overMs: 4200 },
+  peapod: { name: "Pea pods", cookMs: 3800, goldenMs: 3000, overMs: 4400 },
+  greenbean: { name: "Green beans", cookMs: 4800, goldenMs: 3200, overMs: 4400 },
+  celery: { name: "Celery", cookMs: 4600, goldenMs: 5000, overMs: 4600 },
+  artichoke: { name: "Artichoke", cookMs: 5200, goldenMs: 3400, overMs: 4400 },
+  zucchini: { name: "Zucchini", cookMs: 4200, goldenMs: 4600, overMs: 4200 },
+  coconut: { name: "Coconut", cookMs: 3000, goldenMs: 8000, overMs: 6000 },
+  mango: { name: "Mango", cookMs: 4200, goldenMs: 6000, overMs: 5000 },
+  // never on the heat: these go on the plate as they are
+  springonion: fresh("Spring onion"),
+  bread: fresh("Toast"),
+  baguette: fresh("Toast"),
+  sashimi: fresh("Salmon"),
+  butter: fresh("Butter"),
+  basil: fresh("Basil"),
+  parsley: fresh("Parsley"),
+  cilantro: fresh("Coriander"),
+  lemon: fresh("Lemon"),
+  lime: fresh("Lime"),
+  orange: fresh("Orange"),
+  cucumber: fresh("Cucumber"),
+  avocado: fresh("Avocado"),
+  lettuce: fresh("Lettuce"),
+  mozzarella: fresh("Mozzarella"),
+  radish: fresh("Radish"),
+  fennel: fresh("Fennel"),
+  kiwi: fresh("Kiwi"),
+  watermelon: fresh("Watermelon"),
+  pineapple: fresh("Pineapple"),
+  grapes: fresh("Grapes"),
+  strawberry: fresh("Strawberry"),
+  pear: fresh("Pear"),
+  apple: fresh("Apple"),
+  pomegranate: fresh("Pomegranate"),
+  peach: fresh("Peach"),
+  cheddar: fresh("Cheddar"),
+} satisfies Record<string, CookFood>;
+export type CookFoodId = keyof typeof FOODS;
+export const COOK_FOODS: Readonly<Record<CookFoodId, CookFood>> = FOODS;
+
+export const BASIC_NAMES: Readonly<Record<BasicId, string>> = {
+  oil: "Oil",
+  salt: "Salt",
+  soy: "Soy sauce",
+  water: "Water",
+  stock: "Stock",
+  spice: "Spice",
+};
+
+export type CookStep =
+  /** A free kitchen basic: never bought, never runs out. On the `plate` it is the dressing, last of all. */
+  | { kind: "basic"; id: BasicId; on: WareId | "plate" }
+  /** `count` pieces for the grill (one tap each), one heap for a pan or wok. `after`: the guide waits until that food has had this much heat. */
+  | {
+      kind: "food";
+      food: CookFoodId;
+      on: WareId;
+      count: number;
+      after?: { food: CookFoodId; ms: number };
+    }
+  /** Goes on the plate as it is, last; a `base` (the toast) goes on it first, before anything else. */
+  | { kind: "fresh"; food: CookFoodId; base?: true };
+/** What is in the pot, for the picture. */
+export type Liquid = "water" | "oil" | "tomato" | "curry" | "cream";
+
+export type CookRecipe = {
+  /** The campaign recipe it cooks. */
+  id: string;
+  name: string;
+  /** None at all: a dish that is only arranged and dressed. */
+  wares: readonly WareId[];
+  steps: readonly CookStep[];
+  liquid?: Liquid;
+  /** Served in a bowl, not on a plate. */
+  bowl?: true;
+};
+
+export type CookPhase = "raw" | "golden" | "over" | "burnt";
+
+/** A piece or a heap on the heat. */
+export type HotItem = {
+  id: number;
+  step: number;
+  food: CookFoodId;
+  on: WareId;
+  /** Its spot on the grill. */
+  spot: number;
+  /** Heat taken by each side; a food that does not turn uses the first only. */
+  heat: readonly [number, number];
+  /** The side on the heat. */
+  side: 0 | 1;
+};
+
+export type Plated = { step: number; food: CookFoodId; quality: number; fresh: boolean };
+
+export type CookState = {
+  now: number;
+  /** How warm each pan is (ms towards `HOT_MS`); it warms from the start. */
+  warm: Readonly<Record<string, number>>;
+  /** Basics already used, by step. */
+  used: readonly number[];
+  /** How long the stock has been simmering. */
+  simmer: number;
+  /** How much of each food step is still in its tray. */
+  left: Readonly<Record<number, number>>;
+  hot: readonly HotItem[];
+  /** Ms since each pan was last tossed (or something went in). */
+  still: Readonly<Record<string, number>>;
+  plate: readonly Plated[];
+  nextId: number;
+  binned: number;
+  /** Times a pan was left until it stuck. */
+  stuck: number;
+  tosses: number;
+  /** The bell was rung. */
+  done: boolean;
+};
+
+export type CookAction =
+  | { kind: "step"; step: number }
+  | { kind: "item"; id: number }
+  | { kind: "toss"; ware: WareId }
+  | { kind: "plate" }
+  | { kind: "bell" };
+
+export type CookEvent =
+  | { type: "basic"; id: BasicId; ware: WareId | "plate"; step: number }
+  | { type: "in"; item: HotItem }
+  | { type: "golden"; item: HotItem }
+  | { type: "over"; item: HotItem }
+  | { type: "burnt"; item: HotItem }
+  | { type: "flip"; item: HotItem }
+  | { type: "toss"; ware: WareId; saved: boolean }
+  | { type: "stuck"; ware: WareId }
+  | { type: "plated"; items: readonly HotItem[]; ware: WareId }
+  | { type: "fresh"; food: CookFoodId; step: number }
+  | { type: "binned"; item: HotItem }
+  | { type: "hot"; ware: WareId }
+  | { type: "served" }
+  | { type: "hint"; text: string };
+
+export type CookMove = { state: CookState; events: readonly CookEvent[] };
+
+/** A cold pan is hot enough after this long; the grill is lit before the player gets there. */
+export const HOT_MS = 1400;
+/** A pan left alone this long starts to stick. */
+export const STICK_MS = 5200;
+/** Stuck food browns this much faster until it is tossed. */
+export const STICK_RATE = 1.7;
+/** Raw food cools the pan: while any of it is still raw, what is already golden browns at this rate (so the garlic waits for the peppers, as in a real wok). */
+export const COOL_RATE = 0.5;
+/** Under water or stock, what is done goes over this much more slowly. */
+export const WET_RATE = 0.6;
+/** A sauce simmers at least this long once the stock is in, however soft everything is already. */
+export const SIMMER_MS = 2600;
+/** What an overdone side is worth. */
+export const OVER_QUALITY = 0.5;
+/** Spots on the grill. */
+export const GRILL_SPOTS = 4;
+
+const isPan = (w: WareId | "plate") => w !== "grill" && w !== "plate";
+const WORD: Record<WareId, string> = {
+  grill: "grill",
+  pan: "pan",
+  wok: "wok",
+  pot: "pot",
+  oven: "tray",
+};
+const TOSS: Partial<Record<WareId, string>> = {
+  pan: "Shake the pan!",
+  wok: "Toss the wok!",
+  pot: "Stir the pot!",
+};
+const basicAt = (recipe: CookRecipe, ware: WareId, id: BasicId) =>
+  recipe.steps.findIndex((s) => s.kind === "basic" && s.id === id && s.on === ware);
+/** The pot is for boiling. */
+export const boils = (recipe: CookRecipe, ware: WareId) => basicAt(recipe, ware, "water") >= 0;
+/** There is water or stock in it now. */
+export const isWet = (recipe: CookRecipe, state: CookState, ware: WareId): boolean =>
+  state.used.some((i) => {
+    const s = recipe.steps[i];
+    return s?.kind === "basic" && s.on === ware && (s.id === "water" || s.id === "stock");
+  });
+/** Food in it has to be kept moving. */
+const sticks = (recipe: CookRecipe, ware: WareId) => ware in TOSS && !boils(recipe, ware);
+/** The toast is still not on the plate. */
+const baseStep = (recipe: CookRecipe, state: CookState) =>
+  recipe.steps.findIndex((s, i) => s.kind === "fresh" && !!s.base && (state.left[i] ?? 0) > 0);
+
+export function phaseOf(food: CookFoodId, heat: number): CookPhase {
+  const f = COOK_FOODS[food];
+  if (heat < f.cookMs) return "raw";
+  if (heat < f.cookMs + f.goldenMs) return "golden";
+  if (heat < f.cookMs + f.goldenMs + f.overMs) return "over";
+  return "burnt";
+}
+
+/** The side on the heat. */
+export const downPhase = (i: HotItem): CookPhase => phaseOf(i.food, i.heat[i.side]);
+/** The side the player sees: of a food that turns, the one facing up. */
+export const upHeat = (i: HotItem): number =>
+  COOK_FOODS[i.food].turns ? i.heat[i.side === 0 ? 1 : 0] : i.heat[0];
+
+/** Every side it has is cooked. */
+export const cookedThrough = (i: HotItem): boolean =>
+  phaseOf(i.food, i.heat[0]) !== "raw" &&
+  (!COOK_FOODS[i.food].turns || phaseOf(i.food, i.heat[1]) !== "raw");
+
+export const isBurnt = (i: HotItem): boolean =>
+  phaseOf(i.food, i.heat[0]) === "burnt" || phaseOf(i.food, i.heat[1]) === "burnt";
+
+const sideQuality = (food: CookFoodId, heat: number) =>
+  phaseOf(food, heat) === "golden" ? 1 : OVER_QUALITY;
+
+export const qualityOf = (i: HotItem): number =>
+  COOK_FOODS[i.food].turns
+    ? (sideQuality(i.food, i.heat[0]) + sideQuality(i.food, i.heat[1])) / 2
+    : sideQuality(i.food, i.heat[0]);
+
+export function startCooking(recipe: CookRecipe): CookState {
+  const left: Record<number, number> = {};
+  recipe.steps.forEach((s, i) => {
+    if (s.kind === "food") left[i] = s.count;
+    else if (s.kind === "fresh") left[i] = 1;
+  });
+  return {
+    now: 0,
+    warm: Object.fromEntries(recipe.wares.map((w) => [w, isPan(w) ? 0 : HOT_MS])),
+    used: [],
+    simmer: 0,
+    left,
+    hot: [],
+    still: Object.fromEntries(recipe.wares.map((w) => [w, 0])),
+    plate: [],
+    nextId: 1,
+    binned: 0,
+    stuck: 0,
+    tosses: 0,
+    done: false,
+  };
+}
+
+const hint = (state: CookState, text: string): CookMove => ({
+  state,
+  events: [{ type: "hint", text }],
+});
+const BASE_FIRST = "Lay the toast on the plate first";
+const heating = (recipe: CookRecipe, w: WareId) =>
+  boils(recipe, w)
+    ? "the water is not boiling yet"
+    : `the ${w === "oven" ? "oven" : WORD[w]} is still heating up`;
+const nameOf = (f: CookFoodId) => COOK_FOODS[f].name.toLowerCase();
+
+/** Everything that belongs in this pan is in it (or already on the plate), its sauce too. */
+export function panComplete(recipe: CookRecipe, state: CookState, ware: WareId): boolean {
+  return recipe.steps.every((s, i) =>
+    s.kind === "food" && s.on === ware
+      ? (state.left[i] ?? 0) === 0
+      : s.kind === "basic" && s.on === ware
+        ? state.used.includes(i)
+        : true,
+  );
+}
+
+/** The pan that can be tipped onto the plate now. */
+export const readyPan = (recipe: CookRecipe, state: CookState): WareId | null =>
+  recipe.wares.find((w) => {
+    const inside = state.hot.filter((h) => h.on === w);
+    return (
+      isPan(w) &&
+      inside.length > 0 &&
+      panComplete(recipe, state, w) &&
+      inside.every((h) => cookedThrough(h) && !isBurnt(h)) &&
+      (basicAt(recipe, w, "stock") < 0 || state.simmer >= SIMMER_MS)
+    );
+  }) ?? null;
+
+/** Everything but the bell is done. */
+export const plateComplete = (recipe: CookRecipe, state: CookState): boolean =>
+  state.hot.length === 0 &&
+  Object.values(state.left).every((n) => n === 0) &&
+  recipe.steps.every((s, i) => s.kind !== "basic" || s.on !== "plate" || state.used.includes(i));
+
+const plated = (i: HotItem): Plated => ({
+  step: i.step,
+  food: i.food,
+  quality: qualityOf(i),
+  fresh: false,
+});
+
+function toBin(state: CookState, item: HotItem): CookMove {
+  return {
+    state: {
+      ...state,
+      hot: state.hot.filter((h) => h.id !== item.id),
+      left: { ...state.left, [item.step]: (state.left[item.step] ?? 0) + 1 },
+      binned: state.binned + 1,
+    },
+    events: [{ type: "binned", item }],
+  };
+}
+
+function actStep(recipe: CookRecipe, state: CookState, at: number): CookMove {
+  const s = recipe.steps[at];
+  if (!s) return { state, events: [] };
+  if (s.kind === "fresh") {
+    if ((state.left[at] ?? 0) <= 0) return { state, events: [] };
+    const cooking = recipe.steps.some((x, i) => x.kind === "food" && (state.left[i] ?? 0) > 0);
+    if (!s.base && baseStep(recipe, state) >= 0) return hint(state, BASE_FIRST);
+    if (!s.base && (cooking || state.hot.length > 0))
+      return hint(state, "Fresh things go on top, last");
+    return {
+      state: {
+        ...state,
+        left: { ...state.left, [at]: 0 },
+        plate: [...state.plate, { step: at, food: s.food, quality: 1, fresh: true }],
+      },
+      events: [{ type: "fresh", food: s.food, step: at }],
+    };
+  }
+  if (s.kind === "basic") {
+    if (state.used.includes(at)) return { state, events: [] };
+    if (s.on === "plate") {
+      if (state.hot.length || Object.values(state.left).some((n) => n > 0))
+        return hint(state, "Dress it last, when everything is on");
+    } else if (s.id === "soy" || s.id === "stock") {
+      const waiting = recipe.steps.find(
+        (x, i) => x.kind === "food" && x.on === s.on && (state.left[i] ?? 0) > 0,
+      );
+      if (waiting)
+        return hint(
+          state,
+          s.id === "soy" ? "The sauce goes in last" : "The stock goes in when everything is in",
+        );
+    } else if (
+      (s.id === "salt" || s.id === "spice") &&
+      !state.hot.some((h) => h.on === s.on) &&
+      !isWet(recipe, state, s.on)
+    )
+      return hint(
+        state,
+        boils(recipe, s.on)
+          ? "Water first, then the salt"
+          : `Food first, then the ${s.id === "salt" ? "salt" : "spice"}`,
+      );
+    return {
+      state: { ...state, used: [...state.used, at] },
+      events: [{ type: "basic", id: s.id, ware: s.on, step: at }],
+    };
+  }
+  if ((state.left[at] ?? 0) <= 0) return { state, events: [] };
+  const oil = basicAt(recipe, s.on, "oil");
+  if (oil >= 0 && !state.used.includes(oil)) return hint(state, "Oil first, or it sticks");
+  if (boils(recipe, s.on) && !isWet(recipe, state, s.on))
+    return hint(state, "Fill the pot with water first");
+  if ((state.warm[s.on] ?? 0) < HOT_MS) return hint(state, `Wait: ${heating(recipe, s.on)}`);
+  const taken = state.hot.filter((h) => h.on === s.on).map((h) => h.spot);
+  let spot = 0;
+  if (s.on === "grill") {
+    spot = [...Array(GRILL_SPOTS).keys()].find((n) => !taken.includes(n)) ?? -1;
+    if (spot < 0) return hint(state, "The grill is full");
+  }
+  const item: HotItem = {
+    id: state.nextId,
+    step: at,
+    food: s.food,
+    on: s.on,
+    spot,
+    heat: [0, 0],
+    side: 0,
+  };
+  return {
+    state: {
+      ...state,
+      nextId: state.nextId + 1,
+      left: { ...state.left, [at]: state.left[at]! - 1 },
+      hot: [...state.hot, item],
+      // (dropping something in moves what is there, a little)
+      still: { ...state.still, [s.on]: Math.min(state.still[s.on] ?? 0, STICK_MS * 0.35) },
+    },
+    events: [{ type: "in", item }],
+  };
+}
+
+function actItem(recipe: CookRecipe, state: CookState, id: number): CookMove {
+  const item = state.hot.find((h) => h.id === id);
+  if (!item || item.on !== "grill") return { state, events: [] };
+  if (isBurnt(item)) return toBin(state, item);
+  const down = downPhase(item);
+  if (cookedThrough(item) && down !== "raw" && baseStep(recipe, state) >= 0)
+    return hint(state, BASE_FIRST);
+  if (cookedThrough(item) && down !== "raw")
+    return {
+      state: {
+        ...state,
+        hot: state.hot.filter((h) => h.id !== id),
+        plate: [...state.plate, plated(item)],
+      },
+      events: [{ type: "plated", items: [item], ware: "grill" }],
+    };
+  if (down === "raw") return hint(state, "Not golden underneath yet");
+  const flipped: HotItem = { ...item, side: item.side === 0 ? 1 : 0 };
+  return {
+    state: { ...state, hot: state.hot.map((h) => (h.id === id ? flipped : h)) },
+    events: [{ type: "flip", item: flipped }],
+  };
+}
+
+function actToss(state: CookState, ware: WareId): CookMove {
+  const inside = state.hot.filter((h) => h.on === ware);
+  if (!isPan(ware) || !inside.length) return { state, events: [] };
+  const burnt = inside.filter(isBurnt);
+  if (burnt.length) {
+    let next = state;
+    const events: CookEvent[] = [];
+    for (const b of burnt) {
+      const m = toBin(next, b);
+      next = m.state;
+      events.push(...m.events);
+    }
+    // The cook turns the flame down while clearing: what is left goes back to just golden at most, so one burnt thing never starts a chain of them.
+    const calm = next.hot.map((h) =>
+      h.on === ware
+        ? { ...h, heat: [Math.min(h.heat[0], COOK_FOODS[h.food].cookMs), 0] as const }
+        : h,
+    );
+    return { state: { ...next, hot: calm, still: { ...next.still, [ware]: 0 } }, events };
+  }
+  if (ware === "oven") return hint(state, "It bakes by itself. Watch it turn golden");
+  const saved = (state.still[ware] ?? 0) >= STICK_MS * 0.55;
+  return {
+    state: { ...state, still: { ...state.still, [ware]: 0 }, tosses: state.tosses + 1 },
+    events: [{ type: "toss", ware, saved }],
+  };
+}
+
+function actPlate(recipe: CookRecipe, state: CookState): CookMove {
+  const ware = readyPan(recipe, state);
+  if (!ware) {
+    if (plateComplete(recipe, state)) return act(recipe, state, { kind: "bell" });
+    const inPan = state.hot.filter((h) => isPan(h.on));
+    const raw = inPan.find((h) => !cookedThrough(h));
+    if (raw)
+      return hint(state, `The ${nameOf(raw.food)} ${plural(raw.food) ? "are" : "is"} not done yet`);
+    if (inPan.some((h) => isWet(recipe, state, h.on))) return hint(state, "Let it simmer a moment");
+    if (inPan.length) return hint(state, "Something is still missing in the pan");
+    return hint(state, state.hot.length ? "Tap the food when it is golden" : "Cook the food first");
+  }
+  if (baseStep(recipe, state) >= 0) return hint(state, BASE_FIRST);
+  const items = state.hot.filter((h) => h.on === ware);
+  return {
+    state: {
+      ...state,
+      hot: state.hot.filter((h) => h.on !== ware),
+      plate: [...state.plate, ...items.map(plated)],
+    },
+    events: [{ type: "plated", items, ware }],
+  };
+}
+
+const plural = (f: CookFoodId) => f !== "asparagus" && /s$/.test(COOK_FOODS[f].name);
+
+/** One tap. */
+export function act(recipe: CookRecipe, state: CookState, action: CookAction): CookMove {
+  if (state.done) return { state, events: [] };
+  switch (action.kind) {
+    case "step":
+      return actStep(recipe, state, action.step);
+    case "item":
+      return actItem(recipe, state, action.id);
+    case "toss":
+      return actToss(state, action.ware);
+    case "plate":
+      return actPlate(recipe, state);
+    case "bell":
+      return plateComplete(recipe, state)
+        ? { state: { ...state, done: true }, events: [{ type: "served" }] }
+        : hint(state, "The plate is not finished yet");
+  }
+}
+
+/** Time passes: pans warm up, food browns, a pan left alone sticks. */
+export function tick(recipe: CookRecipe, state: CookState, ms: number): CookMove {
+  if (state.done || ms <= 0) return { state, events: [] };
+  const events: CookEvent[] = [];
+  const warm: Record<string, number> = { ...state.warm };
+  const still: Record<string, number> = { ...state.still };
+  let stuck = state.stuck;
+  for (const w of recipe.wares) {
+    const was = warm[w] ?? 0;
+    // (an empty pot waits for its water)
+    if (boils(recipe, w) && !isWet(recipe, state, w)) continue;
+    warm[w] = Math.min(HOT_MS, was + ms);
+    if (was < HOT_MS && warm[w]! >= HOT_MS) events.push({ type: "hot", ware: w });
+    if (!sticks(recipe, w)) continue;
+    if (!state.hot.some((h) => h.on === w)) {
+      still[w] = 0;
+      continue;
+    }
+    const before = still[w] ?? 0;
+    still[w] = before + ms;
+    if (before < STICK_MS && still[w]! >= STICK_MS) {
+      stuck += 1;
+      events.push({ type: "stuck", ware: w });
+    }
+  }
+  const simmer =
+    recipe.wares.includes("pot") &&
+    basicAt(recipe, "pot", "stock") >= 0 &&
+    isWet(recipe, state, "pot") &&
+    state.hot.length > 0
+      ? state.simmer + ms
+      : state.simmer;
+  const cooled = (w: WareId) =>
+    isPan(w) && state.hot.some((h) => h.on === w && downPhase(h) === "raw");
+  const hot = state.hot.map((h) => {
+    const done = downPhase(h) !== "raw";
+    const rate =
+      (isPan(h.on) && (still[h.on] ?? 0) >= STICK_MS ? STICK_RATE : 1) *
+      (done && cooled(h.on) ? COOL_RATE : 1) *
+      (done && isWet(recipe, state, h.on) ? WET_RATE : 1);
+    const heat: [number, number] = [h.heat[0], h.heat[1]];
+    heat[h.side] += ms * rate;
+    const item: HotItem = { ...h, heat };
+    const a = downPhase(h);
+    const b = downPhase(item);
+    if (a !== b) events.push({ type: b as "golden" | "over" | "burnt", item });
+    return item;
+  });
+  return { state: { ...state, now: state.now + ms, warm, still, stuck, simmer, hot }, events };
+}
+
+export type CookResult = {
+  stars: 1 | 2 | 3;
+  /** 0-1: how golden everything on the plate is. */
+  golden: number;
+  binned: number;
+  stuck: number;
+  ms: number;
+  /** Something was on the heat (a dish that is only arranged has no stars to show). */
+  cooked: boolean;
+};
+
+export function resultOf(state: CookState): CookResult {
+  const cooked = state.plate.filter((p) => !p.fresh);
+  const golden = cooked.length ? cooked.reduce((n, p) => n + p.quality, 0) / cooked.length : 1;
+  const slips = state.binned + Math.max(0, state.stuck - 1);
+  const stars = golden >= 0.93 && slips === 0 ? 3 : golden >= 0.62 && slips <= 2 ? 2 : 1;
+  return {
+    stars,
+    golden,
+    binned: state.binned,
+    stuck: state.stuck,
+    ms: state.now,
+    cooked: cooked.length > 0,
+  };
+}
+
+/** What to do now, in plain words, and where. Shown at every level: a harder dish is never one that hides its next step. */
+export type Guide = {
+  text: string;
+  target:
+    | { kind: "step"; step: number }
+    | { kind: "item"; id: number }
+    | { kind: "ware"; ware: WareId }
+    | { kind: "plate" }
+    | { kind: "bell" }
+    | { kind: "wait" };
+  /** The tap to make (null while there is nothing to do but watch). */
+  action: CookAction | null;
+  urgent?: boolean;
+};
+
+export function guideOf(recipe: CookRecipe, state: CookState): Guide {
+  const burnt = state.hot.find(isBurnt);
+  if (burnt)
+    return burnt.on === "grill"
+      ? {
+          text: "Burnt! Tap it away",
+          target: { kind: "item", id: burnt.id },
+          action: { kind: "item", id: burnt.id },
+          urgent: true,
+        }
+      : {
+          text: `Burnt! Tap the ${WORD[burnt.on]} to clear it`,
+          target: { kind: "ware", ware: burnt.on },
+          action: { kind: "toss", ware: burnt.on },
+          urgent: true,
+        };
+  const base = baseStep(recipe, state);
+  if (base >= 0)
+    return {
+      text: "Lay the toast on the plate",
+      target: { kind: "step", step: base },
+      action: { kind: "step", step: base },
+    };
+  // what is golden on the grill, the one nearest to burning first
+  const grilled = state.hot
+    .filter((h) => h.on === "grill" && downPhase(h) !== "raw")
+    .sort((a, b) => remaining(a) - remaining(b))[0];
+  if (grilled) {
+    const off = cookedThrough(grilled);
+    return {
+      text: off
+        ? `Golden! Take the ${nameOf(grilled.food)} off`
+        : `Golden underneath. Flip the ${nameOf(grilled.food)}`,
+      target: { kind: "item", id: grilled.id },
+      action: { kind: "item", id: grilled.id },
+      urgent: downPhase(grilled) === "over",
+    };
+  }
+  const tip = readyPan(recipe, state);
+  if (tip)
+    return {
+      text:
+        tip === "pot"
+          ? boils(recipe, tip)
+            ? "All tender! Tap the plate to drain the pot"
+            : "It's ready! Tap the bowl to pour it out"
+          : `All golden! Tap the plate to tip the ${WORD[tip]} out`,
+      target: { kind: "plate" },
+      action: { kind: "plate" },
+      urgent: state.hot.some((h) => h.on === tip && downPhase(h) === "over"),
+    };
+  const sticking = recipe.wares.find(
+    (w) =>
+      sticks(recipe, w) &&
+      (state.still[w] ?? 0) >= STICK_MS * 0.55 &&
+      state.hot.some((h) => h.on === w && phaseOf(h.food, h.heat[0] * 2) !== "raw"),
+  );
+  if (sticking)
+    return {
+      text: TOSS[sticking]!,
+      target: { kind: "ware", ware: sticking },
+      action: { kind: "toss", ware: sticking },
+      urgent: (state.still[sticking] ?? 0) >= STICK_MS,
+    };
+  let waiting: string | null = null;
+  for (let i = 0; i < recipe.steps.length; i++) {
+    const s = recipe.steps[i]!;
+    const step = {
+      target: { kind: "step", step: i } as const,
+      action: { kind: "step", step: i } as const,
+    };
+    if (s.kind === "basic") {
+      if (state.used.includes(i)) continue;
+      if (s.on === "plate") {
+        if (state.hot.length === 0 && Object.values(state.left).every((n) => n === 0))
+          return {
+            text: s.id === "soy" ? "A little soy sauce over it" : "A drizzle of oil over it",
+            ...step,
+          };
+        continue;
+      }
+      if (s.id === "water") return { text: "Fill the pot with water", ...step };
+      if (s.id === "oil") return { text: `Pour oil into the ${WORD[s.on]}`, ...step };
+      if (s.id === "salt" || s.id === "spice") {
+        const what = s.id === "salt" ? "A pinch of salt" : "Now the spice";
+        if (state.hot.some((h) => h.on === s.on) || isWet(recipe, state, s.on))
+          return { text: `${what} ${s.on === "grill" ? "on" : "in"} the ${WORD[s.on]}`, ...step };
+        continue;
+      }
+      const missing = recipe.steps.some(
+        (x, k) => x.kind === "food" && x.on === s.on && (state.left[k] ?? 0) > 0,
+      );
+      if (!missing)
+        return { text: s.id === "soy" ? "Now the soy sauce" : "Pour in the stock", ...step };
+      continue;
+    }
+    if ((state.left[i] ?? 0) <= 0) continue;
+    if (s.kind === "fresh") {
+      if (
+        state.hot.length === 0 &&
+        recipe.steps.every((x, k) => x.kind !== "food" || state.left[k] === 0)
+      )
+        return {
+          text: state.plate.length
+            ? `${COOK_FOODS[s.food].name} on top`
+            : `${COOK_FOODS[s.food].name} on the plate`,
+          ...step,
+        };
+      continue;
+    }
+    if ((state.warm[s.on] ?? 0) < HOT_MS) {
+      waiting ??= boils(recipe, s.on)
+        ? "The water is coming to the boil…"
+        : `The ${s.on === "oven" ? "oven" : WORD[s.on]} is heating up…`;
+      continue;
+    }
+    if (s.after) {
+      const { food, ms } = s.after;
+      const first = state.hot.find((h) => h.food === food && h.on === s.on);
+      // (not in yet, or on its way back in after it burnt: its own turn comes first)
+      const due = recipe.steps.some(
+        (x, k) => x.kind === "food" && x.food === food && x.on === s.on && state.left[k]! > 0,
+      );
+      if (due) continue;
+      if (first && first.heat[0] < ms) {
+        waiting ??= `Let the ${nameOf(food)} sizzle first…`;
+        continue;
+      }
+    }
+    return {
+      text:
+        s.on === "grill"
+          ? `Lay the ${nameOf(s.food)} on the grill`
+          : `${COOK_FOODS[s.food].name} ${s.on === "oven" ? "on" : "into"} the ${WORD[s.on]}`,
+      ...step,
+    };
+  }
+  if (plateComplete(recipe, state))
+    return {
+      text: "Ring the bell!",
+      target: { kind: "bell" },
+      action: { kind: "bell" },
+    };
+  return {
+    text:
+      waiting ??
+      (state.hot.some((h) => h.on === "pot") && recipe.liquid !== "oil"
+        ? state.simmer > 0
+          ? "Let it simmer…"
+          : "Let it cook until tender…"
+        : "Watch it turn golden…"),
+    target: { kind: "wait" },
+    action: null,
+  };
+}
+
+/** Ms until the side on the heat is burnt. */
+export function remaining(i: HotItem): number {
+  const f = COOK_FOODS[i.food];
+  return f.cookMs + f.goldenMs + f.overMs - i.heat[i.side];
+}

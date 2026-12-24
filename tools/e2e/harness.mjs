@@ -228,7 +228,16 @@ export const ROUTINE_DONE_DAY_1 = { sauceStation: { doneDay: 1 }, carPark: { don
 
 /** The one-time required first plays (business/requiredPlays.ts) already done, for a test that seeds a level in the first 15 and is about something else. */
 export const REQUIRED_PLAYS_DONE = {
-  firstPlays: ["stockroom", "inspection", "fridge-sort", "fridge-check", "car-park"],
+  firstPlays: [
+    "stockroom",
+    "inspection",
+    "fridge-sort",
+    "sauce",
+    "fridge-check",
+    "car-park",
+    "kitchen-dispatch",
+    "dessert-run",
+  ],
   festivals: { v: 1, record: { burger: { plays: 3, wins: 3, best: 900, stars: 3, cleared: 3 } } },
 };
 

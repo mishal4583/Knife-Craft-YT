@@ -588,7 +588,11 @@ await open("?festival=1", 12);
 await page.waitForSelector(q("fest-start"), { timeout: 15000 });
 await page.click(q("fest-start"));
 // (RULE CHANGE 2026-12-07, the gentler first festival: customers come further apart and wait 40 s, so an untouched round ends after about 137 s; it was under 120)
-await page.waitForSelector(q("fest-result"), { timeout: 180_000 }).catch(() => {});
+// (RULE CHANGE 2026-12-24: customers wait longer, and the star saver stops the round once or twice; a player who does nothing presses "Keep cooking")
+for (let t = 0; t < 1200 && !(await has("fest-result")); t++) {
+  if (await has("fest-saver-close")) await page.click(q("fest-saver-close")).catch(() => {});
+  await sleep(200);
+}
 await sleep(900);
 await shot(page, "festival-lost");
 const lostWon = await page.$eval(q("fest-result"), (e) => e.dataset.won).catch(() => null);

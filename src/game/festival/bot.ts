@@ -8,7 +8,9 @@
 import {
   FIRST_ARRIVAL_MS,
   act,
+  buildingFor,
   cookerOf,
+  missingFrom,
   openDishes,
   plateTaker,
   slotPhase,
@@ -19,42 +21,15 @@ import {
 } from "./kitchen";
 import type { Action, CookerId, FoodId, RoundConfig, RoundState } from "./types";
 
-/** Which waiting dish each plate is being built for (longest waiting first, the fullest plate that still fits). */
+/** Which waiting dish each plate is being built for (kitchen.ts `buildingFor`, the rule the screen shows too), and the dishes with no plate yet. */
 function assignPlates(round: RoundConfig, state: RoundState) {
-  const dishes = openDishes(round.kitchen, state).map((w) => w.parts);
+  const builds = buildingFor(round.kitchen, state);
   const forPlate: (readonly FoodId[] | undefined)[] = state.plates.map(() => undefined);
-  const open: (readonly FoodId[])[] = [];
-  /** The assigned plates, the longest waiting customer's first. */
-  const byWaiting: number[] = [];
-  for (const parts of dishes) {
-    let best = -1;
-    state.plates.forEach((plate, i) => {
-      if (forPlate[i] || !plate.length) return;
-      const left = [...parts];
-      const fits = plate.every((p) => {
-        const at = left.indexOf(p.item);
-        if (at < 0) return false;
-        left.splice(at, 1);
-        return true;
-      });
-      if (fits && (best < 0 || plate.length > state.plates[best]!.length)) best = i;
-    });
-    if (best >= 0) {
-      forPlate[best] = parts;
-      byWaiting.push(best);
-    } else open.push(parts);
-  }
-  return { forPlate, open, byWaiting };
-}
-
-/** The parts a plate still needs for its dish. */
-function missingOn(state: RoundState, plate: number, parts: readonly FoodId[]): FoodId[] {
-  const left = [...parts];
-  for (const p of state.plates[plate]!) {
-    const at = left.indexOf(p.item);
-    if (at >= 0) left.splice(at, 1);
-  }
-  return left;
+  for (const b of builds) forPlate[b.plate] = b.parts;
+  const open = openDishes(round.kitchen, state).flatMap((d) =>
+    builds.some((b) => b.customer.id === d.customer.id && b.at === d.at) ? [] : [d.parts],
+  );
+  return { forPlate, open, byWaiting: builds.map((b) => b.plate) };
 }
 
 const countOf = <T>(list: readonly T[], value: T) => list.filter((v) => v === value).length;
@@ -95,7 +70,7 @@ export function nextAction(round: RoundConfig, state: RoundState): Action | null
   );
   if (side) return tapSpot(side.def.id, side.i);
   const { forPlate, open, byWaiting } = assignPlates(round, state);
-  const missing = forPlate.map((parts, i) => (parts ? missingOn(state, i, parts) : []));
+  const missing = forPlate.map((parts, i) => (parts ? missingFrom(state.plates[i]!, parts) : []));
   // 3. a plate nobody wants goes in the bin once every plate is taken
   const stale = state.plates.findIndex((p, i) => p.length > 0 && !forPlate[i]);
   if (stale >= 0 && state.plates.every((p) => p.length > 0) && open.length > 0)

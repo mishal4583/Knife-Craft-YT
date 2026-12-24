@@ -15,8 +15,8 @@ import { useLandscape } from "./layoutMode";
 import ovenWebm from "@/assets/video/oven-bread.webm";
 import ovenMp4 from "@/assets/video/oven-bread.mp4";
 import ovenPoster from "@/assets/video/oven-bread-poster.webp";
-// The LANDSCAPE oven film (developer 2026-11-23): composed from the developer's two Gemini clips by scripts/make-oven-bread-wide-video.py (16:9, 8.0 s, silent, the same
-// timeline as the portrait film: 1.5 s going in, then the 6.5 s bake from pale through golden to burnt).
+// Both films are the CARTOON loaf since 2026-12-24 (developer: "the previous video looked very realistic and not suitable for a game"), cut from one clip by
+// scripts/make-oven-bread-cartoon-video.py: this one 16:9, the upright one its middle 3:2; 8.0 s, silent, 1.5 s going in, then the 6.5 s bake from pale through golden to burnt.
 import ovenWideWebm from "@/assets/video/oven-bread-wide.webm";
 import ovenWideMp4 from "@/assets/video/oven-bread-wide.mp4";
 import ovenWidePoster from "@/assets/video/oven-bread-wide-poster.webp";
@@ -100,7 +100,7 @@ export function OvenStep({
   const [filmFailed, setFilmFailed] = useState(false);
   const useFilm = !reducedMotion && !filmFailed;
   // A landscape window (developer 2026-11-23, replacing the 2026-11-20 portrait film in the middle of a painted oven picture): the 16:9 oven film IS the picture,
-  // covering the window, with the title top left and the meter and "Take it out" in a panel at the bottom right (the loaf sits in the middle of the frame).
+  // covering the window, with the title top left and the meter and "Take it out" in a panel at the top right, over the flames: the cartoon loaf (2026-12-24) fills the lower half and must not be covered.
   const wide = useLandscape();
   const finished = useRef(false);
   const onDoneRef = useRef(onDone);
@@ -287,7 +287,7 @@ export function OvenStep({
           </p>
         </div>
         <div
-          className="absolute bottom-5 right-5 flex w-[clamp(200px,24vw,320px)] flex-col items-center gap-2 rounded-[20px] border-2 border-[#e0a63a]/60 bg-walnut-dark/75 p-3 shadow-lift backdrop-blur-sm"
+          className="absolute right-5 top-5 flex w-[clamp(200px,24vw,320px)] flex-col items-center gap-2 rounded-[20px] border-2 border-[#e0a63a]/60 bg-walnut-dark/75 p-3 shadow-lift backdrop-blur-sm"
           data-testid="oven-panel"
         >
           {meter}
@@ -321,10 +321,10 @@ export function OvenStep({
         {dish.emoji} {dish.name}
       </p>
       {useFilm ? (
-        // The film of the bread baking (4:5, cropped from the source so no logo is in it; no controls, no skip).
+        // The film of the bread baking (3:2, so the whole loaf is in view to the end; no controls, no skip).
         <div
-          className="relative w-full max-w-[300px] overflow-hidden rounded-[22px] border-4 border-[#2b211b] bg-[#1d1410] shadow-lift"
-          style={{ aspectRatio: "4 / 5", maxHeight: "44vh" }}
+          className="relative w-full max-w-[420px] overflow-hidden rounded-[22px] border-4 border-[#2b211b] bg-[#1d1410] shadow-lift"
+          style={{ aspectRatio: "3 / 2", maxHeight: "44vh" }}
           aria-hidden="true"
           data-testid="oven-film"
         >

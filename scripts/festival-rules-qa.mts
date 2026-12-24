@@ -295,9 +295,15 @@ console.log("C. The counter");
     "C7: a ready patty moves onto a plate with a bun",
   );
   const at = sim.state.selected;
+  const kept = sim.state.plates[at]!.length;
   sim.plate(at);
   assert(
-    sim.hint()?.text === "No one ordered it like this yet" && sim.state.served === 0,
+    // RULE CHANGE (developer 2026-12-24, festival difficulty plan): the hint says whether the plate is unfinished or nobody's; the food still stays on it
+    ["Not finished yet. See its order card", "No one ordered this. Tap the bin"].includes(
+      sim.hint()?.text ?? "",
+    ) &&
+      sim.state.served === 0 &&
+      sim.state.plates[at]!.length === kept,
     "C8: a plate nobody ordered like this stays where it is (nothing goes to the wrong customer)",
   );
   sim.tray("cheese");
@@ -608,8 +614,9 @@ console.log("F. Three stages a festival");
     rises((p) => p.atOnce) &&
       rises((p) => p.grillSlots) &&
       rises((p) => p.plates) &&
-      JSON.stringify(grid[0]!.map((p) => p.atOnce)) === "[2,3,3]" &&
-      JSON.stringify(grid[14]!.map((p) => p.atOnce)) === "[4,4,4]" &&
+      // RULE CHANGE (developer 2026-12-24, a play test: "customers are coming too fast"): 2, 2, 3 in the Burger Festival (was 2, 3, 3) and 3, 3, 4 at the end (was 4, 4, 4)
+      JSON.stringify(grid[0]!.map((p) => p.atOnce)) === "[2,2,3]" &&
+      JSON.stringify(grid[14]!.map((p) => p.atOnce)) === "[3,3,4]" &&
       Math.max(...grid.flat().map((p) => p.atOnce)) === 4,
     "F2b: waiting at once (2 to 4), burners and plates never fall, along a festival or from one to the next",
   );

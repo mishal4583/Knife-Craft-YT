@@ -144,7 +144,7 @@ export type GameEvent =
   | { type: "burnt"; cooker: CookerId; slot: number }
   | { type: "placed"; plate: number; item: FoodId }
   | { type: "delivered"; seat: number }
-  | { type: "served"; seat: number; id: number; points: number; combo: number }
+  | { type: "served"; seat: number; id: number; points: number; combo: number; close?: boolean }
   | { type: "left"; seat: number; id: number }
   | { type: "binned" }
   | { type: "power"; power: PowerId }

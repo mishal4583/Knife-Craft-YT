@@ -20,3 +20,4 @@ export { DeliveryInspectionGame } from "./inventory/DeliveryInspectionGame";
 export { SauceStationGame } from "./sauce/SauceStationGame";
 export { SauceShelf } from "./sauce/SauceShelf";
 export { FestivalScreen } from "./festival/FestivalScreen";
+export { CookScreen } from "./cooking/CookScreen";

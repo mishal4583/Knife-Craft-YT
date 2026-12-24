@@ -726,24 +726,15 @@ if (ONLY.includes("C")) {
     });
     await sleep(1500);
     ids.push(await orderId());
-    // skip the cooking film this time
-    const p = await playToReport(page, {
-      maxMs: 180000,
-      until: () => !!document.querySelector('[aria-label="Skip cooking"]'),
-    });
-    if (p.stopped) {
-      await page.click('[aria-label="Skip cooking"]').catch(() => null);
-      await page
-        .waitForSelector('[data-testid="knife-report-stats"]', { timeout: 10000 })
-        .catch(() => null);
-    }
+    // (2026-12-24: the cooking films are gone; the solver cooks the dish)
+    await playToReport(page, { maxMs: 180000 });
     await toServeCard();
     await clickButton(page, /^Serve to /);
     await sleep(1300);
     serves++;
   }
   check(
-    `C4 Next Customer double-tapped still serves each of Level 19's ${info19.requiredOrders} orders (the next order is the very next one — none skipped); skipping the film still reaches the report`,
+    `C4 Next Customer double-tapped still serves each of Level 19's ${info19.requiredOrders} orders (the next order is the very next one — none skipped)`,
     finished &&
       serves === info19.requiredOrders &&
       ids.every((id, k) => k === 0 || seqOf(id) === seqOf(ids[k - 1]) + 1),

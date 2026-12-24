@@ -10,7 +10,7 @@ import {
   type FestivalEvent,
 } from "@/game/festival/events";
 import { festivalStatus } from "@/game/festival/schedule";
-import { assistedPace, boostedPace } from "@/game/festival/assist";
+import { assistSteps, assistedPace, boostedPace } from "@/game/festival/assist";
 import { NO_GAME_ADS, festivalLosses, type GameAdsApi } from "@/game/ads/gameAds";
 import { festivalsOf, stageToPlay } from "@/game/festival/state";
 import { paceFor } from "@/game/festival/tiers";
@@ -193,6 +193,7 @@ export function FestivalScreen({
       ads={ads}
       losses={festivalLosses(save, playing.event.id)}
       helped={!!playing.helped}
+      eased={playing.stage !== null && assistSteps(save, playing.event.id, playing.stage) > 0}
       onHelp={() =>
         play({
           ...playing,

@@ -16,6 +16,8 @@ export type FestivalRecord = {
   cleared: number;
   /** `servicesOf` when its third stage was first won: the next festival opens FESTIVAL_WAIT_SERVICES after it. */
   wonAt?: number;
+  /** Lost rounds of the open stage (the one after `cleared`); back to none when it is won (assist.ts). Absent = none. */
+  lostHere?: number;
   /** Which stages' prize money has been paid, one bit a stage (rewards.ts). Absent = none. */
   paid?: number;
   /** Written by the first build's schedule and no longer read; kept, never dropped. */
@@ -47,6 +49,7 @@ export function festivalsOf(save: SaveData): FestivalsState {
       if (!r || typeof r !== "object") continue;
       const wonAt = optional(r.wonAt);
       const paid = optional(r.paid);
+      const lostHere = optional(r.lostHere);
       const playedAtOrder = optional(r.playedAtOrder);
       record[id] = {
         plays: whole(r.plays),
@@ -56,6 +59,7 @@ export function festivalsOf(save: SaveData): FestivalsState {
         cleared: whole(r.cleared, MOST_STAGES),
         ...(wonAt === undefined ? {} : { wonAt }),
         ...(paid === undefined ? {} : { paid }),
+        ...(lostHere ? { lostHere } : {}),
         ...(playedAtOrder === undefined ? {} : { playedAtOrder }),
       };
     }
@@ -106,6 +110,9 @@ export function recordFestivalRound(
     before?.cleared ?? 0,
     round.won ? whole(round.stage ?? 1, MOST_STAGES) : 0,
   );
+  const was = before?.cleared ?? 0;
+  const lostHere =
+    cleared > was ? 0 : (before?.lostHere ?? 0) + (!round.won && round.stage === was + 1 ? 1 : 0);
   // the third stage, won now for the first time: the next festival's wait starts here
   const wonAt =
     before?.wonAt ??
@@ -124,6 +131,7 @@ export function recordFestivalRound(
         cleared,
         ...(wonAt === undefined ? {} : { wonAt }),
         ...(before?.paid === undefined ? {} : { paid: before.paid }),
+        ...(lostHere ? { lostHere } : {}),
         ...(before?.playedAtOrder === undefined ? {} : { playedAtOrder: before.playedAtOrder }),
       },
     },

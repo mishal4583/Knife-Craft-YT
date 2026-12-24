@@ -3,7 +3,7 @@ import { useFitScale } from "../common/useFitScale";
 import { KButton, Divider } from "../common/primitives";
 import { ENCOURAGEMENT } from "@/game/qualityCopy";
 import { StatRow } from "../common/Indicators";
-import { ToonNum, ToonRibbon } from "../toon/Toon";
+import { ToonNum, ToonRibbon, ToonStars } from "../toon/Toon";
 import { CutPathViz } from "./CutPathViz";
 import { AudioManager } from "@/game/AudioManager";
 import { bestVerdict, formatScorePair } from "@/game/bestVerdict";
@@ -40,6 +40,7 @@ export function KnifeReport({
   onRetry,
   onContinue,
   specials = [],
+  cookStars,
   extra,
 }: {
   dishName: string;
@@ -51,6 +52,8 @@ export function KnifeReport({
   onContinue: () => void;
   /** Phase 3 (C/D) — the order's chaos event and variant, acknowledged (specialsReport.ts). Never money. */
   specials?: { id: string; text: string; good: boolean }[];
+  /** How the dish came off the stove (developer 2026-12-24). Beside the knife grade, never part of it. */
+  cookStars?: 1 | 2 | 3;
   /** An optional offer above the buttons (the rewarded "retry with the cut guide"). */
   extra?: ReactNode;
 }) {
@@ -100,6 +103,18 @@ export function KnifeReport({
         <p className="text-center font-display text-[17px] text-olive">
           {ENCOURAGEMENT[result.qualityLabel]}
         </p>
+        {cookStars ? (
+          <div className="mt-1.5 flex justify-center">
+            <span
+              className="toon-chip"
+              style={{ paddingLeft: 12 }}
+              data-testid="knife-report-cooking"
+              data-stars={cookStars}
+            >
+              Cooking <ToonStars n={cookStars} size={22} />
+            </span>
+          </div>
+        ) : null}
 
         {/* Phase 1 (B4) — the celebration, and (B5) the honest improvement
             line under it. Both are omitted entirely when this run did not

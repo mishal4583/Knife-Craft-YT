@@ -418,9 +418,9 @@ function run(ctxs: ChaosContext[]): (ChaosEventId | null)[] {
     ) &&
       /this\.tweens\.timeScale = 1;/.test(onStart) &&
       /this\.tweens\.timeScale = 1;/.test(onRestart) &&
-      /rate: CHAOS\.RUSH_CLIP_RATE/.test(prep) &&
-      /video\.playbackRate = rate/.test(code("src/components/kc/game/CookingClip.tsx")),
-    "C16: Rush Hour speeds up plating, the hand-off and the film only (reset every order)",
+      // RULE CHANGE (developer 2026-12-24): the cooking films are gone; the player cooks, at the food's own pace.
+      !/RUSH_CLIP_RATE|playbackRate/.test(prep),
+    "C16: Rush Hour speeds up plating and the hand-off only (reset every order)",
   );
   assert(
     /orderChaos\.current === "grandma"/.test(prep) && /CHAOS\.GRANDMA_COMBO/.test(prep),

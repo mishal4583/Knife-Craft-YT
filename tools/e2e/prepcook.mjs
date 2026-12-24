@@ -18,6 +18,8 @@ import {
   boot,
   seedSave,
   MOVED_IN_BUSINESS,
+  REQUIRED_PLAYS_DONE,
+  ROUTINE_DONE_DAY_1,
   clickButton,
   sleep,
   readSave,
@@ -37,29 +39,10 @@ const ledgerSum = (s) => s.economyLedger.reduce((t, e) => t + e.amount, 0);
 
 const stocked = (ids) =>
   Object.fromEntries(
-    ids.map((id) => [id, { ingredientId: id, quantity: 6, unitCost: 0, purchaseDay: 1 }]),
+    ids.map((id) => [id, { ingredientId: id, quantity: 36, unitCost: 0, purchaseDay: 1 }]),
   );
-const FOOD = stocked([
-  "bread",
-  "tomato",
-  "garlic",
-  "basil",
-  "mozzarella",
-  "mushroom",
-  "cucumber",
-  "carrot",
-  "potato",
-  "onion",
-  "spinach",
-  "fennel",
-  "lettuce",
-  "pepper",
-  "butter",
-  "celery",
-  "apple",
-  "lemon",
-  "parsley",
-]);
+// what the two levels this test serves cook with (a full larder no longer fits the fridge)
+const FOOD = stocked(["garlic", "ginger", "onion", "celery", "potato"]);
 // A bigger restaurant's service needs tableware, napkins and soap: every supply is stocked (read from the type).
 const SUPPLY_IDS = [
   ...fs
@@ -73,10 +56,14 @@ const saveAt = (seedLevel, hired, autoService) => {
   const s = seedSave({
     business: {
       ...MOVED_IN_BUSINESS,
+      // Repaired 2026-12-24 (the seed was older than the required first games, the day's routine and the required Server and Cashier, so START never opened).
+      ...REQUIRED_PLAYS_DONE,
+      ...ROUTINE_DONE_DAY_1,
+      refrigerator: { refrigeratorId: "professional-refrigerator" },
       inventory: FOOD,
       supplies: { stock: SUPPLIES },
-      restaurantStaff: { specialists: ["mexican-chef"] },
-      staff: { hiredRoles: hired },
+      restaurantStaff: { specialists: ["mexican-chef", "indian-chef"] },
+      staff: { hiredRoles: ["server", "cashier", ...hired] },
     },
     credits: 5000,
     levelProgress: {
@@ -107,6 +94,15 @@ async function prepare() {
     await sleep(800);
   }
 }
+/** The stove (real cooking, 2026-12-24) is the player's: it must never open for a dish the Prep Cook makes. */
+const watchStove = () =>
+  page.evaluate(() => {
+    window.__stove = 0;
+    setInterval(() => {
+      if (document.querySelector('[data-testid="cook-step"], [data-testid="oven-step"]'))
+        window.__stove++;
+    }, 60);
+  });
 const has = async (re) => re.test(await flat());
 try {
   // ---------- P0 teaching level ----------
@@ -131,6 +127,7 @@ try {
   await sleep(3500);
   const offered = await has(/Prep Cook cuts it/);
   const before = await readSave(page);
+  await watchStove();
   await clickButton(page, /Prep Cook cuts it/);
   await sleep(500);
   const busy = await page.evaluate(
@@ -145,6 +142,10 @@ try {
     busy,
     ready,
   });
+  check(
+    "P2d the Prep Cook cooks it too: the stove never opens",
+    ready && (await page.evaluate(() => window.__stove)) === 0,
+  );
   check(
     "P2b the plate is a plain Honest 75 (saved as the recipe's score), money untouched until Serve",
     recipeScores.includes(75) && mid.credits === before.credits,
