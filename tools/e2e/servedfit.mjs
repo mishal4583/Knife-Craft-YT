@@ -150,8 +150,8 @@ try {
     const m = await page.evaluate(() => {
       const card = document.querySelector(".sv-card");
       if (!card) return { none: true };
-      const r = card.getBoundingClientRect();
-      const hat = document.querySelector(".sv-wrap > .oc-hat")?.getBoundingClientRect();
+      const r = (card.closest(".sv-wrap") ?? card).getBoundingClientRect(); // (the frame; only what is inside it scrolls)
+      const hat = document.querySelector(".sv-wrap .cd-hat")?.getBoundingClientRect();
       const top = Math.min(r.top, hat ? hat.top : r.top);
       const wrap = card.closest(".sv-wrap") ?? card;
       // what a closed "Settlement breakdown" holds is not drawn, though it still has a box
@@ -202,7 +202,7 @@ try {
           if (wrap.hasAttribute("data-fit-scroll")) return out;
           const b = card.querySelector('[data-testid="served-actions"]').getBoundingClientRect();
           for (const el of card.querySelectorAll(
-            "p, img.sv-img, [data-testid=wallet-pill], summary, .toon-ribbon",
+            "p, img.sv-img, [data-testid=wallet-pill], summary",
           )) {
             const e = el.getBoundingClientRect();
             if (

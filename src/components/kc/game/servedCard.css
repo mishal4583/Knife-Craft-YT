@@ -1,42 +1,51 @@
-/* THE SERVED CARD in a wide window (developer 2026-11-21, from his concept): the dining room fills the window and the card stands in the middle of it, with the chef's hat and leaves on top, the
-   round close button on its corner, the dish on its checkered cloth, and the money lines. On an upright phone nothing changes: the card is the sheet under the room. */
-.sv-wrap {
-  display: contents;
-}
+/* THE SERVED CARD (developer 2026-12-25, his mock-up "design these cards properly just like in the image"; before it 2026-11-21): a green frame with leaves, an arched ribbon with a chef's hat
+   (toon/CardDress.tsx), the guest on a green pill, their words in a bubble, the dish on its cloth between laurels, the money on a green bar, and one gold-rimmed button. On an upright phone
+   the card stands under the dining room; in a wide window it stands in the middle of the room. Only `.sv-card`, inside the frame, ever scrolls. */
 .sv-wide-only {
   display: none;
 }
-.sv-dish {
-  display: none;
-}
-/* an upright phone tall enough for it: a small dish picture under the customer's line */
-@media (min-height: 780px) {
-  html:not([data-orient="landscape"]) .sv-dish {
-    display: block;
-    position: relative;
-    height: 4.6rem;
-    margin: 0;
-  }
-  html:not([data-orient="landscape"]) .sv-dish .sv-cloth {
-    width: 8.4rem;
-    height: 3.4rem;
-  }
-  html:not([data-orient="landscape"]) .sv-dish .sv-img {
-    width: 6.2rem;
-  }
-  html:not([data-orient="landscape"]) .sv-dish .sv-glow {
-    width: 10rem;
-    height: 4.6rem;
-  }
-}
-
 [data-orient="landscape"] .sv-wide-only {
   display: inline-block;
 }
+.sv-wrap {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  min-height: 0;
+  margin: 0 10px 12px;
+  /* the frame's own band: what scrolls inside never paints over it */
+  padding: 0 9px 9px;
+  z-index: 2;
+  text-align: center;
+}
+.sv-pop {
+  display: flex;
+  flex-direction: column;
+  width: 88%;
+  max-width: 420px;
+  max-height: calc(100% - 110px);
+  padding: 0 9px 9px;
+  margin-top: 56px;
+}
+.sv-wrap .sv-card,
+.sv-pop .sv-card {
+  border: 0;
+  border-radius: 0 0 21px 21px;
+  background: none;
+  box-shadow: none;
+  padding: 54px 12px 0;
+}
+
 [data-orient="landscape"] .sv-wrap {
+  --cd-w: 300px;
+  --cd-font: 33px;
+  /* what stands outside the card: the ribbon's head and the hat above it, its slab below, a little air */
+  --fit-reserve: 96;
   position: absolute;
   left: 50%;
   top: 50%;
+  /* (the ribbon and hat stand above it: the two together are in the middle) */
+  margin: 30px 0 0;
   z-index: 2;
   display: flex;
   flex-direction: column;
@@ -44,206 +53,280 @@
   /* The card keeps its natural size and useFitScale shrinks it to the room (--fit), so it does not scroll. --fit-max is set only when the window is too short to shrink it
      any further: the card then keeps a tappable size and scrolls inside the room, with no bar drawn. */
   max-height: var(--fit-max, none);
-  min-width: 300px;
-  transform: translate(-50%, -48%) scale(var(--fit, 1));
+  min-width: 340px;
+  transform: translate(-50%, -50%) scale(var(--fit, 1));
   font-size: 16px;
 }
-[data-orient="landscape"] .sv-wrap > .oc-hat {
-  top: -2.3em;
-  z-index: 3;
+[data-orient="landscape"] .sv-name {
+  font-size: 25px;
 }
-[data-orient="landscape"] .sv-wrap > .oc-sprig {
-  left: calc(50% - 7.2em);
-  top: -1.2em;
-  width: 4.8em;
-  z-index: 3;
-}
-[data-orient="landscape"] .sv-wrap > .oc-sprig:nth-of-type(2) {
-  left: auto;
-  right: calc(50% - 7.2em);
-}
-.sv-close {
-  display: none;
-}
-[data-orient="landscape"] .sv-close {
-  position: absolute;
-  right: -0.7em;
-  top: -0.7em;
-  z-index: 4;
-  display: grid;
-  place-items: center;
-  width: 3em;
-  height: 3em;
-  border-radius: 50%;
-  border: 0.16em solid #e2b45a;
-  background: radial-gradient(circle at 35% 30%, #6a3a1b, #3a1d0c);
-  color: #f8e6b4;
-  font-size: 1em;
-  font-weight: 900;
-  line-height: 1;
-  box-shadow: 0 0.3em 0.7em rgba(30, 14, 4, 0.55);
-  cursor: pointer;
-}
-[data-orient="landscape"] .sv-card {
+[data-orient="landscape"] .sv-wrap .sv-card {
   overflow: visible;
   min-height: 0;
-  border: 0.22em solid #e2b45a;
-  background:
-    radial-gradient(ellipse at 50% 30%, rgba(255, 255, 255, 0.75), rgba(255, 255, 255, 0) 62%),
-    linear-gradient(#fff6e1, #f8e5bd);
-  box-shadow:
-    0 1em 2.4em rgba(25, 10, 2, 0.55),
-    inset 0 0 0 0.16em #f3d68e,
-    inset 0 0 0 0.3em rgba(255, 255, 255, 0.5);
-  padding-top: 1.7rem;
+  padding: 66px 20px 8px;
+}
+[data-orient="landscape"] .sv-wrap[data-fit-scroll] .sv-card {
+  overflow-y: auto;
 }
 
-/* the heading pills: "SERVED · customer" and the dish's tier */
-[data-orient="landscape"] .sv-head {
+.sv-tier {
+  min-height: 32px;
+  padding: 3px 14px 3px 8px;
+  font-size: 16px;
+}
+.sv-name {
+  margin-top: 4px;
+  font-size: 20px;
+  text-wrap: balance;
+}
+
+/* the guest: a round portrait over the end of a green pill */
+.sv-guest {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 0.5rem;
-  flex-wrap: wrap;
+  margin-top: 5px;
 }
-[data-orient="landscape"] .sv-head [data-testid="plate-tier"] {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.35em;
+.sv-face {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  place-items: end center;
+  flex: none;
+  min-width: 44px;
+  height: 44px;
+  overflow: hidden;
+  border: 2.5px solid #7a4a1c;
+  border-radius: 50%;
+  background: linear-gradient(#ffe9bd, #f0bf74);
+  font-size: 22px;
+  line-height: 1;
+}
+.sv-guest-name {
+  margin-left: -14px;
+  padding: 4px 22px 5px 24px;
   border-radius: 999px;
-  padding: 0.35em 1em;
-  border: 0.12em solid #d9a441;
-  background: linear-gradient(#6a3a1b, #46250f);
-  color: #f8d98a;
-  box-shadow: inset 0 0 0 0.08em rgba(255, 224, 150, 0.3);
+  background: linear-gradient(#dcebae, #c3db85);
+  font-family: var(--font-display);
+  font-size: 18px;
+  line-height: 1.1;
+  color: #245c10;
 }
-[data-orient="landscape"] .sv-sep {
-  display: none;
+/* their words */
+.sv-quote {
+  position: relative;
+  width: fit-content;
+  max-width: 88%;
+  margin: 7px auto 0;
+  padding: 6px 20px 7px;
+  border: 1.5px solid #e6c994;
+  border-radius: 20px;
+  background: linear-gradient(#fffdf6, #fdf0d6);
+  box-shadow: 0 2px 0 #e0bd80;
+  font-family: var(--font-display);
+  font-size: 19px;
+  line-height: 1.15;
+  color: var(--toon-ink);
+  text-wrap: balance;
+}
+.sv-quote::after {
+  content: "";
+  position: absolute;
+  right: 24%;
+  bottom: -9px;
+  width: 14px;
+  height: 10px;
+  background: #fdf0d6;
+  clip-path: polygon(0 0, 100% 0, 20% 100%);
+}
+.sv-quote-shine {
+  position: absolute;
+  right: -25px;
+  top: -12px;
+  width: 24px;
+  transform: scaleX(-1);
 }
 
-/* the dish on its checkered cloth, with a warm glow behind it */
-[data-orient="landscape"] .sv-dish {
-  display: block;
+/* the dish on its checkered cloth, a warm glow behind it and a laurel each side */
+.sv-dish {
+  --sv-dish: 6.8rem;
   position: relative;
-  height: 9.6rem;
-  margin: 0.3rem 0 0.1rem;
+  height: calc(var(--sv-dish) * 0.84);
+  margin: 9px 0 3px;
 }
 .sv-glow {
   position: absolute;
   left: 50%;
   top: 50%;
-  width: 19rem;
-  height: 9rem;
+  width: calc(var(--sv-dish) * 2.3);
+  height: calc(var(--sv-dish) * 1.25);
   transform: translate(-50%, -52%);
-  background: radial-gradient(ellipse, rgba(255, 224, 130, 0.9), rgba(255, 224, 130, 0) 66%);
+  background:
+    radial-gradient(ellipse, rgba(255, 224, 130, 0.95), rgba(255, 224, 130, 0) 62%),
+    repeating-conic-gradient(
+      from 8deg at 50% 60%,
+      rgba(255, 214, 110, 0.42) 0 9deg,
+      rgba(255, 214, 110, 0) 9deg 24deg
+    );
+  mask-image: radial-gradient(ellipse, #000 20%, transparent 68%);
   pointer-events: none;
 }
 .sv-cloth {
   position: absolute;
   left: 50%;
-  top: 58%;
-  width: 15.5rem;
-  height: 6.6rem;
-  transform: translate(-50%, -50%) skewX(-12deg) rotate(-2deg);
-  border-radius: 0.4rem;
-  background: repeating-conic-gradient(#f4f0e2 0 25%, #6fa070 0 50%) 0 0 / 1.7rem 1.7rem;
-  box-shadow: 0 0.4rem 0.8rem rgba(60, 30, 5, 0.35);
+  top: 62%;
+  width: calc(var(--sv-dish) * 1.42);
+  height: calc(var(--sv-dish) * 0.52);
+  transform: translate(-50%, -50%) skewX(-14deg);
+  border-radius: 0.5rem;
+  background: repeating-conic-gradient(#fbf6e6 0 25%, #58a35c 0 50%) 0 0 / 1.3rem 1.3rem;
+  box-shadow:
+    0 4px 0 #b9cfa6,
+    0 0.45rem 0.7rem rgba(60, 30, 5, 0.3);
   pointer-events: none;
 }
 .sv-img {
   position: absolute;
   left: 50%;
   top: 48%;
-  width: 12.4rem;
+  width: var(--sv-dish);
   transform: translate(-50%, -52%);
-  filter: drop-shadow(0 0.4rem 0.4rem rgba(50, 25, 5, 0.4));
+  filter: drop-shadow(0 0.35rem 0.3rem rgba(50, 25, 5, 0.38));
   pointer-events: none;
 }
-/* a short window (a laptop's browser area is about 650 px): a smaller dish and tighter lines, so both buttons stay in view */
-@media (max-height: 700px) {
-  [data-orient="landscape"] .sv-card {
-    padding-top: 1.3rem;
-    padding-bottom: 0.9rem;
-  }
-  [data-orient="landscape"] .sv-dish {
-    height: 6.8rem;
-  }
-  [data-orient="landscape"] .sv-glow {
-    width: 15rem;
-    height: 7rem;
-  }
-  [data-orient="landscape"] .sv-cloth {
-    width: 12.4rem;
-    height: 5rem;
-  }
-  [data-orient="landscape"] .sv-img {
-    width: 9.6rem;
-  }
+.sv-laurel {
+  position: absolute;
+  left: calc(50% - var(--sv-dish) * 1.2);
+  top: 14%;
+  width: calc(var(--sv-dish) * 0.36);
 }
-@media (max-height: 580px) {
-  [data-orient="landscape"] .sv-card {
-    padding-top: 1rem;
-    padding-bottom: 0.6rem;
-  }
-  [data-orient="landscape"] .sv-dish {
-    height: 4.6rem;
-    margin: 0;
-  }
-  [data-orient="landscape"] .sv-glow {
-    width: 11rem;
-    height: 5rem;
-  }
-  [data-orient="landscape"] .sv-cloth {
-    width: 9rem;
-    height: 3.6rem;
-  }
-  [data-orient="landscape"] .sv-img {
-    width: 7rem;
-  }
+.sv-laurel-r {
+  left: auto;
+  right: calc(50% - var(--sv-dish) * 1.2);
 }
 
-/* a very short window (a phone on its side): no dish picture, so the card is as short as it can be before it scrolls */
-@media (max-height: 440px) {
-  [data-orient="landscape"] .sv-dish {
-    display: none;
-  }
+/* the pay on a deep green bar */
+.sv-pay {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: fit-content;
+  min-width: 62%;
+  margin: 6px auto 0;
+  padding: 5px 24px 7px 12px;
+  border: 2px solid #1c4d0d;
+  border-radius: 999px;
+  background: linear-gradient(#3f8f22, #23660f 60%, #1c560c);
+  box-shadow:
+    0 3px 0 #163f09,
+    inset 0 2px 0 rgb(255 255 255 / 0.28);
 }
-[data-orient="landscape"] .sv-wrap[data-fit-scroll] .sv-card {
-  overflow-y: auto;
+.sv-pay .sv-pay-num {
+  font-size: 34px;
+}
+.sv-chips > .toon-chip {
+  flex: 0 1 auto;
+  justify-content: center;
+  min-height: 42px;
+  padding: 3px 16px 3px 10px;
+  font-size: 16px;
+  white-space: nowrap;
+}
+.sv-chip-pic {
+  width: 28px;
+  height: 28px;
+  object-fit: contain;
 }
 
-/* The buttons. On a phone the bar sticks to the bottom of the scrolling card. In a wide window the card is shrunk to the room and does NOT scroll, and "sticky" then holds on to the
+/* what comes next, in a soft well */
+.sv-next {
+  margin-top: 8px;
+  padding: 8px 12px 9px;
+  border-radius: 16px;
+  background: linear-gradient(#f9e3b6, #f6dba6);
+  box-shadow:
+    inset 0 0 0 1.5px #efd09a,
+    0 1.5px 0 #fffaf0;
+}
+.sv-next-line {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-family: var(--font-display);
+  font-size: 16px;
+  line-height: 1.15;
+  color: var(--toon-ink);
+  text-align: left;
+}
+.sv-next-pic {
+  flex: none;
+  width: 34px;
+  height: 34px;
+  object-fit: contain;
+}
+.sv-next-tease {
+  margin-top: 6px;
+  padding-top: 6px;
+  border-top: 1.5px solid #eccb90;
+  font-family: var(--font-ui);
+  font-size: 13.5px;
+  font-weight: 800;
+  line-height: 1.2;
+  color: #6b3a14;
+}
+
+/* The buttons. On a phone the bar sticks to the bottom of the scrolling part. In a wide window the card is shrunk to the room and does NOT scroll, and "sticky" then holds on to the
    room instead and lifts the bar over the dish (developer 2026-12-25, a 1916 x 905 screenshot): it is an ordinary last row there, the buttons side by side while they have the room. */
+.sv-actions {
+  position: sticky;
+  bottom: 0;
+  z-index: 10;
+  display: grid;
+  gap: 13px;
+  margin: 4px -10px 0;
+  padding: 10px 12px 14px;
+  background: linear-gradient(180deg, transparent, #fbe6c2 22%);
+}
 [data-orient="landscape"] .sv-actions {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
-  gap: 0.5rem;
-  margin-top: 0.6rem;
+  gap: 14px 16px;
 }
 [data-orient="landscape"] .sv-actions > * {
   flex: 1 1 100%;
   margin: 0;
 }
 [data-orient="landscape"] .sv-actions > button {
-  flex: 1 1 12rem;
+  flex: 1 1 11rem;
   width: auto;
 }
 [data-orient="landscape"] .sv-wrap:not([data-fit-scroll]) .sv-actions {
   position: static;
   background: none;
 }
-
-/* the wallet between two gold laurels */
+/* Order Ready: its three buttons */
+.sv-ready {
+  display: grid;
+  gap: 11px;
+  margin-top: 14px;
+  padding: 0 2px 12px;
+}
+[data-orient="landscape"] .sv-pop {
+  max-width: 560px;
+}
+[data-orient="landscape"] .sv-ready {
+  grid-template-columns: 1fr 1fr;
+}
+[data-orient="landscape"] .sv-ready > :first-child {
+  grid-column: 1 / -1;
+}
 .sv-wallet {
   display: flex;
   align-items: center;
   justify-content: center;
   gap: 0.25rem;
-}
-.sv-wallet .oc-laurel {
-  width: 1.9rem;
-  height: 2.5rem;
 }
 .sv-btn-ico {
   width: 1.25rem;
@@ -251,14 +334,133 @@
   flex: none;
 }
 
+/* ── the room it has ── */
+@media (max-height: 760px) {
+  html:not([data-orient="landscape"]) .sv-dish {
+    --sv-dish: 5.6rem;
+  }
+}
+@media (max-height: 640px) {
+  .sv-wrap,
+  .sv-pop {
+    --cd-w: 210px;
+    --cd-font: 24px;
+  }
+  .sv-wrap .sv-card,
+  .sv-pop .sv-card {
+    padding: 46px 8px 0;
+  }
+  html:not([data-orient="landscape"]) .sv-dish {
+    display: none;
+  }
+  .sv-quote {
+    font-size: 17px;
+  }
+  .sv-pay .sv-pay-num {
+    font-size: 28px;
+  }
+}
+@media (min-height: 860px) {
+  [data-orient="landscape"] .sv-dish {
+    --sv-dish: 9.6rem;
+  }
+}
+/* an upright tablet: a card of its own size in the middle, not a sheet as wide as the screen */
+@media (min-width: 600px) and (min-height: 860px) {
+  html:not([data-orient="landscape"]) .sv-wrap {
+    --cd-w: 320px;
+    --cd-font: 35px;
+    flex: 0 1 auto;
+    align-self: center;
+    width: 520px;
+    margin-top: 34px;
+  }
+  html:not([data-orient="landscape"]) .sv-wrap .sv-card {
+    padding-top: 72px;
+  }
+  html:not([data-orient="landscape"]) .sv-dish {
+    --sv-dish: 10rem;
+  }
+}
+/* a short wide window: tighter, so both buttons stay in view */
+@media (max-height: 700px) {
+  [data-orient="landscape"] .sv-dish {
+    --sv-dish: 6.4rem;
+  }
+}
+@media (max-height: 580px) {
+  [data-orient="landscape"] .sv-wrap {
+    width: min(34rem, 54%);
+    min-width: 296px;
+    --cd-w: 220px;
+    --cd-font: 24px;
+    --fit-reserve: 72;
+    margin-top: 22px;
+  }
+  [data-orient="landscape"] .sv-wrap .sv-card {
+    padding: 48px 12px 2px;
+  }
+  [data-orient="landscape"] .sv-dish {
+    --sv-dish: 4.6rem;
+    margin: 6px 0 0;
+  }
+  [data-orient="landscape"] .sv-actions > button {
+    flex-basis: 8rem;
+    padding-inline: 8px;
+    font-size: 14.5px;
+  }
+  /* the guest and their words on one line */
+  [data-orient="landscape"] .sv-guest,
+  [data-orient="landscape"] .sv-quote {
+    display: inline-flex;
+    margin: 4px 14px 0 0;
+    vertical-align: middle;
+  }
+  [data-orient="landscape"] .sv-quote {
+    max-width: 56%;
+  }
+}
+@media (max-height: 580px) and (max-width: 700px) {
+  [data-orient="landscape"] .sv-wrap {
+    width: 52%;
+  }
+}
+/* a phone on its side: no dish picture, so the card is as short as it can be before it scrolls */
+@media (max-height: 440px) {
+  [data-orient="landscape"] .sv-dish {
+    display: none;
+  }
+  /* Order Ready: the buttons in one row that stays in view */
+  [data-orient="landscape"] .sv-pop {
+    max-width: 620px;
+    max-height: calc(100% - 78px);
+    margin-top: 44px;
+  }
+  [data-orient="landscape"] .sv-pop .sv-ready {
+    position: sticky;
+    bottom: 0;
+    z-index: 10;
+    grid-template-columns: 1.3fr 1fr 1fr;
+    align-items: center;
+    margin-top: 6px;
+    padding-top: 8px;
+    background: linear-gradient(180deg, transparent, #fbe6c2 22%);
+  }
+  [data-orient="landscape"] .sv-pop .sv-ready > * {
+    grid-column: auto;
+    padding-inline: 8px;
+    font-size: 15px;
+  }
+}
+
 /* The guest's reaction sticker (kit sheet C1): on the card's top-left corner, pops in a beat after the card; none under Reduced Motion. */
 .sv-reaction {
   position: absolute;
-  top: 6px;
-  left: 8px;
+  top: 42px;
+  left: 10px;
   z-index: 3;
-  width: 58px;
-  height: 58px;
+  width: 44px;
+  height: 44px;
   object-fit: contain;
   pointer-events: none;
   transform: rotate(-9deg);
@@ -280,10 +482,10 @@
 }
 @media (max-height: 640px) {
   .sv-reaction {
-    width: 44px;
-    height: 44px;
-    top: 4px;
-    left: 6px;
+    width: 38px;
+    height: 38px;
+    top: 40px;
+    left: 12px;
   }
 }
 [data-orient="landscape"] .sv-reaction {

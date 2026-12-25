@@ -63,7 +63,12 @@ export function BookPageNote({
           {tier === "homemade" ? "New page!" : tier ? "In the recipe book" : "Special ingredient"}
         </span>
         <span className="flex items-center">
-          {tier ? <TierBadge tier={tier} className="mt-0.5" /> : null}
+          {tier ? (
+            <TierBadge
+              tier={tier}
+              className="mt-0.5 max-[380px]:!px-2 max-[380px]:!text-[11px] max-[380px]:!tracking-normal"
+            />
+          ) : null}
           {tier ? (
             <InfoTip label="About this recipe page" className="-my-2">
               {memoryFor(recipeId, tier)}

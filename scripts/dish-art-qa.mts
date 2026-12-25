@@ -173,12 +173,23 @@ console.log("E. The Served card (developer 2026-11-21, from his concept)");
     "E1: the Served card shows the dish's own picture on its cloth with a glow, after the customer's line",
   );
   assert(
-    /className="sv-wrap"/.test(sv) &&
-      /<Hat \/>/.test(sv) &&
+    /"sv-wrap cd-frame"/.test(sv) &&
+      // RULE CHANGE (developer 2026-12-25, his mock-up): the hat, leaves and ribbon are the painted card dress, the laurels stand beside the dish, and the wallet is only read out.
+      /<DressRibbon tone=\{served \? "green" : "gold"\}/.test(sv) &&
       /data-testid="served-close"/.test(sv) &&
-      /<Laurel \/>/.test(sv) &&
-      /<Laurel flip \/>/.test(sv),
-    "E2: in a wide window the card stands in the middle with the chef's hat, leaves, a round close button and the wallet between laurels",
+      /<DressLaurel className="sv-laurel" \/>/.test(sv) &&
+      /<DressLaurel flip/.test(sv) &&
+      [
+        "hat",
+        "sprig",
+        "laurel",
+        "ribbon-green",
+        "ribbon-orange",
+        "ribbon-gold",
+        "shine",
+        "till",
+      ].every((n) => fs.existsSync(`public/toon/dress-${n}.webp`)),
+    "E2: the Served card has the arched ribbon with the chef's hat and leaves, a round close button and laurels beside the dish, and every piece's picture exists",
   );
   assert(
     /land:absolute land:inset-0/.test(sv) &&

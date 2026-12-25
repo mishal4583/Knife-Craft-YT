@@ -1,0 +1,190 @@
+/* THE CARD DRESS (CardDress.tsx; developer 2026-12-25, the Served and Needed mock-ups). Every class is `cd-`: nothing here styles another screen. Sizes hang on `--cd-w`, the ribbon's width. */
+.cd-frame {
+  --cd-w: min(270px, 74%);
+  --cd-line: #7a3e0c;
+  --cd-band: #f3ae1d;
+  --cd-lit: #ffd968;
+  position: relative;
+  border: 0;
+  border-radius: 30px;
+  background: radial-gradient(120% 60% at 50% 0%, #fffaf0 0%, #fdf0d8 58%, #fbe4be 100%);
+  box-shadow:
+    inset 0 0 0 1.5px var(--cd-line),
+    inset 0 0 0 4px var(--cd-lit),
+    inset 0 0 0 7px var(--cd-band),
+    inset 0 0 0 8.5px var(--cd-line),
+    inset 0 0 0 11px #fff9ea,
+    0 6px 0 color-mix(in oklab, var(--cd-line) 82%, black),
+    0 16px 30px rgb(40 18 4 / 0.45);
+}
+.cd-frame[data-tone="green"] {
+  --cd-line: #1c5a0c;
+  --cd-band: #3d9a1c;
+  --cd-lit: #8fd24a;
+}
+/* the ribbon stands over the card's top edge: `--cd-lift` of its height is outside */
+.cd-top {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  z-index: 3;
+  height: 0;
+  pointer-events: none;
+}
+.cd-ribbon {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  width: var(--cd-w);
+  margin: 0;
+  aspect-ratio: 640 / 189;
+  transform: translate(-50%, -34%);
+  filter: drop-shadow(0 4px 4px rgb(60 25 5 / 0.35));
+}
+.cd-ribbon-img {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.cd-ribbon-text {
+  position: absolute;
+  left: 15%;
+  right: 15%;
+  top: 14%;
+  height: 58%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.3em;
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: var(--cd-font, 30px);
+  line-height: 1;
+  white-space: nowrap;
+  color: #fff6dc;
+  -webkit-text-stroke: 6px var(--cd-ink);
+  paint-order: stroke fill;
+  text-shadow: 0 3px 0 var(--cd-ink);
+}
+.cd-top[data-tone="green"] {
+  --cd-ink: #164a09;
+}
+.cd-top[data-tone="orange"] {
+  --cd-ink: #7e1c0d;
+}
+.cd-top[data-tone="gold"] {
+  --cd-ink: #6b3a0a;
+}
+.cd-star {
+  width: 0.95em;
+  height: 0.95em;
+  object-fit: contain;
+}
+.cd-hat {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  width: calc(var(--cd-w) * 0.235);
+  transform: translate(-50%, -120%);
+  filter: drop-shadow(0 3px 2px rgb(60 25 5 / 0.35));
+}
+.cd-sprig {
+  position: absolute;
+  top: 0;
+  left: calc(50% - var(--cd-w) * 0.66);
+  width: calc(var(--cd-w) * 0.24);
+  transform: translateY(-46%);
+}
+.cd-sprig.cd-flip {
+  left: auto;
+  right: calc(50% - var(--cd-w) * 0.66);
+  transform: translateY(-46%) scaleX(-1);
+}
+.cd-shine {
+  position: absolute;
+  top: 0;
+  left: calc(50% - var(--cd-w) * 0.47);
+  width: calc(var(--cd-w) * 0.1);
+  transform: translateY(-150%);
+}
+.cd-shine.cd-flip {
+  left: auto;
+  right: calc(50% - var(--cd-w) * 0.47);
+  transform: translateY(-150%) scaleX(-1);
+}
+.cd-flip {
+  transform: scaleX(-1);
+}
+/* the round red close button on the card's corner */
+.cd-close {
+  position: absolute;
+  right: -10px;
+  top: -22px;
+  z-index: 5;
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  filter: drop-shadow(0 3px 3px rgb(40 18 4 / 0.5));
+}
+.cd-close img {
+  width: 48px;
+  height: 50px;
+  object-fit: contain;
+}
+/* a gold rim round a button, as a pill */
+.cd-frame .cd-rim {
+  min-height: 54px;
+  border-radius: 999px;
+  outline: 3px solid #f6bd3a;
+  outline-offset: 0;
+  box-shadow:
+    0 0 0 4.5px #7a3e0c,
+    0 7px 0 1px #b86a10,
+    0 12px 14px rgb(60 25 5 / 0.3),
+    inset 0 2px 0 rgb(255 255 255 / 0.28);
+}
+.cd-btn-pic {
+  display: inline-block;
+  flex: none;
+  margin: -0.4em 0.35em -0.4em 0;
+  vertical-align: middle;
+  width: 1.9em;
+  height: 1.9em;
+  object-fit: contain;
+}
+/* thin gold scrolls in the corners */
+.cd-corner {
+  position: absolute;
+  width: 26px;
+  height: 26px;
+  border: solid #eeb04a;
+  border-width: 3px 0 0 3px;
+  border-radius: 12px 3px 3px;
+  opacity: 0.75;
+  pointer-events: none;
+}
+.cd-corner[data-at="tl"] {
+  left: 20px;
+  top: 20px;
+}
+.cd-corner[data-at="tr"] {
+  right: 20px;
+  top: 20px;
+  transform: scaleX(-1);
+}
+.cd-corner[data-at="bl"] {
+  left: 20px;
+  bottom: 20px;
+  transform: scaleY(-1);
+}
+.cd-corner[data-at="br"] {
+  right: 20px;
+  bottom: 20px;
+  transform: scale(-1);
+}

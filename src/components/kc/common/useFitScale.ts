@@ -29,7 +29,9 @@ export function attachFit(
       : reserve === "auto"
         ? 0
         : reserve;
-    const room = host.clientHeight - pad;
+    // (a card whose outside pieces change size with the window says how much room they take in its own CSS)
+    const own = parseFloat(getComputedStyle(el).getPropertyValue("--fit-reserve"));
+    const room = host.clientHeight - (own || pad);
     const raw = Math.floor((room / natural) * 100) / 100;
     if (raw >= floor) {
       el.style.setProperty("--fit", String(Math.min(1, raw)));

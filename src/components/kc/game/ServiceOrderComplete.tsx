@@ -12,11 +12,11 @@ import {
 import { CashVacuum } from "./CashVacuum";
 import { useRolledNumber } from "./useRolledNumber";
 import { KButton, Panel } from "../common/primitives";
-import { ToonNum, ToonRibbon, toonArt } from "../toon/Toon";
-import { Users, ChefHat } from "lucide-react";
+import { ToonNum, toonArt, toonIcon } from "../toon/Toon";
+import { DressLaurel, DressRibbon, DressShine } from "../toon/CardDress";
+import { posterUrl } from "../poster/posterArt";
+import { Users } from "lucide-react";
 import { dishArtUrl } from "@/game/dishArt";
-import { Hat, Sprig, Laurel } from "./OrderArrivalCard";
-import "./orderCard.css";
 import "./servedCard.css";
 import { CurrencyPill } from "../common/Indicators";
 import { useFitScale } from "../common/useFitScale";
@@ -90,7 +90,7 @@ function SettlementBreakdown({
     .filter((n): n is string => !!n);
 
   return (
-    <details className="mt-3 text-left">
+    <details className="mt-2 text-left">
       <summary className="cursor-pointer text-center font-ui text-[12px] font-extrabold uppercase tracking-[0.16em] text-caramel">
         Settlement Breakdown
       </summary>
@@ -365,8 +365,8 @@ export function ServiceOrderComplete({
       tone="cream"
       className={
         served && room
-          ? "sv-card relative min-h-0 w-full flex-1 overflow-y-auto overscroll-contain rounded-b-none rounded-t-[22px] p-5 text-center [@media(max-height:640px)]:px-4 [@media(max-height:640px)]:py-3 land:rounded-[28px] land:p-5"
-          : "anim-pop max-h-[calc(100%-12px)] w-[82%] land:max-w-[560px] overflow-y-auto overscroll-contain p-6 text-center [@media(max-height:640px)]:px-5 [@media(max-height:640px)]:py-4"
+          ? "sv-card relative min-h-0 w-full flex-1 overflow-y-auto overscroll-contain text-center"
+          : "sv-card sv-card-pop relative min-h-0 w-full overflow-y-auto overscroll-contain text-center"
       }
     >
       {/* The guest's reaction as a sticker slapped on the card's corner (kit sheet C1, 2026-12-23): a chef's kiss for a Masterful plate, a thumbs-up for a Clean one.
@@ -385,30 +385,22 @@ export function ServiceOrderComplete({
           }}
         />
       ) : null}
-      {/* Cartoon look (plan 2026-12-23, Phase 3): a ribbon, and the plate's presentation tier as a chip under it. */}
-      <div className="sv-head mb-1 flex flex-col items-center gap-1.5">
-        <ToonRibbon tone={served ? "green" : "gold"}>
-          {served ? "Served!" : "Order Ready"}
-        </ToonRibbon>
+      {/* The plate's presentation tier as a chip under the ribbon (the ribbon stands on the frame, outside the scrolling part). */}
+      <div className="sv-head flex flex-col items-center empty:hidden">
         {plateTier ? (
-          <span
-            className="toon-chip !min-h-0 !py-1 text-[14px]"
-            data-testid="plate-tier"
-            data-tier={plateTier}
-          >
+          <span className="sv-tier toon-chip" data-testid="plate-tier" data-tier={plateTier}>
             {TIER_INFO[plateTier].icon} {TIER_INFO[plateTier].name}
           </span>
         ) : null}
       </div>
-      <p className="mt-1 font-display text-[24px] font-black leading-tight tracking-tight text-walnut-dark [@media(max-height:640px)]:text-[21px]">
-        {recipe.name}
-      </p>
+      <p className="sv-name font-display leading-tight text-walnut-dark">{recipe.name}</p>
       {/* Phase 2 (C2): the customer reacts to the dish's own grade (the
             score its pay came from) — a cheer and a clap for Masterful, a
             nod for Clean, nothing extra otherwise. Once, on serve. */}
-      <p className="font-hand text-[18px] text-olive" data-testid="service-customer">
+      <p className="sv-guest" data-testid="service-customer">
         <span
           className={
+            "sv-face " +
             (reaction === "cheer" ? "kc-cheer" : reaction === "nod" ? "kc-nod" : "") +
             // Phase 4 (B5/B7): the Mystery Guest is a silhouette until served; Bruno is big.
             (personality?.id === "mystery-customer" && !served ? " kc-silhouette" : "") +
@@ -428,13 +420,13 @@ export function ServiceOrderComplete({
           <span className="ml-0.5 text-[0.8em]" aria-hidden="true">
             {PERSONALITIES[personality.id].badge}
           </span>
-        ) : null}{" "}
-        {customer.name}
+        ) : null}
+        <span className="sv-guest-name">{customer.name}</span>
         {reaction === "cheer" ? (
           // The clap rides inside the chip: name, avatar and chip stay on one
           // line at 320 px, so a tip line still fits on a 320×568 screen.
           <span
-            className="anim-pop toon-chip ml-1.5 !min-h-0 whitespace-nowrap !py-0.5 align-middle text-[13px]"
+            className="anim-pop toon-chip ml-1.5 !min-h-0 whitespace-nowrap !py-0.5 !pl-2 text-[13px]"
             data-testid="customer-reaction"
           >
             <span className="kc-cheer" aria-hidden="true">
@@ -447,11 +439,7 @@ export function ServiceOrderComplete({
 
       {served ? (
         <>
-          <p
-            className="kc-stage mt-2 font-hand text-[20px] leading-snug text-walnut-dark [@media(max-height:640px)]:text-[18px]"
-            data-testid="customer-line"
-            style={stage(0)}
-          >
+          <p className="kc-stage sv-quote" data-testid="customer-line" style={stage(0)}>
             {special?.reveal ? (
               <span
                 className="font-ui text-[13px] font-extrabold text-caramel"
@@ -460,11 +448,14 @@ export function ServiceOrderComplete({
                 It was {special.reveal}!{" "}
               </span>
             ) : null}
-            {special ? special.line : `"${served.reaction}"`}
+            {special ? special.line : `“${served.reaction}”`}
+            <DressShine className="sv-quote-shine" />
           </p>
           {dishArt ? (
             <div className="sv-dish" data-testid="served-dish">
               <i className="sv-glow" aria-hidden="true" />
+              <DressLaurel className="sv-laurel" />
+              <DressLaurel flip className="sv-laurel sv-laurel-r" />
               <i className="sv-cloth" aria-hidden="true" />
               <img
                 className="sv-img"
@@ -487,8 +478,8 @@ export function ServiceOrderComplete({
               <BusinessPaymentLines payment={served.businessPayment} paid />
             </div>
           ) : served.coinsAwarded > 0 ? (
-            <p className="kc-stage mt-3 [@media(max-height:640px)]:mt-2" style={stage(180)}>
-              <ToonNum size="xl" coin className="!text-[38px]">
+            <p className="kc-stage sv-pay" style={stage(180)}>
+              <ToonNum size="xl" coin className="sv-pay-num">
                 {formatUsdChange(served.coinsAwarded)}
               </ToonNum>
             </p>
@@ -501,7 +492,7 @@ export function ServiceOrderComplete({
               👨‍🍳 Cut by your Prep Cook
             </p>
           ) : null}
-          <div className="mt-2 flex flex-wrap items-center justify-center gap-x-2 gap-y-1.5 empty:hidden">
+          <div className="sv-chips mt-2 flex flex-wrap items-stretch justify-center gap-x-2 gap-y-1.5 empty:hidden">
             {served.popularExtra && served.popularExtra > 0 && !served.isReplay ? (
               <p
                 className="kc-stage toon-chip text-[15px]"
@@ -518,7 +509,8 @@ export function ServiceOrderComplete({
                 data-testid="tip-line"
                 style={stage(360)}
               >
-                💸 Tip {formatUsdChange(tip)}
+                <img src={toonArt("banknotes")} alt="" className="sv-chip-pic" />
+                Tip {formatUsdChange(tip)}
               </p>
             ) : null}
             {bill && paidCents + tip > 0 ? (
@@ -527,13 +519,15 @@ export function ServiceOrderComplete({
                 data-testid="bill-line"
                 style={stage(420)}
               >
-                🧾 Bill {formatUsd(paidCents + tip)}
+                <img src={toonIcon("receipt")} alt="" className="sv-chip-pic" />
+                Bill {formatUsd(paidCents + tip)}
               </p>
             ) : null}
             {/* Phase 2 (B2/B3): the payment (and tip) as cash to sweep in. */}
             {paidCents + tip > 0 && cashAtTable ? (
               <p
-                className="toon-chip text-[15px]"
+                // (with the room above, the pile on its table and the room's own line say it: only read out here)
+                className={sheet && remaining > 0 ? "sr-only" : "toon-chip text-[15px]"}
                 data-tone="dark"
                 data-testid={remaining > 0 ? "cash-prompt" : "cash-collected"}
               >
@@ -557,30 +551,15 @@ export function ServiceOrderComplete({
               />
             </div>
           ) : null}
-          <div className="sv-wallet mt-1 flex items-center justify-center gap-1">
-            <span className="sv-wide-only">
-              <Laurel />
-            </span>
+          {/* the wallet: shown where the cash is swept into it; over the dining room (the 2026-12-25 mock-up) it is only read out */}
+          <div className={cashAtTable && sheet ? "sr-only" : "sv-wallet mt-1"}>
             <span ref={walletRef} data-testid="wallet-pill" data-credits={credits}>
               <CurrencyPill amount={shownCredits} />
             </span>
             {remaining > 0 && !cashAtTable ? (
               <span className="font-hand text-[14px] text-olive">Swipe the cash to collect it</span>
             ) : null}
-            <span className="sv-wide-only">
-              <Laurel flip />
-            </span>
           </div>
-          {served.settlement ? (
-            <SettlementBreakdown
-              settlement={served.settlement}
-              {...(knife ? { knife } : {})}
-              {...(board ? { board } : {})}
-              {...(selectedSupplierId !== undefined ? { selectedSupplierId } : {})}
-              {...(ownedStaffIds ? { ownedStaffIds } : {})}
-              {...(knifeSharpnessValue !== undefined ? { knifeSharpnessValue } : {})}
-            />
-          ) : null}
           {isBusinessOrder && served.businessCustomers ? (
             <p className="mt-3 font-ui text-[12px] font-bold uppercase tracking-[0.14em] text-walnut/90">
               Customers today {served.businessCustomers.served} / {served.businessCustomers.target}{" "}
@@ -592,44 +571,50 @@ export function ServiceOrderComplete({
               ✓ Today's customers are complete. 🌙 End the day when ready.
             </p>
           ) : null}
-          {/* a bar that stays at the bottom of the card, so the way on is never below the fold (the card now carries ribbon, chips and the big number) */}
-          <div
-            data-testid="served-actions"
-            className="sv-actions sticky bottom-0 z-10 -mx-5 mt-4 space-y-2 px-5 pb-1 pt-3 [background:linear-gradient(180deg,transparent,var(--toon-card)_30%)] [@media(max-height:640px)]:-mx-4 [@media(max-height:640px)]:mt-2 [@media(max-height:640px)]:px-4"
-          >
-            {afterServe ? (
-              <div data-testid="after-serve">
-                <p className="font-hand text-[17px] leading-snug text-walnut/90">
-                  {afterServe.chips.length > 0
-                    ? "While you wait, you could…"
-                    : "Your next customer is waiting in the Kitchen."}
+          {afterServe ? (
+            <div data-testid="after-serve" className="sv-next">
+              <p className="sv-next-line">
+                <img src={toonIcon("service-bell")} alt="" className="sv-next-pic" />
+                {afterServe.chips.length > 0
+                  ? "While you wait, you could…"
+                  : "Your next customer is waiting in the Kitchen."}
+              </p>
+              {afterServe.teaser ? (
+                <p data-testid="level-teaser" className="sv-next-tease">
+                  ✨ {afterServe.teaser}
                 </p>
-                {afterServe.teaser ? (
-                  <p
-                    data-testid="level-teaser"
-                    className="mt-1.5 font-ui text-[13.5px] font-extrabold text-caramel"
-                  >
-                    ✨ {afterServe.teaser}
-                  </p>
-                ) : null}
-                {afterServe.chips.length > 0 ? (
-                  <div className="mt-1.5 flex flex-wrap justify-center gap-1.5">
-                    {afterServe.chips.map((c) => (
-                      <button
-                        key={c.id}
-                        type="button"
-                        data-testid={`after-serve-${c.id}`}
-                        onClick={() => afterServe.onGo(c.to)}
-                        className="press flex min-h-12 items-center gap-1.5 rounded-2xl border-2 border-[#b8873f] bg-[linear-gradient(170deg,#f7e3b0,#e8c27a)] px-3 font-ui text-[13.5px] font-extrabold text-walnut-dark shadow-soft"
-                      >
-                        <span aria-hidden>{c.icon}</span>
-                        {c.label}
-                      </button>
-                    ))}
-                  </div>
-                ) : null}
-              </div>
-            ) : isBusinessOrder && served.businessCustomers?.complete ? null : (
+              ) : null}
+              {afterServe.chips.length > 0 ? (
+                <div className="mt-1.5 flex flex-wrap justify-center gap-1.5">
+                  {afterServe.chips.map((c) => (
+                    <button
+                      key={c.id}
+                      type="button"
+                      data-testid={`after-serve-${c.id}`}
+                      onClick={() => afterServe.onGo(c.to)}
+                      className="press flex min-h-12 items-center gap-1.5 rounded-2xl border-2 border-[#b8873f] bg-[linear-gradient(170deg,#f7e3b0,#e8c27a)] px-3 font-ui text-[13.5px] font-extrabold text-walnut-dark shadow-soft"
+                    >
+                      <span aria-hidden>{c.icon}</span>
+                      {c.label}
+                    </button>
+                  ))}
+                </div>
+              ) : null}
+            </div>
+          ) : null}
+          {served.settlement ? (
+            <SettlementBreakdown
+              settlement={served.settlement}
+              {...(knife ? { knife } : {})}
+              {...(board ? { board } : {})}
+              {...(selectedSupplierId !== undefined ? { selectedSupplierId } : {})}
+              {...(ownedStaffIds ? { ownedStaffIds } : {})}
+              {...(knifeSharpnessValue !== undefined ? { knifeSharpnessValue } : {})}
+            />
+          ) : null}
+          {/* a bar that stays at the bottom of the card, so the way on is never below the fold (the card now carries ribbon, chips and the big number) */}
+          <div data-testid="served-actions" className="sv-actions">
+            {afterServe ? null : isBusinessOrder && served.businessCustomers?.complete ? null : (
               <>
                 {blockNext ? (
                   <p
@@ -640,7 +625,7 @@ export function ServiceOrderComplete({
                     {blockNext}
                   </p>
                 ) : null}
-                <KButton full disabled={!!blockNext} onClick={nextOnce}>
+                <KButton full className="cd-rim" disabled={!!blockNext} onClick={nextOnce}>
                   <Users className="sv-btn-ico sv-wide-only" aria-hidden="true" />
                   {nextLabel}
                 </KButton>
@@ -650,15 +635,20 @@ export function ServiceOrderComplete({
               <KButton
                 full
                 variant="sage"
-                className="h-auto min-h-12 py-2 leading-tight [@media(max-height:640px)]:text-[12.5px]"
+                className="cd-rim h-auto min-h-12 py-2 leading-tight [@media(max-height:640px)]:text-[12.5px]"
                 disabled={!!extraAction.disabled}
                 onClick={extraAction.onClick}
               >
                 {extraAction.label}
               </KButton>
             ) : null}
-            <KButton full variant={afterServe ? "wood" : "ghost"} onClick={onExit}>
-              <ChefHat className="sv-btn-ico sv-wide-only" aria-hidden="true" />
+            <KButton
+              full
+              variant={afterServe ? "wood" : "ghost"}
+              className={afterServe ? "cd-rim" : ""}
+              onClick={onExit}
+            >
+              <img src={toonArt("dress-hat")} alt="" className="cd-btn-pic" />
               {isBusinessOrder ? "Back to Service" : "Back to Kitchen"}
             </KButton>
           </div>
@@ -674,8 +664,8 @@ export function ServiceOrderComplete({
               Couldn’t serve this order. Check the required ingredients in Market and try again.
             </p>
           ) : null}
-          <div className="mt-5 space-y-2">
-            <KButton full variant="green" size="lg" onClick={handleServe}>
+          <div className="sv-ready">
+            <KButton full variant="green" size="lg" className="cd-rim" onClick={handleServe}>
               Serve to {customer.name}
             </KButton>
             <KButton full variant="cream" onClick={onRetry}>
@@ -701,31 +691,34 @@ export function ServiceOrderComplete({
       className={`absolute inset-0 z-50 ${
         sheet
           ? "flex flex-col bg-walnut-dark land:block"
-          : "grid place-items-center bg-walnut-dark/55 backdrop-blur-[3px]"
+          : "grid place-items-center [grid-template-rows:100%] bg-walnut-dark/55 backdrop-blur-[3px]"
       }${hidden ? " hidden" : ""}`}
     >
       {sheet ? (
-        <div className="relative min-h-0 flex-[0_0_37%] land:absolute land:inset-0">{room}</div>
+        <div className="relative min-h-0 flex-[0_0_28%] land:absolute land:inset-0">{room}</div>
       ) : null}
-      {sheet ? (
-        <div className="sv-wrap" ref={wrapRef}>
-          <Hat />
-          <Sprig />
-          <Sprig flip />
+      {/* The frame, the ribbon with the hat and the close button (toon/CardDress.tsx); only the part inside scrolls. */}
+      <div
+        className={sheet ? "sv-wrap cd-frame" : "sv-pop cd-frame anim-pop"}
+        data-tone={served ? "green" : "gold"}
+        ref={wrapRef}
+      >
+        <DressRibbon tone={served ? "green" : "gold"} stars={!!served}>
+          {served ? "Served!" : "Order Ready"}
+        </DressRibbon>
+        {sheet ? (
           <button
             type="button"
-            className="sv-close"
+            className="cd-close press"
             aria-label="Close"
             data-testid="served-close"
             onClick={onExit}
           >
-            ✕
+            <img src={posterUrl("close")} alt="" draggable={false} />
           </button>
-          {panel}
-        </div>
-      ) : (
-        panel
-      )}
+        ) : null}
+        {panel}
+      </div>
     </div>
   );
 }

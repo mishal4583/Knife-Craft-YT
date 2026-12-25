@@ -416,7 +416,10 @@ assert(
   "C5: the Knife Report is still one panel and Continue leads straight to the completion card (no stage added)",
 );
 assert(
-  /\[@media\(max-height:640px\)\]:py-4/.test(soc),
+  // (since the card's new dress of 2026-12-25 the short-screen rules live in its stylesheet; `tools/e2e/servicecards.mjs` opens it at 320x568)
+  /@media \(max-height: 640px\) \{\s*\.sv-wrap,\s*\.sv-pop \{[\s\S]{0,400}?padding: 46px 8px 0;[\s\S]{0,200}?\.sv-dish \{\s*display: none;/.test(
+    fs.readFileSync("src/components/kc/game/servedCard.css", "utf8").replace(/\r\n/g, "\n"),
+  ),
   "C6: the serve card tightens on short screens (it must fit 320×568 whatever the customer says)",
 );
 

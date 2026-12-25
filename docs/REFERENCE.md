@@ -3677,6 +3677,19 @@ Every dish of the game is cooked or plated by the player after the last cut, whe
 - **Art** three scripts, run in this order -> `public/cook/`: `make-cook-art.py` (from the festival art), `make-cook-line-art.py` (Codex's first vegetables and strips), `make-cook-food-art.py` (every other food, the heaps waiting in the trays, the bowl). Food without a Codex sheet in `Cook Assets/` uses a stand-in made from the game's own pictures; the script prints which. Prompts: `docs/planning/REAL-COOKING-CODEX-PROMPTS-2026-12-24.md`. `cook_art.toon()` gives every food the festival look (grain painted out, clear bright colours). The kitchens: `make-cook-kitchens.py` (drawn by `tools/e2e/draw-cook-kitchens.mjs`, props from the festival and Sauce Station; a picture `Cook Assets/kitchens/k<n>-<part>.png` replaces the drawn one).
 - **Guards** `tools/e2e/cookmeat.mjs` (real levels: whole, then cut; cut, then cooked), `cook-line-qa` (all 222 dishes: contents, pictures, no raw meat, meat M1-M5, always finishable, star bands for simulated newcomers, average and skilled players), `tools/e2e/cooklevel.mjs` (real levels), `tools/e2e/cookline.mjs` (the try-out, seven window sizes), `cookshots.mjs` (pictures only). Every browser test that plays a level cooks through `solver.mjs` `cookTap`.
 
+## Card dress (developer 2026-12-25, two mock-ups: Served and Needed)
+
+- **Pictures** `public/toon/dress-*.webp` (ribbons green / orange / gold without words, hat, sprig, laurel, shine, till), cut by `scripts/make-card-dress-art.py`
+  from `Kit Assets/k7-card-mockups/` (not committed). The words on a ribbon are drawn by the game.
+- **Kit** `components/kc/toon/CardDress.tsx` + `cardDress.css` (`cd-`): `DressRibbon` (tone, stars, shine), `DressLaurel`, `DressShine`; classes `cd-frame`
+  (`--cd-w` ribbon width, `--cd-font`), `cd-close`, `cd-rim`, `cd-btn-pic`, `cd-corner`.
+- **Served / Order Ready** `ServiceOrderComplete.tsx` + `servedCard.css` (`sv-`): the frame holds the ribbon, hat and X; only the card inside scrolls, so they never
+  scroll away. The buttons stay at the foot, everything else scrolls above them, the settlement breakdown last. The dish is left out on short windows so the pay stays in view.
+  The wallet and the "on the table" chip are for screen readers only while the room above shows the cash.
+- **Fit in a wide window:** `useFitScale` takes the card's own `--fit-reserve` (room for the hat above it) when the stylesheet sets one.
+- **Needed** `ServiceHireSheet.tsx` + `hireCard.css` (`hc-`).
+- **Guards** `dish-art-qa` E, `phase4-qa` C6, `card-fit-qa`, `service-hire-qa`, `tools/e2e/servicecards.mjs`, `servedfit.mjs`.
+
 ## The cream look (developer 2026-12-25, "Bugs and Issues KnifeCraft.docx")
 
 RULE CHANGE: "use the previous beige and white or off white type colour in the entire game, not just beige". The all-beige recolour of 2026-12-23 is reversed.

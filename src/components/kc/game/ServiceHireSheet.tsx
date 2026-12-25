@@ -1,7 +1,9 @@
 import { KButton } from "../common/primitives";
 import { PointerHand } from "../common/PointerHand";
 import { InfoTip } from "../common/InfoTip";
-import { ToonCard, ToonRibbon } from "../toon/Toon";
+import { toonArt } from "../toon/Toon";
+import { DressRibbon, DressShine } from "../toon/CardDress";
+import "./hireCard.css";
 import { StaffPortrait } from "../business/StaffCard";
 import { staffPortraitFile } from "../business/staffPortraits";
 import { formatUsd } from "@/game/money";
@@ -20,23 +22,24 @@ export function ServiceHireSheet({
   prompt: ServiceHirePrompt;
   onHire: () => void;
 }) {
-  // Cartoon look (plan 2026-12-23, Phase 3): a warm scrim (the old walnut-black one turned the cream card behind it grey-brown), a parchment card with an "orange = spend / hire"
-  // button, a big portrait, one line and the longer explanation behind the info button.
+  // Developer 2026-12-25 (mock-up "Needed!"): a gold frame, an orange ribbon with the chef's hat, the person in a gold ring, one line, what they work with, and a green Hire button
+  // with a gold rim (green here on the developer's own picture: hiring is the way on, never a choice to spend).
+  const prop = prompt.role === "cashier" ? "dress-till" : "cloche";
   return (
     <div
       data-testid="service-hire"
       data-hire-role={prompt.role}
-      className="absolute inset-0 z-[80] flex items-end justify-center bg-[rgb(110_62_18/0.16)] p-3 sm:items-center"
+      className="absolute inset-0 z-[80] flex items-end justify-center bg-[rgb(110_62_18/0.16)] px-3 pb-6 pt-20 sm:items-center"
     >
-      <ToonCard className="relative w-full max-w-[360px] px-4 pb-3 pt-7">
-        <ToonRibbon tone="orange" className="absolute -top-5 left-1/2 -translate-x-1/2">
+      <div className="cd-frame hc-card" data-tone="gold">
+        <DressRibbon tone="orange" shine>
           Needed!
-        </ToonRibbon>
-        <div className="flex items-center gap-3">
-          <span
-            className="h-[84px] w-[84px] shrink-0 overflow-hidden rounded-full border-[3px] border-[var(--toon-outline)] bg-[var(--toon-well)] shadow-[0_3px_0_var(--toon-outline)]"
-            data-hire-portrait={prompt.role}
-          >
+        </DressRibbon>
+        {(["tl", "tr", "bl", "br"] as const).map((at) => (
+          <i key={at} className="cd-corner" data-at={at} aria-hidden="true" />
+        ))}
+        <div className="hc-row">
+          <span className="hc-face" data-hire-portrait={prompt.role}>
             <StaffPortrait
               file={staffPortraitFile(prompt.role)}
               name={prompt.name}
@@ -44,30 +47,33 @@ export function ServiceHireSheet({
               className="h-full w-full text-[38px]"
             />
           </span>
-          <div className="min-w-0 flex-1">
-            <p className="font-display text-[19px] leading-tight text-[var(--toon-ink)]">
-              {prompt.title}
-            </p>
+          <div className="hc-words">
+            <p>{prompt.title}</p>
             <InfoTip label={`About the ${prompt.name}`} className="-ml-2">
               {prompt.gain}
             </InfoTip>
           </div>
+          <span className="hc-prop" aria-hidden="true">
+            <img src={toonArt(prop)} alt="" draggable={false} />
+            <DressShine flip className="hc-prop-shine" />
+          </span>
         </div>
-        <div className="mt-3 flex items-center gap-2 pb-9">
-          <div className="relative flex-1">
-            <span
-              data-testid="first-run-hand"
-              data-hand-for={`hire-${prompt.role}`}
-              className="pointer-events-none absolute left-1/2 top-full -mt-1 z-10 -translate-x-1/2"
-            >
-              <PointerHand size={36} />
-            </span>
-            <KButton full variant="orange" size="lg" onClick={onHire}>
+        <div className="hc-go">
+          <KButton full variant="green" size="lg" className="cd-rim hc-btn" onClick={onHire}>
+            <img src={toonArt(prop)} alt="" className="cd-btn-pic" />
+            <span>
               Hire {prompt.name} · {formatUsd(prompt.fee)}
-            </KButton>
-          </div>
+            </span>
+          </KButton>
+          <span
+            data-testid="first-run-hand"
+            data-hand-for={`hire-${prompt.role}`}
+            className="hc-hand"
+          >
+            <PointerHand size={38} />
+          </span>
         </div>
-      </ToonCard>
+      </div>
     </div>
   );
 }

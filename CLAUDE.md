@@ -368,6 +368,7 @@ Release zip: the CONTENTS of `dist/` →
   (`font-script`; the `font-hand` class now renders Nunito); button colour = role: green go, gold reward / collect / ad, orange spend / hire, red blocked,
   blue info, cream the quiet choice (`KButton` faces). A new screen uses the kit and the roles, and puts one picture, one number and one button before any sentence.
 - **Kit art** (developer 2026-12-23): the Codex kit pictures live in `public/toon/` (built by `scripts/make-toon-art.py` from `Kit Assets/`); a new screen takes them from `toon/Toon.tsx` (`toonArt`, `toonCssUrl` for CSS variables, `ToonScene` headers, `ToonSticker` empty states) or the emoji map (`KIT_PAINTINGS`), never a new emoji. Guard `toon-art-qa`.
+- **Card dress** (developer 2026-12-25, their mock-ups): the big service cards (Served, Order Ready, Needed) wear `toon/CardDress.tsx` (arched ribbon, hat, leaves, frame, gold-rimmed button). RULE CHANGE: the Needed card's Hire button is green; hiring stays orange everywhere else. Guard `tools/e2e/servicecards.mjs`.
 - Touch targets ≥ 48 px.
 - **After any change to a screen run `tools/e2e/designaudit.mjs`** on it at 1520x760, 844x390, 390x844 and 320x568 (developer 2026-12-25): no pale, cut, covered or cramped words, no
   touching or uneven cards. Small words use `text-walnut/90`, `text-caramel`, `text-brick` or `text-moss`, never copper, tomato, sage or a paler brown.

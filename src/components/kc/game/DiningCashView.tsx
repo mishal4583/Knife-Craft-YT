@@ -174,7 +174,8 @@ export function DiningCashView({
           ) : null}
         </div>
         <p
-          className="pointer-events-none absolute inset-x-0 bottom-1 z-[15] text-center font-hand text-[16px] text-ivory/95 [text-shadow:0_1px_3px_rgba(0,0,0,0.8)] land:inset-x-auto land:bottom-3 land:left-3 land:max-w-[24%] land:rounded-2xl land:bg-walnut-dark/85 land:px-3 land:py-1.5 land:leading-tight"
+          // (upright: the top left corner, for the Served card's hat and ribbon stand over the foot of the room)
+          className="pointer-events-none absolute left-2 top-2 z-[15] max-w-[46%] max-[350px]:max-w-[37%] max-[350px]:text-[12.5px] rounded-2xl bg-walnut-dark/85 px-2.5 py-1 text-center font-hand text-[14px] leading-tight text-ivory/95 [text-shadow:0_1px_3px_rgba(0,0,0,0.8)] land:bottom-3 land:left-3 land:top-auto land:max-w-[24%] land:px-3 land:py-1.5 land:text-[16px]"
           data-testid="dining-cash-hint"
         >
           {cents > 0

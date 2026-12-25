@@ -1,0 +1,114 @@
+/* THE NEEDED CARD (ServiceHireSheet.tsx; developer 2026-12-25, his mock-up). Every class is `hc-`; the frame, ribbon and leaves are the card dress (toon/cardDress.css). */
+.hc-card {
+  --cd-font: 31px;
+  width: 100%;
+  max-width: 420px;
+  padding: 62px 22px 44px;
+}
+.hc-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.hc-face {
+  flex: none;
+  width: 104px;
+  height: 104px;
+  overflow: hidden;
+  border: 5px solid #f3ae1d;
+  border-radius: 50%;
+  background: var(--toon-well);
+  box-shadow:
+    0 0 0 2px #7a3e0c,
+    inset 0 0 0 2px #7a3e0c,
+    0 5px 0 1px #b86a10;
+}
+.hc-words {
+  flex: 1;
+  min-width: 0;
+  font-family: var(--font-display);
+  font-size: 20px;
+  line-height: 1.2;
+  color: var(--toon-ink);
+}
+.hc-prop {
+  position: relative;
+  align-self: flex-end;
+  flex: none;
+  width: 76px;
+}
+.hc-prop > img:first-child {
+  display: block;
+  width: 100%;
+  filter: drop-shadow(0 4px 4px rgb(60 25 5 / 0.28));
+}
+.hc-prop-shine {
+  position: absolute;
+  right: -8px;
+  top: -20px;
+  width: 26px;
+}
+.hc-go {
+  position: relative;
+  margin-top: 18px;
+}
+.hc-go .hc-btn {
+  min-height: 60px;
+  padding-inline: 14px;
+  font-size: 21px;
+  line-height: 1.1;
+}
+.hc-hand {
+  position: absolute;
+  left: 50%;
+  top: calc(100% - 12px);
+  z-index: 4;
+  transform: translateX(-30%);
+  pointer-events: none;
+}
+@media (max-width: 400px) {
+  .hc-card {
+    padding-inline: 20px;
+  }
+  .hc-face {
+    width: 92px;
+    height: 92px;
+  }
+  .hc-prop {
+    width: 62px;
+  }
+  .hc-words {
+    font-size: 18px;
+  }
+  .hc-go .hc-btn {
+    font-size: 19px;
+  }
+}
+@media (max-width: 350px) {
+  .hc-row {
+    gap: 9px;
+  }
+  .hc-face {
+    width: 76px;
+    height: 76px;
+  }
+  .hc-prop {
+    width: 48px;
+  }
+  .hc-words {
+    font-size: 16px;
+  }
+  .hc-go .hc-btn {
+    gap: 6px;
+    font-size: 17px;
+  }
+}
+/* a phone on its side */
+@media (max-height: 440px) {
+  .hc-card {
+    --cd-w: 220px;
+    --cd-font: 25px;
+    padding-top: 48px;
+    padding-bottom: 40px;
+  }
+}
