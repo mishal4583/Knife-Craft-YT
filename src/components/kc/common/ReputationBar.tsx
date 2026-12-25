@@ -177,7 +177,7 @@ export function PlateHeading({ className }: { className?: string }) {
   return (
     <p
       className={cn(
-        "flex items-center justify-center gap-1.5 font-display text-[11px] uppercase tracking-[0.05em] text-[#f3c65a]",
+        "flex items-center justify-center gap-1.5 font-display text-[11px] uppercase tracking-[0.05em] text-[#ffd86a]",
         className,
       )}
     >
@@ -188,7 +188,7 @@ export function PlateHeading({ className }: { className?: string }) {
       <span aria-hidden className="text-[7px]">
         ◆
       </span>
-      <span className="whitespace-nowrap">City ranking</span>
+      <span className="kc-plate-tag whitespace-nowrap">City ranking</span>
       <span aria-hidden className="text-[7px]">
         ◆
       </span>

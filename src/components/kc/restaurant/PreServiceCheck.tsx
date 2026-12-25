@@ -94,7 +94,7 @@ function RoutineStatus({
       <span
         className={cn(
           "absolute right-2 top-1/2 grid h-6 w-6 -translate-y-1/2 place-items-center rounded-full border-2 font-display text-[14px] leading-none text-white [text-shadow:0_1px_0_rgb(0_0_0/0.35)]",
-          tone === "attention" ? "border-[#8a3a0c] bg-[#e8782a]" : "border-[#1d5214] bg-[#3fae3a]",
+          tone === "attention" ? "border-[#8a3a0c] bg-[#b8480f]" : "border-[#1d5214] bg-[#3fae3a]",
         )}
         aria-hidden
       >
@@ -678,7 +678,7 @@ export function PreServiceCheck({
               className="mb-2 rounded-2xl border border-walnut/15 bg-ivory/70 p-3"
               data-testid="psc-opening"
             >
-              <p className="font-display text-[14px] uppercase tracking-wide text-walnut/60">
+              <p className="font-display text-[14px] uppercase tracking-wide text-walnut/90">
                 🗓️ Today’s shifts
               </p>
               <ul className="mt-1 space-y-0.5">
@@ -691,17 +691,17 @@ export function PreServiceCheck({
                   </li>
                 ))}
               </ul>
-              <p className="mt-1 font-ui text-[11px] font-bold text-walnut/60">
+              <p className="mt-1 font-ui text-[11px] font-bold text-walnut/90">
                 🌙 Closing · clean & count
               </p>
             </div>
           ) : null}
           <section className="mt-2.5 rounded-2xl border border-walnut/15 bg-ivory/70 p-2.5">
             <div className="mb-1.5 flex items-center justify-between gap-2">
-              <p className="font-display text-[13.5px] uppercase tracking-wide text-walnut/60">
+              <p className="font-display text-[13.5px] uppercase tracking-wide text-walnut/90">
                 🍽️ Today’s tickets
               </p>
-              <span className="rounded-full bg-gold/20 px-2 py-0.5 font-display text-[12.5px] text-copper">
+              <span className="rounded-full bg-gold/20 px-2 py-0.5 font-display text-[12.5px] text-caramel">
                 {tickets.length} {tickets.length === 1 ? "order" : "orders"}
               </span>
             </div>
@@ -718,7 +718,7 @@ export function PreServiceCheck({
                     {r.name}
                   </span>
                   {services[i] === "takeaway" ? (
-                    <span className="rounded-full bg-copper/10 px-1.5 py-0.5 font-display text-[11.5px] text-copper">
+                    <span className="rounded-full bg-copper/10 px-1.5 py-0.5 font-display text-[11.5px] text-caramel">
                       TAKEAWAY
                     </span>
                   ) : null}
@@ -734,14 +734,14 @@ export function PreServiceCheck({
               data-ready={stock.ready || undefined}
             >
               <div className="flex items-start justify-between gap-2">
-                <p className="font-display text-[14.5px] uppercase tracking-wide text-copper">
+                <p className="font-display text-[14.5px] uppercase tracking-wide text-caramel">
                   {stock.ready ? "First stock check" : "First ingredient run"}
                 </p>
                 <button
                   type="button"
                   aria-label="Dismiss first stock check tip"
                   onClick={onDismissFirstRestock}
-                  className="press -mr-1 -mt-1 grid h-12 w-12 shrink-0 place-items-center rounded-full text-[18px] font-black leading-none text-copper/70 hover:bg-gold/25"
+                  className="press -mr-1 -mt-1 grid h-12 w-12 shrink-0 place-items-center rounded-full text-[18px] font-black leading-none text-caramel hover:bg-gold/25"
                 >
                   ×
                 </button>
@@ -755,7 +755,7 @@ export function PreServiceCheck({
                   🛒 Market → Buy all → ↩ Start
                 </p>
               )}
-              <p className="mt-1 font-hand text-[14px] leading-snug text-walnut/70">
+              <p className="mt-1 font-hand text-[14px] leading-snug text-walnut/90">
                 Buy only what you’ll use. Fresh food doesn’t wait.
               </p>
             </div>
@@ -768,12 +768,12 @@ export function PreServiceCheck({
               data-testid="psc-ingredients"
             >
               <div className="mb-2 flex items-center justify-between gap-2">
-                <p className="font-display text-[14px] uppercase tracking-wide text-walnut/65">
+                <p className="font-display text-[14px] uppercase tracking-wide text-walnut/90">
                   🥬 Ingredients
                 </p>
                 <div className="flex flex-wrap justify-end gap-1">
                   {missingIngredients.length > 0 ? (
-                    <span className="rounded-full bg-tomato/10 px-2 py-0.5 font-display text-[12.5px] text-tomato">
+                    <span className="rounded-full bg-tomato/10 px-2 py-0.5 font-display text-[12.5px] text-brick">
                       ⚠️ {missingIngredients.length} to restock
                     </span>
                   ) : null}
@@ -810,7 +810,7 @@ export function PreServiceCheck({
               )}
               {readyIngredients.length > 0 ? (
                 <details className="mt-1.5" data-testid="psc-ready-ingredients">
-                  <summary className="flex min-h-9 cursor-pointer list-none items-center justify-between rounded-xl px-2 font-display text-[13.5px] text-walnut/65 hover:bg-ivory/70">
+                  <summary className="flex min-h-9 cursor-pointer list-none items-center justify-between rounded-xl px-2 font-display text-[13.5px] text-walnut/90 hover:bg-ivory/70">
                     <span>📦 View stock amounts</span>
                     <span aria-hidden>⌄</span>
                   </summary>
@@ -831,7 +831,7 @@ export function PreServiceCheck({
 
           {staff.length > 0 ? (
             <>
-              <p className="mt-3 font-display text-[14.5px] uppercase tracking-wide text-walnut/60">
+              <p className="mt-3 font-display text-[14.5px] uppercase tracking-wide text-walnut/90">
                 Staff for this service
               </p>
               {/* Two portrait tiles a row when the sheet is wide enough (its own width, not the window's). */}
@@ -872,7 +872,7 @@ export function PreServiceCheck({
                         <p
                           className={cn(
                             "font-display text-[13px] leading-tight",
-                            r.met ? "text-olive" : "text-tomato",
+                            r.met ? "text-olive" : "text-brick",
                           )}
                         >
                           {r.met ? "✓ On staff" : "Needed"}
@@ -908,7 +908,7 @@ export function PreServiceCheck({
                 {fridge.status === "full" ? "⛔ Fridge full" : "⚠️ Fridge nearly full"} ·{" "}
                 {fridge.used} / {fridge.capacity} units
               </p>
-              <p className="flex items-center gap-1.5 font-ui text-[12.5px] text-walnut/70">
+              <p className="flex items-center gap-1.5 font-ui text-[12.5px] text-walnut/90">
                 ❄️ {fridge.free} free
                 <InfoTip label="How to make room">
                   Use what you have, throw out expired food, or upgrade the refrigerator.
@@ -960,7 +960,7 @@ export function PreServiceCheck({
 
           {kit && kit.rows.length > 0 ? (
             <div id="psc-tools" data-testid="psc-tools">
-              <p className="mt-3 font-display text-[14px] uppercase tracking-wide text-walnut/60">
+              <p className="mt-3 font-display text-[14px] uppercase tracking-wide text-walnut/90">
                 🔪 Culinary tools
               </p>
               <ul className="mt-1 grid gap-1.5">
@@ -973,7 +973,7 @@ export function PreServiceCheck({
               {kit.rows.some((r) => r.missing === 0) ? (
                 // A count, the names one tap away (developer 2026-10-23: no long lists).
                 <details className="mt-1" data-testid="psc-tools-ready">
-                  <summary className="flex min-h-12 cursor-pointer list-none items-center font-display text-[14.5px] text-sage">
+                  <summary className="flex min-h-12 cursor-pointer list-none items-center font-display text-[14.5px] text-moss">
                     ✓ {kit.rows.filter((r) => r.missing === 0).length} tools ready ▸
                   </summary>
                   <NameChips
@@ -993,7 +993,7 @@ export function PreServiceCheck({
                   </p>
                   {!kit.affordable ? (
                     <>
-                      <p className="mt-1 font-ui text-[13.5px] font-bold text-tomato">
+                      <p className="mt-1 font-ui text-[13.5px] font-bold text-brick">
                         Not enough money — need {formatUsd(kit.missingCost - credits)} more.
                       </p>
                       {cover?.tools ? (
@@ -1013,7 +1013,7 @@ export function PreServiceCheck({
           ) : null}
           {!firstShoppingList && toolsSoon.length > 0 ? (
             <div className="mt-2" data-testid="psc-tools-soon">
-              <p className="font-display text-[14px] uppercase tracking-wide text-walnut/60">
+              <p className="font-display text-[14px] uppercase tracking-wide text-walnut/90">
                 🔜 Coming up
               </p>
               <NameChips
@@ -1028,7 +1028,7 @@ export function PreServiceCheck({
 
           {sup ? (
             <>
-              <p className="mt-3 font-display text-[14px] uppercase tracking-wide text-walnut/60">
+              <p className="mt-3 font-display text-[14px] uppercase tracking-wide text-walnut/90">
                 🧻 Service supplies · {sup.dineIn} dine-in
                 {sup.takeaway > 0 ? ` · ${sup.takeaway} takeaway` : ""}
               </p>
@@ -1065,7 +1065,7 @@ export function PreServiceCheck({
                   </p>
                   {!sup.affordable ? (
                     <>
-                      <p className="mt-1 font-ui text-[13.5px] font-bold text-tomato">
+                      <p className="mt-1 font-ui text-[13.5px] font-bold text-brick">
                         Not enough money — need {formatUsd(sup.missingCost - credits)} more.
                       </p>
                       {cover?.supplies ? (
@@ -1104,12 +1104,12 @@ export function PreServiceCheck({
                     <span className="block font-display text-[14px] text-walnut-dark">
                       Menu guests · optional
                     </span>
-                    <span className="block font-ui text-[10.5px] font-bold text-walnut/60">
+                    <span className="block font-ui text-[10.5px] font-bold text-walnut/90">
                       {guests.dishes.length} {guests.dishes.length === 1 ? "dish" : "dishes"} ·{" "}
                       {guests.rows.length} {guests.rows.length === 1 ? "stock item" : "stock items"}
                     </span>
                   </span>
-                  <span className="text-[18px] font-black text-copper" aria-hidden>
+                  <span className="text-[18px] font-black text-caramel" aria-hidden>
                     {showGuests ? "−" : "+"}
                   </span>
                 </button>
@@ -1167,7 +1167,7 @@ export function PreServiceCheck({
               id="psc-day-stock"
               data-testid="psc-day-stock"
             >
-              <p className="flex items-center gap-1.5 font-display text-[14px] uppercase tracking-wide text-walnut/60">
+              <p className="flex items-center gap-1.5 font-display text-[14px] uppercase tracking-wide text-walnut/90">
                 📅 Whole-day stock · optional
                 <InfoTip label="About stocking the whole day">
                   Everything for today's {dayStock.levels.length} services (Levels{" "}
@@ -1187,7 +1187,7 @@ export function PreServiceCheck({
               <p
                 className={cn(
                   "mt-1 font-ui text-[12.5px] font-bold",
-                  dayStock.fits ? "text-olive" : "text-copper",
+                  dayStock.fits ? "text-olive" : "text-caramel",
                 )}
               >
                 {dayStock.fits
@@ -1264,7 +1264,7 @@ export function PreServiceCheck({
                 {stock.missingRows.length === 1 ? "item" : "items"}
                 {canBuy ? ` · ${formatUsd(stock.missingCost)}` : ""}
               </p>
-              <p className="font-ui text-[12.5px] text-walnut/70">
+              <p className="font-ui text-[12.5px] text-walnut/90">
                 💵 You have {formatUsd(credits)}
               </p>
               {tableCash > 0 && onCollectTableCash ? (
@@ -1304,14 +1304,14 @@ export function PreServiceCheck({
                     ⚡ Quick restock here · {formatUsd(quickRestock.totalCost)}
                   </KButton>
                   <p
-                    className="mt-1.5 font-ui text-[12.5px] font-bold leading-snug text-copper"
+                    className="mt-1.5 font-ui text-[12.5px] font-bold leading-snug text-caramel"
                     data-testid="psc-quick-warning"
                   >
                     ⚠️ {formatUsd(quickRestock.extraCost)} more than in the Market (+
                     {Math.round(QUICK_RESTOCK_FEE * 100)}%)
                   </p>
                   <p
-                    className="mt-1 font-ui text-[12px] leading-snug text-walnut/70"
+                    className="mt-1 font-ui text-[12px] leading-snug text-walnut/90"
                     data-testid="psc-quick-covers"
                   >
                     🎯 This service only
@@ -1324,7 +1324,7 @@ export function PreServiceCheck({
                     </InfoTip>
                   </p>
                   {!quickRestock.fits ? (
-                    <p className="mt-1 font-ui text-[12.5px] font-bold text-tomato">
+                    <p className="mt-1 font-ui text-[12.5px] font-bold text-brick">
                       Not enough fridge space for it ({formatQuantity(quickRestock.storageFree)}{" "}
                       units free).
                     </p>
@@ -1333,7 +1333,7 @@ export function PreServiceCheck({
               ) : null}
               {canBuy && !stock.affordable ? (
                 <>
-                  <p className="mt-1 font-ui text-[13.5px] font-bold text-tomato">
+                  <p className="mt-1 font-ui text-[13.5px] font-bold text-brick">
                     Not enough money — need {formatUsd(stock.missingCost - credits)} more.
                   </p>
                   {cover?.stock ? (
@@ -1349,7 +1349,7 @@ export function PreServiceCheck({
               ) : null}
               {fridgeShort ? (
                 <>
-                  <p className="mt-1 font-ui text-[13.5px] font-bold text-tomato">
+                  <p className="mt-1 font-ui text-[13.5px] font-bold text-brick">
                     ❄️ Fridge full · needs {stock.storageNeeded}, {stock.storageFree} free
                   </p>
                   <KButton
@@ -1481,7 +1481,7 @@ function IngredientRow({
         <p
           className={cn(
             "font-ui text-[10.5px] leading-tight",
-            ok ? "text-walnut/60" : "text-tomato",
+            ok ? "text-walnut/90" : "text-brick",
           )}
         >
           📦 {formatStockAmount(row.ingredientId, row.usable, measure)} /{" "}
@@ -1497,7 +1497,7 @@ function IngredientRow({
           ✓
         </span>
       ) : !onRestock ? (
-        <span className="shrink-0 rounded-full bg-tomato/10 px-2 py-1 font-display text-[12.5px] text-tomato">
+        <span className="shrink-0 rounded-full bg-tomato/10 px-2 py-1 font-display text-[12.5px] text-brick">
           ✕
         </span>
       ) : (
@@ -1534,7 +1534,7 @@ function WelcomeCrate({ kit }: { kit: readonly KitLine[] }) {
         “Your kitchen is ready. Buy each service's ingredients in the Market.”
       </p>
       {lines.length > 0 ? (
-        <p className="mt-1 font-ui text-[12.5px] text-walnut/70">
+        <p className="mt-1 font-ui text-[12.5px] text-walnut/90">
           🎁 Free, once: {lines.join(" · ")}
         </p>
       ) : null}
@@ -1553,7 +1553,7 @@ function NewsCard({ news }: { news: RestaurantNews }) {
       className="mb-2 rounded-2xl border border-copper/30 bg-[linear-gradient(170deg,var(--color-ivory),rgba(214,160,90,0.12))] p-3"
       data-testid="psc-news"
     >
-      <p className="font-display text-[14.5px] uppercase tracking-wide text-copper">
+      <p className="font-display text-[14.5px] uppercase tracking-wide text-caramel">
         ✨ {fresh ? "New this level" : "Coming up"}
       </p>
       {news.systems.map((s) => (
@@ -1644,9 +1644,9 @@ function NewsCard({ news }: { news: RestaurantNews }) {
           {news.comingUp.map((c) => (
             <li
               key={`${c.level}-${c.text}`}
-              className="flex items-center gap-1.5 font-ui text-[12.5px] font-bold text-walnut/75"
+              className="flex items-center gap-1.5 font-ui text-[12.5px] font-bold text-walnut/90"
             >
-              <span className="rounded-full bg-copper/15 px-1.5 text-[11px] font-black text-copper">
+              <span className="rounded-full bg-copper/15 px-1.5 text-[11px] font-black text-caramel">
                 {opensInText(c.level, news.levelNumber)}
               </span>
               <span className="min-w-0 flex-1">{c.short}</span>
@@ -1697,7 +1697,7 @@ function ToolRowItem({
         <p
           className={cn(
             "font-ui text-[10.5px] leading-tight",
-            ok ? "text-walnut/60" : "text-tomato",
+            ok ? "text-walnut/90" : "text-brick",
           )}
         >
           📦 {row.have} / {row.need}
@@ -1752,14 +1752,14 @@ function FirstShoppingList({
       className="mt-2 rounded-2xl border border-copper/30 bg-gold/10 p-3"
       data-testid="psc-shopping-list"
     >
-      <p className="font-display text-[14.5px] uppercase tracking-wide text-copper">
+      <p className="font-display text-[14.5px] uppercase tracking-wide text-caramel">
         👵 Your first shopping list
       </p>
       <p className="mt-0.5 font-hand text-[15.5px] leading-snug text-walnut">
         “Real dishes need real tools — buy them before we cook.”
       </p>
       {soon.length === 0 ? (
-        <p className="mt-1 font-ui text-[12.5px] font-bold text-sage">
+        <p className="mt-1 font-ui text-[12.5px] font-bold text-moss">
           ✓ Every tool coming up is yours
         </p>
       ) : (
@@ -1780,7 +1780,7 @@ function FirstShoppingList({
                     <span>{item?.name}</span>
                     <InfoTip label={`Why the ${item?.name ?? "tool"}`}>{x.why}</InfoTip>
                   </p>
-                  <p className="font-ui text-[12.5px] font-bold leading-snug text-copper">
+                  <p className="font-ui text-[12.5px] font-bold leading-snug text-caramel">
                     Needed {opensInText(x.level, reached)}
                   </p>
                 </div>
@@ -1798,7 +1798,7 @@ function FirstShoppingList({
         </ul>
       )}
       {soon.length > 0 ? (
-        <p className="mt-1 font-ui text-[12.5px] text-walnut/70">
+        <p className="mt-1 font-ui text-[12.5px] text-walnut/90">
           All of it: {formatUsd(total)} · you have {formatUsd(credits)}
         </p>
       ) : null}
@@ -1837,7 +1837,7 @@ function SupplyRow({ row, onRestock }: { row: SupplyCheckRow; onRestock: (id: Su
         <p
           className={cn(
             "font-ui text-[10.5px] leading-tight",
-            ok ? "text-walnut/60" : row.blocking ? "text-tomato" : "text-copper",
+            ok ? "text-walnut/90" : row.blocking ? "text-brick" : "text-caramel",
           )}
         >
           📦 {row.have} / {row.need}
@@ -1885,7 +1885,7 @@ function NameChips({ names, max }: { names: readonly string[]; max?: number }) {
       ))}
       {more > 0 ? (
         <span
-          className="rounded-full border border-walnut/15 bg-walnut/10 px-2 py-0.5 font-display text-[14px] text-walnut/70"
+          className="rounded-full border border-walnut/15 bg-walnut/10 px-2 py-0.5 font-display text-[14px] text-walnut/90"
           title={names.slice(shown.length).join(", ")}
         >
           +{more} more

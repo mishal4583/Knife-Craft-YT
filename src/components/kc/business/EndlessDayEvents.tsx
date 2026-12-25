@@ -28,7 +28,7 @@ export function EndlessDayEvents({ save, compact = false }: { save: SaveData; co
   return (
     <div data-testid="endless-events">
       <Panel tone="cream" className="mb-3 p-3">
-        <p className="font-display text-[14.5px] uppercase tracking-[0.05em] text-copper">
+        <p className="font-display text-[14.5px] uppercase tracking-[0.05em] text-caramel">
           Today in your restaurant
         </p>
         <ul className="mt-1 space-y-1">
@@ -41,9 +41,9 @@ export function EndlessDayEvents({ save, compact = false }: { save: SaveData; co
                   {EVENT_EMOJI[e.id]} {rules.title}
                   {dish ? `: ${dish.name}` : ""}
                 </span>
-                {compact ? null : <span className="text-walnut/70"> — {rules.line}</span>}
+                {compact ? null : <span className="text-walnut/90"> — {rules.line}</span>}
                 {e.id === "todays-special" ? (
-                  <span className="block font-hand text-[14px] text-walnut/70">
+                  <span className="block font-hand text-[14px] text-walnut/90">
                     {bonusClaimed
                       ? "✓ Today's Special bonus already earned today"
                       : save.business.todaysSpecialServedDay === save.business.calendar.businessDay

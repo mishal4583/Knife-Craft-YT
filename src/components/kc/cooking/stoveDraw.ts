@@ -18,7 +18,7 @@ import {
   type Liquid,
   type WareId,
 } from "@/game/cooking/cookLine";
-import { grillSpot, type Box, type StoveLayout, type WareBox } from "./stoveLayout";
+import { dialSize, grillSpot, type Box, type StoveLayout, type WareBox } from "./stoveLayout";
 
 const BASE = import.meta.env.BASE_URL;
 export const cookUrl = (name: string) => `${BASE}cook/${name}.webp`;
@@ -93,30 +93,41 @@ const SHEETS: Partial<Record<CookFoodId, Sheet>> = {
 };
 const sheetOf = (food: CookFoodId): Sheet => SHEETS[food] ?? PIECE;
 
+/** The pictures of the kitchen itself, one set a restaurant upgrade: public/cook/k<1-6>-*.webp (scripts/make-cook-kitchens.py). */
 const ROOM = [
-  "ring",
-  "ring-off",
   "wall-wide",
   "wall-tall",
-  "hood",
-  "guard",
-  "steel-top",
-  "front-oven",
-  "front-doors",
+  "top",
+  "front",
+  "knob",
+  "ring",
+  "ring-off",
   "counter",
-  "steam",
-  "smoke",
+  "mat",
 ];
-/** The pictures this dish needs, and no others. */
-export const stovePictures = (recipe: CookRecipe): readonly { name: string; url: string }[] => [
-  ...new Map(
-    [
-      ...ROOM,
+export const KITCHENS = 6;
+/** "skin-04" (kitchenUpgradeDefinitions.ts) -> 4. */
+export const kitchenOf = (skin: string | undefined): number =>
+  Math.min(KITCHENS, Math.max(1, Number(/(\d+)$/.exec(skin ?? "")?.[1]) || 1));
+export const kitchenUrl = (kitchen: number, part: string) => cookUrl(`k${kitchen}-${part}`);
+/** The pictures this dish needs in this kitchen, and no others. */
+export const stovePictures = (
+  recipe: CookRecipe,
+  kitchen: number,
+): readonly { name: string; url: string }[] => [
+  ...[
+    ...ROOM,
+    ...recipe.wares.flatMap((w) => (w === "grill" ? ["grill-top", "grill-deep"] : [w])),
+  ].map((name) => ({ name, url: kitchenUrl(kitchen, name) })),
+  ...[
+    ...new Set([
+      "steam",
+      "smoke",
       recipe.bowl ? "bowl" : "plate",
-      ...recipe.wares.flatMap((w) => (w === "grill" ? ["grill-top", "grill-deep"] : [w])),
+      ...(recipe.liquid ? [`soup-${recipe.liquid}`] : []),
       ...recipe.steps.flatMap((s) => (s.kind === "basic" ? [] : [s.food])),
-    ].map((name) => [name, { name, url: cookUrl(name) }] as const),
-  ).values(),
+    ]),
+  ].map((name) => ({ name, url: cookUrl(name) })),
   ...recipe.steps.flatMap((s) =>
     s.kind === "basic" ? [{ name: `basic-${s.id}`, url: basicUrl(s.id) }] : [],
   ),
@@ -124,23 +135,29 @@ export const stovePictures = (recipe: CookRecipe): readonly { name: string; url:
 export type StoveArt = Partial<Record<string, HTMLImageElement>>;
 
 /** Fetched while the food is still being cut, so the stove opens at once. */
-export function warmStoveArt(recipe: CookRecipe): void {
+export function warmStoveArt(recipe: CookRecipe, kitchen: number): void {
   const trays = recipe.steps.flatMap((s) =>
     s.kind === "basic" ? [] : [cookUrl(`tray-${s.food}`)],
   );
   for (const url of [
-    ...stovePictures(recipe).map((p) => p.url),
+    ...stovePictures(recipe, kitchen).map((p) => p.url),
     ...trays,
-    cookUrl("tray-empty"),
+    kitchenUrl(kitchen, "tray"),
+    kitchenUrl(kitchen, "bell"),
     ...(dishArtUrl(recipe.id) ? [dishArtUrl(recipe.id)!] : []),
   ])
     new Image().src = url;
 }
 
 /** `done` once every picture is in; `late` for each one that comes after the player has been let in already. */
-export function loadStoveArt(recipe: CookRecipe, done: () => void, late: () => void): StoveArt {
+export function loadStoveArt(
+  recipe: CookRecipe,
+  kitchen: number,
+  done: () => void,
+  late: () => void,
+): StoveArt {
   const art: StoveArt = {};
-  const wanted = stovePictures(recipe);
+  const wanted = stovePictures(recipe, kitchen);
   let left = wanted.length;
   const one = () => {
     left -= 1;
@@ -351,7 +368,7 @@ function dial(
   ctx.fill();
   ctx.beginPath();
   ctx.arc(0, 0, r * 0.8, 0, Math.PI * 2);
-  ctx.fillStyle = "#f1d9a5";
+  ctx.fillStyle = "#fcf4dd";
   ctx.fill();
   ctx.beginPath();
   ctx.moveTo(0, 0);
@@ -679,23 +696,27 @@ const boiled = (brown: number) => (brown <= 2 ? brown * 0.55 : 1.1 + (brown - 2)
 /** The water, stock or oil in the pot, up to its `level` (0-1), with bubbles once it is hot. */
 function drawLiquid(
   ctx: CanvasRenderingContext2D,
+  picture: HTMLImageElement | undefined,
   colour: Liquid,
   at: { cx: number; cy: number; rx: number; ry: number },
   t: number,
   hot: boolean,
 ) {
   const c = LIQUID[colour];
-  const g = ctx.createRadialGradient(-0.2, -0.3, 0, 0, 0, 1);
-  g.addColorStop(0, rgba(c, 1, 34));
-  g.addColorStop(0.7, rgba(c));
-  g.addColorStop(1, rgba(c, 1, -46));
   ctx.save();
   ctx.translate(at.cx, at.cy);
   ctx.scale(at.rx, at.ry);
-  ctx.fillStyle = g;
   ctx.beginPath();
   ctx.arc(0, 0, 1, 0, Math.PI * 2);
-  ctx.fill();
+  if (picture) ctx.drawImage(picture, -1, -1, 2, 2);
+  else {
+    const g = ctx.createRadialGradient(-0.2, -0.3, 0, 0, 0, 1);
+    g.addColorStop(0, rgba(c, 1, 34));
+    g.addColorStop(0.7, rgba(c));
+    g.addColorStop(1, rgba(c, 1, -46));
+    ctx.fillStyle = g;
+    ctx.fill();
+  }
   ctx.strokeStyle = rgba(c, 0.8, 70);
   ctx.lineWidth = 0.02;
   ctx.stroke();
@@ -771,7 +792,7 @@ function drawPan({ ctx, art, state, m, calm, recipe }: StoveScene, ware: WareId,
     rx: b.w * (0.27 + 0.07 * level),
     ry: b.h * (0.13 + 0.1 * level),
   };
-  if (wet && level > 0) drawLiquid(ctx, wet, pool, m.t, warm >= 1 && !calm);
+  if (wet && level > 0) drawLiquid(ctx, art[`soup-${wet}`], wet, pool, m.t, warm >= 1 && !calm);
   if (ware === "oven")
     glow(
       ctx,
@@ -893,7 +914,7 @@ function drawPan({ ctx, art, state, m, calm, recipe }: StoveScene, ware: WareId,
   ctx.restore();
   // one dial a food, in a row over the pan
   const inside = state.hot.filter((h) => h.on === ware);
-  const r = Math.max(14, b.w * 0.036);
+  const r = dialSize(b.w);
   const gap = r * 3.9;
   inside.forEach((i, n) => {
     const x = mouth.cx + (n - (inside.length - 1) / 2) * gap;
@@ -958,6 +979,7 @@ function drawPlate({ ctx, art, state, m, layout, recipe, calm }: StoveScene) {
     const q = first && !calm ? clamp((m.t - first.at) / 600) : 1;
     drawLiquid(
       ctx,
+      art[`soup-${recipe.liquid}`],
       recipe.liquid,
       { cx, cy: cy + b.h * 0.03, rx: b.w * 0.345 * q, ry: b.h * 0.27 * q },
       m.t,
@@ -1061,73 +1083,41 @@ export function drawRoom(
   H: number,
   wide: boolean,
 ) {
-  const { hood, back, edge, counter, spare, panels } = layout.line;
-  const depth = edge - back;
-  const guardH = Math.max(12, depth * 0.1);
-  ctx.fillStyle = "#6b4326";
+  const { back, edge, counter, spare, knobs } = layout.line;
+  ctx.fillStyle = "#e9c88f";
   ctx.fillRect(0, 0, W, H);
-  // the wall, standing on the back of the range
+  // the wall, its ledge standing on the back of the range
   const wall = art[wide ? "wall-wide" : "wall-tall"];
   if (wall) {
-    const foot = back - guardH * 0.5;
-    const k = Math.max(W / wall.width, foot / wall.height);
-    ctx.drawImage(
-      wall,
-      (W - wall.width * k) / 2,
-      foot - wall.height * k,
-      wall.width * k,
-      wall.height * k,
-    );
+    const k = Math.max(W / wall.width, back / wall.height);
+    const w = wall.width * k;
+    const h = wall.height * k;
+    ctx.drawImage(wall, (W - w) / 2, back - h, w, h);
   }
   const fade = (y0: number, y1: number, a0: number, a1: number) => {
     const g = ctx.createLinearGradient(0, y0, 0, y1);
-    g.addColorStop(0, `rgba(34,16,6,${a0})`);
-    g.addColorStop(1, `rgba(34,16,6,${a1})`);
+    g.addColorStop(0, `rgba(52,24,8,${a0})`);
+    g.addColorStop(1, `rgba(52,24,8,${a1})`);
     ctx.fillStyle = g;
-    ctx.fillRect(0, Math.min(y0, y1), W, Math.abs(y1 - y0));
+    ctx.fillRect(0, y0, W, y1 - y0);
   };
-  // the hood's shade, the hood, and its lamplight on the wall
-  const low = hood.y + hood.h;
-  const shade = ctx.createLinearGradient(0, low, 0, low + 26);
-  shade.addColorStop(0, "rgba(34,16,6,.6)");
-  shade.addColorStop(1, "rgba(34,16,6,0)");
-  ctx.fillStyle = shade;
-  ctx.fillRect(hood.x, low - 2, hood.w, 28);
-  put(ctx, art["hood"], hood);
-  for (const u of [0.13, 0.38, 0.62, 0.87])
-    glow(
-      ctx,
-      hood.x + hood.w * u,
-      low + (back - low) * 0.45,
-      hood.w * 0.12,
-      back - low,
-      "255,190,96",
-      0.26,
-    );
-  // the worktop
-  const steel = art["steel-top"];
-  if (steel) ctx.drawImage(steel, 0, back, W, depth);
-  fade(back, back + depth * 0.16, 0.42, 0);
-  const guard = art["guard"];
-  if (guard) {
-    const gw = (guardH * guard.width) / guard.height;
-    for (let x = (W % gw) / 2 - gw; x < W; x += gw)
-      ctx.drawImage(guard, x, back - guardH, gw + 1, guardH);
-  }
+  const top = art["top"];
+  if (top) ctx.drawImage(top, 0, back, W, edge - back);
   for (const r of spare) put(ctx, art["ring-off"], r);
   const grill = layout.wares.grill;
   if (grill) {
     const g = grill.art;
-    shadow(ctx, g.x + g.w / 2, g.y + g.h * 0.97, g.w * 0.55, g.h * 0.07, 0.5);
+    shadow(ctx, g.x + g.w / 2, g.y + g.h * 0.97, g.w * 0.52, g.h * 0.06, 0.35);
     put(ctx, art[grill.deep ? "grill-deep" : "grill-top"], g);
   }
-  // the range's front: a door under every panel of knobs, ovens and cupboards in turn
-  const pw = W / panels;
-  for (let i = 0; i < panels; i++) {
-    const im = art[i % 2 ? "front-doors" : "front-oven"];
-    if (im) ctx.drawImage(im, i * pw, edge, pw + 0.5, (pw * im.height) / im.width);
+  // the front of the range: as high as it is, its badge in the middle, cut off at the window's sides
+  const front = art["front"];
+  if (front) {
+    const h = counter - edge;
+    const w = Math.max(W, (front.width * h) / front.height);
+    ctx.drawImage(front, (W - w) / 2, edge, w, h);
   }
-  fade(counter - 22, counter, 0, 0.6);
+  for (const k of knobs) put(ctx, art["knob"], k);
   // the counter
   const wood = art["counter"];
   if (wood) {
@@ -1135,11 +1125,8 @@ export function drawRoom(
     const k = Math.max(W / wood.width, h / wood.height);
     ctx.drawImage(wood, 0, 0, W / k, h / k, 0, counter, W, h);
   }
-  fade(H - (H - counter) * 0.55, H, 0, 0.42);
-  ctx.fillStyle = "rgba(255,222,160,.75)";
-  ctx.fillRect(0, counter, W, 2.5);
-  ctx.fillStyle = "rgba(62,30,12,.9)";
-  ctx.fillRect(0, counter - 2.5, W, 2.5);
+  fade(counter, counter + 14, 0.28, 0);
+  put(ctx, art["mat"], layout.mat);
 }
 
 export function drawStove(scene: StoveScene, W: number, H: number) {

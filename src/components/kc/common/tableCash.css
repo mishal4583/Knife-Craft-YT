@@ -42,7 +42,7 @@
   border-radius: 2px;
   border: 1px solid #2f5a22;
   background:
-    linear-gradient(90deg, transparent 42%, #eee0a1 42%, #eee0a1 58%, transparent 58%),
+    linear-gradient(90deg, transparent 42%, #f4efd9 42%, #f4efd9 58%, transparent 58%),
     repeating-linear-gradient(0deg, transparent 0 2px, rgba(255, 255, 255, 0.22) 2px 3px),
     linear-gradient(160deg, #8fd16a, #4f9a35 60%, #3d7d29);
   box-shadow:

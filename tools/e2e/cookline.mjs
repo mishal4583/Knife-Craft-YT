@@ -8,7 +8,7 @@
  *
  *  C8 food forgotten on the grill burns, says so, is tapped away and its tray fills again; a wok left alone sticks until it is tossed
  *
- * Run: KC_YOUTUBE_STANDIN=1 node tools/e2e/cookline.mjs            (all of it; to run parts side by side: KC_COOK=1,2 or none picks dishes, KC_COOK_PARTS=leave,burn,sizes the rest, KC_COOK_SIZES=320x568,... windows)
+ * Run: KC_YOUTUBE_STANDIN=1 node tools/e2e/cookline.mjs            (all of it; to run parts side by side: KC_COOK=1,2 or none picks dishes, KC_COOK_PARTS=leave,burn,sizes,kitchens the rest, KC_COOK_SIZES=320x568,... windows)
  */
 import {
   launch,
@@ -32,7 +32,7 @@ const dishes = (process.env.KC_COOK || "1,2,3")
   .split(",")
   .map(Number)
   .filter((n) => n > 0);
-const parts = (process.env.KC_COOK_PARTS ?? "leave,burn,sizes").split(",");
+const parts = (process.env.KC_COOK_PARTS ?? "leave,burn,sizes,kitchens").split(",");
 const sizes = (
   process.env.KC_COOK_SIZES || "320x568,360x640,430x900,768x1024,844x390,1280x720,1600x500"
 )
@@ -114,26 +114,51 @@ async function step() {
   return id;
 }
 
-for (const dish of dishes) {
-  await open(dish);
-  const bad = await measure();
-  check(`C1 dish ${dish}: everything is on the screen and big enough`, bad.length === 0, bad);
-  // the room is painted (it once stayed plain brown when its pictures came late)
-  const painted = await page
+/** The room is painted (it once stayed plain brown when its pictures came late). */
+const painted = () =>
+  page
     .waitForFunction(
       () => {
         const c = document.querySelector(".ck-room");
         const at = (x, y) => c.getContext("2d").getImageData(x * c.width, y * c.height, 1, 1).data;
+        // (the cartoon kitchens of 2026-12-24 have flat colours, so what counts is that the canvas' plain ground, #e9c88f under a soft shade, shows
+        // nowhere: wall, worktop, front and counter are each a picture, and one missing leaves a whole band of it)
         const seen = new Set();
+        let bare = 0;
         for (let i = 1; i < 20; i++)
-          for (let j = 1; j < 20; j++) seen.add([...at(i / 20, j / 20)].slice(0, 3).join());
-        return seen.size > 200;
+          for (let j = 1; j < 20; j++) {
+            const p = [...at(i / 20, j / 20)].slice(0, 3);
+            seen.add(p.join());
+            if (p.join() === "233,200,143") bare += 1;
+          }
+        return bare <= 3 && seen.size > 40;
       },
       { timeout: 15000, polling: 300 },
     )
     .then(() => true)
     .catch(() => false);
-  check(`C1 dish ${dish}: the kitchen is painted`, painted);
+
+// the six kitchens, upright and wide (2026-12-24)
+if (parts.includes("kitchens"))
+  for (const [w, h] of [
+    [390, 844],
+    [1280, 640],
+  ])
+    for (const k of [1, 2, 3, 4, 5, 6]) {
+      await page.setViewport({ width: w, height: h, deviceScaleFactor: 1 });
+      const url = `${base}?cook=${k % 2 ? 4 : 6}&kitchen=${k}`;
+      if (k === 1) await plant(page, save, url);
+      else await page.goto(url, { waitUntil: "domcontentloaded" });
+      await page.waitForSelector(`${q("cook-game")}[data-ready="1"]`, { timeout: 40000 });
+      check(`C7 ${w}x${h}: kitchen ${k} is painted`, await painted());
+      await shot(page, `kitchen-${k}-${w}`);
+    }
+
+for (const dish of dishes) {
+  await open(dish);
+  const bad = await measure();
+  check(`C1 dish ${dish}: everything is on the screen and big enough`, bad.length === 0, bad);
+  check(`C1 dish ${dish}: the kitchen is painted`, await painted());
   const before = await readSave(page);
   await shot(page, `cook-${dish}-start`);
   const end = Date.now() + 75_000;

@@ -35,7 +35,7 @@ export function GoldButton({
         "toon-btn inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-full px-5 py-2 font-display text-[17px] leading-tight",
         tone === "gold"
           ? "[--tb-top:#ffe17a] [--tb-bot:#f4b02a] [--tb-slab:#b9740f] [--tb-ink:#4a2610]"
-          : "[--tb-top:#6e4120] [--tb-bot:#40230a] [--tb-slab:#341a08] [--tb-ink:#fff1cf] [--tb-stroke:#241204]",
+          : "[--tb-top:#6e4120] [--tb-bot:#40230a] [--tb-slab:#341a08] [--tb-ink:#fff4dc] [--tb-stroke:#241204]",
         rest.disabled && "opacity-45",
         className,
       )}
@@ -70,7 +70,7 @@ export function IconTile({
 export function OneWalletFooter() {
   return (
     <p
-      className="flex items-center justify-center gap-2 px-6 pb-2 pt-5 text-center font-hand text-[16px] text-walnut/60"
+      className="flex items-center justify-center gap-2 px-6 pb-2 pt-5 text-center font-hand text-[16px] text-walnut/90"
       data-testid="one-wallet-footer"
     >
       <PIcon name="biz:icons-a/plate-cutlery" fallback="🍽️" size={26} />

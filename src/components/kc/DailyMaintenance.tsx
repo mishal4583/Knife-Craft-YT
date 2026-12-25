@@ -1,3 +1,4 @@
+import { LandscapeBackdrop } from "@/components/kc/game/LandscapeBackdrop";
 import type { SaveData } from "@/game/SaveManager";
 import { inventoryView } from "@/game/business/inventoryView";
 import { INVENTORY_STATUS_META } from "@/game/business/inventoryStatus";
@@ -203,6 +204,7 @@ export function DailyMaintenance({
   return (
     <div className="relative h-full w-full overflow-hidden bg-cream">
       <div className="absolute inset-0 bg-[radial-gradient(90%_50%_at_50%_0%,rgba(216,168,78,0.25),transparent_60%)]" />
+      <LandscapeBackdrop section="equipment" wash="page" />
       <div className="relative h-full overflow-y-auto no-scrollbar pb-24">
         <ScreenHeader
           title="🌅 Daily Maintenance"
@@ -222,7 +224,7 @@ export function DailyMaintenance({
               <div className="flex items-start justify-between gap-3">
                 <div>
                   <Eyebrow dark>Opening briefing · Restaurant Day {day.day}</Eyebrow>
-                  <h2 className="mt-1 font-display text-[26px] leading-tight text-[#fff1cf] [text-shadow:0_3px_0_#2a1204]">
+                  <h2 className="mt-1 font-display text-[26px] leading-tight text-[#fff4dc] [text-shadow:0_3px_0_#2a1204]">
                     {stateLabel}
                   </h2>
                 </div>
@@ -262,11 +264,11 @@ export function DailyMaintenance({
             <div className="flex items-center justify-between gap-2">
               <div>
                 <Eyebrow>⛔ Service blockers</Eyebrow>
-                <p className="mt-0.5 font-ui text-[12px] text-walnut/60">
+                <p className="mt-0.5 font-ui text-[12px] text-walnut/90">
                   Staff · supplies · fridge
                 </p>
               </div>
-              <span className="rounded-full bg-tomato/10 px-2.5 py-1 font-display text-[13px] text-tomato">
+              <span className="rounded-full bg-tomato/10 px-2.5 py-1 font-display text-[13px] text-brick">
                 {urgentRows.length}
               </span>
             </div>
@@ -312,14 +314,14 @@ export function DailyMaintenance({
               <div className="flex items-center justify-between gap-2">
                 <div>
                   <Eyebrow>🥕 Ingredients for the full day</Eyebrow>
-                  <p className="mt-0.5 font-ui text-[12px] text-walnut/60">
+                  <p className="mt-0.5 font-ui text-[12px] text-walnut/90">
                     {dayStock.levels.length === 1
                       ? "1 service"
                       : `${dayStock.levels.length} services`}
                   </p>
                 </div>
                 <span
-                  className={`rounded-full px-2.5 py-1 font-display text-[13px] ${dayStockMissing ? "bg-gold/20 text-copper" : "bg-sage/15 text-olive"}`}
+                  className={`rounded-full px-2.5 py-1 font-display text-[13px] ${dayStockMissing ? "bg-gold/20 text-caramel" : "bg-sage/15 text-olive"}`}
                 >
                   {dayStockMissing ? `${dayStockMissing} to buy` : "Ready"}
                 </span>
@@ -344,7 +346,7 @@ export function DailyMaintenance({
                 <AllClear>Stock covers the rest of today</AllClear>
               )}
               {!dayStock.fits ? (
-                <p className="mt-2 flex items-center gap-1.5 font-ui text-[12px] font-bold text-copper">
+                <p className="mt-2 flex items-center gap-1.5 font-ui text-[12px] font-bold text-caramel">
                   ❄️ Too big for the fridge{" "}
                   <InfoTip label="Fridge too small for the day">
                     The full day’s stock exceeds current fridge space. Restock before each service
@@ -359,11 +361,11 @@ export function DailyMaintenance({
             <div className="flex items-center justify-between gap-2">
               <div>
                 <Eyebrow>🟠 Running low · freshness watch</Eyebrow>
-                <p className="mt-0.5 font-ui text-[12px] text-walnut/60">
+                <p className="mt-0.5 font-ui text-[12px] text-walnut/90">
                   Top up · use or clear old stock
                 </p>
               </div>
-              <span className="rounded-full bg-gold/20 px-2.5 py-1 font-display text-[13px] text-copper">
+              <span className="rounded-full bg-gold/20 px-2.5 py-1 font-display text-[13px] text-caramel">
                 {lowRows.length + inventoryAttention.length + expired.length}
               </span>
             </div>
@@ -388,7 +390,7 @@ export function DailyMaintenance({
               <AllClear>All covered today</AllClear>
             )}
             {inventory.summary.stocked === 0 && attention.rows.length === 0 ? (
-              <p className="mt-2 font-ui text-[12px] text-walnut/50">🔒 Opens with the Market</p>
+              <p className="mt-2 font-ui text-[12px] text-walnut/90">🔒 Opens with the Market</p>
             ) : null}
           </Panel>
 
@@ -399,7 +401,7 @@ export function DailyMaintenance({
                 <AreaThumbs />
               </div>
               <span
-                className={`rounded-full px-2.5 py-1 font-display text-[12px] ${openingDone ? "bg-sage/15 text-olive" : "bg-gold/20 text-copper"}`}
+                className={`rounded-full px-2.5 py-1 font-display text-[12px] ${openingDone ? "bg-sage/15 text-olive" : "bg-gold/20 text-caramel"}`}
               >
                 {opening.length ? `${opening.length} tasks` : "Clear"}
               </span>
@@ -419,7 +421,7 @@ export function DailyMaintenance({
                 <AllClear>No opening tasks</AllClear>
               )
             ) : (
-              <p className="mt-3 rounded-xl bg-cream px-3 py-2 font-ui text-[12px] text-walnut/60">
+              <p className="mt-3 rounded-xl bg-cream px-3 py-2 font-ui text-[12px] text-walnut/90">
                 🔒 Unlocks with restaurant operations
               </p>
             )}
@@ -429,12 +431,12 @@ export function DailyMaintenance({
             <div className="flex items-start justify-between gap-3">
               <div>
                 <Eyebrow>🌙 Night close</Eyebrow>
-                <p className="mt-0.5 font-ui text-[12px] text-walnut/60">
+                <p className="mt-0.5 font-ui text-[12px] text-walnut/90">
                   Clean & stocked for tomorrow
                 </p>
               </div>
               <span
-                className={`rounded-full px-2.5 py-1 font-display text-[12px] ${closing.length ? "bg-gold/20 text-copper" : "bg-walnut/5 text-walnut/55"}`}
+                className={`rounded-full px-2.5 py-1 font-display text-[12px] ${closing.length ? "bg-gold/20 text-caramel" : "bg-walnut/5 text-walnut/90"}`}
               >
                 {closing.length
                   ? `${closing.length} tasks`
@@ -464,7 +466,7 @@ export function DailyMaintenance({
                 </AllClear>
               )
             ) : (
-              <p className="mt-3 rounded-xl bg-cream px-3 py-2 font-ui text-[12px] text-walnut/60">
+              <p className="mt-3 rounded-xl bg-cream px-3 py-2 font-ui text-[12px] text-walnut/90">
                 🔒 Unlocks with restaurant operations
               </p>
             )}
@@ -474,7 +476,7 @@ export function DailyMaintenance({
               spoiled={closePlan.spoiled}
             >
               {closePlan.supplies.length ? (
-                <p className="mt-3 font-display text-[13px] uppercase tracking-wide text-walnut/60">
+                <p className="mt-3 font-display text-[13px] uppercase tracking-wide text-walnut/90">
                   Stock for tonight’s close
                 </p>
               ) : null}
@@ -510,7 +512,7 @@ export function DailyMaintenance({
             <button
               type="button"
               onClick={() => go("business-cleanliness")}
-              className="press mt-2 min-h-11 w-full rounded-full border border-walnut/15 bg-ivory/70 font-display text-[14px] text-copper"
+              className="press mt-2 min-h-11 w-full rounded-full border border-walnut/15 bg-ivory/70 font-display text-[14px] text-caramel"
             >
               Open Cleanliness & Maintenance ›
             </button>
@@ -520,11 +522,11 @@ export function DailyMaintenance({
             <div className="flex items-center justify-between gap-2">
               <div>
                 <Eyebrow>🧭 Other checks</Eyebrow>
-                <p className="mt-0.5 font-ui text-[11px] text-walnut/60">
+                <p className="mt-0.5 font-ui text-[11px] text-walnut/90">
                   Supplies, team, cold storage and tools
                 </p>
               </div>
-              <span className="font-ui text-[11px] font-bold text-walnut/50">
+              <span className="font-ui text-[11px] font-bold text-walnut/90">
                 {operationsAlerts} alerts
               </span>
             </div>
@@ -589,11 +591,11 @@ export function DailyMaintenance({
                       <span className="block font-display text-[14.5px] font-black leading-tight text-walnut-dark">
                         {c.title}
                       </span>
-                      <span className="block truncate font-ui text-[10.5px] font-bold text-walnut/55">
+                      <span className="block truncate font-ui text-[10.5px] font-bold text-walnut/90">
                         {c.sub}
                       </span>
                     </span>
-                    <span aria-hidden="true" className="font-display text-[19px] text-copper">
+                    <span aria-hidden="true" className="font-display text-[19px] text-caramel">
                       ›
                     </span>
                   </button>
@@ -602,7 +604,7 @@ export function DailyMaintenance({
             </ul>
             {missingTools.length > 0 ? (
               <div className="mt-3 rounded-xl border border-tomato/25 bg-tomato/5 p-3">
-                <p className="font-display text-[13px] uppercase tracking-wide text-tomato">
+                <p className="font-display text-[13px] uppercase tracking-wide text-brick">
                   🍳 Tools needed for today’s dishes
                 </p>
                 <SupplyCheckGrid
@@ -627,10 +629,10 @@ export function DailyMaintenance({
             {plan?.supplies.applies ? (
               <div className="mt-3 rounded-xl border border-walnut/10 bg-ivory/70 p-3">
                 <div className="flex items-center justify-between gap-2">
-                  <p className="font-display text-[13px] uppercase tracking-wide text-walnut/60">
+                  <p className="font-display text-[13px] uppercase tracking-wide text-walnut/90">
                     🍽️ Next service · cutlery & supplies
                   </p>
-                  <span className="font-display text-[12px] text-walnut/55">
+                  <span className="font-display text-[12px] text-walnut/90">
                     {plan.supplies.dineIn} dine-in · {plan.supplies.takeaway} takeaway
                   </span>
                 </div>
@@ -654,10 +656,10 @@ export function DailyMaintenance({
             {plan?.staff.length ? (
               <div className="mt-3 rounded-xl border border-walnut/10 bg-ivory/70 p-3">
                 <div className="flex items-center justify-between gap-2">
-                  <p className="font-display text-[13px] uppercase tracking-wide text-walnut/60">
+                  <p className="font-display text-[13px] uppercase tracking-wide text-walnut/90">
                     👩‍🍳 Required team
                   </p>
-                  <span className="font-display text-[12px] text-walnut/55">
+                  <span className="font-display text-[12px] text-walnut/90">
                     {plan.staff.filter((person) => person.met).length}/{plan.staff.length} ready
                   </span>
                 </div>
@@ -673,7 +675,7 @@ export function DailyMaintenance({
                 />
               </div>
             ) : null}
-            <p className="mt-3 flex items-center gap-1.5 rounded-xl bg-cream px-3 py-2 font-ui text-[12px] text-walnut/60">
+            <p className="mt-3 flex items-center gap-1.5 rounded-xl bg-cream px-3 py-2 font-ui text-[12px] text-walnut/90">
               🔪 Starter knife & board always equipped{" "}
               <InfoTip label="About knives and tools">
                 New knives and boards are optional upgrades; the culinary smallwares listed above

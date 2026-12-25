@@ -159,7 +159,7 @@ await open(22);
     t.slice(0, 120),
   );
   await shot(page, "carpark-3-failed");
-  await clickText(/^Try again/);
+  await clickText(/Try again$/);
   await sleep(500);
   const v = await vehicles();
   check(

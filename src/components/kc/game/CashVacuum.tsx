@@ -224,7 +224,7 @@ export function CashVacuum({
         {!piles && !touched ? (
           // On a small ivory backing: the pieces spread over the whole tray, and
           // bare text over a bill was hard to read at 320 px.
-          <span className="pointer-events-none absolute bottom-1 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-ivory/85 px-2 font-hand text-[13px] leading-tight text-walnut/75 shadow-soft">
+          <span className="pointer-events-none absolute bottom-1 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-ivory/85 px-2 font-hand text-[13px] leading-tight text-walnut/90 shadow-soft">
             swipe to collect
           </span>
         ) : null}

@@ -47,7 +47,7 @@ class GameErrorBoundary extends Component<{ children: ReactNode }, { failed: boo
             padding: "22px 20px 24px",
             border: "3px solid #4a2610",
             borderRadius: 24,
-            background: "linear-gradient(180deg, #f8e8c4, #f1d9a5)",
+            background: "linear-gradient(180deg, #fef9e9, #fcf4dd)",
             boxShadow: "0 5px 0 #4a2610",
           }}
         >

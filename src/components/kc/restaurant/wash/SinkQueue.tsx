@@ -142,7 +142,7 @@ export function SinkQueueSheet({
                   ? "border-olive/40 bg-[#718568] text-ivory"
                   : v.state === "current"
                     ? "border-[#b47b32] bg-[#f3d99c] text-walnut-dark"
-                    : "border-walnut/15 bg-ivory/50 text-walnut/70",
+                    : "border-walnut/15 bg-ivory/50 text-walnut/90",
               )}
             >
               <span aria-hidden>

@@ -15,7 +15,7 @@
 //      by the fridge itself); Upgrade opens Business → Equipment;
 //   7. (tablet, the wide view) the three models after the design references: Basic one compartment + one open door,
 //      Commercial two compartments + two doors, Professional three + two, each wider, with
-//      production capacities 40/80/140;
+//      production capacities 40/100/240;
 //   8. at 320×568 · 360×640 · 390×844 · 430×900 · 768×1024: no horizontal page scroll and
 //      the handle stays clear of the items; no console errors.
 // Prints PASS/FAIL per check and exits 1 on any failure.
@@ -373,7 +373,7 @@ await sleep(500);
 const professional = await shelfH();
 await shot(page, "fridge-5-professional");
 check(
-  "7 Basic 1 compartment + 1 door (enamel) → Commercial 2 + 2 → Professional 3 + 2 (steel), each wider; 40/80/140",
+  "7 Basic 1 compartment + 1 door (enamel) → Commercial 2 + 2 → Professional 3 + 2 (steel), each wider; 40/100/240",
   basic.compartments === 1 &&
     basic.doors === 1 &&
     !basic.steel &&
@@ -386,8 +386,8 @@ check(
     basic.width < commercial.width &&
     commercial.width < professional.width &&
     /\/ 40 units/.test(basic.cap) &&
-    /\/ 80 units/.test(commercial.cap) &&
-    /\/ 140 units/.test(professional.cap),
+    /\/ 100 units/.test(commercial.cap) &&
+    /\/ 240 units/.test(professional.cap),
   { basic, commercial, professional },
 );
 

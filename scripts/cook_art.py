@@ -1,8 +1,9 @@
 """Shared by the stove's picture scripts (make-cook-line-art.py, make-cook-food-art.py): loading, trimming, and cutting Codex's sheets (Cook Assets/)."""
 import os
 
+import cv2
 import numpy as np
-from PIL import Image
+from PIL import Image, ImageChops, ImageFilter
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 FEST = os.path.join(ROOT, "Festival competition assets")
@@ -30,7 +31,7 @@ def fit(im, w, h=None):
 
 
 def save(im, name, q=88):
-    im.save(os.path.join(OUT, name + ".webp"), quality=q, method=6)
+    im.save(os.path.join(OUT, name + ".webp"), quality=q, method=4)
     print(name, im.size)
     return im
 
@@ -50,14 +51,72 @@ def bands(on, n):
 
 
 def grid(sheet, cols, rows=4):
+    """Where the pieces are: a list of rows, each a list of boxes. The columns are found row by row: a leaning piece may reach over its neighbour's column in another row."""
     solid = np.array(sheet.getchannel("A")) > 40
-    return bands(solid.any(0), cols), bands(solid.any(1), rows)
+    out = []
+    for y0, y1 in bands(solid.any(1), rows):
+        try:
+            out.append([(x0, y0, x1, y1) for x0, x1 in bands(solid[y0:y1].any(0), cols)])
+        except AssertionError:  # two pieces lean over each other: tell them apart by shape
+            found = shapes(solid[y0:y1:4, ::4])
+            assert len(found) == cols, (len(found), cols)
+            out.append([(x0 * 4, y0, x1 * 4 + 4, y1) for x0, x1 in found])
+    return out
+
+
+def shapes(on):
+    """The left and right end of every separate shape in a small mask, from left to right."""
+    left, out = on.copy(), []
+    while left.any():
+        y, x = map(int, np.argwhere(left)[0])
+        todo, n, x0, x1 = [(y, x)], 0, x, x
+        left[y, x] = False
+        while todo:
+            y, x = todo.pop()
+            n, x0, x1 = n + 1, min(x0, x), max(x1, x)
+            for v, u in ((y - 1, x), (y + 1, x), (y, x - 1), (y, x + 1)):
+                if 0 <= v < on.shape[0] and 0 <= u < on.shape[1] and left[v, u]:
+                    left[v, u] = False
+                    todo.append((v, u))
+        if n > 60:
+            out.append((x0, x1))
+    return sorted(out)
+
+
+def alone(im):
+    """A piece cut out of its sheet without the tip of a neighbour that reached into its box: only the shape at the middle's side stays."""
+    solid = np.array(im.getchannel("A")) > 8
+    if not (solid[:, 0].any() or solid[:, -1].any()):
+        gaps = np.flatnonzero(~solid.any(0))
+        if not len(gaps[(gaps > 8) & (gaps < im.width - 9)]):
+            return im
+    small = solid[::2, ::2]
+    left, best = small.copy(), None
+    while left.any():
+        todo = [tuple(map(int, np.argwhere(left)[0]))]
+        left[todo[0]] = False
+        mine = []
+        while todo:
+            y, x = todo.pop()
+            mine.append((y, x))
+            for v, u in ((y - 1, x), (y + 1, x), (y, x - 1), (y, x + 1)):
+                if 0 <= v < small.shape[0] and 0 <= u < small.shape[1] and left[v, u]:
+                    left[v, u] = False
+                    todo.append((v, u))
+        if best is None or len(mine) > len(best):
+            best = mine
+    m = np.zeros(small.shape, "uint8")
+    m[tuple(np.array(best).T)] = 255
+    m = Image.fromarray(m).resize((small.shape[1] * 2, small.shape[0] * 2)).crop((0, 0, im.width, im.height)).filter(ImageFilter.MaxFilter(3))
+    out = im.copy()
+    out.putalpha(ImageChops.multiply(im.getchannel("A"), m))
+    return out
 
 
 def column(sheet, cols, c):
     """The four stages of one column, each in the same square, so a piece never moves between its stages."""
-    X, Y = grid(sheet, cols)
-    ims = [sheet.crop((X[c][0] - 4, Y[r][0] - 4, X[c][1] + 4, Y[r][1] + 4)) for r in range(4)]
+    at = grid(sheet, cols)
+    ims = [alone(sheet.crop((at[r][c][0] - 4, at[r][c][1] - 4, at[r][c][2] + 4, at[r][c][3] + 4))) for r in range(4)]
     boxes = [box_of(x) for x in ims]
     side = max(max(b[2] - b[0], b[3] - b[1]) for b in boxes)
     out = []
@@ -65,6 +124,21 @@ def column(sheet, cols, c):
         mx, my = (b[0] + b[2]) / 2, (b[1] + b[3]) / 2
         out.append(im.crop((round(mx - side / 2) - 3, round(my - side / 2) - 3, round(mx + side / 2) + 3, round(my + side / 2) + 3)))
     return out
+
+
+def toon(im):
+    """The festival's look (developer 2026-12-24: "not matching to the festival and its ingredients"): the fine grain painted out, clear flat colours, brighter and more
+    saturated. What is burnt has little colour and stays dark. For pieces already near their final size."""
+    a = np.array(im)
+    rgb = cv2.cvtColor(a[:, :, :3], cv2.COLOR_RGB2BGR)
+    for _ in range(3):
+        rgb = cv2.bilateralFilter(rgb, 7, 38, 5)
+    h, s, v = [c.astype(float) for c in cv2.split(cv2.cvtColor(rgb, cv2.COLOR_BGR2HSV))]
+    lit = np.clip((v - 70) / 90, 0, 1)  # (the ink outline and what is black keep their darkness)
+    s = np.clip(s * (1 + 0.16 * lit), 0, 255)
+    v = np.clip(v + lit * (18 + 16 * (v / 255)) , 0, 255)
+    rgb = cv2.cvtColor(cv2.merge([c.astype("uint8") for c in (h, s, v)]), cv2.COLOR_HSV2RGB)
+    return Image.fromarray(np.dstack([rgb, a[:, :, 3]]), "RGBA")
 
 
 def lay(looks, cell, turns):
@@ -77,7 +151,7 @@ def lay(looks, cell, turns):
                 p = one.transpose(Image.FLIP_LEFT_RIGHT) if flip else one
                 if angle:
                     p = trim(p.rotate(angle, Image.BICUBIC, expand=True))
-                p = fit(p, cell[0] - 4, cell[1] - 4)
+                p = toon(fit(p, cell[0] - 4, cell[1] - 4))
                 x = (a * len(turns) + t) * cell[0]
                 out.alpha_composite(p, (x + (cell[0] - p.width) // 2, r * cell[1] + (cell[1] - p.height) // 2))
     return out

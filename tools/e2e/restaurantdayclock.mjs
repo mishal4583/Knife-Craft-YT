@@ -84,7 +84,8 @@ for (const [w, h] of [
       return {
         w,
         shown: !!el,
-        oneLine: !!r && r.height < 40,
+        // its own px: a tall window draws the whole game larger
+        oneLine: !!r && el.offsetHeight < 40,
         overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
       };
     }, w),

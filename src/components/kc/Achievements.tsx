@@ -1,3 +1,4 @@
+import { LandscapeBackdrop } from "@/components/kc/game/LandscapeBackdrop";
 import { takeBadgesTab } from "./badges/badgesTab";
 import { BadgesPanel } from "./badges/BadgesPanel";
 import { InfoTip } from "./common/InfoTip";
@@ -97,6 +98,7 @@ export function Achievements({
   return (
     <div className="relative h-full w-full overflow-hidden bg-cream">
       <div className="absolute inset-0 bg-[radial-gradient(90%_50%_at_50%_0%,rgba(216,168,78,0.28),transparent_60%)]" />
+      <LandscapeBackdrop section="kitchen" wash="page" />
       <div className="relative h-full overflow-y-auto no-scrollbar pb-24">
         <ScreenHeader
           title="🏆 Achievements"
@@ -198,7 +200,7 @@ export function Achievements({
                 <section
                   ref={readyRef}
                   data-testid="achievements-ready"
-                  className="toon-card scroll-mt-4 rounded-[22px] p-3 [background:linear-gradient(180deg,#fff0b8,#f7d56e)]"
+                  className="toon-card scroll-mt-4 rounded-[22px] p-3 [background:linear-gradient(180deg,#fffaf0,#f7d56e)]"
                 >
                   <div className="mb-2 flex items-center justify-center gap-2 px-1">
                     <ToonRibbon tone="orange">🎁 Ready to collect · {ready.length}</ToonRibbon>
@@ -322,7 +324,7 @@ function AchievementCard({
         {a.icon}
       </span>
       <div className="min-w-0 flex-1">
-        <div className="flex items-start justify-between gap-2">
+        <div className="flex items-start justify-between gap-2 max-[359px]:flex-col max-[359px]:gap-1">
           <h3 className="toon-row-title flex items-center gap-1 !text-[17px]">
             {a.title}
             <InfoTip label={`About ${a.title}`}>{a.description}</InfoTip>

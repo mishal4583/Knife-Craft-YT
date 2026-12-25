@@ -112,13 +112,13 @@
   line-height: 1.25;
 }
 .kcf-head__warn {
-  color: var(--color-copper);
+  color: var(--color-caramel);
 }
 .kcf-head__free {
   margin-top: 3px;
   font-size: 13px;
   font-weight: 800;
-  color: color-mix(in oklab, var(--color-walnut) 80%, transparent);
+  color: color-mix(in oklab, var(--color-walnut) 90%, transparent);
 }
 .kcf-cap {
   margin-top: 5px;
@@ -147,13 +147,23 @@
   justify-content: center;
   border-radius: 12px;
   border: 2px solid var(--kcf-green-dark);
-  background: linear-gradient(180deg, #6b9a4c, var(--kcf-green));
+  background: linear-gradient(180deg, #3d7a24, #2c5f16);
   padding: 4px 10px;
   font-family: var(--font-ui);
   font-size: 13px;
   font-weight: 900;
   color: #fbf6e6;
   box-shadow: 0 2px 0 var(--kcf-green-dark);
+}
+/* no room for both (the smallest phone): the upgrade goes under the numbers, or it cuts "Refrigerated" */
+.kcf-head {
+  flex-wrap: wrap;
+}
+.kcf-head__model {
+  flex: 99 1 118px;
+}
+.kcf-head__upgrade {
+  flex: 1 1 auto;
 }
 .kcf-head__upgrade small {
   font-size: 11px;
@@ -224,7 +234,7 @@
   text-align: center;
   font-family: var(--font-hand);
   font-size: 14px;
-  color: color-mix(in oklab, var(--color-walnut) 75%, transparent);
+  color: color-mix(in oklab, var(--color-walnut) 90%, transparent);
 }
 
 /* ---------- the appliance ---------- */
@@ -384,11 +394,12 @@
   box-shadow: 0 2px 0 rgba(80, 45, 15, 0.35);
 }
 .kcf-sign--door {
+  text-transform: none;
   display: block;
-  padding: 2px 3px;
+  padding: 2px 0;
   white-space: normal;
-  font-size: 10px;
-  letter-spacing: 0;
+  font-size: 8.6px;
+  letter-spacing: -0.02em;
   text-align: center;
   line-height: 1.15;
 }
@@ -402,7 +413,7 @@
   padding: 10px 2px 4px;
   font-family: var(--font-hand);
   font-size: 14px;
-  color: color-mix(in oklab, var(--color-walnut) 50%, transparent);
+  color: color-mix(in oklab, var(--color-walnut) 90%, transparent);
 }
 
 .kcf-drawers {
@@ -580,7 +591,7 @@
 .kcf-tag__days {
   font-size: 10px;
   font-weight: 900;
-  color: color-mix(in oklab, var(--color-walnut) 70%, transparent);
+  color: color-mix(in oklab, var(--color-walnut) 90%, transparent);
 }
 .kcf-tag__fresh {
   display: block;
@@ -701,7 +712,7 @@
   margin-top: 8px;
   font-family: var(--font-hand);
   font-size: 13px;
-  color: var(--color-copper);
+  color: var(--color-caramel);
 }
 
 /* Narrow phones: smaller sign and tabs. */

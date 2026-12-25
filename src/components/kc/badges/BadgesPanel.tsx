@@ -61,7 +61,7 @@ export function BadgesPanel({
 
       {BADGE_GROUPS.map((group) => (
         <section key={group.id} className="mt-3" data-badge-group={group.id}>
-          <h3 className="mb-2 flex items-center gap-2 rounded-full border-[3px] border-[var(--toon-outline)] bg-[linear-gradient(180deg,#fdf0cf,#f0d7a0)] py-1 pl-1 pr-3 shadow-[0_3px_0_var(--toon-outline)]">
+          <h3 className="mb-2 flex items-center gap-2 rounded-full border-[3px] border-[var(--toon-outline)] bg-[linear-gradient(180deg,#fff8e4,#f0d7a0)] py-1 pl-1 pr-3 shadow-[0_3px_0_var(--toon-outline)]">
             <img src={badgeUrl(`group-${group.id}`)} alt="" className="h-9 w-9" loading="lazy" />
             <span className="font-display text-[16px] text-[var(--toon-ink)]">{group.name}</span>
           </h3>
@@ -83,7 +83,7 @@ export function BadgesPanel({
                       secret={v.secret}
                       className="w-full max-w-[118px]"
                     />
-                    <span className="mt-0.5 line-clamp-2 text-center font-display text-[13px] leading-tight text-[var(--toon-ink)]">
+                    <span className="mt-0.5 line-clamp-3 text-center font-display text-[13px] leading-tight text-[var(--toon-ink)]">
                       {shownName(v)}
                     </span>
                     <span className="mt-0.5 text-center font-display text-[13px] leading-tight text-[#8a5a24]">
@@ -158,7 +158,7 @@ function BadgeDetail({
           onClick={onClose}
           aria-label="Close"
           data-testid="badge-detail-close"
-          className="press toon-btn absolute right-2 top-2 grid h-12 w-12 place-items-center rounded-full p-0 font-display text-[18px] [--tb-top:#fbedc9] [--tb-bot:#e9cd96] [--tb-slab:#b88f52] [--tb-ink:#4a2610]"
+          className="press toon-btn absolute right-2 top-2 grid h-12 w-12 place-items-center rounded-full p-0 font-display text-[18px] [--tb-top:#fffaf0] [--tb-bot:#fbe3b6] [--tb-slab:#b88f52] [--tb-ink:#4a2610]"
         >
           ✕
         </button>

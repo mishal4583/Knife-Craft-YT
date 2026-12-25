@@ -65,7 +65,7 @@ export function FridgeNeedCard({
           once, it stays.
         </InfoTip>
       </p>
-      <p className="font-ui text-[12.5px] text-walnut/70">
+      <p className="font-ui text-[12.5px] text-walnut/90">
         {need.fridge.name} · {need.capacity} → {need.fridge.capacity} units
       </p>
       {need.canPay ? (
@@ -82,7 +82,7 @@ export function FridgeNeedCard({
         </KButton>
       ) : (
         <>
-          <p className="mt-1 font-ui text-[12.5px] font-bold text-tomato">
+          <p className="mt-1 font-ui text-[12.5px] font-bold text-brick">
             {formatUsd(need.price)} · {formatUsd(need.shortBy)} short
           </p>
           {adOffer ? (
@@ -104,7 +104,7 @@ export function FridgeNeedCard({
         </>
       )}
       {message ? (
-        <p className="mt-1 font-ui text-[12.5px] font-bold leading-snug text-copper">{message}</p>
+        <p className="mt-1 font-ui text-[12.5px] font-bold leading-snug text-caramel">{message}</p>
       ) : null}
     </div>
   );

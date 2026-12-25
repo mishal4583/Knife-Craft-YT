@@ -65,18 +65,21 @@ assert(
 );
 assert(!/fonts\.googleapis|fonts\.gstatic/.test(styles + read("index.html")), "A10 no remote font");
 
-console.log("B. beige, not white");
+// RULE CHANGE (developer 2026-12-25, "use the previous beige and white or off white type colour in the entire game, not just beige"): B, C4, E1 and F4 used to hold every surface at a flat beige
+// (at most 85 to 93 % light) with a dark outline. Now the surfaces are off-white and cream, never pure white, and a caramel edge replaces the dark one.
+console.log("B. off-white and cream: not flat beige, not pure white");
 /** oklch(L C H) -> L */
 const lightness = (decl: string) => Number(/oklch\(\s*([0-9.]+)/.exec(decl)?.[1] ?? "NaN");
 const tok = (name: string) => new RegExp(`--${name}:\\s*([^;]+);`).exec(styles)?.[1] ?? "";
+const between = (v: number, a: number, b: number) => v >= a && v <= b;
 assert(
-  lightness(tok("color-ivory")) <= 0.93,
-  "B1 --color-ivory is at most 93 % light",
+  between(lightness(tok("color-ivory")), 0.955, 0.985),
+  "B1 --color-ivory is an off-white (95.5 to 98.5 % light)",
   tok("color-ivory"),
 );
 assert(
-  lightness(tok("color-cream")) <= 0.9,
-  "B2 --color-cream is at most 90 % light",
+  between(lightness(tok("color-cream")), 0.94, 0.97),
+  "B2 --color-cream, the page, is a light cream (94 to 97 %)",
   tok("color-cream"),
 );
 for (const t of ["toon-paper", "toon-card", "toon-well", "toon-outline", "toon-ink"])
@@ -85,16 +88,33 @@ const hexL = (h: string) => {
   const [r, g, b] = [0, 2, 4].map((i) => parseInt(h.slice(1 + i, 3 + i), 16) / 255);
   return (Math.max(r, g, b) + Math.min(r, g, b)) / 2;
 };
+/** WCAG contrast of two hex colours. */
+const contrast = (a: string, b: string) => {
+  const lum = (h: string) => {
+    const [r, g, bl] = [0, 2, 4]
+      .map((i) => parseInt(h.trim().slice(1 + i, 3 + i), 16) / 255)
+      .map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
+    return 0.2126 * r + 0.7152 * g + 0.0722 * bl;
+  };
+  const [x, y] = [lum(a), lum(b)].sort((m, n) => n - m);
+  return (x + 0.05) / (y + 0.05);
+};
 assert(
-  hexL(tok("toon-card").trim()) <= 0.85,
-  "B4 the card fill is parchment (<= 85 % light)",
+  between(hexL(tok("toon-card").trim()), 0.86, 0.93),
+  "B4 the foot of a card is cream (86 to 93 % light)",
   tok("toon-card"),
 );
 assert(
-  hexL(tok("toon-paper").trim()) <= 0.9,
-  "B5 even the paper highlight is not white (<= 90 %)",
+  between(hexL(tok("toon-paper").trim()), 0.95, 0.985),
+  "B5 the top of a card is off-white, never pure white",
   tok("toon-paper"),
 );
+for (const t of ["toon-paper", "toon-card", "toon-well"])
+  assert(
+    contrast(tok("toon-ink"), tok(t)) >= 7,
+    `B6 the dark ink reads on --${t} (7:1 or more)`,
+    contrast(tok("toon-ink"), tok(t)),
+  );
 
 console.log("C. buttons");
 for (const v of [
@@ -120,10 +140,24 @@ assert(
   /@utility toon-btn/.test(styles) && /@utility toon-card/.test(styles),
   "C3 the toon utilities exist",
 );
-assert(
-  /--tb-ink:\s*#4a2610/i.test(prim) && /--tb-ink:\s*#1d3a0c/i.test(styles),
-  "C4 bright faces carry dark text (WCAG, tools/e2e/contrast.mjs)",
-);
+// every button face, read from the code: the words against the darkest-for-them end of the face. 3:1 is WCAG for large text (Lilita One, outlined); the bright faces keep 4.5:1.
+const faceOf = (decl: string) => {
+  const v = (n: string) => new RegExp(`--tb-${n}:\\s*(#[0-9a-f]{6})`, "i").exec(decl)?.[1] ?? "";
+  return { top: v("top"), bot: v("bot"), ink: v("ink"), stroke: v("stroke") };
+};
+const faces: Record<string, string> = {
+  green: styles.split("@utility toon-btn {")[1]?.split("\n}")[0] ?? "",
+};
+for (const m of prim.matchAll(/^\s+(gold|orange|red|blue|cream|walnut):\s*"(\[--tb-top[^"]+)"/gm))
+  faces[m[1]] = m[2];
+assert(Object.keys(faces).length === 7, "C4a all seven faces are read", Object.keys(faces));
+for (const [name, decl] of Object.entries(faces)) {
+  const f = faceOf(decl);
+  const worst = Math.min(contrast(f.ink, f.top), contrast(f.ink, f.bot));
+  const dark = hexL(f.ink) < 0.4;
+  assert(worst >= (dark ? 4.5 : 3), `C4 the words read on the ${name} button`, { ...f, worst });
+  if (!dark) assert(f.stroke !== "", `C4b ${name}: light words have a dark outline`);
+}
 assert(/translateY\(4px\)/.test(styles), "C5 the press sinks the button");
 
 console.log("D. the kit");
@@ -180,40 +214,18 @@ assert(
 );
 assert(!/fonts\.googleapis/.test(toonCss), "D8 no remote font in the kit");
 
-console.log("E. near-white hex colours in the flat UI files");
-const EXEMPT =
-  /^src\/game\/|Game\.tsx$|Draw\.ts$|dessertRunWide|foodShapes|foodLooks|momentCard|PhysicalFridge|\/wash\/|SinkWash|WashUpSink|SauceParts|SauceShelf|poster\.css|resultCard\.css|ResultCard\.tsx|settingsPage\.css|notebook\.css|assistant\.css|festival\.css|CookingClip|CinematicIntro|\/story\/|\/toon\/|primitives\.tsx|adBonusSheet\.css/;
-let near = 0;
-const where: Record<string, number> = {};
-for (const f of walk("src/components/kc").filter(
-  (p) => /\.(css|tsx?)$/.test(p) && !EXEMPT.test(p),
-)) {
-  for (const m of read(f).matchAll(/#([0-9a-fA-F]{6})\b/g)) {
-    const h = "#" + m[1];
-    if (h.toLowerCase() === "#ffffff") continue;
-    const [r, g, b] = [0, 2, 4].map((i) => parseInt(h.slice(1 + i, 3 + i), 16) / 255);
-    const mx = Math.max(r, g, b),
-      mn = Math.min(r, g, b);
-    const l = (mx + mn) / 2;
-    const d = mx - mn;
-    const s = d === 0 ? 0 : d / (1 - Math.abs(2 * l - 1));
-    const hue =
-      d === 0
-        ? 0
-        : ((mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4) * 60 +
-            360) %
-          360;
-    if (l >= 0.93 && hue >= 20 && hue <= 70 && s >= 0.3) {
-      near++;
-      where[f] = (where[f] ?? 0) + 1;
-    }
-  }
-}
-assert(
-  near <= 4,
-  "E1 near-white warm hex colours in the flat UI files stay at the post-recolour level (<= 4)",
-  { near, where },
+console.log("E. the flat beige of 2026-12-23 stays away");
+// the 48 beiges that recolour had put on the panels and rows (two of its values are gold highlights that were always there: #fff1cf, #fff0b8)
+const FLAT_BEIGE = new Set(
+  "#efd7a2 #f0d6ab #f1dfad #efdaa6 #f3e9bb #f2deb3 #efdaa2 #efd6a4 #f0d9aa #f3e8bc #efd6a2 #f2dfb8 #efd5a4 #efdaa5 #f0ddad #eed9a0 #f2e7b3 #f0deab #f0e1a8 #eedda0 #f0dfa8 #f0d9a8 #efd8a6 #f0daab #f1dab1 #fff0c0 #efd8a2 #f2e1b3 #f1e2b1 #fdf0cf #eee0a1 #f3e7bc #eed8a0 #f1ddae #efd9a4 #efdfa7 #f3e6bd #efe2a2 #f0dcaa #f7e0ac #efd5a6 #ffd5cb #f2e0b5 #f3eebc #eed8a1 #efd0a6 #efdba7 #efd8a3".split(
+    " ",
+  ),
 );
+const where: Record<string, number> = {};
+for (const f of walk("src/components/kc").filter((p) => /\.(css|tsx)$/.test(p)))
+  for (const m of read(f).matchAll(/#[0-9a-fA-F]{6}\b/g))
+    if (FLAT_BEIGE.has(m[0].toLowerCase())) where[f] = (where[f] ?? 0) + 1;
+assert(Object.keys(where).length === 0, "E1 none of them is back in a component", where);
 
 console.log("F. the lists, rows and shared pieces (Phase 6 and 7)");
 for (const sel of [".toon-pic", ".toon-row", ".toon-seg"]) {
@@ -233,9 +245,14 @@ assert(
   "F3 Badge wears the toon outline",
 );
 const pgBlock = styles.split("@utility pg-card")[1]?.split("@utility bz-hot")[0] ?? "";
+const pieces = ("@utility pg-card" + pgBlock).split("@utility ").slice(1);
 assert(
-  (pgBlock.match(/var\(--toon-outline\)/g) ?? []).length >= 8,
-  "F4 the Progress / Business card, ribbon and pill use the toon outline",
+  pieces.length >= 5 &&
+    /var\(--toon-outline\)/.test(pieces[0]) &&
+    pieces.filter((u) => /border: [23]px solid (var\(--toon-outline\)|#[0-9a-f]{6})/.test(u))
+      .length >= 5,
+  "F4 the Progress / Business card, ribbon and pill each have a drawn edge",
+  pieces.map((u) => u.split(" ")[0]),
 );
 assert(
   /\.shop-card__buy--go\s*\{[^}]*#f58a1f/.test(styles) &&
@@ -257,6 +274,56 @@ const snag = read("src/main.tsx");
 assert(
   /Lilita One/.test(snag) && /boxShadow/.test(snag) && /The game hit a snag/.test(snag),
   "F8 the error page has the toon look inline (it must not depend on a stylesheet)",
+);
+
+// G (design audit 2026-12-25, "deep check for bugs and issues and make sure these are not repeated"): small words that were too pale on the cream cards (2.0 to 3.7 to 1) in
+// 93 files. The layout half of that audit (cut, cramped, overlapping, uneven) is measured in a browser: tools/e2e/designaudit.mjs.
+const pale: string[] = [];
+for (const f of walk("src/components").filter((x) => x.endsWith(".tsx")))
+  for (const m of read(f).matchAll(
+    /(?<![-\w])text-(walnut\/(?:3[5-9]|[4-8]\d)|copper|tomato|sage)(?![-\w])/g,
+  ))
+    pale.push(`${f}: ${m[0]}`);
+assert(
+  pale.length === 0,
+  "G1 no pale brown, copper, tomato or sage words (use text-walnut/90, text-caramel, text-brick, text-moss)",
+  pale.slice(0, 8),
+);
+for (const name of ["caramel", "brick", "moss"])
+  for (const on of ["toon-card", "toon-well"]) {
+    const got = contrast(tok(`color-${name}`), tok(on));
+    assert(got >= 4.5, `G2 text-${name} is readable on ${on} (4.5 to 1)`, got.toFixed(2));
+  }
+const kitchenTsx = read("src/components/kc/Kitchen.tsx");
+assert(
+  /lead && "max-\[479px\]:sr-only"/.test(kitchenTsx) &&
+    /max-\[479px\]:hidden">: “\{chef\.dare\}”/.test(kitchenTsx),
+  "G3 a phone's City ranking plate shows whole words: no half title, no half quote",
+);
+assert(
+  !/bg-walnut-dark\/85 px-3/.test(read("src/components/kc/common/ScrollCue.tsx")) &&
+    /h-12 w-12/.test(read("src/components/kc/common/ScrollCue.tsx")),
+  "G4 the scroll cue is a small round arrow (48 px to touch), not a wide pill over the words of a card",
+);
+
+const gate = read("src/components/kc/business/DeliveryRoutine.tsx");
+assert(
+  /data-testid="service-gate"\s+className="[^"]*\boverflow-y-auto\b/.test(gate) &&
+    /className="m-auto [^"]*land:max-w-/.test(gate),
+  "G5 the 'Before you open' card scrolls when it is taller than the window and is wide in landscape (its title and buttons were outside a sideways phone)",
+);
+assert(
+  /\.td-inline \.td-ribbon \{[^}]*margin-bottom: 1\dpx/.test(
+    read("src/components/kc/toon/toonDialog.css"),
+  ),
+  "G6 the leaf ribbon of a card never lies over its first line",
+);
+
+assert(
+  /data-testid="insp-ready"[\s\S]{0,700}maxWidth=\{wide \? 660 : 340\}[\s\S]{0,700}td-rows land:grid-cols-3/.test(
+    read("src/components/kc/inventory/DeliveryInspectionGame.tsx"),
+  ),
+  "G7 Check the delivery's start card is wide in landscape, so its Start button is inside a sideways phone",
 );
 
 console.log(failures === 0 ? "\nCARTOON KIT QA: ALL PASS" : `\nCARTOON KIT QA: ${failures} FAILED`);

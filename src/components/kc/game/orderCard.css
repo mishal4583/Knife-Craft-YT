@@ -67,7 +67,7 @@
   transform: translateY(-50%);
   border-radius: 50%;
   border: 0.16em solid #e2b45a;
-  background: #f1ddae;
+  background: #fff6e1;
   box-shadow: 0 0.2em 0.5em rgba(30, 14, 4, 0.5);
   display: grid;
   place-items: center;
@@ -106,7 +106,7 @@
   border: 0.22em solid #e2b45a;
   background:
     radial-gradient(ellipse at 50% 38%, rgba(255, 255, 255, 0.75), rgba(255, 255, 255, 0) 62%),
-    linear-gradient(#f1ddae, #f8e5bd);
+    linear-gradient(#fff6e1, #f8e5bd);
   box-shadow:
     0 1em 2.4em rgba(25, 10, 2, 0.55),
     inset 0 0 0 0.16em #f3d68e,
@@ -220,7 +220,7 @@
   font-family: inherit;
   font-weight: 900;
   font-size: 1.5em;
-  color: #f2dfb8;
+  color: #fffaf0;
   text-shadow: 0 0.07em 0 rgba(120, 50, 0, 0.55);
   text-transform: capitalize;
   display: inline-flex;
@@ -267,7 +267,7 @@
   flex: 1.25;
   border: 0.14em solid #2c6a39;
   background: linear-gradient(#4a9a55, #2f7a3d);
-  color: #f3e9bb;
+  color: #fffdf4;
   text-shadow: 0 0.06em 0 rgba(0, 40, 10, 0.5);
   box-shadow:
     0 0.22em 0 #25562f,
@@ -276,7 +276,7 @@
 .oc-auto {
   flex: 1;
   border: 0.14em solid #e0c791;
-  background: linear-gradient(#ffffff, #efd6a2);
+  background: linear-gradient(#ffffff, #fff0d0);
   color: #5a3a1c;
   text-transform: capitalize;
   box-shadow:

@@ -144,7 +144,7 @@ export function BusinessMenu({
             name="biz:banners/menu-plaque"
             className="pointer-events-none absolute inset-0 h-full w-full object-contain"
           />
-          <h2 className="absolute inset-y-0 left-[17%] right-[7%] flex items-center justify-center text-center font-display text-[18px] font-black leading-tight text-[#f0daab] drop-shadow-[0_1px_1px_rgba(40,20,5,0.8)] sm:text-[23px]">
+          <h2 className="absolute inset-y-0 left-[17%] right-[7%] flex items-center justify-center text-center font-display text-[18px] font-black leading-tight text-[#fff4dc] drop-shadow-[0_1px_1px_rgba(40,20,5,0.8)] sm:text-[23px]">
             Menu Management
           </h2>
         </div>
@@ -157,7 +157,7 @@ export function BusinessMenu({
             size={46}
             className="absolute left-2 top-1/2 -translate-y-1/2"
           />
-          <h2 className="relative px-14 py-2 text-center font-display text-[21px] font-black leading-tight text-[#f0daab]">
+          <h2 className="relative px-14 py-2 text-center font-display text-[21px] font-black leading-tight text-[#fff4dc]">
             Menu Management
           </h2>
         </div>
@@ -175,14 +175,14 @@ export function BusinessMenu({
         </div>
         {restaurant && pool.length === 0 ? (
           <p
-            className="mt-1 font-hand text-[15px] leading-snug text-walnut/70"
+            className="mt-1 font-hand text-[15px] leading-snug text-walnut/90"
             data-testid="menu-opens-at"
           >
             🔒 The menu opens {u.when(restaurantSystem("menu").firstLevel)}
           </p>
         ) : null}
         {restaurant && !chooses && pool.length > 0 ? (
-          <p className="mt-1 font-hand text-[15px] leading-snug text-walnut/70">
+          <p className="mt-1 font-hand text-[15px] leading-snug text-walnut/90">
             ✨ New dishes go straight on · 🎛️ you choose {u.when(MENU_CHOICE_LEVEL)}
           </p>
         ) : null}
@@ -205,7 +205,7 @@ export function BusinessMenu({
           <p className="font-display text-[15px] text-walnut-dark">
             ⭐ Tip: your restaurant is popular ({popularity.popularity}/100)
           </p>
-          <p className="mt-0.5 font-ui text-[12.5px] leading-snug text-walnut/70">
+          <p className="mt-0.5 font-ui text-[12.5px] leading-snug text-walnut/90">
             💵 Guests pay × {popularity.multiplier.toFixed(2)} today · 💡 raise your menu prices
             about +{raiseTip}%
           </p>
@@ -226,7 +226,7 @@ export function BusinessMenu({
             className={cn(
               "press flex h-12 min-w-12 shrink-0 items-center gap-1.5 rounded-full border px-4 font-display text-[15.5px]",
               category === c
-                ? "border-[#46250f] bg-[linear-gradient(180deg,#86522b,#5e3519_60%,#46250f)] text-[#f0daab]"
+                ? "border-[#46250f] bg-[linear-gradient(180deg,#86522b,#5e3519_60%,#46250f)] text-[#fff4dc]"
                 : "pg-pill text-walnut-dark",
             )}
           >
@@ -290,7 +290,7 @@ export function BusinessMenu({
                     {payment.risePct > 0 ? (
                       <span
                         data-dish-hot={payment.risePct}
-                        className="ml-1.5 inline-flex items-center gap-1 whitespace-nowrap rounded-full bg-tomato/15 px-2 py-0.5 align-middle font-display text-[13px] text-tomato"
+                        className="ml-1.5 inline-flex items-center gap-1 whitespace-nowrap rounded-full bg-tomato/15 px-2 py-0.5 align-middle font-display text-[13px] text-brick"
                       >
                         🔥 +{payment.risePct}%
                         <InfoTip label="Why this dish costs more">
@@ -301,13 +301,13 @@ export function BusinessMenu({
                       </span>
                     ) : null}
                   </p>
-                  <p className="mt-0.5 inline-block rounded-md bg-[#f3dfb6] px-2 py-0.5 font-display text-[13.5px] uppercase tracking-[0.05em] text-copper">
+                  <p className="mt-0.5 inline-block rounded-md bg-[#f3dfb6] px-2 py-0.5 font-display text-[13.5px] uppercase tracking-[0.05em] text-[#74400f]">
                     {dish.category}
                   </p>
                   <p
                     className={cn(
                       "mt-1 font-ui text-[12.5px] font-bold leading-snug",
-                      canMake ? "text-olive" : "text-walnut/60",
+                      canMake ? "text-olive" : "text-walnut/90",
                     )}
                   >
                     {canMake ? "✓ " : "🛒 "}
@@ -330,7 +330,7 @@ export function BusinessMenu({
 
                 <div className="flex items-start justify-start @min-[720px]:justify-end [grid-area:switch]">
                   {!chooses ? (
-                    <span className="grid h-12 min-w-[92px] place-items-center rounded-full border border-[#5f8a35] bg-[linear-gradient(180deg,#9fc46a,#5f8a35)] px-4 font-display text-[15px] text-white">
+                    <span className="grid h-12 min-w-[92px] place-items-center rounded-full border border-[#17500a] bg-[linear-gradient(180deg,#358a16,#22750f)] px-4 font-display text-[15px] text-[#fffbe8]">
                       ✓ On
                     </span>
                   ) : (
@@ -348,8 +348,8 @@ export function BusinessMenu({
                         className={cn(
                           "relative flex h-9 w-[88px] items-center rounded-full border px-2.5 font-display text-[15px] transition-colors",
                           onMenu
-                            ? "border-[#5f8a35] bg-[linear-gradient(180deg,#9fc46a,#5f8a35)] text-white"
-                            : "border-walnut/25 bg-walnut/15 pl-9 text-walnut/70",
+                            ? "border-[#17500a] bg-[linear-gradient(180deg,#358a16,#22750f)] text-[#fffbe8]"
+                            : "border-walnut/25 bg-walnut/15 pl-9 text-walnut/90",
                         )}
                       >
                         {onMenu ? "✓ On" : "Off"}
@@ -408,11 +408,11 @@ export function BusinessMenu({
 
                 <div className="flex flex-col gap-1 [grid-area:foot]">
                   {message ? (
-                    <p className="text-center font-hand text-[14px] text-copper">{message}</p>
+                    <p className="text-center font-hand text-[14px] text-caramel">{message}</p>
                   ) : null}
                   <div className="flex items-center justify-between gap-2">
                     <p
-                      className="flex min-w-0 items-center gap-1.5 font-ui text-[12px] font-bold text-walnut/60"
+                      className="flex min-w-0 items-center gap-1.5 font-ui text-[12px] font-bold text-walnut/90"
                       title={`× ${payment.multiplier.toFixed(2)} at popularity ${payment.popularity}/100 · ${grossMarginPercent}% of the price kept`}
                     >
                       <PIcon name="icons-a/star" fallback="⭐" size={22} />
@@ -452,10 +452,10 @@ export function BusinessMenu({
                     className="flex min-h-12 items-center justify-between gap-3 py-1.5"
                     data-menu-locked={dish.id}
                   >
-                    <span className="min-w-0 font-ui text-[13.5px] font-bold text-walnut/70">
+                    <span className="min-w-0 font-ui text-[13.5px] font-bold text-walnut/90">
                       🔒 {dish.name}
                     </span>
-                    <span className="shrink-0 text-right font-display text-[14px] text-walnut/55">
+                    <span className="shrink-0 text-right font-display text-[14px] text-walnut/90">
                       {u.level(unlockLevel)} · {cuisine}
                       {specialist ? <span className="block">needs {specialist.title}</span> : null}
                     </span>
@@ -535,21 +535,24 @@ function PriceBadge({
 }) {
   return (
     <div className="flex w-full max-w-[250px] items-center justify-center gap-0.5">
-      <Art name="biz:pieces/laurel-left" className="pointer-events-none h-[72px] w-auto shrink-0" />
-      <div className="min-w-0 flex-1 rounded-[26px] border-[3px] border-[var(--toon-outline)] bg-[linear-gradient(180deg,#fff0c0,#fbd98a)] px-1.5 py-2 text-center shadow-[0_3px_0_var(--toon-outline),inset_0_2px_0_rgba(255,255,255,0.7)]">
+      <Art
+        name="biz:pieces/laurel-left"
+        className="pointer-events-none hidden h-[72px] w-auto shrink-0 @min-[300px]:block"
+      />
+      <div className="min-w-0 flex-1 rounded-[26px] border-[3px] border-[var(--toon-outline)] bg-[linear-gradient(180deg,#fff8e4,#fbd98a)] px-1.5 py-2 text-center shadow-[0_3px_0_var(--toon-outline),inset_0_2px_0_rgba(255,255,255,0.7)]">
         <p
           className="whitespace-nowrap font-display text-[26px] leading-none text-[var(--toon-ink)] [text-shadow:0_2px_0_rgb(255_246_220/0.9)]"
           data-testid="menu-price"
         >
           {formatUsd(price)}
         </p>
-        <p className="mt-0.5 font-ui text-[12px] font-bold leading-tight text-walnut/65">
+        <p className="mt-0.5 font-ui text-[12px] font-bold leading-tight text-walnut/90">
           {price === suggested ? "suggested price" : `suggested ${formatUsd(suggested)}`}
         </p>
         <p
           className={cn(
             "font-ui text-[12px] font-bold leading-tight",
-            atCap ? "text-copper" : "text-walnut/55",
+            atCap ? "text-caramel" : "text-walnut/90",
           )}
           data-testid="menu-price-cap"
         >
@@ -558,7 +561,7 @@ function PriceBadge({
       </div>
       <Art
         name="biz:pieces/laurel-right"
-        className="pointer-events-none h-[72px] w-auto shrink-0"
+        className="pointer-events-none hidden h-[72px] w-auto shrink-0 @min-[300px]:block"
       />
     </div>
   );
@@ -577,17 +580,17 @@ function DishStat({
   tone?: "good" | "bad";
 }) {
   return (
-    <div className="flex min-h-[60px] items-center gap-2 rounded-2xl border border-[#ebd2a0] bg-[linear-gradient(180deg,#f2dfb8,#efd5a4)] px-2.5 py-1.5">
+    <div className="flex min-h-[60px] items-center gap-2 rounded-2xl border border-[#ebd2a0] bg-[linear-gradient(180deg,#fffaf0,#fcefd6)] px-2.5 py-1.5">
       {icon}
       <span className="min-w-0 leading-tight">
-        <span className="block font-ui text-[12px] font-bold text-walnut/65">{label}</span>
+        <span className="block font-ui text-[12px] font-bold text-walnut/90">{label}</span>
         <span
           className={cn(
             "block font-display text-[17px] font-black",
             tone === "good"
               ? "text-[#2f6b1f]"
               : tone === "bad"
-                ? "text-copper"
+                ? "text-caramel"
                 : "text-walnut-dark",
           )}
         >

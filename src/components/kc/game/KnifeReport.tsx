@@ -81,7 +81,7 @@ export function KnifeReport({
         <div className="flex justify-center">
           <ToonRibbon tone="walnut">Knife Report</ToonRibbon>
         </div>
-        <p className="text-center font-display text-[15px] text-[var(--toon-ink)]/75">
+        <p className="text-center font-display text-[15px] text-[var(--toon-ink)]/90">
           {dishName} · {stepName}
         </p>
         <p className="mt-2 text-center leading-tight">
@@ -142,19 +142,19 @@ export function KnifeReport({
                   <span className="sr-only">
                     Previous best {before}, new score {after}.
                   </span>
-                  <span aria-hidden="true" className="font-bold text-walnut/50">
+                  <span aria-hidden="true" className="font-bold text-walnut/90">
                     Best
                   </span>
                   <span
                     aria-hidden="true"
-                    className="text-walnut/45 line-through decoration-walnut/30"
+                    className="text-walnut/90 line-through decoration-walnut/30"
                   >
                     {before}
                   </span>
-                  <span aria-hidden="true" className="text-walnut/40">
+                  <span aria-hidden="true" className="text-walnut/90">
                     →
                   </span>
-                  <span aria-hidden="true" className="text-copper">
+                  <span aria-hidden="true" className="text-caramel">
                     {after}
                   </span>
                 </p>
@@ -171,7 +171,7 @@ export function KnifeReport({
           </>
         ) : verdict.kind === "first" ? (
           <p
-            className="mt-2 text-center font-display text-[14px] text-[var(--toon-ink)]/60"
+            className="mt-2 text-center font-display text-[14px] text-[var(--toon-ink)]/90"
             data-testid="knife-report-first"
           >
             your first plate of this dish
@@ -186,7 +186,7 @@ export function KnifeReport({
                 data-special={line.id}
                 className={
                   "line-clamp-2 text-center font-ui text-[12.5px] font-extrabold leading-snug " +
-                  (line.good ? "text-copper" : "text-walnut/60")
+                  (line.good ? "text-caramel" : "text-walnut/90")
                 }
               >
                 {line.text}
@@ -217,10 +217,10 @@ export function KnifeReport({
             <StatRow label="Consistency" value={result.consistency} />
             {/* Rhythm is a bonus, never a percentage — it can only add to the score, never subtract. */}
             <div className="flex items-center gap-2 @min-[390px]:gap-3">
-              <span className="w-[68px] shrink-0 font-ui text-[12px] font-bold text-walnut/80">
+              <span className="w-[68px] shrink-0 font-ui text-[12px] font-bold text-walnut/90">
                 Rhythm
               </span>
-              <span className="min-w-0 flex-1 truncate font-ui text-[12px] text-walnut/60">
+              <span className="min-w-0 flex-1 truncate font-ui text-[12px] text-walnut/90">
                 {result.rhythmBonus > 0 ? "steady pace" : "a steady pace adds a bonus"}
               </span>
               <span className="min-w-7 shrink-0 text-right font-ui text-[12px] font-extrabold text-olive @min-[390px]:w-[62px]">

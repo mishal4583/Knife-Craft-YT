@@ -128,7 +128,7 @@ export function MomentPreview({
         ref={cardRef}
         className="kc-fit anim-pop flex w-full max-w-[380px] flex-col rounded-[24px] border border-gold/40 bg-[linear-gradient(170deg,var(--color-ivory),var(--color-cream))] p-3 text-center shadow-lift"
       >
-        <p className="font-ui text-[11px] font-extrabold uppercase tracking-[0.2em] text-copper">
+        <p className="font-ui text-[11px] font-extrabold uppercase tracking-[0.2em] text-caramel">
           {CHEF_MOMENT_KINDS.includes(m.kind) ? "🏅 Chef achievement" : "📸 Kitchen Moment"}
           {moments.length > 1 ? ` · ${index + 1} of ${moments.length}` : ""}
         </p>
@@ -176,8 +176,8 @@ export function MomentPreview({
               (status.tone === "ok"
                 ? "text-olive"
                 : status.tone === "error"
-                  ? "text-copper"
-                  : "text-walnut/70")
+                  ? "text-caramel"
+                  : "text-walnut/90")
             }
             data-testid="moment-status"
           >

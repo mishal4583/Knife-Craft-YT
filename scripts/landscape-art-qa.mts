@@ -228,9 +228,12 @@ console.log("\nD. Everything else");
   const stove = read("src/components/kc/cooking/stoveLayout.ts");
   assert(
     /landscape|wide/i.test(stove) &&
-      fs.existsSync(path.join(ROOT, "public/cook/wall-wide.webp")) &&
+      // (six kitchens since 2026-12-24, each with its own wall)
+      [1, 2, 3, 4, 5, 6].every((k) =>
+        fs.existsSync(path.join(ROOT, `public/cook/k${k}-wall-wide.webp`)),
+      ) &&
       !fs.readdirSync(path.join(ROOT, "src/assets/video")).some((f) => !/^oven-bread/.test(f)),
-    "D8: the stove has a landscape layout and its own wide wall; the only film left is the oven's bread",
+    "D8: the stove has a landscape layout and a wide wall for each of the six kitchens; the only film left is the oven's bread",
   );
 }
 

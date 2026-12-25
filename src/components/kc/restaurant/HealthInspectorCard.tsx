@@ -73,7 +73,7 @@ function Rows({
               ? "border-[#4a8a3a]/70 bg-[#e3f4bd]"
               : r.verdict === "FAIL"
                 ? "border-[#a8321c]/70 bg-[#fbd2c4]"
-                : "border-[#b8701a]/70 bg-[#fde6b0]",
+                : "border-[#b8701a]/70 bg-[#fff8e1]",
           )}
         >
           <span
@@ -83,7 +83,7 @@ function Rows({
                 ? "border-[#1d5214] bg-[#3fae3a]"
                 : r.verdict === "FAIL"
                   ? "border-[#7a1a0c] bg-[#d94a32]"
-                  : "border-[#8a3a0c] bg-[#e8782a]",
+                  : "border-[#8a3a0c] bg-[#b8480f]",
             )}
           >
             {MARK[r.verdict]}
@@ -152,7 +152,7 @@ export function HealthInspectorCard({
               </InfoTip>
             </p>
             <p
-              className="font-ui text-[12.5px] font-bold text-walnut/75"
+              className="font-ui text-[12.5px] font-bold text-walnut/90"
               data-testid="psc-inspector-effect"
             >
               {v.grade === "A"
@@ -191,7 +191,7 @@ export function HealthInspectorCard({
               a fine, and he is back in {VISIT_GAP.C}.
             </InfoTip>
           </p>
-          <p className="font-ui text-[12.5px] text-walnut/70" data-testid="psc-inspector-preview">
+          <p className="font-ui text-[12.5px] text-walnut/90" data-testid="psc-inspector-preview">
             Now: Grade {view.grade}
             {view.grade === "A"
               ? ` · ✨ +${view.hype} Hype`

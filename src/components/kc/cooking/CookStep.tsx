@@ -9,6 +9,7 @@ import { CookGame } from "./CookGame";
 export function CookStep({
   recipe,
   name,
+  kitchen,
   reducedMotion,
   onPause,
   onLetCook,
@@ -16,6 +17,8 @@ export function CookStep({
 }: {
   recipe: CookRecipe;
   name: string;
+  /** The restaurant's kitchen, 1-6. */
+  kitchen: number;
   reducedMotion: boolean;
   onPause: () => void;
   /** "Let the cook do it": only on a level the player has finished before. */
@@ -23,9 +26,17 @@ export function CookStep({
   onDone: (result: CookResult) => void;
 }) {
   const game = useMemo(
-    () => <CookGame recipe={recipe} name={name} reducedMotion={reducedMotion} onDone={onDone} />,
+    () => (
+      <CookGame
+        recipe={recipe}
+        name={name}
+        kitchen={kitchen}
+        reducedMotion={reducedMotion}
+        onDone={onDone}
+      />
+    ),
     // eslint-disable-next-line react-hooks/exhaustive-deps -- one dish, one stove: a new callback must not touch what is on the heat
-    [recipe, name, reducedMotion],
+    [recipe, name, kitchen, reducedMotion],
   );
   return (
     <div

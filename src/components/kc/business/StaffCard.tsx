@@ -51,8 +51,8 @@ export function StaffStatus({
       className={cn(
         "inline-flex w-fit max-w-full items-center gap-1 whitespace-nowrap rounded-full border px-2 py-0.5 font-display text-[13px] uppercase tracking-[0.04em] shadow-soft",
         tone === "hired" && "border-olive/50 bg-olive text-ivory",
-        tone === "needed" && "border-copper/50 bg-copper text-ivory",
-        tone === "locked" && "border-walnut/20 bg-ivory text-walnut/70",
+        tone === "needed" && "border-copper/50 bg-caramel text-ivory",
+        tone === "locked" && "border-walnut/20 bg-ivory text-walnut/90",
       )}
     >
       {children}
@@ -64,14 +64,14 @@ export function StaffStatus({
 export function StaffPay({ now, later }: { now: ReactNode; later?: string | null }) {
   return (
     <div className="min-w-0">
-      <p className="flex items-center gap-1 font-display text-[15px] leading-tight text-copper">
+      <p className="flex items-center gap-1 font-display text-[15px] leading-tight text-caramel">
         <span aria-hidden className="text-[14px]">
           🪙
         </span>
         <span className="min-w-0">{now}</span>
       </p>
       {later ? (
-        <p className="font-ui text-[11.5px] font-bold leading-tight text-walnut/55">{later}</p>
+        <p className="font-ui text-[11.5px] font-bold leading-tight text-walnut/90">{later}</p>
       ) : null}
     </div>
   );
@@ -136,7 +136,7 @@ export function StaffCard({
             {info ? <span className="shrink-0">{info}</span> : null}
           </div>
           {glance ? (
-            <p className="line-clamp-2 font-ui text-[12px] font-semibold leading-snug text-walnut/65">
+            <p className="line-clamp-2 font-ui text-[12px] font-semibold leading-snug text-walnut/90">
               {glance}
             </p>
           ) : null}
@@ -194,7 +194,7 @@ export function StaffRow({
           <p className="font-display text-[15px] font-black leading-tight text-walnut-dark">
             {title}
             {subtitle ? (
-              <span className="font-display text-[14.5px] text-walnut/70"> · {subtitle}</span>
+              <span className="font-display text-[14.5px] text-walnut/90"> · {subtitle}</span>
             ) : null}
           </p>
           {status || info ? (
@@ -204,7 +204,7 @@ export function StaffRow({
             </div>
           ) : null}
           {glance ? (
-            <p className="line-clamp-1 font-ui text-[12px] font-semibold text-walnut/60">
+            <p className="line-clamp-1 font-ui text-[12px] font-semibold text-walnut/90">
               {glance}
             </p>
           ) : null}

@@ -5,6 +5,8 @@
  *   G. grill: two sides, flip, take off; burnt goes in the bin and the tray fills again;
  *   W. wok and pan: tossing, sticking, tipping out; K. the pot, the oven, the toast and the dressing;
  *   H. people: simulated newcomers, average and skilled players following the guide finish every dish in the planned time and star bands;
+ *   D. dials: over every pan, on every window, they stay under the instruction card and the pan is a fair size;
+ *   N. the six kitchens: their pictures, few rings, nothing on top of each other;
  *   S. safety: a dish left alone then picked up again still finishes; the rules touch no wallet, save, stock or Math.random.
  * Run: npx tsx scripts/cook-line-qa.mts
  */
@@ -30,6 +32,7 @@ import {
   type CookRecipe,
   type CookState,
 } from "../src/game/cooking/cookLine.ts";
+import { dialSize, ringsASide, stoveLayout } from "../src/components/kc/cooking/stoveLayout.ts";
 
 let failed = 0;
 const check = (id: string, ok: boolean, detail?: unknown) => {
@@ -414,6 +417,75 @@ for (const [method, list] of methods)
       ),
     );
   }
+
+// D (2026-12-24: on a landscape phone the pot's dials slid up behind the card)
+const WINDOWS: readonly (readonly [number, number])[] = [
+  [320, 568],
+  [360, 640],
+  [390, 844],
+  [430, 900],
+  [768, 1024],
+  [667, 375],
+  [844, 390],
+  [1280, 720],
+  [1920, 1080],
+];
+const hidden: string[] = [];
+for (const r of COOKED)
+  for (const [w, h] of WINDOWS) {
+    const lay = stoveLayout(w, h, w > h, r);
+    for (const [ware, box] of Object.entries(lay.wares)) {
+      if (ware === "grill") continue; // (its dials lie on the meat)
+      const top = box.art.y - dialSize(box.art.w) * 2.27;
+      if (top < lay.guide.y + lay.guide.h || box.art.w < 84)
+        hidden.push(`${r.id} ${ware} ${w}x${h}: ${Math.round(top)}, ${Math.round(box.art.w)} wide`);
+    }
+  }
+check(
+  "D1 every pan's dials are under the instruction card on every window, and the pan is still easy to tap",
+  hidden.length === 0,
+  [hidden.length, ...hidden.slice(0, 5)],
+);
+
+// N: the six kitchens (developer 2026-12-24: one a restaurant upgrade, cartoon like the festival, "reduce the count of stoves")
+const DRAWN =
+  "wall-wide wall-tall top front knob ring ring-off counter mat tray bell pan wok pot oven grill-top grill-deep".split(
+    " ",
+  );
+none(
+  "N1 each of the six kitchens has every picture of its own",
+  [1, 2, 3, 4, 5, 6].flatMap((k) =>
+    DRAWN.map((p) => `k${k}-${p}`).filter((f) => !fs.existsSync(`public/cook/${f}.webp`)),
+  ),
+);
+const upgrades = fs.readFileSync("src/game/kitchen/kitchenUpgradeDefinitions.ts", "utf8");
+check(
+  "N2 a kitchen for every restaurant upgrade, and no more",
+  JSON.stringify([...upgrades.matchAll(/asset: "skin-(\d+)"/g)].map((m) => Number(m[1]))) ===
+    "[1,2,3,4,5,6]",
+);
+const crowded: string[] = [];
+for (const r of COOKED)
+  for (const k of [1, 6])
+    for (const [w, h] of WINDOWS) {
+      const { line, wares } = stoveLayout(w, h, w > h, r, k);
+      const pans = Object.values(wares).map((b) => b.art);
+      const id = `${r.id} kitchen ${k} ${w}x${h}`;
+      if (line.spare.length > ringsASide(k) * 2) crowded.push(`${id}: ${line.spare.length} rings`);
+      if (line.spare.some((s) => s.x < 0 || s.x + s.w > w))
+        crowded.push(`${id}: a ring is cut off`);
+      if (line.spare.some((s) => pans.some((p) => s.x < p.x + p.w && s.x + s.w > p.x)))
+        crowded.push(`${id}: a ring is under a pan`);
+      // the front's badge: 248 of its 130-high picture's width, in the middle
+      const badge = ((line.counter - line.edge) / 130) * 124;
+      if (line.knobs.some((b) => Math.abs(b.x + b.w / 2 - w / 2) < badge + b.w / 2))
+        crowded.push(`${id}: a knob on the badge`);
+    }
+check(
+  "N3 at most two spare rings a side, whole, clear of the pans; no knob on the badge",
+  crowded.length === 0,
+  [crowded.length, ...crowded.slice(0, 6)],
+);
 
 // S
 const walkedAway = COOKED.map((r) => {

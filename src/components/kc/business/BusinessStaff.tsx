@@ -157,7 +157,7 @@ export function BusinessStaff({
             <Eyebrow>🍽️ Restaurant crew</Eyebrow>
             <p className="mt-1 font-display text-[24px] font-black leading-none text-walnut-dark">
               {formatUsd(wagesStarted ? payroll : closingPay(hiredRoles, reachedLevel))}
-              <span className="ml-1 font-hand text-[15px] font-normal text-walnut/65">/ day</span>
+              <span className="ml-1 font-hand text-[15px] font-normal text-walnut/90">/ day</span>
             </p>
           </div>
           <span className="shrink-0 rounded-full border border-olive/25 bg-olive/10 px-3 py-1.5 font-display text-[14px] text-olive">
@@ -165,14 +165,17 @@ export function BusinessStaff({
           </span>
         </div>
         {!wagesStarted ? (
-          <p className="mt-1 font-display text-[14.5px] text-olive" data-testid="staff-free-until">
+          <p
+            className="relative mt-1 font-display text-[14.5px] text-olive"
+            data-testid="staff-free-until"
+          >
             {halfWages
               ? `💵 Hiring fee once · ½ pay at closing · full ${u.lv(wagesFrom)}`
               : `💵 Hiring fee once · ½ pay ${u.lv(HALF_WAGES_FROM)} · full ${u.lv(wagesFrom)}`}
             {payroll > 0 ? ` · then ${formatUsd(payroll)}/day` : ""}
           </p>
         ) : null}
-        <p className="relative mt-1.5 flex items-center gap-1.5 font-hand text-[14px] leading-snug text-walnut/65">
+        <p className="relative mt-1.5 flex items-center gap-1.5 font-hand text-[14px] leading-snug text-walnut/90">
           🌙 Payroll is settled at closing
           <InfoTip label="About pay">
             {restaurantTeams
@@ -187,7 +190,7 @@ export function BusinessStaff({
         <p
           role="alert"
           data-testid="staff-message"
-          className="sticky top-2 z-30 rounded-2xl bg-ivory px-3 py-2 text-center font-hand text-[16px] text-copper shadow-soft"
+          className="sticky top-2 z-30 rounded-2xl bg-ivory px-3 py-2 text-center font-hand text-[16px] text-caramel shadow-soft"
         >
           {message}
         </p>
@@ -227,7 +230,7 @@ export function BusinessStaff({
               info={
                 <InfoTip label={`About the ${def.name}`}>
                   {def.description}
-                  <span className="mt-1 block text-[12px] text-walnut/60">
+                  <span className="mt-1 block text-[12px] text-walnut/90">
                     {formatUsd(def.hourlyWageCents)}/hr × {def.scheduledHours}h + 25% employer cost
                   </span>
                 </InfoTip>
@@ -253,7 +256,7 @@ export function BusinessStaff({
                     full
                     size="sm"
                     variant="ghost"
-                    className="min-h-12 text-tomato"
+                    className="min-h-12 text-brick"
                     onClick={() => handleFire(def.role)}
                   >
                     🗑️ Let go
@@ -294,7 +297,7 @@ function TeamHeading({ id, title, line }: { id: string; title: string; line: str
   return (
     <div className="px-1 pt-1" data-testid={id}>
       <p className="font-display text-[18px] font-black text-walnut-dark">{title}</p>
-      <p className="font-hand text-[15px] leading-snug text-walnut/65">{line}</p>
+      <p className="font-hand text-[15px] leading-snug text-walnut/90">{line}</p>
     </div>
   );
 }
@@ -327,11 +330,11 @@ function SpecialistChefs({
         <div className="flex items-start justify-between gap-2">
           <div>
             <Eyebrow>🌍 Specialist chefs</Eyebrow>
-            <p className="mt-1 font-hand text-[14px] leading-snug text-walnut/65">
+            <p className="mt-1 font-hand text-[14px] leading-snug text-walnut/90">
               One chef per cuisine · hiring fee once · paid {u.lv(wagesFrom)}
             </p>
           </div>
-          <span className="rounded-full border border-gold/30 bg-gold/10 px-2 py-1 font-display text-[13px] text-copper">
+          <span className="rounded-full border border-gold/30 bg-gold/10 px-2 py-1 font-display text-[13px] text-caramel">
             {SPECIALIST_CHEFS.length} chefs
           </span>
         </div>
@@ -388,7 +391,7 @@ function SpecialistChefs({
                         full
                         size="sm"
                         variant="ghost"
-                        className="min-h-12 text-tomato"
+                        className="min-h-12 text-brick"
                         onClick={() => onFire(chef.id)}
                       >
                         🗑️ Let go

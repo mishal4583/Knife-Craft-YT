@@ -42,15 +42,15 @@ function Stat({
   icon?: ReactNode;
 }) {
   return (
-    <div className="flex min-w-0 items-center gap-3 rounded-[14px] border border-[#ebd2a0] bg-[linear-gradient(180deg,#f2dfb8,#efd5a4)] px-2.5 py-2">
+    <div className="flex min-w-0 items-center gap-3 rounded-[14px] border border-[#ebd2a0] bg-[linear-gradient(180deg,#fffaf0,#fcefd6)] px-2.5 py-2">
       {icon ? <span className="grid w-10 shrink-0 place-items-center">{icon}</span> : null}
       <span className="min-w-0">
-        <span className="block truncate font-display text-[14px] text-walnut/70">{label}</span>
+        <span className="block truncate font-display text-[14px] text-walnut/90">{label}</span>
         <span className="block truncate font-display text-[19px] font-black leading-tight text-walnut-dark tabular-nums">
           {value}
         </span>
         {sub ? (
-          <span className="block truncate font-hand text-[14px] italic leading-tight text-walnut/60">
+          <span className="block truncate font-hand text-[14px] italic leading-tight text-walnut/90">
             {sub}
           </span>
         ) : null}
@@ -138,14 +138,14 @@ export function OperationsAnalytics({ save }: { save: SaveData }) {
                       ) : null}
                       <span className="min-w-0 truncate">{d.name}</span>
                     </span>
-                    <span className="shrink-0 font-bold text-walnut/65 tabular-nums">
+                    <span className="shrink-0 font-bold text-walnut/90 tabular-nums">
                       {plural(d.orders, "order")} · {formatUsd(d.revenue)}
                     </span>
                   </div>
                 );
               })}
             </div>
-            <p className="mt-1 font-hand text-[13px] text-walnut/55">
+            <p className="mt-1 font-hand text-[13px] text-walnut/90">
               From your last {plural(sales.orders, "paid order")}.
             </p>
           </>
@@ -229,14 +229,14 @@ export function OperationsAnalytics({ save }: { save: SaveData }) {
                     <IngredientIcon id={item.id} fallback={INGREDIENT_EMOJI[item.id]} />{" "}
                     {name(item.id)}
                   </span>
-                  <span className="shrink-0 font-bold text-walnut/65">
+                  <span className="shrink-0 font-bold text-walnut/90">
                     {formatStockAmount(item.id, item.quantity, displayMeasure())} ·{" "}
                     {plural(item.orders, "order")}
                   </span>
                 </div>
               ))}
             </div>
-            <p className="mt-1 font-hand text-[13px] text-walnut/55">
+            <p className="mt-1 font-hand text-[13px] text-walnut/90">
               From your last {plural(consumption.orders, "paid order")}.
             </p>
           </>
@@ -251,7 +251,7 @@ export function OperationsAnalytics({ save }: { save: SaveData }) {
 /** The empty state of a list: a plate icon and "Nothing served yet". */
 function NothingYet() {
   return (
-    <p className="flex items-center gap-2.5 rounded-2xl bg-white/50 px-3 py-2.5 font-hand text-[16px] italic text-walnut/65">
+    <p className="flex items-center gap-2.5 rounded-2xl bg-white/50 px-3 py-2.5 font-hand text-[16px] italic text-walnut/90">
       <PIcon name="biz:icons-a/plate-cutlery" fallback="🍽️" size={30} />
       Nothing served yet
     </p>
@@ -304,7 +304,7 @@ function SupplyPurchasing({ save }: { save: SaveData }) {
             />
             <div className="min-w-0 flex-1">
               <p className="font-display text-[16.5px] font-black text-walnut-dark">{meta.short}</p>
-              <p className="font-hand text-[14px] leading-tight text-walnut/60">
+              <p className="font-hand text-[14px] leading-tight text-walnut/90">
                 {plural(summary.purchases, "Market order")}, all time · saved{" "}
                 {formatUsd(summary.savedVsRetail)} vs retail
               </p>
@@ -315,7 +315,7 @@ function SupplyPurchasing({ save }: { save: SaveData }) {
           </div>
         ))}
       </div>
-      <p className="mt-2 flex items-center gap-1.5 font-hand text-[14px] leading-snug text-walnut/60">
+      <p className="mt-2 flex items-center gap-1.5 font-hand text-[14px] leading-snug text-walnut/90">
         <ValuePill className="min-h-8 text-[13px]">
           <PIcon name="biz:icons-a/price-tag" fallback="🏷️" size={22} />
           {packaging.unitsUsed.toLocaleString("en-US")} packaging used ·{" "}

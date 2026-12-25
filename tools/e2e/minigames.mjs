@@ -13,7 +13,9 @@
 //   M10 no console errors
 //   M12 (developer 2026-11-28, a mock-up) on its side: four cards a row in the order they unlock, in the mock-up's red and purple, the Festival panel to
 //       their right, nothing cut off. RULE CHANGE 2026-11-28 ("reduce the size of the minigames page to the older small page"): the sheet is the small one
-//       again, at most 780 x 520 layout px and 92 % of the height, flush with the bottom, the dimmed Kitchen and the menu rail left in view
+//       again, at most 780 x 520 layout px and 92 % of the height, flush with the bottom, the dimmed Kitchen and the menu rail left in view.
+//       RULE CHANGE 2026-12-25 ("design the cards properly ... fix these no space issues", a mock-up): a big sheet again, up to 1180 x 780 and 96 % of the height; a tile in a
+//       roomy window is at least 200 px tall, and the ribbons and the pills of a row sit at one height
 //   M11 the painted art (2026-11-18; RULE CHANGE 2026-11-28: the cards are red or purple frames, so the state shows on the painted pill): the sheet has its art on the FIRST tap (no paint-in), eight painted icons, the right pill per state, a star and glow on a game with
 //       something waiting, the lock badge on a locked game, the Kitchen's button shows the painted controller, and no broken picture anywhere
 // Screenshots: out/minigames-*.png. Prints PASS/FAIL per check and exits 1 on any failure.
@@ -425,17 +427,29 @@ for (const [w, h] of [
     const rect = (sel) => document.querySelector(sel).getBoundingClientRect();
     const sheet = rect('[data-testid="minigames-sheet"]');
     const festival = rect('[data-testid="mg-festival"]');
-    const cards = [...document.querySelectorAll('[data-testid="minigames-sheet"] ul button')];
+    const cards = [
+      ...document.querySelectorAll(
+        '[data-testid="minigames-sheet"] ul button[data-testid^="minigame-"]',
+      ),
+    ];
     const boxes = cards.map((c) => c.getBoundingClientRect());
     const el = document.querySelector('[data-testid="minigames-sheet"]');
     // the game is laid out at a logical size and scaled to the window: the sheet's limits are in that size
     const scale = el.getBoundingClientRect().width / el.offsetWidth;
     return {
       size: { w: el.offsetWidth, h: el.offsetHeight, scale },
-      small:
-        el.offsetWidth <= 780 &&
-        el.offsetHeight <= 520 &&
-        el.offsetHeight <= el.parentElement.offsetHeight * 0.92 + 1,
+      big:
+        el.offsetWidth <= 1180 &&
+        el.offsetHeight <= 780 &&
+        el.offsetHeight <= el.parentElement.offsetHeight * 0.96 + 1 &&
+        el.offsetHeight >= el.parentElement.offsetHeight * 0.7,
+      tileH: Math.min(...cards.map((c) => c.offsetHeight)),
+      linedUp: [0, 4].every((from) => {
+        const tops = cards
+          .slice(from, from + 4)
+          .map((c) => c.querySelector('[data-testid^="mg-status-"]').getBoundingClientRect().top);
+        return Math.max(...tops) - Math.min(...tops) < 2;
+      }),
       atBottom: Math.abs(sheet.bottom - innerHeight) <= 1,
       roomAbove: sheet.top > 8,
       railFree: !document
@@ -453,8 +467,10 @@ for (const [w, h] of [
     };
   });
   check(
-    `M12 ${w} x ${h}: the small bottom sheet beside the rail; four a row in unlock order, red and purple; the Festival panel at their right`,
-    m.small &&
+    `M12 ${w} x ${h}: the big sheet beside the rail; four a row in unlock order, red and purple; the Festival panel at their right`,
+    m.big &&
+      m.tileH >= (h > 600 ? 200 : 150) &&
+      m.linedUp &&
       m.atBottom &&
       m.roomAbove &&
       m.railFree &&

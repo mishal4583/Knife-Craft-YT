@@ -128,8 +128,8 @@ export function InfoTip({
           className={cn(
             "grid h-[22px] w-[22px] place-items-center rounded-full border font-display text-[13px] font-black italic leading-none shadow-soft",
             tone === "copper"
-              ? "border-copper/45 bg-ivory text-copper"
-              : "border-ivory/50 bg-ivory/15 text-ivory",
+              ? "border-copper/45 bg-ivory text-caramel"
+              : "border-ivory/60 bg-[#3a2417]/80 text-ivory",
             open && "ring-2 ring-gold/60",
           )}
         >
@@ -181,9 +181,9 @@ export function StatChip({
   const tones = {
     cream: "bg-cream/80 text-walnut-dark border-walnut/15",
     sage: "bg-sage/20 text-olive border-olive/25",
-    copper: "bg-copper/12 text-copper border-copper/30",
-    tomato: "bg-tomato/12 text-tomato border-tomato/30",
-    locked: "bg-walnut/8 text-walnut/60 border-walnut/15",
+    copper: "bg-copper/12 text-caramel border-copper/30",
+    tomato: "bg-tomato/12 text-brick border-tomato/30",
+    locked: "bg-walnut/8 text-walnut/90 border-walnut/15",
   }[tone];
   return (
     <span
@@ -214,7 +214,7 @@ export function Points({
   className?: string;
 }) {
   return (
-    <ul className={cn("space-y-0.5 font-ui text-[12.5px] leading-snug text-walnut/75", className)}>
+    <ul className={cn("space-y-0.5 font-ui text-[12.5px] leading-snug text-walnut/90", className)}>
       {items.map(([icon, text], i) => (
         <li key={i} className="flex items-start gap-1.5">
           <span aria-hidden className="w-4 shrink-0 text-center">

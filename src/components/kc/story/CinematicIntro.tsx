@@ -290,7 +290,7 @@ function CinematicImage({
         />
         {scene.lightUp ? (
           <div
-            className="kc-cine-light absolute inset-0 bg-[#fff1cf]"
+            className="kc-cine-light absolute inset-0 bg-[#fff4dc]"
             style={{ animationDuration: `${scene.duration}ms` }}
           />
         ) : null}

@@ -28,8 +28,8 @@ export function OpeningBetBanner({ bet, onDone }: { bet: OpeningBet; onDone: () 
         <span className="block font-display text-[18px] font-black leading-tight text-walnut-dark">
           {bet.title}
         </span>
-        <span className="mt-0.5 block font-display text-[15px] text-copper">{bet.ask}</span>
-        <span className="mt-1.5 block font-hand text-[16px] leading-snug text-walnut/80">
+        <span className="mt-0.5 block font-display text-[15px] text-caramel">{bet.ask}</span>
+        <span className="mt-1.5 block font-hand text-[16px] leading-snug text-walnut/90">
           {bet.chef} of {bet.from}: “{bet.dare}”
         </span>
       </button>

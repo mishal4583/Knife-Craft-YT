@@ -1,6 +1,6 @@
 /**
  * Pictures of the stove for the eye (no assertions): cooks dishes of the try-out by the guide and photographs them half cooked, on the plate, and served.
- * Run: KC_YOUTUBE_STANDIN=1 KC_SHOTS=4,5,6 KC_SIZE=390x844 node tools/e2e/cookshots.mjs     -> tools/e2e/out/cookshot-<dish>-<size>-<n>.png
+ * Run: KC_YOUTUBE_STANDIN=1 KC_SHOTS=4,5,6 KC_SIZE=390x844 KC_KITCHENS=1,6 node tools/e2e/cookshots.mjs     -> tools/e2e/out/cookshot-<dish>-k<kitchen>-<size>-<n>.png
  */
 import {
   launch,
@@ -14,6 +14,7 @@ import {
 
 const base = (process.env.KC_URL || "http://localhost:4173/").split("?")[0];
 const dishes = (process.env.KC_SHOTS || "4,5,6").split(",");
+const kitchens = (process.env.KC_KITCHENS || "1").split(",");
 const [w, h] = (process.env.KC_SIZE || "390x844").split("x").map(Number);
 const save = seedSave({
   credits: 50_000,
@@ -29,12 +30,21 @@ const save = seedSave({
 const { browser, page, logs } = await launch();
 await page.setViewport({ width: w, height: h, deviceScaleFactor: 1 });
 const q = (id) => `[data-testid="${id}"]`;
-for (const dish of dishes) {
-  await plant(page, save, `${base}?cook=${dish}`);
+let planted = false;
+for (const [dish, kitchen] of dishes.flatMap((d) => kitchens.map((k) => [d, k]))) {
+  // (only the first page waits for the whole network to be quiet: the stove says itself when its pictures are in)
+  const url = `${base}?cook=${dish}&kitchen=${kitchen}`;
+  if (planted) await page.goto(url, { waitUntil: "domcontentloaded" });
+  else await plant(page, save, url);
+  planted = true;
   await page.waitForSelector(`${q("cook-game")}[data-ready="1"]`, { timeout: 30000 });
   let n = 0;
-  const pic = () => shot(page, `cookshot-${dish}-${w}-${++n}`);
+  const pic = () => shot(page, `cookshot-${dish}-k${kitchen}-${w}-${++n}`);
   await sleep(300);
+  if (process.env.KC_ROOM) {
+    await pic(); // the room only
+    continue;
+  }
   let full = false;
   let plated = false;
   const until = Date.now() + 60000;

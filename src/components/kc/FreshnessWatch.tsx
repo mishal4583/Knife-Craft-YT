@@ -37,17 +37,17 @@ export type WatchTile = {
 const TONE: Record<WatchTone, { card: string; chip: string; button: string }> = {
   tomato: {
     card: "border-tomato/45 shadow-[0_3px_0_rgba(184,60,48,0.16),0_8px_16px_rgba(60,35,15,0.10)]",
-    chip: "bg-tomato/12 text-tomato",
+    chip: "bg-tomato/12 text-brick",
     button: "bg-tomato text-ivory",
   },
   copper: {
     card: "border-copper/40 shadow-[0_3px_0_rgba(160,90,40,0.16),0_8px_16px_rgba(60,35,15,0.10)]",
-    chip: "bg-copper/12 text-copper",
+    chip: "bg-copper/12 text-caramel",
     button: "bg-walnut text-ivory",
   },
   gold: {
     card: "border-gold/55 shadow-[0_3px_0_rgba(200,150,50,0.2),0_8px_16px_rgba(60,35,15,0.10)]",
-    chip: "bg-gold/25 text-copper",
+    chip: "bg-gold/25 text-caramel",
     button: "bg-walnut text-ivory",
   },
   sage: {
@@ -109,9 +109,9 @@ export function FreshnessTile({ tile }: { tile: WatchTile }) {
       <p className="mt-1 truncate text-center font-display text-[15px] font-black leading-tight text-walnut-dark">
         {tile.name}
       </p>
-      <p className="text-center font-display text-[14.5px] text-walnut/80">{tile.amount}</p>
+      <p className="text-center font-display text-[14.5px] text-walnut/90">{tile.amount}</p>
       {tile.need ? (
-        <p className="truncate text-center font-ui text-[10.5px] font-bold text-walnut/55">
+        <p className="truncate text-center font-ui text-[10.5px] font-bold text-walnut/90">
           Today needs {tile.need}
         </p>
       ) : null}
@@ -119,9 +119,9 @@ export function FreshnessTile({ tile }: { tile: WatchTile }) {
       <div className="mt-auto">
         {tile.freshness !== null ? (
           <div className="pt-1.5">
-            <div className="flex items-center justify-between font-display text-[12px] uppercase tracking-wide text-walnut/55">
+            <div className="flex items-center justify-between font-display text-[12px] uppercase tracking-wide text-walnut/90">
               <span>Freshness</span>
-              <span className={expired ? "text-tomato" : undefined}>{tile.days}</span>
+              <span className={expired ? "text-brick" : undefined}>{tile.days}</span>
             </div>
             <div
               role="meter"

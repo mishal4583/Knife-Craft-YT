@@ -25,7 +25,7 @@ function Line({
         "flex min-h-9 items-center gap-2.5 rounded-xl px-2 py-0.5 font-ui",
         strong
           ? "bz-hot text-[14px] font-black text-walnut-dark"
-          : "text-[13px] font-bold text-walnut/75",
+          : "text-[13px] font-bold text-walnut/90",
       )}
     >
       {icon ? <span className="grid w-7 shrink-0 place-items-center">{icon}</span> : null}
@@ -118,7 +118,7 @@ export function BusinessFinance({ save }: { save: SaveData }) {
             label="Cash moved today"
             value={formatUsd(todayNetCash)}
           />
-          <p className="flex items-center gap-1.5 px-2 pt-1 font-hand text-[14px] leading-snug text-walnut/55">
+          <p className="flex items-center gap-1.5 px-2 pt-1 font-hand text-[14px] leading-snug text-walnut/90">
             Cash vs costs
             <InfoTip label="Cash vs costs">
               Stock bought ({formatUsd(dailyAccumulator.inventoryPurchaseCost)}), packaging (
@@ -133,7 +133,7 @@ export function BusinessFinance({ save }: { save: SaveData }) {
           {lastDailyPnL ? (
             <LastDay pnl={lastDailyPnL} />
           ) : (
-            <p className="px-2 py-2 font-hand text-[15px] text-walnut/60">📅 No day closed yet</p>
+            <p className="px-2 py-2 font-hand text-[15px] text-walnut/90">📅 No day closed yet</p>
           )}
         </Block>
 
@@ -162,7 +162,7 @@ export function BusinessFinance({ save }: { save: SaveData }) {
             value={formatUsd(lifetime.cumulativeOperatingProfit)}
             strong
           />
-          <div className="flex min-h-9 items-center gap-2.5 px-2 font-ui text-[13px] font-bold text-walnut/75">
+          <div className="flex min-h-9 items-center gap-2.5 px-2 font-ui text-[13px] font-bold text-walnut/90">
             <span className="grid w-7 shrink-0 place-items-center">
               {ico("icons-c/cloche", "🔔")}
             </span>
@@ -172,7 +172,7 @@ export function BusinessFinance({ save }: { save: SaveData }) {
             </ValuePill>
           </div>
           <details className="mt-1">
-            <summary className="cursor-pointer px-2 py-2 font-display text-[14.5px] text-copper">
+            <summary className="cursor-pointer px-2 py-2 font-display text-[14.5px] text-caramel">
               Full all-time breakdown ▾
             </summary>
             <Line
@@ -221,7 +221,7 @@ function LastDay({ pnl }: { pnl: DailyPnL }) {
         strong
       />
       <details>
-        <summary className="cursor-pointer px-2 py-2 font-display text-[14.5px] text-copper">
+        <summary className="cursor-pointer px-2 py-2 font-display text-[14.5px] text-caramel">
           Full day breakdown ▾
         </summary>
         <Line label="Opening cash" value={formatUsd(pnl.openingCash)} />

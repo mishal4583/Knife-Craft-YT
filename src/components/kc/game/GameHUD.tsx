@@ -105,7 +105,7 @@ export function GameHUD({
           className="kc-prep-card paper max-w-[64%] -rotate-[1.4deg] rounded-[10px] [@media(max-width:360px)]:max-w-[72%] border border-walnut/20 px-3 py-2 shadow-soft"
           style={{ clipPath: "polygon(0 2%, 100% 0, 99% 100%, 1% 98%)" }}
         >
-          <p className="font-ui text-[10px] font-extrabold uppercase tracking-[0.18em] text-copper">
+          <p className="font-ui text-[10px] font-extrabold uppercase tracking-[0.18em] text-caramel">
             {order.day}'s Order
           </p>
           <p className="truncate font-display text-[15.5px] font-black leading-tight text-walnut-dark">
@@ -113,13 +113,13 @@ export function GameHUD({
           </p>
           {guide ? (
             <p
-              className="line-clamp-2 font-hand text-[13px] leading-snug text-walnut/75"
+              className="line-clamp-2 font-hand text-[13px] leading-snug text-walnut/90"
               data-testid="hud-customer-line"
             >
               “{guide.customerLine}”
             </p>
           ) : null}
-          <p className="font-hand text-[15px] leading-tight text-walnut/80">
+          <p className="font-hand text-[15px] leading-tight text-walnut/90">
             {peelFraction !== undefined ? (
               <span data-testid="peel-progress">
                 {gameplay.ingredient.name} · {Math.round(peelFraction * 100)}% peeled
@@ -138,7 +138,7 @@ export function GameHUD({
               ordinary single cut doesn't add furniture to the screen. */}
           {gameplay.currentCombo >= 2 ? (
             <span
-              className="mt-1 flex items-center gap-2 font-ui text-[11px] font-extrabold uppercase tracking-[0.12em] text-copper"
+              className="mt-1 flex items-center gap-2 font-ui text-[11px] font-extrabold uppercase tracking-[0.12em] text-caramel"
               data-testid="hud-combo"
             >
               <span>
@@ -161,14 +161,14 @@ export function GameHUD({
           {/* Pass 3: a multi-step dish's checklist lists the steps the chef's note
               repeats, so the note gives the card's room back to the board. */}
           {order.note && !(guide && guide.checklist.length > 0) ? (
-            <p className="mt-0.5 font-hand text-[13px] leading-snug text-copper/90">{order.note}</p>
+            <p className="mt-0.5 font-hand text-[13px] leading-snug text-caramel">{order.note}</p>
           ) : null}
           {/* Level 1–10 UX pass: the step / destination line sits on the card
               (it used to float under it at 9 px, 70% opacity — barely legible
               over the kitchen art). Still normal flow, no overlay. */}
           {stepLabel ? (
             <p
-              className="mt-1 font-ui text-[11px] font-extrabold uppercase tracking-[0.12em] text-walnut/70"
+              className="mt-1 font-ui text-[11px] font-extrabold uppercase tracking-[0.12em] text-walnut/90"
               data-testid="hud-step"
             >
               {stepLabel}
@@ -200,7 +200,7 @@ export function GameHUD({
                       ? "text-olive"
                       : c.state === "now"
                         ? "text-walnut-dark"
-                        : "text-walnut/45",
+                        : "text-walnut/90",
                   )}
                 >
                   {c.state === "done" ? "✓" : c.state === "now" ? "▸" : "·"} {c.label}
@@ -209,7 +209,7 @@ export function GameHUD({
               {hiddenAfter(guide.checklist) > 0 ? (
                 <li
                   data-step-summary="more"
-                  className="font-ui text-[11px] font-bold leading-[15px] text-walnut/45"
+                  className="font-ui text-[11px] font-bold leading-[15px] text-walnut/90"
                 >
                   +{hiddenAfter(guide.checklist)} more
                 </li>
@@ -218,12 +218,12 @@ export function GameHUD({
           ) : null}
           {guide ? (
             <p
-              className="mt-0.5 font-ui text-[11px] font-extrabold leading-[15px] text-copper"
+              className="mt-0.5 font-ui text-[11px] font-extrabold leading-[15px] text-caramel"
               data-testid="hud-goal"
             >
               🎯 {guide.goal}
               {guide.graded ? (
-                <span className="text-walnut/60">
+                <span className="text-walnut/90">
                   {" "}
                   · best {guide.bestStars === null ? "—" : starText(guide.bestStars)}
                 </span>

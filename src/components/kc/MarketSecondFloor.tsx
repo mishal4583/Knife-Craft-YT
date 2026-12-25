@@ -75,7 +75,7 @@ export function MarketSecondFloor({
         <p className="font-display text-[15px] text-walnut-dark">
           🔒 Opens {u.when(SECOND_FLOOR_OPENS_AT)}
         </p>
-        <p className="mt-1 font-ui text-[12.5px] text-walnut/65">
+        <p className="mt-1 font-ui text-[12.5px] text-walnut/90">
           🛒 Machines on sale {u.when(STATIONS_OPEN_AT)}
         </p>
       </Panel>
@@ -86,7 +86,7 @@ export function MarketSecondFloor({
     <div className="space-y-4" data-testid="market-second-floor">
       <Panel className="p-3">
         <div className="flex items-center justify-between gap-2">
-          <p className="font-display text-[14.5px] uppercase tracking-[0.05em] text-copper">
+          <p className="font-display text-[14.5px] uppercase tracking-[0.05em] text-caramel">
             🏬 Automated food hall
           </p>
           <InfoTip label="How the food hall works">
@@ -119,7 +119,7 @@ export function MarketSecondFloor({
       </Panel>
 
       <section aria-label="Machines">
-        <h3 className="mb-2 font-display text-[14.5px] uppercase tracking-[0.05em] text-copper">
+        <h3 className="mb-2 font-display text-[14.5px] uppercase tracking-[0.05em] text-caramel">
           Machines
         </h3>
         <div className="grid grid-cols-2 gap-3 max-[359px]:grid-cols-1 land:grid-cols-3">
@@ -230,7 +230,7 @@ export function MarketSecondFloor({
       </section>
 
       <section aria-label="Floor team">
-        <h3 className="mb-2 font-display text-[14.5px] uppercase tracking-[0.05em] text-copper">
+        <h3 className="mb-2 font-display text-[14.5px] uppercase tracking-[0.05em] text-caramel">
           Floor team · 1-time hire, no wages
         </h3>
         <div className="grid grid-cols-2 gap-3 max-[359px]:grid-cols-1 land:grid-cols-3">

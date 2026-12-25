@@ -48,7 +48,7 @@
 .stg-sub {
   margin: 12px 0 0 14px;
   font: 800 14px/1.2 var(--font-ui, "Nunito", sans-serif);
-  color: #6a3a14;
+  color: #4a2813;
   text-shadow:
     0 0 6px #ffe9b8,
     0 0 3px #ffe9b8,
@@ -208,7 +208,7 @@
 .stg-row-note {
   margin-top: 2px;
   font: 600 13.5px/1.2 var(--font-ui, "Nunito", sans-serif);
-  color: #7a4a22;
+  color: #4a2813;
 }
 
 /* the switch */
@@ -343,7 +343,8 @@
   border-image-slice: 0 80 0 80 fill;
   border-image-width: 0 34px 0 34px;
   color: #fff8e4;
-  text-shadow: 0 1px 0 rgba(0, 0, 0, 0.3);
+  -webkit-text-stroke: 2.5px #17430c;
+  paint-order: stroke fill;
 }
 .stg-name svg {
   display: none;
@@ -382,7 +383,7 @@
   margin: 0;
   text-align: center;
   font: 700 14px/1.3 var(--font-ui, "Nunito", sans-serif);
-  color: #7a4a22;
+  color: #4a2813;
 }
 .stg-reset {
   min-height: 48px;

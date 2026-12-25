@@ -94,7 +94,7 @@ export function SinkWash({
             <p
               className={cn(
                 "font-ui text-[10.5px] font-bold leading-tight",
-                soap.status === "empty" ? "text-tomato" : "text-walnut/60",
+                soap.status === "empty" ? "text-brick" : "text-walnut/90",
               )}
               title="Washed by hand nothing breaks. Left in the sink, it is washed when the next service starts — and now and then a piece breaks."
             >
@@ -232,8 +232,8 @@ function DishwashingCard({
             ✨ Sink empty · next service's dishes land here
           </p>
         )}
-        <div className="flex flex-wrap items-center gap-1.5 font-ui text-[12px] font-bold text-walnut/70">
-          <span className={cn(soap.status === "empty" ? "text-tomato" : "")}>
+        <div className="flex flex-wrap items-center gap-1.5 font-ui text-[12px] font-bold text-walnut/90">
+          <span className={cn(soap.status === "empty" ? "text-brick" : "")}>
             🧴 {soap.status === "empty" ? "No soap" : `${Math.round(soap.openPct)}%`}
             {soap.spare > 0 ? ` +${soap.spare}` : ""}
           </span>

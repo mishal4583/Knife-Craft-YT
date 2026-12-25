@@ -909,7 +909,7 @@ function Round({
           testId="sauce-timer"
           className={cn(
             "h-12 min-w-0 flex-1 font-display text-[19px] tabular-nums",
-            low ? "text-tomato" : "text-ivory",
+            low ? "text-[#ffb09c]" : "text-ivory",
           )}
         >
           {phase === "bottle" || phase === "done" ? (
@@ -948,7 +948,7 @@ function Round({
                 testId="sauce-target"
                 className="h-[58px] w-[58px] group-data-[tiny=true]/sauce:h-10 group-data-[tiny=true]/sauce:w-10"
               />
-              <span className="font-display text-[12px] uppercase tracking-wide text-walnut/70">
+              <span className="font-display text-[12px] uppercase tracking-wide text-walnut/90">
                 Match
               </span>
             </div>
@@ -1031,7 +1031,7 @@ function Round({
                     ) : null}
                   </span>
                 ) : (
-                  <span className="text-[11.5px] font-bold text-walnut/75">
+                  <span className="text-[11.5px] font-bold text-walnut/90">
                     {sauce.emulsify ? "Oil: 1 scoop, whisk, next" : "Stir it smooth"}
                   </span>
                 )}
@@ -1431,12 +1431,14 @@ function Round({
       {/* ready */}
       {phase === "ready" && !guide ? (
         <div
-          className="absolute inset-x-0 bottom-[84px] z-30 grid place-items-center px-6"
+          className="absolute inset-x-0 bottom-[84px] z-30 grid place-items-center px-6 land:bottom-3 landx:bottom-[84px]"
           data-testid="sauce-ready"
         >
           <ToonDialog
             title={sauce.name}
             maxWidth={330}
+            // a short sideways phone has no room for the picture over the ribbon
+            className="land:!mt-3 landx:!mt-[84px] land:[&_.td-emblem]:!hidden landx:[&_.td-emblem]:!block"
             emblem={
               <span className="td-emblem-pair">
                 <SauceIcon index={icon} emoji={sauce.icon} className="h-14" />
@@ -2263,7 +2265,7 @@ function SauceMadeCard({
         <p className="relative font-display text-[17px] font-extrabold text-walnut-dark">
           This level&apos;s sauce is made
         </p>
-        <p className="relative mt-1 font-ui text-[13px] font-bold text-walnut/70">
+        <p className="relative mt-1 font-ui text-[13px] font-bold text-walnut/90">
           A new one after your next level
         </p>
         <div className="relative mt-3 grid gap-2">
@@ -2298,7 +2300,7 @@ function RoundsAdButton({
   const [state, setState] = useState<"idle" | "busy" | "no">("idle");
   return (
     <>
-      <p className="font-ui text-[12.5px] font-bold text-walnut/75" data-testid="sauce-ad-why">
+      <p className="font-ui text-[12.5px] font-bold text-walnut/90" data-testid="sauce-ad-why">
         Today&apos;s free sauces are done. An ad gives {SAUCE_AD_ROUNDS} more to cook (stars, Hype),
         not a skip.
       </p>
@@ -2323,7 +2325,7 @@ function RoundsAdButton({
         <p
           role="status"
           data-testid="sauce-ad-no"
-          className="font-ui text-[12.5px] font-bold text-copper"
+          className="font-ui text-[12.5px] font-bold text-caramel"
         >
           No ad right now. Try again later!
         </p>

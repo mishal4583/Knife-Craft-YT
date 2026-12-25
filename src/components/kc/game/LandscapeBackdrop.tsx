@@ -14,8 +14,8 @@ export function LandscapeBackdrop({
   section: LandscapeSection;
   /** A picture of its own (a kitchen stage's dining room, the Second Floor) instead of the section's painting. */
   art?: string;
-  /** "paper": a light wash for list screens; "dim": a dark, soft frame around a map; "none": as is. */
-  wash?: "paper" | "dim" | "none";
+  /** "page": the list screens (developer 2026-12-25): an off-white page with a gold edge behind the reading column, the painted room beside it; "paper": a light wash for list screens; "dim": a dark, soft frame around a map; "none": as is. */
+  wash?: "page" | "paper" | "dim" | "none";
 }) {
   const landscape = useLandscape();
   if (!landscape) return null;
@@ -31,6 +31,7 @@ export function LandscapeBackdrop({
       {wash === "dim" ? (
         <div className="absolute inset-0 bg-[radial-gradient(60%_90%_at_50%_50%,rgba(40,24,14,0.25),rgba(30,18,10,0.7))]" />
       ) : null}
+      {wash === "page" ? <div className="kc-page-sheet" /> : null}
       {wash === "paper" ? (
         <div className="absolute inset-0 bg-[linear-gradient(180deg,rgba(255,248,232,0.86),rgba(250,238,214,0.9))]" />
       ) : null}

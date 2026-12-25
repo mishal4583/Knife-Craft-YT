@@ -1,3 +1,4 @@
+import { LandscapeBackdrop } from "@/components/kc/game/LandscapeBackdrop";
 import { MarketSecondFloor } from "./MarketSecondFloor";
 import { useUnlockText } from "./navLevel";
 import { ShopItemArt } from "./common/ShopItemArt";
@@ -232,7 +233,9 @@ type Card = {
 /** Small uppercase copper label — the same section label Business and Rack use. */
 function Eyebrow({ children }: { children: ReactNode }) {
   return (
-    <p className="font-display text-[13.5px] uppercase tracking-[0.05em] text-copper">{children}</p>
+    <p className="font-display text-[13.5px] uppercase tracking-[0.05em] text-caramel">
+      {children}
+    </p>
   );
 }
 
@@ -471,6 +474,7 @@ export function Shop({
   return (
     <div className="relative h-full w-full overflow-hidden bg-cream">
       <div className="absolute inset-0 bg-[radial-gradient(90%_50%_at_50%_0%,rgba(216,168,78,0.28),transparent_60%)]" />
+      <LandscapeBackdrop section="market" wash="page" />
       {/* pb-40: the end of the page clears the bottom bar and the "Back to the Pre-Service Check" pill. */}
       <div className="relative h-full overflow-y-auto no-scrollbar pb-40">
         <ScreenHeader
@@ -519,7 +523,7 @@ export function Shop({
 
         {pointAtIngredients ? (
           <p
-            className="px-4 pt-3 text-center font-hand text-[17px] leading-snug text-copper"
+            className="px-4 pt-3 text-center font-hand text-[17px] leading-snug text-caramel"
             data-testid="first-run-ingredients-hint"
           >
             🛒 Open Ingredients: buy the food
@@ -545,7 +549,7 @@ export function Shop({
                 data-category={item.id}
                 data-needs={needCount[item.id] || undefined}
                 className={cn(
-                  "press relative flex h-[68px] flex-col items-center justify-center gap-0.5 rounded-[18px] border-[3px] border-[var(--toon-outline)] px-1 shadow-[0_3px_0_var(--toon-outline)]",
+                  "press relative flex h-[68px] flex-col items-center justify-center gap-0.5 rounded-[18px] border-2 border-[var(--toon-outline)] px-1 shadow-[0_3px_0_var(--toon-slab)]",
                   active
                     ? "wood text-ivory"
                     : "bg-[linear-gradient(180deg,var(--toon-paper),var(--toon-card))] text-[var(--toon-ink)]",
@@ -553,7 +557,7 @@ export function Shop({
               >
                 {needCount[item.id] ? (
                   <span
-                    className="absolute -right-1.5 -top-1.5 grid h-6 min-w-6 place-items-center rounded-full border-2 border-[#8a3a0c] bg-[#e8782a] px-1.5 font-display text-[13px] leading-none text-white [text-shadow:0_1px_0_rgb(0_0_0/0.35)]"
+                    className="absolute -right-1.5 -top-1.5 grid h-6 min-w-6 place-items-center rounded-full border-2 border-[#8a3a0c] bg-[#b8480f] px-1.5 font-display text-[13px] leading-none text-white [text-shadow:0_1px_0_rgb(0_0_0/0.35)]"
                     aria-label={`${needCount[item.id]} needed`}
                   >
                     {needCount[item.id]}
@@ -692,7 +696,7 @@ function ProductCard({ card }: { card: Card }) {
       <div className="mt-2 space-y-1 rounded-[12px] border border-walnut/10 bg-ivory/60 px-2 py-1.5">
         {card.stats.map(([label, value]) => (
           <div key={label} className="flex justify-between gap-2 font-ui text-[11px]">
-            <span className="text-walnut/60">{label}</span>
+            <span className="text-walnut/90">{label}</span>
             <span className="text-right font-extrabold capitalize text-walnut-dark">{value}</span>
           </div>
         ))}
@@ -839,7 +843,7 @@ function Blacksmith({
             <p className="font-display text-[19px] font-black leading-tight text-walnut-dark">
               {knife.name}
             </p>
-            <p className="font-ui text-[12px] font-bold uppercase tracking-wide text-copper">
+            <p className="font-ui text-[12px] font-bold uppercase tracking-wide text-caramel">
               ★ Level {knifeLevel(levels)}
             </p>
           </div>
@@ -855,7 +859,7 @@ function Blacksmith({
         <div className="mt-3 space-y-2">
           {BLACKSMITH_STATS.map((stat) => (
             <div key={stat} className="flex items-center gap-3">
-              <span className="w-[82px] shrink-0 font-ui text-[12px] font-bold text-walnut/80">
+              <span className="w-[82px] shrink-0 font-ui text-[12px] font-bold text-walnut/90">
                 {forgeCopy[stat].emoji} {forgeCopy[stat].name}
               </span>
               <span className="relative h-[7px] flex-1 overflow-hidden rounded-full bg-walnut/15">
@@ -864,7 +868,7 @@ function Blacksmith({
                   style={{ width: `${(levels[stat] / MAX_UPGRADE_LEVEL) * 100}%` }}
                 />
               </span>
-              <span className="w-8 text-right font-ui text-[12px] font-bold text-walnut/60">
+              <span className="w-8 text-right font-ui text-[12px] font-bold text-walnut/90">
                 {levels[stat]}/{MAX_UPGRADE_LEVEL}
               </span>
             </div>
@@ -891,7 +895,7 @@ function Blacksmith({
         ) : null}
         <Divider />
         <div className="flex items-center justify-between gap-3">
-          <p className="flex items-center gap-1.5 font-ui text-[12.5px] font-bold text-walnut/75">
+          <p className="flex items-center gap-1.5 font-ui text-[12.5px] font-bold text-walnut/90">
             <span>
               🔪 Edge {condition}/100 · {sharpnessLabel(condition)}
             </span>
@@ -964,7 +968,7 @@ function Blacksmith({
                 )}
                 {!maxed && save.credits < (cost ?? 0) && (
                   <>
-                    <p className="text-center font-hand text-[14px] text-walnut/65">
+                    <p className="text-center font-hand text-[14px] text-walnut/90">
                       {notEnoughMoneyText(cost ?? 0, save.credits)}
                     </p>
                     <ShortfallOffer price={cost ?? 0} item={name} />
@@ -989,14 +993,14 @@ function LedgerSummary({ save }: { save: SaveData }) {
         <summary className="cursor-pointer list-none">
           <Eyebrow>Economy summary ▾</Eyebrow>
         </summary>
-        <div className="mt-2 space-y-1.5 font-ui text-[12.5px] font-bold text-walnut/80">
+        <div className="mt-2 space-y-1.5 font-ui text-[12.5px] font-bold text-walnut/90">
           <div className="flex justify-between">
             <span>Total income</span>
             <span className="text-olive">{formatUsdChange(totals.totalIncome)}</span>
           </div>
           <div className="flex justify-between">
             <span>Total expenses</span>
-            <span className="text-copper">{formatUsd(-totals.totalExpense)}</span>
+            <span className="text-caramel">{formatUsd(-totals.totalExpense)}</span>
           </div>
           <div className="flex justify-between text-walnut-dark">
             <span>Net cash flow</span>
@@ -1009,7 +1013,7 @@ function LedgerSummary({ save }: { save: SaveData }) {
                 {LEDGER_CATEGORY_LABEL[entry.category]}
                 {entry.description ? ` · ${entry.description}` : ""}
               </span>
-              <span className={cn("shrink-0", entry.amount < 0 ? "text-copper" : "text-olive")}>
+              <span className={cn("shrink-0", entry.amount < 0 ? "text-caramel" : "text-olive")}>
                 {formatUsdChange(entry.amount)}
               </span>
             </div>

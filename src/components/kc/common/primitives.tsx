@@ -60,7 +60,7 @@ export function KButton({
     orange: "[--tb-top:#ffc47c] [--tb-bot:#f48f33] [--tb-slab:#b5550f] [--tb-ink:#4a2610]",
     red: "[--tb-top:#d94a32] [--tb-bot:#b02a17] [--tb-slab:#8a2010] [--tb-ink:#fffaf0] [--tb-stroke:#5a140a]",
     blue: "[--tb-top:#3b86cc] [--tb-bot:#1f5690] [--tb-slab:#173f6a] [--tb-ink:#fffaf0] [--tb-stroke:#102c4c]",
-    cream: "[--tb-top:#fbedc9] [--tb-bot:#e9cd96] [--tb-slab:#b88f52] [--tb-ink:#4a2610]",
+    cream: "[--tb-top:#fffaf0] [--tb-bot:#fbe3b6] [--tb-slab:#b88f52] [--tb-ink:#4a2610]",
     walnut:
       "[--tb-top:#6e4120] [--tb-bot:#40230a] [--tb-slab:#341a08] [--tb-ink:#fffaf0] [--tb-stroke:#241204]",
   } as const;
@@ -79,8 +79,8 @@ export function KButton({
       walnut: "walnut",
     } as const
   )[variant];
-  // Dark text on the bright faces (green, gold, orange, cream: WCAG AA, `tools/e2e/contrast.mjs`); cream text with a dark outline on the deep ones (red, blue, walnut).
-  const lightFace = face !== "red" && face !== "blue" && face !== "walnut";
+  // Dark text on the bright faces (gold, orange, cream: WCAG AA, `tools/e2e/contrast.mjs`); cream text with a dark outline on the deep ones (green since 2026-12-25, red, blue, walnut).
+  const lightFace = face !== "green" && face !== "red" && face !== "blue" && face !== "walnut";
   const variants = FACES[face];
   return (
     <button
@@ -146,7 +146,7 @@ export function SectionTitle({ children, sub }: { children: ReactNode; sub?: str
       <h2 className="font-display text-[19px] font-black leading-tight tracking-tight text-walnut-dark">
         {children}
       </h2>
-      {sub ? <p className="font-ui text-[12px] text-walnut/70">{sub}</p> : null}
+      {sub ? <p className="font-ui text-[12px] text-walnut/90">{sub}</p> : null}
     </div>
   );
 }
@@ -182,10 +182,10 @@ export function Badge({
 }) {
   // The toon chip (cartoon plan 2026-12-23): outlined, display font, one solid colour per role.
   const tones = {
-    cream: "bg-[#fdf0cf] text-[var(--toon-ink)]",
+    cream: "bg-[#fff8e4] text-[var(--toon-ink)]",
     sage: "bg-[#b8e08a] text-[#23440f]",
     copper: "bg-[#ffd868] text-[var(--toon-ink)]",
-    locked: "bg-[#dcc9a0] text-[var(--toon-ink)]/65",
+    locked: "bg-[#dcc9a0] text-[var(--toon-ink)]/90",
   }[tone];
   return (
     <span
@@ -248,7 +248,7 @@ export function ScreenHeader({
           // is real DOM: the button's own box IS the hit box, so making it
           // 48px also draws it 48px — the icon glyph inside stays the same
           // 16x16 visual size via place-items-center, unaffected.
-          className="toon-btn [--tb-top:#fbedc9] [--tb-bot:#e9cd96] [--tb-slab:#b88f52] [--tb-ink:#4a2610] mb-1 grid h-12 w-12 shrink-0 place-items-center rounded-full p-0"
+          className="toon-btn [--tb-top:#fffaf0] [--tb-bot:#fbe3b6] [--tb-slab:#b88f52] [--tb-ink:#4a2610] mb-1 grid h-12 w-12 shrink-0 place-items-center rounded-full p-0"
         >
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden>
             <path

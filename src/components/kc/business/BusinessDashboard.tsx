@@ -1,3 +1,4 @@
+import { LandscapeBackdrop } from "@/components/kc/game/LandscapeBackdrop";
 import type { DeliveryKind } from "@/game/restaurant/deliveries";
 import { MealPills } from "../ChoreTiles";
 import { useUnlockText } from "../navLevel";
@@ -268,6 +269,7 @@ export function BusinessDashboard({
   return (
     <div className="relative h-full w-full overflow-hidden bg-cream">
       <div className="absolute inset-0 bg-[radial-gradient(90%_50%_at_50%_0%,rgba(216,168,78,0.28),transparent_60%)]" />
+      <LandscapeBackdrop section="business" wash="page" />
       <div className="relative h-full overflow-y-auto no-scrollbar pb-24">
         <ScreenHeader
           title={cleaningScreen ? "Cleanliness" : inspectionScreen ? "Inspection" : "Business"}
@@ -309,13 +311,15 @@ export function BusinessDashboard({
                       : "bg-[linear-gradient(180deg,var(--toon-paper),var(--toon-card))] text-[var(--toon-ink)]",
                   )}
                 >
-                  <span className="text-[22px] leading-none" aria-hidden>
+                  <span className="text-[21px] leading-[1.35]" aria-hidden>
                     {item.emoji}
                   </span>
-                  <span className="font-display text-[12.5px] leading-tight">{item.label}</span>
+                  <span className="font-display text-[12.5px] leading-tight max-[359px]:text-[11px]">
+                    {item.label}
+                  </span>
                   {badge ? (
                     <span
-                      className="absolute -right-1 -top-1.5 grid h-5 min-w-5 place-items-center rounded-full border-2 border-[#8a3a0c] bg-[#e8782a] px-1 font-display text-[11.5px] leading-none text-white"
+                      className="absolute -right-1 -top-1.5 grid h-5 min-w-5 place-items-center rounded-full border-2 border-[#8a3a0c] bg-[#b8480f] px-1 font-display text-[11.5px] leading-none text-white"
                       data-tab-badge={item.id}
                     >
                       {badgeCount}
@@ -410,7 +414,7 @@ export function BusinessDashboard({
         {detailScreen ? null : RESTAURANT_MODE ? (
           <OneWalletFooter />
         ) : (
-          <p className="px-8 pb-2 pt-5 text-center font-hand text-[15px] text-walnut/45">
+          <p className="px-8 pb-2 pt-5 text-center font-hand text-[15px] text-walnut/90">
             📅 Own calendar · 💵 one wallet with the kitchen
           </p>
         )}
@@ -498,12 +502,12 @@ function Overview({
           <span className="block font-display text-[15px] font-black leading-tight text-walnut-dark">
             Business figures
           </span>
-          <span className="mt-0.5 block font-ui text-[11.5px] font-bold leading-snug text-walnut/60">
+          <span className="mt-0.5 block font-ui text-[11.5px] font-bold leading-snug text-walnut/90">
             Revenue, costs, service and popularity
           </span>
         </span>
         <span
-          className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-walnut/8 font-display text-[19px] text-copper"
+          className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-walnut/8 font-display text-[19px] text-caramel"
           aria-hidden
         >
           {showBusinessFigures ? "−" : "+"}
@@ -638,12 +642,12 @@ function RestaurantHealth({
 
 function Trend({ now, before }: { now: number; before: number | null }) {
   if (before === null)
-    return <span className="font-ui text-[11px] font-bold text-walnut/45">first day</span>;
+    return <span className="font-ui text-[11px] font-bold text-walnut/90">first day</span>;
   const diff = now - before;
   if (diff === 0)
-    return <span className="font-ui text-[11px] font-bold text-walnut/45">same as last day</span>;
+    return <span className="font-ui text-[11px] font-bold text-walnut/90">same as last day</span>;
   return (
-    <span className={cn("font-display text-[13px]", diff > 0 ? "text-olive" : "text-copper")}>
+    <span className={cn("font-display text-[13px]", diff > 0 ? "text-olive" : "text-caramel")}>
       {diff > 0 ? "▲" : "▼"} {formatUsd(Math.abs(diff))} vs last day
     </span>
   );
@@ -686,7 +690,7 @@ function KpiCards({
       label: "Popularity",
       value: `${popularity} / 100`,
       sub: (
-        <span className="font-ui text-[11px] font-bold text-walnut/55">
+        <span className="font-ui text-[11px] font-bold text-walnut/90">
           {"★".repeat(popularityStars(popularity))}
           {"☆".repeat(5 - popularityStars(popularity))}
         </span>
@@ -697,7 +701,7 @@ function KpiCards({
     <div className="grid grid-cols-2 gap-3">
       {cards.map((c) => (
         <div key={c.label} className="rounded-[20px] border border-walnut/15 p-3 card-warm">
-          <p className="font-display text-[14px] text-walnut/65">
+          <p className="font-display text-[14px] text-walnut/90">
             <span aria-hidden>{c.icon}</span> {c.label}
           </p>
           <p className="mt-0.5 font-display text-[19px] font-black leading-tight text-walnut-dark">
@@ -770,7 +774,7 @@ function PopularityCard({
         <Eyebrow>⭐ Restaurant popularity</Eyebrow>
         <p className="font-display text-[22px] font-black text-walnut-dark">
           {popularity}
-          <span className="font-hand text-[15px] font-normal text-walnut/60"> / 100</span>
+          <span className="font-hand text-[15px] font-normal text-walnut/90"> / 100</span>
         </p>
       </div>
       <div className="mt-1">
@@ -782,17 +786,17 @@ function PopularityCard({
       <p className="mt-2 font-display text-[14.5px] font-black leading-snug text-walnut-dark">
         {popularityMood(popularity)}
       </p>
-      <p className="mt-2 font-display text-[14.5px] uppercase tracking-[0.05em] text-walnut/55">
+      <p className="mt-2 font-display text-[14.5px] uppercase tracking-[0.05em] text-walnut/90">
         If you end the day now: {signed(delta)} → {projected}
       </p>
       <div className="mt-1 space-y-1">
         {factors.map(([label, v]) => (
           <div key={label} className="flex items-center justify-between font-ui text-[12.5px]">
-            <span className="font-bold text-walnut/70">{label}</span>
+            <span className="font-bold text-walnut/90">{label}</span>
             <span
               className={cn(
                 "font-extrabold",
-                v > 0 ? "text-olive" : v < 0 ? "text-copper" : "text-walnut/45",
+                v > 0 ? "text-olive" : v < 0 ? "text-caramel" : "text-walnut/90",
               )}
             >
               {signed(v)}
@@ -800,7 +804,7 @@ function PopularityCard({
           </div>
         ))}
       </div>
-      <p className="mt-1.5 font-hand text-[13px] leading-snug text-walnut/50">
+      <p className="mt-1.5 font-hand text-[13px] leading-snug text-walnut/90">
         Popularity sets how many customers come tomorrow.
       </p>
     </Panel>
@@ -828,7 +832,7 @@ function RankCard({ save, go }: { save: SaveData; go: (s: ScreenId) => void }) {
             <p className="font-display text-[24px] font-black leading-tight text-walnut-dark">
               {p.rank.title}
             </p>
-            <p className="mt-0.5 font-ui text-[13px] font-bold leading-snug text-walnut/70">
+            <p className="mt-0.5 font-ui text-[13px] font-bold leading-snug text-walnut/90">
               {u.noun} {now} / {p.level.total}
               {p.nextRank
                 ? ` · Next: ${p.nextRank.title} ${u.lv(p.nextRank.levelRequired)}`
@@ -873,15 +877,15 @@ function MoneyBreakdown({ pnl }: { pnl: DailyPnL }) {
           <StackedBar segments={segments} />
         </div>
       ) : (
-        <p className="mt-1.5 font-hand text-[15px] text-walnut/60">✓ No costs yet today</p>
+        <p className="mt-1.5 font-hand text-[15px] text-walnut/90">✓ No costs yet today</p>
       )}
       <Divider />
       <div className="space-y-0.5 font-ui text-[13.5px]">
-        <div className="flex justify-between font-bold text-walnut/75">
+        <div className="flex justify-between font-bold text-walnut/90">
           <span>Revenue</span>
           <span style={{ color: MONEY_COLORS.revenue }}>{formatUsd(pnl.revenue)}</span>
         </div>
-        <div className="flex justify-between font-bold text-walnut/75">
+        <div className="flex justify-between font-bold text-walnut/90">
           <span>− Costs</span>
           <span style={{ color: MONEY_COLORS.costs }}>{formatUsd(costs)}</span>
         </div>
@@ -920,11 +924,11 @@ function CampaignDayCard({ save, go }: { save: SaveData; go: (s: ScreenId) => vo
         draggable={false}
       />
       <div className="pointer-events-none absolute inset-0 bg-walnut-dark/40" aria-hidden="true" />
-      <div className="relative rounded-[20px] border border-ivory/25 bg-walnut-dark/35 p-3.5 text-ivory shadow-soft backdrop-blur-[2px] sm:p-4">
+      <div className="relative rounded-[20px] border border-ivory/25 bg-walnut-dark/70 p-3.5 text-ivory shadow-soft backdrop-blur-[2px] sm:p-4">
         <Eyebrow dark>🍽️ Your restaurant today</Eyebrow>
         <p className="mt-1 font-display text-[24px] font-black leading-none text-ivory">
           Day {d.day}
-          <span className="ml-2 font-hand text-[18px] font-normal text-gold/90">
+          <span className="ml-2 font-hand text-[18px] font-normal text-[#ffd86a]">
             {d.closingDue ? "closing time" : d.opened ? "open" : "opens with your next level"}
           </span>
         </p>
@@ -1010,7 +1014,7 @@ function BusinessDayCard({
         🍽️ {RESTAURANT_MODE ? ENDLESS_RESTAURANT_NAME : "Business"} Day{" "}
         {save.business.calendar.businessDay}
       </Eyebrow>
-      <div className="mt-2 flex items-baseline justify-between font-ui text-[12.5px] font-bold text-walnut/75">
+      <div className="mt-2 flex items-baseline justify-between font-ui text-[12.5px] font-bold text-walnut/90">
         <span>Customers Today</span>
         <span className="font-extrabold text-walnut-dark">
           {customers.served} / {customers.target} served
@@ -1022,14 +1026,14 @@ function BusinessDayCard({
           tone="sage"
         />
       </div>
-      <div className="mt-3 flex items-baseline justify-between font-ui text-[12.5px] font-bold text-walnut/75">
+      <div className="mt-3 flex items-baseline justify-between font-ui text-[12.5px] font-bold text-walnut/90">
         <span>Popularity</span>
         <span className="font-extrabold text-walnut-dark">{popularity} / 100</span>
       </div>
       <div className="mt-1">
         <Bar fraction={popularity / 100} />
       </div>
-      <p className="mt-2 font-hand text-[14px] leading-snug text-walnut/60">
+      <p className="mt-2 font-hand text-[14px] leading-snug text-walnut/90">
         {usesRestaurantDemand(save) ? (
           // Endless Restaurant: the target (businessCustomersToday) comes from the restaurant's
           // demand, today's events and the team's capacity — not the classic popularity formula.
@@ -1048,7 +1052,7 @@ function BusinessDayCard({
         )}
       </p>
       {customers.complete ? (
-        <p className="mt-1 font-hand text-[16px] leading-snug text-walnut/75">
+        <p className="mt-1 font-hand text-[16px] leading-snug text-walnut/90">
           ✓ Today's customers are complete. 🌙 End the day when ready.
         </p>
       ) : order && dish ? (
@@ -1064,7 +1068,7 @@ function BusinessDayCard({
               <p
                 className={cn(
                   "mt-0.5 font-hand text-[14px]",
-                  availability.available ? "text-olive" : "text-copper",
+                  availability.available ? "text-olive" : "text-caramel",
                 )}
               >
                 {availability.available
@@ -1075,7 +1079,7 @@ function BusinessDayCard({
           );
         })()
       ) : (
-        <p className="mt-1 font-hand text-[15px] leading-snug text-walnut/65">
+        <p className="mt-1 font-hand text-[15px] leading-snug text-walnut/90">
           🔒 Closed · open it to take orders
         </p>
       )}
@@ -1154,7 +1158,7 @@ function Milestones({ save }: { save: SaveData }) {
             key={m.label}
             className={cn(
               "flex items-center gap-2 font-ui text-[13.5px]",
-              m.done ? "font-extrabold text-walnut-dark" : "font-bold text-walnut/45",
+              m.done ? "font-extrabold text-walnut-dark" : "font-bold text-walnut/90",
             )}
           >
             <span aria-hidden className="w-5 text-center">
@@ -1194,7 +1198,7 @@ function DaySummary({
         />
       </div>
       <MoneyLegend />
-      <div className="mt-2 space-y-0.5 font-ui text-[12.5px] font-bold text-walnut/75">
+      <div className="mt-2 space-y-0.5 font-ui text-[12.5px] font-bold text-walnut/90">
         <div className="flex justify-between">
           <span>Popularity</span>
           <span className="font-extrabold text-walnut-dark">
@@ -1258,12 +1262,12 @@ function DaySummary({
         ) : null}
       </div>
       {result.staffLaidOff.length > 0 ? (
-        <p className="mt-1 font-hand text-[15px] text-copper">
+        <p className="mt-1 font-hand text-[15px] text-caramel">
           💸 Pay not covered · the team was let go
         </p>
       ) : null}
       {result.expiredSupplierId ? (
-        <p className="mt-1 font-hand text-[15px] text-copper">
+        <p className="mt-1 font-hand text-[15px] text-caramel">
           Your contract with{" "}
           {getSupplier(result.expiredSupplierId)?.name ?? result.expiredSupplierId} ended.
         </p>
@@ -1353,7 +1357,7 @@ function Operations({
                   className={cn(
                     "relative overflow-hidden rounded-[18px] border p-3",
                     hot
-                      ? "border-[#e6cb98] bg-[linear-gradient(180deg,#f2dfb8,#efd5a4)]"
+                      ? "border-[#e6cb98] bg-[linear-gradient(180deg,#fffaf0,#fcefd6)]"
                       : "border-walnut/10 bg-cream/60",
                   )}
                 >
@@ -1378,7 +1382,7 @@ function Operations({
                         <InfoTip label={`About ${alert.title}`}>{alert.detail}</InfoTip>
                       </div>
                       <p
-                        className="mt-0.5 font-ui text-[13px] font-bold leading-snug text-walnut/80"
+                        className="mt-0.5 font-ui text-[13px] font-bold leading-snug text-walnut/90"
                         data-testid="alert-glance"
                       >
                         {alert.glanceParts ? (
@@ -1463,7 +1467,7 @@ function Operations({
                 <PIcon name="icons-a/chart-trend" fallback="📈" size={26} />
                 If you end the day now
               </p>
-              <div className="mt-1.5 space-y-0.5 font-ui text-[13.5px] font-bold text-walnut/80">
+              <div className="mt-1.5 space-y-0.5 font-ui text-[13.5px] font-bold text-walnut/90">
                 <EndDayRow
                   icon={<PIcon name="icons-a/toque" fallback="👨‍🍳" size={24} />}
                   label="Staff pay"
@@ -1517,7 +1521,7 @@ function Operations({
           </div>
         </div>
         {preview.expiredSupplierId ? (
-          <p className="mt-1 font-hand text-[14px] text-walnut/60">
+          <p className="mt-1 font-hand text-[14px] text-walnut/90">
             Your {getSupplier(preview.expiredSupplierId)?.name ?? preview.expiredSupplierId}{" "}
             contract ends tonight.
           </p>
@@ -1527,7 +1531,7 @@ function Operations({
             End Business Day →
           </KButton>
         ) : (
-          <p className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-1 border-t border-walnut/10 pt-2 font-hand text-[15px] leading-snug text-walnut/70">
+          <p className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-1 border-t border-walnut/10 pt-2 font-hand text-[15px] leading-snug text-walnut/90">
             <span className="inline-flex items-center gap-1.5">
               <PIcon name="biz:icons-a/moon" fallback="🌙" size={24} /> Day ends at closing
             </span>

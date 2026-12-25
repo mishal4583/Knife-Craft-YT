@@ -81,7 +81,7 @@ function Card({
         <span className="block truncate font-display text-[18px] font-black leading-tight text-walnut-dark tabular-nums">
           {value}
         </span>
-        <span className="block truncate font-display text-[14px] leading-tight text-walnut/65">
+        <span className="block font-display text-[14px] leading-[1.1] max-[359px]:text-[12.5px] text-walnut/90">
           {label}
         </span>
         <span className="sr-only">{title}</span>
@@ -177,7 +177,7 @@ export function InventorySupplies({ go, save }: { go: (s: ScreenId) => void; sav
               {dirtyPieces > 0 ? ` · 🫧 ${dirtyPieces} to wash` : ""}
             </p>
             <p
-              className="font-ui text-[12.5px] font-bold text-walnut/60"
+              className="font-ui text-[12.5px] font-bold text-walnut/90"
               title="Per guest: plate or bowl, cutlery and a glass, washed after each service"
             >
               👤 🍽️ 🍴 🥛 per guest · 🫧 each service
@@ -246,7 +246,7 @@ export function InventorySupplies({ go, save }: { go: (s: ScreenId) => void; sav
             <button
               type="button"
               onClick={() => setAllLow((v) => !v)}
-              className="press mt-1 h-12 w-full rounded-[12px] font-display text-[14.5px] text-copper"
+              className="press mt-1 h-12 w-full rounded-[12px] font-display text-[14.5px] text-caramel"
             >
               {allLow ? "Show fewer" : `View all ${lowAll.length} →`}
             </button>
@@ -282,10 +282,10 @@ export function InventorySupplies({ go, save }: { go: (s: ScreenId) => void; sav
             <span className="text-[18px] leading-none" aria-hidden>
               {SUPPLY_SECTIONS[s].emoji}
             </span>
-            <span className="font-display text-[14px] leading-tight">
+            <span className="font-display text-[14px] leading-tight max-[359px]:text-[11.5px]">
               {SUPPLY_SECTIONS[s].short}
             </span>
-            <span className="font-ui text-[10px] font-bold leading-tight opacity-75">
+            <span className="font-ui text-[10px] font-bold leading-tight opacity-90 max-[359px]:hidden">
               {SUPPLY_SECTIONS[s].kicker}
             </span>
           </button>
@@ -293,13 +293,13 @@ export function InventorySupplies({ go, save }: { go: (s: ScreenId) => void; sav
       </div>
 
       <Panel className="p-4">
-        <p className="font-display text-[13.5px] uppercase tracking-[0.05em] text-copper">
+        <p className="font-display text-[13.5px] uppercase tracking-[0.05em] text-caramel">
           {meta.kicker}
         </p>
         <p className="font-display text-[17.5px] font-black leading-tight text-walnut-dark">
           {meta.title}
         </p>
-        <p className="mt-1 font-hand text-[14px] leading-snug text-walnut/60">
+        <p className="mt-1 font-hand text-[14px] leading-snug text-walnut/90">
           {consumable
             ? RESTAURANT_MODE
               ? "📦 Used each service · 📋 the Pre-Service Check says what's short"
@@ -352,7 +352,7 @@ export function InventorySupplies({ go, save }: { go: (s: ScreenId) => void; sav
                   badge={status === "low" ? "🟡" : undefined}
                   size={48}
                 />
-                <p className="line-clamp-2 w-full font-display text-[14px] leading-tight text-walnut-dark">
+                <p className="line-clamp-3 w-full font-display text-[14px] max-[359px]:text-[13px] leading-tight text-walnut-dark">
                   {shortName(item)}
                 </p>
                 <span className="sr-only">

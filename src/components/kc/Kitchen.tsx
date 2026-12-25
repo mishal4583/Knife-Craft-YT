@@ -399,7 +399,7 @@ export function Kitchen({
         data-testid="kitchen-rank"
         // One line each, never wider than the room the wallet and Settings leave
         // (audit 2026-10-08: at 320 px it wrapped into the Kitchen Upgrade sign).
-        className="press kc-rank-plate relative block min-w-0 flex-1 rounded-2xl border-2 px-3 py-2 text-left [@media(max-height:699px)]:py-1.5 landx:px-3.5 landx:py-2.5"
+        className="press kc-rank-plate relative block min-w-0 flex-1 rounded-2xl border-2 px-3 py-2 text-left [@media(max-height:699px)]:py-1.5 landx:rounded-[20px] landx:px-4 landx:py-3 landx:[@media(min-height:700px)]:mt-3 landx:[@media(min-height:700px)]:pt-1"
       >
         {RESTAURANT_MODE ? (
           <CityRankBadge save={save} />
@@ -433,9 +433,13 @@ export function Kitchen({
         {collectableTotal(save) > 0 ? (
           <span
             data-testid="kitchen-achievements-waiting"
-            className="mt-1.5 block truncate whitespace-nowrap rounded-full bg-gold/90 px-2 py-0.5 font-display text-[11px] text-walnut-dark"
+            className="kc-collect mt-1 flex items-center gap-1 whitespace-nowrap rounded-full px-2 py-0.5 font-display text-[11px] landx:mt-2 landx:px-3 landx:py-1 landx:text-[15px]"
           >
-            💰 {formatUsd(collectableTotal(save))} to collect
+            <span className="min-w-0 flex-1 truncate">
+              💰 {formatUsd(collectableTotal(save))}
+              <span className="sr-only landx:not-sr-only"> to collect</span>
+            </span>
+            <span aria-hidden>›</span>
           </span>
         ) : null}
       </button>
@@ -580,12 +584,12 @@ export function Kitchen({
         >
           <span aria-hidden className="relative grid h-10 w-10 shrink-0 place-items-center">
             <span className="absolute inset-x-[5px] bottom-[2px] top-[5px] rounded-[6px] border-2 border-[#c88b30] bg-[linear-gradient(145deg,#ffe9a1,#e5ae49)] shadow-[0_2px_3px_rgba(91,48,12,0.28)]" />
-            <span className="absolute left-[12px] top-[2px] z-[1] h-[6px] w-[12px] rounded-t-[4px] rounded-b-[2px] border border-[#ae7628] bg-[linear-gradient(180deg,#fff0b8,#d39a3a)]" />
-            <span className="absolute bottom-[7px] left-[9px] right-[8px] top-[11px] rounded-[3px] bg-[#f2deb3] shadow-inner">
+            <span className="absolute left-[12px] top-[2px] z-[1] h-[6px] w-[12px] rounded-t-[4px] rounded-b-[2px] border border-[#ae7628] bg-[linear-gradient(180deg,#fffaf0,#d39a3a)]" />
+            <span className="absolute bottom-[7px] left-[9px] right-[8px] top-[11px] rounded-[3px] bg-[#fff8e9] shadow-inner">
               <span className="absolute left-[3px] right-[2px] top-[4px] h-[2px] rounded-full bg-[#d9c49a]" />
               <span className="absolute left-[3px] right-[4px] top-[8px] h-[2px] rounded-full bg-[#e5d5b6]" />
             </span>
-            <span className="absolute bottom-0 left-0 z-[2] grid h-[19px] w-[19px] place-items-center rounded-full border-2 border-[#efdaa2] bg-[linear-gradient(145deg,#45b5ff,#0876d5)] font-display text-[13px] leading-none text-white shadow-[0_2px_5px_rgba(0,54,115,0.45)]">
+            <span className="absolute bottom-0 left-0 z-[2] grid h-[19px] w-[19px] place-items-center rounded-full border-2 border-[#fff2d0] bg-[linear-gradient(145deg,#45b5ff,#0876d5)] font-display text-[13px] leading-none text-white shadow-[0_2px_5px_rgba(0,54,115,0.45)]">
               ✓
             </span>
             <span className="absolute -right-0.5 top-0 text-[10px] leading-none text-[#e4ab37]">
@@ -613,7 +617,7 @@ export function Kitchen({
           {attention.nav["restaurant-map"] ? (
             <span
               aria-hidden
-              className="absolute -right-1 -top-1 grid h-4 w-4 place-items-center rounded-full border border-[#efd6a4] bg-[#e53c32] font-display text-[12px] text-white shadow-md"
+              className="absolute -right-1 -top-1 grid h-4 w-4 place-items-center rounded-full border border-[#fff0d2] bg-[#e53c32] font-display text-[12px] text-white shadow-md"
             >
               !
             </span>
@@ -693,7 +697,7 @@ export function Kitchen({
               {count ? (
                 <span
                   aria-hidden
-                  className="absolute -right-1 -top-1 grid h-5 w-5 place-items-center rounded-full border-2 border-[#f0d9aa] bg-[#e53c32] font-display text-[14px] leading-none text-white shadow-md"
+                  className="absolute -right-1 -top-1 grid h-5 w-5 place-items-center rounded-full border-2 border-[#fff3db] bg-[#e53c32] font-display text-[14px] leading-none text-white shadow-md"
                 >
                   !
                 </span>
@@ -738,7 +742,7 @@ export function Kitchen({
               <span
                 aria-hidden
                 data-testid="minigames-shortcut-star"
-                className="absolute -right-1 -top-1 grid h-5 w-5 place-items-center rounded-full border-2 border-[#f0d9aa] bg-[#e5821a] text-[11px] leading-none shadow-md"
+                className="absolute -right-1 -top-1 grid h-5 w-5 place-items-center rounded-full border-2 border-[#fff3db] bg-[#e5821a] text-[11px] leading-none shadow-md"
               >
                 ⭐
               </span>
@@ -801,7 +805,7 @@ export function Kitchen({
               <span
                 aria-hidden
                 data-testid="cleaning-shortcut-badge"
-                className="absolute -right-1 -top-1 grid h-5 w-5 place-items-center rounded-full border-2 border-[#f0d9aa] bg-[#e53c32] font-display text-[14px] leading-none text-white shadow-md"
+                className="absolute -right-1 -top-1 grid h-5 w-5 place-items-center rounded-full border-2 border-[#fff3db] bg-[#e53c32] font-display text-[14px] leading-none text-white shadow-md"
               >
                 !
               </span>
@@ -843,18 +847,29 @@ export function Kitchen({
           <p
             data-testid="day-strip"
             data-day-phase={clock.phase}
-            className="mx-auto mb-2 w-fit max-w-full truncate rounded-full border-2 border-[#e0a63a] bg-walnut-dark/70 px-[10px] py-[5px] font-display text-[14.5px] text-ivory shadow-soft backdrop-blur-sm [@media(max-height:700px)]:mb-1 [@media(max-height:700px)]:px-[8px] [@media(max-height:700px)]:py-[2px] [@media(max-height:700px)]:text-[11px] [@media(max-height:620px)]:max-w-[calc(100%-72px)] land:!max-w-full"
+            className="mx-auto mb-2 w-fit max-w-full truncate rounded-full border-2 border-[#e0a63a] bg-walnut-dark/70 px-[10px] py-[5px] font-display text-[14.5px] max-[479px]:text-[12.5px] text-ivory shadow-soft backdrop-blur-sm [@media(max-height:700px)]:mb-1 [@media(max-height:700px)]:px-[8px] [@media(max-height:700px)]:py-[2px] [@media(max-height:700px)]:text-[11px] [@media(max-height:620px)]:max-w-[calc(100%-72px)] land:!max-w-full"
           >
             <CalendarDays
               className="mr-1.5 hidden h-[18px] w-[18px] align-[-3px] text-gold landx:inline"
               aria-hidden="true"
             />
-            {dayStripText(clock)}
+            {/* the smallest phones leave the count of services out rather than cut the line */}
+            {dayStripText(clock)
+              .split(/( \(\d+ services\))/)
+              .map((part, i) =>
+                i === 1 ? (
+                  <span key={i} className="max-[359px]:hidden">
+                    {part}
+                  </span>
+                ) : (
+                  part
+                ),
+              )}
           </p>
         ) : null}
         <div
           className={cn(
-            "anim-up relative mx-auto rounded-[20px] border-2 border-[#e0a63a] bg-[linear-gradient(145deg,#fff9e9_0%,#fff0d0_52%,#f6dfb5_100%)] p-[9px] shadow-[0_7px_18px_rgba(34,18,8,0.38),inset_0_2px_0_rgba(255,255,255,0.9)] sm:p-[11px] landx:rounded-[26px] landx:p-[14px] landx:pr-[40px]",
+            "anim-up kc-order relative mx-auto rounded-[20px] p-[9px] sm:p-[11px] landx:rounded-[26px] landx:p-[14px] landx:pr-[40px]",
             // three plates need more room on the left than one or two
             todayDishArts.length === 3 ? "landx:pl-[256px]" : "landx:pl-[196px]",
           )}
@@ -890,9 +905,9 @@ export function Kitchen({
           <Corner className="oc-corner--bl pointer-events-none hidden landx:block" />
           <Corner className="oc-corner--br pointer-events-none hidden landx:block" />
           <div className="flex items-center justify-between gap-2">
-            <p className="font-display text-[16px] leading-none text-[#6b3a14] landx:text-[20px]">
+            <p className="kc-order-tag whitespace-nowrap rounded-full px-3 py-1 font-display text-[14px] max-[359px]:px-2.5 max-[359px]:text-[12.5px] leading-none landx:px-4 landx:py-1.5 landx:text-[18px]">
               <Users
-                className="mr-1.5 hidden h-[18px] w-[18px] align-[-3px] text-copper landx:inline"
+                className="mr-1.5 hidden h-[18px] w-[18px] align-[-3px] text-caramel landx:inline"
                 aria-hidden="true"
               />
               {campaignComplete
@@ -908,7 +923,7 @@ export function Kitchen({
               aria-expanded={orderCardExpanded}
               aria-controls="kitchen-order-details"
               onClick={() => setOrderCardExpanded((expanded) => !expanded)}
-              className="toon-btn [--tb-top:#6e4120] [--tb-bot:#40230a] [--tb-slab:#341a08] [--tb-ink:#fff3d0] inline-flex min-h-12 shrink-0 items-center gap-1 rounded-full px-2.5 text-[13px] landx:px-4 landx:text-[16px] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-copper"
+              className="toon-btn [--tb-top:#6e4120] [--tb-bot:#40230a] [--tb-slab:#341a08] [--tb-ink:#fff3d0] inline-flex min-h-12 shrink-0 items-center gap-1 rounded-full px-2.5 text-[13px] max-[359px]:px-2 max-[359px]:text-[12px] landx:px-4 landx:text-[16px] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-copper"
             >
               {dareOffered && !orderCardExpanded ? "⚔ " : ""}
               {rush && !orderCardExpanded ? "🔥 " : ""}
@@ -946,7 +961,7 @@ export function Kitchen({
                 <p
                   data-testid="comeback-preview"
                   data-kind={comeback.kind}
-                  className="mt-0.5 truncate font-ui text-[12px] font-bold leading-snug text-[#8f4d1e] landx:text-[14px] [@media(max-height:700px)]:hidden"
+                  className="mt-0.5 line-clamp-2 font-ui text-[12px] font-bold leading-snug text-[#8f4d1e] landx:text-[14px] [@media(max-height:700px)]:hidden"
                 >
                   {comeback.icon} {comeback.text}
                 </p>
@@ -956,7 +971,7 @@ export function Kitchen({
               <span
                 role="img"
                 aria-label={`${todayLevel.title} dish`}
-                className="grid h-11 w-11 shrink-0 place-items-center rounded-full border border-[#edd8b4] bg-[radial-gradient(circle_at_35%_28%,#f3e8bc,#ecdcbf)] text-[26px] shadow-[0_3px_6px_rgba(92,56,25,0.18),inset_0_2px_3px_rgba(255,255,255,0.9)] sm:h-12 sm:w-12 landx:h-[60px] landx:w-[60px] landx:text-[32px]"
+                className="hidden h-11 w-11 shrink-0 place-items-center rounded-full border border-[#edd8b4] min-[480px]:grid bg-[radial-gradient(circle_at_35%_28%,#fffdf5,#ecdcbf)] text-[26px] shadow-[0_3px_6px_rgba(92,56,25,0.18),inset_0_2px_3px_rgba(255,255,255,0.9)] sm:h-12 sm:w-12 landx:mr-2 landx:h-[68px] landx:w-[68px] landx:text-[36px]"
               >
                 {todayUnlocked ? todayLevel.emoji : "🔒"}
               </span>
@@ -973,7 +988,7 @@ export function Kitchen({
                   ) : null}
                   <KButton
                     variant="green"
-                    className="min-h-[52px] px-4 text-[17px] landx:min-h-[60px] landx:px-7 landx:text-[21px]"
+                    className="min-h-[52px] px-4 text-[17px] max-[359px]:px-2.5 max-[359px]:text-[14.5px] landx:min-h-[60px] landx:px-7 landx:text-[21px]"
                     onClick={() => {
                       if (!openService) return go("business");
                       onSelectLevel(openService.id);
@@ -981,7 +996,10 @@ export function Kitchen({
                     }}
                   >
                     {openService ? (
-                      <ConciergeBell className="hidden h-6 w-6 landx:inline" aria-hidden="true" />
+                      <ConciergeBell
+                        className="mr-2 hidden h-6 w-6 align-[-4px] landx:inline"
+                        aria-hidden="true"
+                      />
                     ) : null}
                     {openService ? "Open for service" : "🍽️ Run the restaurant"}
                   </KButton>
@@ -1135,7 +1153,7 @@ export function OrderBoard({
               <p className="font-display text-[17.5px] font-black leading-tight text-walnut-dark">
                 🏆 Campaign Complete
               </p>
-              <p className="mt-0.5 font-hand text-[13.5px] leading-snug text-walnut/75">
+              <p className="mt-0.5 font-hand text-[13.5px] leading-snug text-walnut/90">
                 All {levels.length} levels mastered · 🔁 replay or 🍽️ run the restaurant
               </p>
             </div>
@@ -1150,7 +1168,7 @@ export function OrderBoard({
               <span className="mt-1 block font-display text-[13.5px] font-black text-walnut-dark">
                 Today's Special
               </span>
-              <span className="block font-hand text-[11.5px] text-walnut/60">
+              <span className="block font-hand text-[11.5px] text-walnut/90">
                 one featured order
               </span>
             </button>
@@ -1166,7 +1184,7 @@ export function OrderBoard({
               <span className="mt-1 block font-display text-[13.5px] font-black text-walnut-dark">
                 {RESTAURANT_MODE ? ENDLESS_RESTAURANT_NAME : "Endless Service"}
               </span>
-              <span className="block font-hand text-[11.5px] text-walnut/60">
+              <span className="block font-hand text-[11.5px] text-walnut/90">
                 {!isEndlessUnlocked(levelProgress)
                   ? `🔒 unlocks ${u.final}`
                   : RESTAURANT_MODE
@@ -1213,7 +1231,7 @@ export function OrderBoard({
                 <span className="block font-display text-[13.5px] font-black text-walnut-dark">
                   Prep Rush
                 </span>
-                <span className="block font-hand text-[11.5px] text-walnut/60">
+                <span className="block font-hand text-[11.5px] text-walnut/90">
                   cut the conveyor clean · just for fun
                 </span>
               </span>
@@ -1230,16 +1248,16 @@ export function OrderBoard({
                 return (
                   <div key={level.id}>
                     {newChapter ? (
-                      <p className="pb-1 pt-1.5 font-display text-[13.5px] uppercase tracking-[0.05em] text-walnut/50">
+                      <p className="pb-1 pt-1.5 font-display text-[13.5px] uppercase tracking-[0.05em] text-walnut/90">
                         Chapter {level.chapter} · ???
                       </p>
                     ) : null}
                     <div className="flex items-center justify-between gap-3 rounded-[16px] border border-dashed border-walnut/20 bg-ivory/30 p-2.5">
-                      <div className="opacity-60">
+                      <div className="opacity-90">
                         <p className="font-display text-[16.5px] font-black leading-none text-walnut-dark">
                           Upcoming Order
                         </p>
-                        <p className="font-hand text-[12.5px] leading-tight text-walnut/70">
+                        <p className="font-hand text-[12.5px] leading-tight text-walnut/90">
                           🔒 finish the level above
                         </p>
                       </div>
@@ -1290,7 +1308,7 @@ export function OrderBoard({
               return (
                 <div key={level.id} data-level-row={level.id}>
                   {showChapterDivider ? (
-                    <p className="pb-1 pt-1.5 font-display text-[13.5px] uppercase tracking-[0.05em] text-walnut/50">
+                    <p className="pb-1 pt-1.5 font-display text-[13.5px] uppercase tracking-[0.05em] text-walnut/90">
                       Chapter {level.chapter} · {CHAPTER_TITLES[level.chapter] ?? level.chapterId}
                     </p>
                   ) : null}
@@ -1299,7 +1317,7 @@ export function OrderBoard({
                       <p className="font-display text-[16.5px] font-black leading-none text-walnut-dark">
                         {level.title}
                       </p>
-                      <p className="font-hand text-[12.5px] leading-tight text-walnut/70">
+                      <p className="font-hand text-[12.5px] leading-tight text-walnut/90">
                         {!unlocked
                           ? "locked · finish the level before it"
                           : completed
@@ -1313,11 +1331,11 @@ export function OrderBoard({
                             const stars = levelStars(save, level);
                             return stars === null ? null : (
                               <p
-                                className="font-display text-[14px] text-copper"
+                                className="font-display text-[14px] text-caramel"
                                 data-level-stars={stars}
                               >
                                 {starText(stars)}{" "}
-                                <span className="font-bold text-walnut/55">
+                                <span className="font-bold text-walnut/90">
                                   best ·{" "}
                                   {stars === 0 ? "keep practising" : STAR_GRADES[stars - 1]!.grade}
                                 </span>
@@ -1334,11 +1352,11 @@ export function OrderBoard({
                       ) : null}
                       {canOpen && !completed ? (
                         <div className="mt-1 flex flex-wrap items-center gap-x-2.5 gap-y-0.5">
-                          <span className="font-ui text-[11px] font-bold text-walnut/45">
+                          <span className="font-ui text-[11px] font-bold text-walnut/90">
                             {difficulty}
                           </span>
                           {nextReward && !campaignComplete ? (
-                            <span className="font-ui text-[11px] font-bold text-copper/80">
+                            <span className="font-ui text-[11px] font-bold text-caramel">
                               {nextReward.icon} {rewardLabel}: {nextReward.name}
                               {ownReward
                                 ? marketUnlock
@@ -1348,7 +1366,7 @@ export function OrderBoard({
                             </span>
                           ) : null}
                           {stageAfter && !campaignComplete ? (
-                            <span className="font-ui text-[11px] font-bold text-copper/80">
+                            <span className="font-ui text-[11px] font-bold text-caramel">
                               {stageAfter.icon} Next: {stageAfter.name} · {u.lv(stageAfter.atLevel)}
                             </span>
                           ) : null}
@@ -1375,7 +1393,7 @@ export function OrderBoard({
               );
             })}
             {hiddenCount > 0 ? (
-              <p className="pt-1 text-center font-hand text-[16px] text-walnut/55">
+              <p className="pt-1 text-center font-hand text-[16px] text-walnut/90">
                 + {hiddenCount} more {hiddenCount === 1 ? "order" : "orders"} to discover
               </p>
             ) : null}
@@ -1466,7 +1484,7 @@ function DishIngredientsToggle({ save, level }: { save: SaveData; level: LevelDe
         <div className="mt-1 space-y-1" data-testid="dish-ingredients-list">
           {dishIngredientsFor(save, level).map((d) => (
             <div key={d.dish}>
-              <p className="font-display text-[14px] text-walnut/70">{d.dish}</p>
+              <p className="font-display text-[14px] text-walnut/90">{d.dish}</p>
               <ul>
                 {d.rows.map((r) => (
                   <li
@@ -1480,7 +1498,7 @@ function DishIngredientsToggle({ save, level }: { save: SaveData; level: LevelDe
                     />{" "}
                     {INGREDIENTS[r.ingredientId].name} ·{" "}
                     {formatStockAmount(r.ingredientId, r.need, measure)}
-                    <span className={r.have >= r.need ? "text-olive" : "text-tomato"}>
+                    <span className={r.have >= r.need ? "text-olive" : "text-brick"}>
                       {" "}
                       (fridge: {formatStockAmount(r.ingredientId, r.have, measure)})
                     </span>
@@ -1538,7 +1556,7 @@ export function BottomNav({ active, go }: { active: ScreenId | null; go: (s: Scr
     // Phone landscape: the bar becomes a rail down the left edge (styles.css pads the screen).
     <nav
       data-bottom-nav
-      className="absolute inset-x-0 bottom-0 z-30 flex items-center justify-around border-t border-walnut-dark/40 bg-[linear-gradient(180deg,rgba(62,40,25,0.82),rgba(45,41,36,0.95))] px-2 pb-3 pt-2 backdrop-blur-sm land:inset-x-auto land:inset-y-0 land:left-0 land:w-[var(--kc-rail)] land:flex-col land:justify-center land:gap-3 land:border-r-[3px] land:border-t-0 land:border-[#c9942c] land:bg-[linear-gradient(90deg,#4f2e16,#6b4120_60%,#59351a)] land:px-2 land:py-2 land:shadow-[4px_0_12px_rgba(20,8,2,0.45)]"
+      className="absolute inset-x-0 bottom-0 z-30 flex items-center justify-around border-t border-walnut-dark/40 bg-[linear-gradient(180deg,rgba(62,40,25,0.95),rgba(45,41,36,0.98))] px-2 pb-3 pt-2 backdrop-blur-sm land:inset-x-auto land:inset-y-0 land:left-0 land:w-[var(--kc-rail)] land:flex-col land:justify-center land:gap-3 land:border-r-[3px] land:border-t-0 land:border-[#c9942c] land:bg-[linear-gradient(90deg,#4f2e16,#6b4120_60%,#59351a)] land:px-1 landx:px-2 land:py-2 land:shadow-[4px_0_12px_rgba(20,8,2,0.45)]"
     >
       <Sprig
         className="hidden land:block"
@@ -1661,7 +1679,7 @@ export function BottomNav({ active, go }: { active: ScreenId | null; go: (s: Scr
             data-nav={n.id}
             data-locked={locked || undefined}
             className={cn(
-              "press relative flex min-h-12 min-w-[56px] flex-col items-center justify-center gap-0.5 rounded-2xl px-2 py-1.5 land:min-h-[88px] land:w-full land:rounded-[18px] land:border-2 land:border-[#b98a3e]/70 land:bg-[linear-gradient(#4a2a14,#331a0a)] land:shadow-[inset_0_0_0_1px_rgba(255,224,150,0.2),0_3px_6px_rgba(0,0,0,0.4)]",
+              "press relative flex min-h-12 min-w-[56px] flex-col items-center justify-center gap-0.5 rounded-2xl px-2 py-1.5 land:px-0.5 land:min-h-[88px] land:w-full land:rounded-[18px] land:border-2 land:border-[#b98a3e]/70 land:bg-[linear-gradient(#4a2a14,#331a0a)] land:shadow-[inset_0_0_0_1px_rgba(255,224,150,0.2),0_3px_6px_rgba(0,0,0,0.4)]",
               on &&
                 "land:!border-[#f6cf6a] land:!bg-[linear-gradient(#fff0c6,#e9bf6a)] land:!shadow-[0_0_14px_rgba(255,214,120,0.75)]",
               pointer && !pointed && "opacity-40",
@@ -1698,7 +1716,7 @@ export function BottomNav({ active, go }: { active: ScreenId | null; go: (s: Scr
             {RESTAURANT_MODE && !locked && reached !== null && isTabNew(n.id, reached) ? (
               <span
                 data-nav-new
-                className="absolute -top-1 right-0 rounded-full bg-copper px-1.5 font-display text-[13px] leading-[15px] text-ivory shadow-soft"
+                className="absolute -top-1 right-0 rounded-full bg-caramel px-1.5 font-display text-[13px] leading-[15px] text-ivory shadow-soft"
               >
                 NEW
               </span>
@@ -1707,7 +1725,7 @@ export function BottomNav({ active, go }: { active: ScreenId | null; go: (s: Scr
               <span
                 aria-hidden="true"
                 title={`${attention.nav[n.id]} ${attention.nav[n.id] === 1 ? "item needs" : "items need"} attention`}
-                className="absolute -right-0.5 -top-1 grid h-[18px] w-[18px] place-items-center rounded-full border border-[#efd6a2] bg-[#d83b2e] font-display text-[14px] leading-none text-white shadow-[0_2px_5px_rgba(0,0,0,0.55)]"
+                className="absolute -right-0.5 -top-1 grid h-[18px] w-[18px] place-items-center rounded-full border border-[#fff0d0] bg-[#d83b2e] font-display text-[14px] leading-none text-white shadow-[0_2px_5px_rgba(0,0,0,0.55)]"
               >
                 !
               </span>
@@ -1742,15 +1760,15 @@ export function BottomNav({ active, go }: { active: ScreenId | null; go: (s: Scr
             </span>
             <span
               className={cn(
-                "font-display text-[13px] leading-[14px] tracking-wide land:font-display land:text-[11px] land:font-black land:[@media(min-height:600px)]:text-[13px]",
+                "font-display text-[13px] leading-[14px] tracking-wide land:tracking-normal land:font-display land:text-[10.5px] land:font-black land:[@media(min-height:600px)]:text-[13px]",
                 on ? "land:!text-[#3a1d0c]" : "land:!text-[#f8e6b4]",
               )}
               style={{
                 color: on
-                  ? "var(--color-gold)"
+                  ? "#ffd86a"
                   : locked
-                    ? "rgba(246,232,204,0.42)"
-                    : "rgba(246,232,204,0.62)",
+                    ? "rgba(246,232,204,0.68)"
+                    : "rgba(246,232,204,0.88)",
               }}
             >
               {n.label}
@@ -1786,29 +1804,34 @@ function NextKitchenStrip({ save, go }: { save: SaveData; go: (s: ScreenId) => v
       data-testid="next-kitchen-strip"
       data-state={next.ready ? "ready" : next.state}
       aria-label={`Next kitchen: ${next.name}, ${formatUsd(next.price)}${next.state === "locked" ? `, opens ${u.when(next.unlockLevel)}` : ""}. You have ${formatUsd(save.credits)}.`}
-      className="press min-h-12 w-[188px] max-w-full rounded-2xl border border-ivory/25 bg-walnut-dark/45 px-3 py-1.5 text-left backdrop-blur-sm"
+      className="press kc-next-kitchen min-h-12 w-[188px] max-w-full rounded-2xl px-3 py-1.5 text-left landx:w-[250px] landx:rounded-[18px] landx:px-3.5 landx:py-2"
     >
-      <p className="truncate whitespace-nowrap font-display text-[13px] text-gold">
-        🏠 {next.name}
+      <p className="flex items-center gap-1.5 whitespace-nowrap font-display text-[13px] text-[#fff4dc] landx:text-[17px]">
+        <Art
+          name="icons-a/storefront"
+          fallback={<span aria-hidden>🏠</span>}
+          className="h-[20px] w-[20px] shrink-0 landx:h-[34px] landx:w-[34px]"
+        />
+        <span className="min-w-0 truncate">{next.name}</span>
       </p>
-      <span className="mt-1 block h-[5px] overflow-hidden rounded-full bg-ivory/25">
+      <span className="mt-1 block h-[7px] overflow-hidden rounded-full bg-black/40 ring-1 ring-[#e9b54a]/40 landx:h-[9px]">
         <span
           className="block h-full rounded-full"
           style={{
             width: `${pct}%`,
-            background: "linear-gradient(90deg,var(--color-gold),var(--color-copper))",
+            background: "linear-gradient(180deg,#ffe27a,#f0a81c)",
           }}
         />
       </span>
       {/* The price always shows in full; the status sits beside it (320 px: the name may truncate, never the price). */}
-      <p className="mt-1 flex items-center justify-between gap-1.5 whitespace-nowrap font-ui text-[11px] font-bold leading-none text-ivory/80">
+      <p className="mt-1 flex items-center justify-between gap-1.5 whitespace-nowrap font-display text-[12px] leading-none text-[#fff4dc] landx:mt-1.5 landx:text-[15px]">
         <span>{formatUsd(next.price)}</span>
         {due !== null && due <= REQUIRED_NOTICE_SERVICES ? (
-          <span className="font-extrabold text-gold" data-testid="next-kitchen-due">
+          <span className="text-[#ffd86a]" data-testid="next-kitchen-due">
             {due === 0 ? "Needed now" : `In ${due} service${due === 1 ? "" : "s"}`}
           </span>
         ) : (
-          <span className={next.ready ? "text-gold" : undefined}>
+          <span className={next.ready ? "text-[#a9e66a]" : undefined}>
             {next.ready
               ? "✓ Ready"
               : next.state === "locked"
@@ -1853,13 +1876,13 @@ function DareRow({
     <div
       // Short windows (audit F3): the dare comes first in the details, drops its flavour line and its rival prefix, and keeps the ask and two 48 px buttons; a short and
       // WIDE window (a phone on its side) lays the ask and the buttons in one row.
-      className="mt-2 rounded-xl border border-copper/35 bg-[#efdaa6]/80 px-2.5 py-2 [@media(max-height:700px)]:order-first [@media(max-height:700px)]:mt-0 [@media(max-height:700px)]:py-1.5 [@media(max-height:620px)]:py-1 [@media(max-height:700px)_and_(min-width:480px)]:flex [@media(max-height:700px)_and_(min-width:480px)]:items-center [@media(max-height:700px)_and_(min-width:480px)]:gap-3"
+      className="mt-2 rounded-xl border border-copper/35 bg-[#fff3d6]/80 px-2.5 py-2 [@media(max-height:700px)]:order-first [@media(max-height:700px)]:mt-0 [@media(max-height:700px)]:py-1.5 [@media(max-height:620px)]:py-1 [@media(max-height:700px)_and_(min-width:480px)]:flex [@media(max-height:700px)_and_(min-width:480px)]:items-center [@media(max-height:700px)_and_(min-width:480px)]:gap-3"
       data-testid="kitchen-dare"
       data-dare={dare.id}
       data-status={status}
     >
       <div className="min-w-0 flex-1">
-        <p className="font-display text-[11.5px] uppercase tracking-[0.05em] text-copper">
+        <p className="font-display text-[11.5px] uppercase tracking-[0.05em] text-caramel">
           {dare.icon}{" "}
           <span className="[@media(max-height:700px)]:hidden">
             {chef ? `${chefCallName(chef)} dares you` : "Today's dare"} ·{" "}
@@ -1885,7 +1908,7 @@ function DareRow({
             </p>
             {status === "offered" ? (
               <p
-                className="line-clamp-2 hidden font-ui text-[11.5px] font-bold leading-[1.15] text-walnut/80 [@media(max-height:700px)]:block"
+                className="line-clamp-2 hidden font-ui text-[11.5px] font-bold leading-[1.15] text-walnut/90 [@media(max-height:700px)]:block"
                 data-testid="kitchen-dare-ask"
               >
                 {dare.ask}
@@ -1899,7 +1922,7 @@ function DareRow({
                     style={{ width: `${Math.round((view.progress / dare.goal) * 100)}%` }}
                   />
                 </span>
-                <p className="mt-0.5 font-ui text-[11.5px] font-bold text-walnut/70">{progress}</p>
+                <p className="mt-0.5 font-ui text-[11.5px] font-bold text-walnut/90">{progress}</p>
               </div>
             ) : null}
           </>
@@ -1952,28 +1975,30 @@ function CityRankBadge({ save }: { save: SaveData }) {
       {/* The plate (developer 2026-12-16, "make it more aesthetic"): a chef's toque on the top edge and the heading between two gold rules, on a tall window only. */}
       <Art
         name="icons-a/toque"
-        className="pointer-events-none absolute -top-[13px] left-1/2 z-10 h-[22px] w-[30px] -translate-x-1/2 [@media(max-height:699px)]:hidden"
+        className="kc-plate-hat pointer-events-none absolute -top-[13px] left-1/2 z-10 h-[22px] w-[30px] -translate-x-1/2 [@media(max-height:699px)]:hidden landx:-top-[25px] landx:h-[30px] landx:w-[42px]"
       />
       <PlateHeading className="[@media(max-height:699px)]:hidden" />
       <div className="flex items-center justify-between gap-1.5">
-        <p className="flex min-w-0 items-center whitespace-nowrap font-display text-[19px] leading-tight text-ivory [text-shadow:0_2px_0_rgb(52_26_8/0.7)] [@media(max-height:699px)]:text-[15px]">
+        <p className="flex min-w-0 items-center whitespace-nowrap font-display text-[19px] leading-tight text-ivory [text-shadow:0_2px_0_rgb(52_26_8/0.7)] [@media(max-height:699px)]:text-[15px] landx:[@media(min-height:700px)]:text-[26px]">
           <Art
             name="pieces/trophy"
             fallback={<span aria-hidden>🏆</span>}
-            className="mr-1 h-[22px] w-[22px] shrink-0 [@media(max-height:699px)]:h-[18px] [@media(max-height:699px)]:w-[18px]"
+            className="mr-1 h-[22px] w-[22px] max-[479px]:h-[18px] max-[479px]:w-[18px] shrink-0 [@media(max-height:699px)]:h-[18px] [@media(max-height:699px)]:w-[18px] landx:[@media(min-height:700px)]:mr-2 landx:[@media(min-height:700px)]:h-[36px] landx:[@media(min-height:700px)]:w-[36px]"
           />
           <span className="min-w-0 truncate">
-            #{c.rank} <span className="text-ivory/70">of {c.total}</span>
+            #{c.rank}{" "}
+            {/* a phone's plate has room for the place and the title, not for "of 50" too */}
+            <span className={cn("text-ivory/80", lead && "max-[479px]:sr-only")}>of {c.total}</span>
           </span>
           {lead ? (
             <>
               <span
                 aria-hidden
-                className="mx-2 hidden h-4 w-px shrink-0 bg-[#e9b54a]/50 [@media(min-height:600px)]:inline-block"
+                className="mx-2 max-[479px]:mx-1.5 hidden h-4 w-px shrink-0 bg-[#e9b54a]/50 [@media(min-height:600px)]:inline-block"
               />
               <span
                 data-testid="kitchen-chef-title"
-                className="hidden min-w-0 truncate font-script text-[15px] font-normal text-[#f3c65a] [@media(min-height:600px)]:inline"
+                className="hidden min-w-0 truncate font-script text-[15px] max-[479px]:text-[14px] font-normal text-[#f3c65a] [@media(min-height:600px)]:inline"
               >
                 {lead.title}
               </span>
@@ -2002,7 +2027,9 @@ function CityRankBadge({ save }: { save: SaveData }) {
             className="h-px w-3 shrink-0 bg-gradient-to-r from-transparent to-[#e9b54a]/60"
           />
           <span className="min-w-0 truncate whitespace-nowrap">
-            {chefCallName(chef)}: “{chef.dare}”
+            {chefCallName(chef)}
+            {/* the dare has no room on a phone's plate: the name alone, never half a sentence */}
+            <span className="max-[479px]:hidden">: “{chef.dare}”</span>
           </span>
           <span
             aria-hidden

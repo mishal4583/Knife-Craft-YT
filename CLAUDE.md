@@ -361,12 +361,14 @@ Release zip: the CONTENTS of `dist/` →
 - Use the existing primitives and look: warm painted kitchens, wood and
   paper, bundled locally. **RULE CHANGE (developer 2026-12-23, testers: "more cartoonish, less text, better fonts, beige not white"; plan
   `docs/planning/CARTOON-FIX-AND-VISUAL-HOOKS-PLAN-2026-12-23.md`):** the toon kit (`kc/toon/`, `toon-card` / `toon-btn` / `toon-row` / `toon-pic` / `toon-seg` in
-  `styles.css` and `toon.css`): beige parchment cards (never near-white: `cartoon-kit-qa` B, E), thick dark-brown outlines and a slab under every card and button; fonts
+  `styles.css` and `toon.css`): **off-white to cream cards, never flat beige and never pure white (RULE CHANGE developer 2026-12-25, their mock-ups; `cartoon-kit-qa` B, E)**, a thin caramel edge and a caramel slab under every card, a slab of its own colour under every button; fonts
   = **Lilita One** for headings, buttons, numbers and labels, Nunito for body text, Fraunces only on story pages, Caveat only for story pages and notes
   (`font-script`; the `font-hand` class now renders Nunito); button colour = role: green go, gold reward / collect / ad, orange spend / hire, red blocked,
   blue info, cream the quiet choice (`KButton` faces). A new screen uses the kit and the roles, and puts one picture, one number and one button before any sentence.
 - **Kit art** (developer 2026-12-23): the Codex kit pictures live in `public/toon/` (built by `scripts/make-toon-art.py` from `Kit Assets/`); a new screen takes them from `toon/Toon.tsx` (`toonArt`, `toonCssUrl` for CSS variables, `ToonScene` headers, `ToonSticker` empty states) or the emoji map (`KIT_PAINTINGS`), never a new emoji. Guard `toon-art-qa`.
 - Touch targets ≥ 48 px.
+- **After any change to a screen run `tools/e2e/designaudit.mjs`** on it at 1520x760, 844x390, 390x844 and 320x568 (developer 2026-12-25): no pale, cut, covered or cramped words, no
+  touching or uneven cards. Small words use `text-walnut/90`, `text-caramel`, `text-brick` or `text-moss`, never copper, tomato, sage or a paler brown.
 - **A to-do never asks for what the player does not have, nor uses words that read as another feature** (developer 2026-11-29: a dare's "5 Clean
   plates" read as washing up before washing up exists). A dare never says "plate", and a cutting grade is named as a grade. `task-gating-qa` reads
   every to-do of every level; a new to-do source or feature word is added there.

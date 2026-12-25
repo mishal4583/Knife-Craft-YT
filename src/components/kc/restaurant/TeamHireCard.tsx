@@ -31,7 +31,7 @@ export function TeamHireCard({
     <div data-testid="team-hire">
       <Panel tone="cream" className="p-3">
         <div className="flex items-center justify-between gap-2">
-          <p className="font-display text-[14.5px] uppercase tracking-[0.05em] text-copper">
+          <p className="font-display text-[14.5px] uppercase tracking-[0.05em] text-caramel">
             🧑‍🤝‍🧑 Hire your team
           </p>
           <InfoTip label="About your team">
@@ -61,7 +61,7 @@ export function TeamHireCard({
               </span>
               <span className="min-w-0 flex-1 font-ui text-[13.5px] font-bold leading-snug text-walnut-dark">
                 {o.name}
-                <span className="block text-[12px] font-semibold text-walnut/65">{o.job}</span>
+                <span className="block text-[12px] font-semibold text-walnut/90">{o.job}</span>
               </span>
               <div className="relative shrink-0">
                 <KButton

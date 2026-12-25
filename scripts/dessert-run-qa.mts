@@ -5,9 +5,14 @@ import assert from "node:assert/strict";
 import { existsSync, readFileSync, statSync } from "node:fs";
 import { createServer } from "vite";
 
+// Only the config's two path aliases (2026-12-25): with the whole vite.config.ts the server took 40 s to start here (Tailwind, the tsconfig scan, the
+// file watcher over the art folders) and the first import ran into vite's 60 s limit, so no check ran at all. Rules in plain TypeScript need none of it.
+const SRC = `${process.cwd()}/src`;
 const vite = await createServer({
-  configFile: "vite.config.ts",
-  server: { middlewareMode: true },
+  configFile: false,
+  resolve: { alias: { "@": SRC, "emoji-jsx": `${SRC}/lib/emoji-jsx` } },
+  server: { middlewareMode: true, hmr: false, ws: false, watch: null },
+  optimizeDeps: { noDiscovery: true, include: [] },
   appType: "custom",
   logLevel: "silent",
 });

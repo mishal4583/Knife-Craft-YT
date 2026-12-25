@@ -15,6 +15,10 @@ import {
   openSection,
   openShortcut,
 } from "./harness.mjs";
+import { fileURLToPath } from "node:url";
+
+/** Beside this file, whatever folder it is started from. */
+const OUT = fileURLToPath(new URL("./out/", import.meta.url));
 
 const SEEN = [
   "shop",
@@ -108,7 +112,7 @@ async function visit(size, name, go) {
   try {
     await go();
     await sleep(1300);
-    const shot = `out/pa-${size[0]}-${name}.png`;
+    const shot = `${OUT}pa-${size[0]}-${name}.png`;
     await page.screenshot({ path: shot });
     const m = await inspect();
     const fresh = bad.slice(before);
@@ -207,11 +211,15 @@ for (const size of SIZES) {
   await visit(size, "cleanliness", async () => {
     await page.evaluate(() => document.querySelector('[data-nav="kitchen"]')?.click());
     await sleep(700);
-    await page.evaluate(() => document.querySelector('[data-testid="minigames-shortcut"]')?.click());
+    await page.evaluate(() =>
+      document.querySelector('[data-testid="minigames-shortcut"]')?.click(),
+    );
     await sleep(500);
-    await page.evaluate(() => document.querySelector('[data-testid="minigames-tab-cleaning"]')?.click());
-  await new Promise((r) => setTimeout(r, 300));
-  await page.evaluate(() => document.querySelector('[data-testid="minigame-cleaning"]')?.click());
+    await page.evaluate(() =>
+      document.querySelector('[data-testid="minigames-tab-cleaning"]')?.click(),
+    );
+    await new Promise((r) => setTimeout(r, 300));
+    await page.evaluate(() => document.querySelector('[data-testid="minigame-cleaning"]')?.click());
   });
   // Inventory
   await visit(size, "inventory", async () => {

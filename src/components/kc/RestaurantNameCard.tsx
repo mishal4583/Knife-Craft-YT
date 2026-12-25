@@ -85,7 +85,7 @@ export function RestaurantNameField({
             }}
             className={cn(
               "toon-chip min-h-12 justify-center rounded-2xl px-2 text-[15px] leading-tight",
-              picked === choice && "!bg-[linear-gradient(180deg,#9be86a,#52bb3d)] text-[#1d3a0c]",
+              picked === choice && "!bg-[linear-gradient(180deg,#459f20,#22750f)] !text-[#fffbe8]",
             )}
           >
             {choice}
@@ -135,7 +135,7 @@ export function RestaurantNameCard({
         <button
           type="button"
           onClick={() => onSave(DEFAULT_RESTAURANT_NAME)}
-          className="press mt-3 min-h-12 w-full rounded-full font-display text-[15px] text-[var(--toon-ink)]/70 underline decoration-dotted underline-offset-4"
+          className="press mt-3 min-h-12 w-full rounded-full font-display text-[15px] text-[var(--toon-ink)]/90 underline decoration-dotted underline-offset-4"
         >
           Keep "{DEFAULT_RESTAURANT_NAME}"
         </button>

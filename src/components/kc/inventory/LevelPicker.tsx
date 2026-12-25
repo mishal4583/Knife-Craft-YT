@@ -105,7 +105,7 @@ export function LevelPicker({
                     t.current
                       ? "border-[#3f9a2e] bg-[#eaf6dc] shadow-[0_0_0_2px_rgba(63,122,46,.35),0_3px_0_#2f6a1f]"
                       : t.open
-                        ? "border-[#e0b660] bg-[linear-gradient(#fbf0d2,#fbeecb)] shadow-[0_3px_0_#c99a40] active:translate-y-[2px] active:shadow-none"
+                        ? "border-[#e0b660] bg-[linear-gradient(#fefbee,#fbeecb)] shadow-[0_3px_0_#c99a40] active:translate-y-[2px] active:shadow-none"
                         : "cursor-default border-[#dccdb0] bg-[#efe3cb] text-[#8a7357]"
                   }`}
                 >

@@ -14,7 +14,7 @@ export function Eyebrow({ children, dark }: { children: ReactNode; dark?: boolea
     <p
       className={cn(
         "font-display text-[13.5px] uppercase tracking-[0.05em]",
-        dark ? "text-gold" : "text-copper",
+        dark ? "text-gold" : "text-caramel",
       )}
     >
       {children}
@@ -57,7 +57,7 @@ export function Bar({
 export function Row({ label, value }: { label: string; value: ReactNode }) {
   return (
     <div className="flex items-baseline justify-between gap-3 py-1">
-      <span className="font-ui text-[12.5px] font-bold text-walnut/70">{label}</span>
+      <span className="font-ui text-[12.5px] font-bold text-walnut/90">{label}</span>
       <span className="text-right font-display text-[15.5px] text-walnut-dark">{value}</span>
     </div>
   );
@@ -177,7 +177,7 @@ function compactUsd(cents: number): string {
 /** Legend chips for MoneyBars. */
 export function MoneyLegend() {
   return (
-    <div className="mt-1 flex flex-wrap justify-center gap-x-3 gap-y-1 font-display text-[13px] text-walnut/70">
+    <div className="mt-1 flex flex-wrap justify-center gap-x-3 gap-y-1 font-display text-[13px] text-walnut/90">
       {(
         [
           ["revenue", "Revenue"],
@@ -222,9 +222,9 @@ export function StackedBar({ segments }: { segments: Segment[] }) {
               className="inline-block h-2.5 w-2.5 shrink-0 rounded-sm"
               style={{ background: s.color }}
             />
-            <span className="min-w-0 flex-1 font-bold text-walnut/75">{s.label}</span>
+            <span className="min-w-0 flex-1 font-bold text-walnut/90">{s.label}</span>
             <span className="font-extrabold text-walnut-dark">{formatUsd(s.value)}</span>
-            <span className="w-9 text-right font-bold text-walnut/50">
+            <span className="w-9 text-right font-bold text-walnut/90">
               {Math.round((s.value / total) * 100)}%
             </span>
           </div>

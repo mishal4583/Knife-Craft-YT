@@ -44,7 +44,7 @@ export function MapCleanerHire({
           className="rounded-2xl border border-walnut-dark/30 bg-ivory/95 p-2 shadow-lift"
           data-testid="map-cleaners-tray"
         >
-          <p className="px-1 font-display text-[13px] uppercase tracking-wide text-walnut/70">
+          <p className="px-1 font-display text-[13px] uppercase tracking-wide text-walnut/90">
             Cleaners · {formatUsd(wage)}/h · {hours}h left today
           </p>
           <div className="mt-1 flex gap-1.5">
@@ -92,7 +92,7 @@ export function MapCleanerHire({
             ))}
           </div>
           {say ? (
-            <p className="mt-1 px-1 font-ui text-[12px] font-bold text-copper" role="status">
+            <p className="mt-1 px-1 font-ui text-[12px] font-bold text-caramel" role="status">
               {say}
             </p>
           ) : null}

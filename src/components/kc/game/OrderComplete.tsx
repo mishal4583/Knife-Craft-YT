@@ -60,7 +60,7 @@ export function OrderComplete({
         ref={cardRef}
         className="kc-fit anim-pop w-[82%] p-6 text-center land:max-w-[560px]"
       >
-        <p className="font-ui text-[11px] font-extrabold uppercase tracking-[0.24em] text-copper">
+        <p className="font-ui text-[11px] font-extrabold uppercase tracking-[0.24em] text-caramel">
           Order Complete
         </p>
         <p className="mt-1 font-display text-[24px] font-black tracking-tight text-walnut-dark">
@@ -72,14 +72,14 @@ export function OrderComplete({
         </p>
         {bookNote}
         {isBest ? (
-          <p className="mt-2 font-ui text-[11px] font-extrabold uppercase tracking-[0.2em] text-copper">
+          <p className="mt-2 font-ui text-[11px] font-extrabold uppercase tracking-[0.2em] text-caramel">
             ✦ Your best plate yet
           </p>
         ) : null}
         {rewardCoins > 0 ? (
           <p className="mt-3 font-hand text-[20px] text-olive">{formatUsdChange(rewardCoins)}</p>
         ) : (
-          <p className="mt-3 font-hand text-[16px] text-walnut/55">
+          <p className="mt-3 font-hand text-[16px] text-walnut/90">
             replayed for the love of cutting
           </p>
         )}

@@ -145,10 +145,10 @@ export function PrepRush({ go }: { go: (s: ScreenId) => void }) {
             <p className="mt-2 font-display text-[30px] leading-tight text-[var(--toon-ink)]">
               Prep Rush
             </p>
-            <p className="mt-1 font-hand text-[16px] leading-snug text-walnut/70">
+            <p className="mt-1 font-hand text-[16px] leading-snug text-walnut/90">
               Ingredients ride the belt — swipe through them before they fall off the end.
             </p>
-            <ul className="mt-3 space-y-1.5 text-left font-display text-[15px] text-[var(--toon-ink)] [&>li]:rounded-2xl [&>li]:border-[3px] [&>li]:border-[var(--toon-outline)] [&>li]:bg-[#fdf0cf] [&>li]:px-3 [&>li]:py-1.5 [&>li]:shadow-[0_2px_0_var(--toon-outline)]">
+            <ul className="mt-3 space-y-1.5 text-left font-display text-[15px] text-[var(--toon-ink)] [&>li]:rounded-2xl [&>li]:border-[3px] [&>li]:border-[var(--toon-outline)] [&>li]:bg-[#fff8e4] [&>li]:px-3 [&>li]:py-1.5 [&>li]:shadow-[0_2px_0_var(--toon-outline)]">
               <li>🔪 Swipe through the middle for a clean cut (+{PREP_RUSH.POINTS.CLEAN})</li>
               <li>👆 A tap cuts too, just not cleanly</li>
               <li>
@@ -208,10 +208,10 @@ export function PrepRush({ go }: { go: (s: ScreenId) => void }) {
             >
               {result.stats.score}
             </p>
-            <p className="font-hand text-[15px] text-walnut/65" data-testid="rush-best">
+            <p className="font-hand text-[15px] text-walnut/90" data-testid="rush-best">
               {result.isNew ? "🏆 New best this session!" : `Best this session: ${result.best}`}
             </p>
-            <div className="mt-3 grid grid-cols-2 gap-2 font-display text-[15px] text-[var(--toon-ink)] [&>span]:rounded-2xl [&>span]:border-[3px] [&>span]:border-[var(--toon-outline)] [&>span]:!bg-[#fdf0cf] [&>span]:shadow-[0_2px_0_var(--toon-outline)]">
+            <div className="mt-3 grid grid-cols-2 gap-2 font-display text-[15px] text-[var(--toon-ink)] [&>span]:rounded-2xl [&>span]:border-[3px] [&>span]:border-[var(--toon-outline)] [&>span]:!bg-[#fff8e4] [&>span]:shadow-[0_2px_0_var(--toon-outline)]">
               <span className="rounded-xl bg-ivory/70 py-1.5">
                 🥗 {result.stats.prepared} prepared
               </span>

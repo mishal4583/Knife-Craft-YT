@@ -1,7 +1,7 @@
 // The Inventory section (bottom bar → Inventory) in the built game:
 //   1. the bottom bar is Kitchen · Market · Restaurant (developer 2026-10-15, 5db9451) and
 //      Inventory opens from the Kitchen's Inventory shortcut; Business has no Inventory tab;
-//   2. the screen shows the save as it is: header, wallet, "Fridge: Commercial · N / 80 units",
+//   2. the screen shows the save as it is: header, wallet, "Fridge: Commercial · N / 100 units",
 //      Total Stock / Running Low / Expiring Soon / Ready to Cook cards, the physical fridge;
 //   3. Needs Attention: the expired cheddar, the basil spoiling tonight and the low tomato appear,
 //      most urgent first; the healthy potato and apple do not;
@@ -94,7 +94,10 @@ const nav = await page.evaluate(() =>
 check(
   // Developer 2026-10-15 (5db9451): Inventory, Business and Progress left the bottom bar.
   "1a the bottom bar: Kitchen · Market · Restaurant",
-  nav.map((n) => n.replace(/^[^A-Za-z]+/, "")).join() === "Kitchen,Market,Restaurant",
+  nav
+    .filter((n) => !/^(Later|Show me)/.test(n)) // a tip's own two buttons
+    .map((n) => n.replace(/^[^A-Za-z]+/, ""))
+    .join() === "Kitchen,Market,Restaurant",
   nav,
 );
 const before = await readSave(page);
@@ -134,11 +137,11 @@ const card = (id) =>
     id,
   );
 check(
-  "2a header, wallet and the save's fridge: Fridge: Commercial · 38.25 / 80 units",
+  "2a header, wallet and the save's fridge: Fridge: Commercial · 38.25 / 100 units",
   /Inventory/.test(t) &&
     /\$2,500\.00/.test(t) &&
     /Fridge: Commercial/.test(pill) &&
-    pill.includes(`${used} / 80 units`),
+    pill.includes(`${used} / 100 units`),
   { pill },
 );
 const stockCard = await card("summary-stock");
@@ -150,11 +153,11 @@ const value = Object.values(STOCK).reduce((n, e) => n + Math.round(e.quantity * 
 // (was "Total Stock … units / $x stock value", "Running Low N items", …); the units are on the
 // fridge pill above.
 check(
-  "2b summary tiles: stock value, running low, expire soon, dishes ready (x / 48)",
+  "2b summary tiles: stock value, running low, expire soon, dishes ready (x / the menu's size)",
   stockCard.includes(`$${(value / 100).toFixed(2)} stock value`) &&
     /\d+ running low/.test(lowCard) &&
     /[1-9]\d* expire soon/.test(expCard) &&
-    /\d+ \/ 48 dishes ready/.test(readyCard),
+    /\d+ \/ \d+ dishes ready/.test(readyCard),
   { stockCard, lowCard, expCard, readyCard },
 );
 check(
@@ -299,15 +302,16 @@ check(
   { focused },
 );
 await openInventory();
-await clickButton(page, /^Upgrade Refrigerator →$/);
+await clickButton(page, /^Upgrade Refrigerator →/);
 await sleep(800);
 t = await flat();
 const s2 = await readSave(page);
 check(
   "6b Upgrade Refrigerator opens Business → Equipment and buys nothing",
-  /Refrigerators/.test(t) &&
+  /Refrigerators/i.test(t) &&
     /Professional Refrigerator/.test(t) &&
     essentials(s2) === essentials(s0),
+  t.slice(0, 700),
 );
 await openInventory();
 await clickButton(page, /^View Business Performance →$/);
@@ -315,8 +319,9 @@ await sleep(800);
 t = await flat();
 check(
   "6c View Business Performance opens Business → Overview",
-  // The overview since the developer's 2026-10-15 layout: "Restaurant today" + "Business figures".
-  /Restaurant today/i.test(t) && /Business figures/i.test(t),
+  // The overview since the developer's 2026-10-15 layout: "Your restaurant today" and the rank under it.
+  /Your restaurant today/i.test(t) && /Restaurant rank/i.test(t),
+  t.slice(0, 700),
 );
 
 // ---------- 6d. Supplies: every other kind of stock ----------

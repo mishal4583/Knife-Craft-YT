@@ -68,11 +68,11 @@ export function KitchenHelpers({
     <Panel className="p-4">
       <div data-testid="kitchen-helpers">
         <Eyebrow>🔪 Kitchen helpers</Eyebrow>
-        <p className="mt-1 font-hand text-[15px] leading-snug text-walnut/65">
+        <p className="mt-1 font-hand text-[15px] leading-snug text-walnut/90">
           🔁 One-time hire · 🍳 helps every recipe · no wages
         </p>
         {message ? (
-          <p className="mt-1 font-hand text-[16px] text-copper" aria-live="polite">
+          <p className="mt-1 font-hand text-[16px] text-caramel" aria-live="polite">
             {message}
           </p>
         ) : null}

@@ -1,3 +1,4 @@
+import { LandscapeBackdrop } from "@/components/kc/game/LandscapeBackdrop";
 import { useEscapeClose } from "../common/useEscapeClose";
 import { RESTAURANT_MODE } from "@/game/config/restaurantMode";
 import { useUnlockText } from "../navLevel";
@@ -71,8 +72,8 @@ const FRESHNESS_LABEL: Record<PerishabilityState, string> = {
 const STATUS_PILL: Record<"sage" | "gold" | "copper" | "tomato", string> = {
   sage: "border-olive/30 bg-sage/20 text-olive",
   gold: "border-gold/45 bg-gold/20 text-walnut-dark",
-  copper: "border-copper/40 bg-copper/15 text-copper",
-  tomato: "border-tomato/40 bg-tomato/12 text-tomato",
+  copper: "border-copper/40 bg-copper/15 text-caramel",
+  tomato: "border-tomato/40 bg-tomato/12 text-brick",
 };
 
 /** A stock amount in the player's measure (Settings → Weights): "0.6 lb", "0.27 kg", "1 loaf". */
@@ -184,7 +185,7 @@ function SummaryCard({
         <span className="block truncate font-display text-[18px] font-black leading-tight text-walnut-dark tabular-nums">
           {value}
         </span>
-        <span className="block truncate font-display text-[14px] leading-tight text-walnut/65">
+        <span className="block font-display text-[14px] leading-[1.1] text-walnut/90 max-[359px]:text-[12.5px]">
           {label}
         </span>
       </span>
@@ -308,7 +309,7 @@ function AttentionGroup({
           <button
             type="button"
             onClick={() => setAll((v) => !v)}
-            className="press col-span-3 h-12 w-full rounded-[12px] font-display text-[14.5px] text-copper"
+            className="press col-span-3 h-12 w-full rounded-[12px] font-display text-[14.5px] text-caramel"
           >
             {all ? "Show fewer" : `View all ${group.items.length} →`}
           </button>
@@ -372,11 +373,11 @@ function StockCard({
           <span className="min-w-0 flex-1">
             <FreshBar item={item} />
           </span>
-          <span className="shrink-0 font-display text-[14px] text-walnut/65 tabular-nums">
+          <span className="shrink-0 font-display text-[14px] text-walnut/90 tabular-nums">
             {item.daysRemaining <= 0 ? "🗑️" : `⏳ ${item.daysRemaining}d`}
           </span>
         </span>
-        <span className="font-ui text-[12px] font-bold text-walnut/65" aria-hidden>
+        <span className="font-ui text-[12px] font-bold text-walnut/90" aria-hidden>
           {item.todayRequirement !== undefined
             ? `🍽️ ≈ ${approx(item.todayRequirement, item)}`
             : menuOpensAt !== null
@@ -397,7 +398,7 @@ function StockCard({
 function DetailRow({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div className="flex items-baseline justify-between gap-3 border-b border-walnut/10 py-1.5 last:border-b-0">
-      <span className="font-ui text-[12.5px] font-bold text-walnut/60">{label}</span>
+      <span className="font-ui text-[12.5px] font-bold text-walnut/90">{label}</span>
       <span className="text-right font-display text-[15.5px] text-walnut-dark tabular-nums">
         {children}
       </span>
@@ -452,7 +453,7 @@ function DetailSheet({
             </p>
             <div className="mt-0.5 flex flex-wrap items-center gap-1.5">
               <StatusPill status={item.status} />
-              <span className="font-ui text-[12px] font-bold text-walnut/60">{item.category}</span>
+              <span className="font-ui text-[12px] font-bold text-walnut/90">{item.category}</span>
             </div>
           </div>
           <button
@@ -473,7 +474,7 @@ function DetailSheet({
           </DetailRow>
           <div className="border-b border-walnut/10 py-1.5">
             <div className="flex items-baseline justify-between">
-              <span className="font-ui text-[12.5px] font-bold text-walnut/60">Freshness</span>
+              <span className="font-ui text-[12.5px] font-bold text-walnut/90">Freshness</span>
               <span className="font-display text-[15.5px] text-walnut-dark">
                 {FRESHNESS_LABEL[item.freshnessState]}
               </span>
@@ -499,23 +500,23 @@ function DetailSheet({
             </>
           ) : null}
         </div>
-        <p className="mt-2 font-display text-[14.5px] uppercase tracking-[0.05em] text-walnut/60">
+        <p className="mt-2 font-display text-[14.5px] uppercase tracking-[0.05em] text-walnut/90">
           Used by
         </p>
         {item.menuUses.length > 0 ? (
-          <ul className="mt-0.5 list-disc pl-5 font-hand text-[15px] leading-snug text-walnut/75">
+          <ul className="mt-0.5 list-disc pl-5 font-hand text-[15px] leading-snug text-walnut/90">
             {item.menuUses.slice(0, 6).map((d) => (
               <li key={d}>{d}</li>
             ))}
             {item.menuUses.length > 6 ? <li>+{item.menuUses.length - 6} more</li> : null}
           </ul>
         ) : (
-          <p className="font-hand text-[15px] text-walnut/65">
+          <p className="font-hand text-[15px] text-walnut/90">
             {menuOpensAt !== null ? `🔒 Menu opens ${u.when(menuOpensAt)}` : "Not on today's menu"}
           </p>
         )}
         {item.todayRequirement !== undefined ? (
-          <p className="mt-1 flex items-center gap-1.5 font-hand text-[14px] leading-snug text-walnut/55">
+          <p className="mt-1 flex items-center gap-1.5 font-hand text-[14px] leading-snug text-walnut/90">
             📊 Today's requirement
             <InfoTip label="About today's requirement">
               What today's customers are expected to order, spread over your active menu.
@@ -681,6 +682,7 @@ export function InventoryScreen({
   return (
     <div className="relative h-full w-full overflow-hidden bg-cream">
       <div className="absolute inset-0 bg-[radial-gradient(90%_50%_at_50%_0%,rgba(216,168,78,0.22),transparent_60%)]" />
+      <LandscapeBackdrop section="inventory" wash="page" />
       <div className="relative h-full overflow-y-auto no-scrollbar pb-28" data-testid="inventory">
         <ScreenHeader
           title="Inventory"
@@ -740,7 +742,7 @@ export function InventoryScreen({
                 }}
                 className={cn(
                   "press relative isolate flex h-[76px] items-end overflow-hidden rounded-[18px] border-2 bg-walnut-dark px-2.5 pb-1.5 text-left text-ivory shadow-soft",
-                  kind === k.id ? "border-gold" : "border-walnut/20 opacity-80",
+                  kind === k.id ? "border-gold" : "border-walnut/20",
                 )}
               >
                 {/* The stockroom picture is the tab (developer 2026-10-23: pictures, less text). */}
@@ -748,7 +750,10 @@ export function InventoryScreen({
                   src={`${import.meta.env.BASE_URL}inventory/${stockArt(k.id)}`}
                   alt=""
                   aria-hidden="true"
-                  className="absolute inset-0 -z-10 h-full w-full select-none object-cover object-[center_54%]"
+                  className={cn(
+                    "absolute inset-0 -z-10 h-full w-full select-none object-cover object-[center_54%]",
+                    kind === k.id ? "" : "opacity-60",
+                  )}
                   draggable={false}
                 />
                 <span
@@ -849,7 +854,7 @@ export function InventoryScreen({
                       <span className="block font-display text-[15px] text-walnut-dark">
                         No menu yet
                       </span>
-                      <span className="block font-ui text-[12px] font-bold text-walnut/65">
+                      <span className="block font-ui text-[12px] font-bold text-walnut/90">
                         {u.badge(menuOpensAtLevel)}
                       </span>
                     </span>
@@ -920,7 +925,7 @@ export function InventoryScreen({
               {view.items.length === 0 ? (
                 <Panel className="p-4 text-center">
                   <ToonSticker art="empty-basket" className="mb-1" />
-                  <p className="font-hand text-[16px] leading-snug text-walnut/65">
+                  <p className="font-hand text-[16px] leading-snug text-walnut/90">
                     Your fridge is empty. Buy ingredients from the Market to start serving Business
                     orders.
                   </p>
@@ -948,7 +953,7 @@ export function InventoryScreen({
                   </div>
                   {view.mostNeeded.length > 0 ? (
                     <>
-                      <p className="mt-2 font-display text-[14.5px] uppercase tracking-[0.05em] text-walnut/60">
+                      <p className="mt-2 font-display text-[14.5px] uppercase tracking-[0.05em] text-walnut/90">
                         Most needed ingredients
                       </p>
                       <div className="mt-1 flex flex-wrap gap-2" data-testid="most-needed">
@@ -965,16 +970,16 @@ export function InventoryScreen({
                               <IngredientIcon id={n.id} fallback={INGREDIENT_EMOJI[n.id]} />
                             </span>
                             {INGREDIENTS[n.id].name}
-                            <span className="text-walnut/55">· {n.blocks}</span>
+                            <span className="text-walnut/90">· {n.blocks}</span>
                           </button>
                         ))}
                       </div>
-                      <p className="mt-1 font-hand text-[13px] text-walnut/55">
+                      <p className="mt-1 font-hand text-[13px] text-walnut/90">
                         🍽️ = dishes waiting · tap to restock
                       </p>
                     </>
                   ) : s.menuDishes > 0 ? (
-                    <p className="mt-2 font-hand text-[14px] text-walnut/65">
+                    <p className="mt-2 font-hand text-[14px] text-walnut/90">
                       Every dish on your menu can be made from stock.
                     </p>
                   ) : null}
@@ -1008,7 +1013,7 @@ export function InventoryScreen({
                       </button>
                     ))}
                   </div>
-                  <label className="mt-2 flex items-center justify-end gap-2 font-display text-[14.5px] text-walnut/70">
+                  <label className="mt-2 flex items-center justify-end gap-2 font-display text-[14.5px] text-walnut/90">
                     Sort by
                     <select
                       id="inventory-sort"
@@ -1035,7 +1040,7 @@ export function InventoryScreen({
                         />
                       ))
                     ) : (
-                      <p className="col-span-2 py-2 text-center font-hand text-[15px] text-walnut/60">
+                      <p className="col-span-2 py-2 text-center font-hand text-[15px] text-walnut/90">
                         {view.items.length === 0
                           ? "Nothing in stock yet."
                           : `No ${filter.toLowerCase()} in stock.`}
@@ -1075,14 +1080,14 @@ export function InventoryScreen({
                       key={stat.label}
                       className="min-w-0 rounded-[14px] border border-walnut/10 bg-ivory/60 px-2.5 py-2"
                     >
-                      <p className="truncate font-display text-[13.5px] uppercase tracking-[0.05em] text-walnut/60">
+                      <p className="truncate font-display text-[13.5px] uppercase tracking-[0.05em] text-walnut/90">
                         <span aria-hidden>{stat.icon}</span> {stat.label}
                       </p>
                       <p className="truncate font-display text-[16.5px] font-black leading-tight text-walnut-dark">
                         {stat.value}
                       </p>
                       {stat.sub ? (
-                        <p className="truncate font-hand text-[13px] leading-tight text-walnut/60">
+                        <p className="truncate font-hand text-[13px] leading-tight text-walnut/90">
                           {stat.sub}
                         </p>
                       ) : null}
@@ -1113,7 +1118,7 @@ export function InventoryScreen({
               </div>
             </>
           )}
-          <p className="px-4 pb-2 text-center font-hand text-[15px] text-walnut/45">
+          <p className="px-4 pb-2 text-center font-hand text-[15px] text-walnut/90">
             👀 View only · 🛒 buy in Market · ❄️ fridge in Equipment
           </p>
         </div>

@@ -568,7 +568,7 @@ function Round({
           testId="fc-timer"
           className={cn(
             "h-12 min-w-0 flex-1 font-display text-[19px] tabular-nums",
-            low ? "text-tomato" : "text-ivory",
+            low ? "text-[#ffb09c]" : "text-ivory",
           )}
         >
           {hasClock ? (
@@ -945,7 +945,7 @@ function Round({
             <>
               {isSort && throwOut.length > 0 ? (
                 <div className="mt-2" data-testid="fc-tonight">
-                  <p className="font-ui text-[11.5px] font-bold text-walnut/70">
+                  <p className="font-ui text-[11.5px] font-bold text-walnut/90">
                     Closing throws out tonight:
                   </p>
                   <p className="mt-0.5 flex flex-wrap items-center justify-center gap-1">

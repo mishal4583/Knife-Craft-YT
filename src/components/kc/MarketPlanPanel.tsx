@@ -124,8 +124,11 @@ export function MarketPlanPanel({
     <div data-testid="market-plan" ref={ref}>
       <Panel tone="cream" className="p-3">
         <div className="flex items-center justify-between gap-2">
-          <p className="font-display text-[19px] leading-none text-[var(--toon-ink)]">
-            🗓️ Plan ahead
+          <p className="bz-ribbon-dark -ml-1 inline-flex items-center gap-2 px-4 py-2 font-display text-[21px] leading-none landx:text-[25px]">
+            <span aria-hidden className="text-[1.15em]">
+              🗓️
+            </span>
+            Plan ahead
           </p>
           <InfoTip label="About Plan ahead">
             What your next services need that the fridge doesn't have — today's menu first, only as
@@ -148,7 +151,10 @@ export function MarketPlanPanel({
           ) : null}
         </div>
         {focused ? (
-          <p className="mt-1 font-display text-[14.5px] text-copper" data-testid="market-plan-hint">
+          <p
+            className="mt-1 font-display text-[14.5px] text-caramel"
+            data-testid="market-plan-hint"
+          >
             👉 Tap Buy all, then ↩ Back to the Pre-Service Check.
           </p>
         ) : null}
@@ -203,7 +209,7 @@ export function MarketPlanPanel({
                 return (
                   <li
                     key={row.ingredientId}
-                    className="toon-row"
+                    className="toon-row max-[359px]:flex-wrap"
                     data-tone={row.forToday ? undefined : "dim"}
                     data-plan-ingredient={row.ingredientId}
                     data-plan-day={row.firstDay}
@@ -214,7 +220,7 @@ export function MarketPlanPanel({
                         fallback={INGREDIENT_EMOJI[row.ingredientId]}
                       />
                     </span>
-                    <div className="min-w-0 flex-1">
+                    <div className="min-w-0 flex-1 max-[359px]:basis-[62%]">
                       <p className="toon-row-title">
                         {INGREDIENTS[row.ingredientId].name}
                         <span
@@ -222,7 +228,7 @@ export function MarketPlanPanel({
                             "ml-1.5 inline-block whitespace-nowrap rounded-full border-2 border-[var(--toon-outline)] px-1.5 py-[1px] align-middle font-display text-[11px] uppercase tracking-wide",
                             row.forToday
                               ? "bg-[#ffb347] text-[var(--toon-ink)]"
-                              : "bg-[#f3dcab] text-[var(--toon-ink)]/70",
+                              : "bg-[#fdf5df] text-[var(--toon-ink)]/90",
                           )}
                         >
                           {row.forToday
@@ -235,11 +241,11 @@ export function MarketPlanPanel({
                         {count ? ` (${count})` : ""}
                       </p>
                     </div>
-                    <div className="relative shrink-0">
+                    <div className="relative shrink-0 max-[359px]:w-full">
                       <KButton
                         size="sm"
                         variant="orange"
-                        className="h-auto min-h-12 shrink-0 px-3 py-1 leading-tight"
+                        className="h-auto min-h-12 shrink-0 px-3 py-1 leading-tight max-[359px]:w-full"
                         onClick={() => buy(row)}
                       >
                         <span className="block">
@@ -275,15 +281,19 @@ export function MarketPlanPanel({
             {purchaseIngredients ? (
               <KButton
                 full
-                variant={affordable ? "orange" : "cream"}
-                className="mt-2 min-h-12"
+                // green: the one tap that finishes the shopping (the developer's picture, 2026-12-25); one row's Buy stays orange
+                variant={affordable ? "green" : "cream"}
+                className="mt-3 min-h-[56px] rounded-full text-[19px] ring-2 ring-[#f0b440] ring-offset-2 ring-offset-[#fff3d8]"
                 onClick={buyAll}
               >
+                <span aria-hidden className="mr-1.5 text-[1.3em] leading-none">
+                  🧺
+                </span>
                 Buy all · {formatUsd(plan.totalCost)}
               </KButton>
             ) : null}
             {!affordable ? (
-              <p className="mt-1 text-center font-ui text-[12px] font-bold text-copper">
+              <p className="mt-1 text-center font-ui text-[12px] font-bold text-caramel">
                 You have {formatUsd(save.credits)} — buy today's first.
               </p>
             ) : null}
@@ -291,7 +301,7 @@ export function MarketPlanPanel({
         )}
         {plan.noRoomToday.length > 0 ? (
           <p
-            className="mt-1 font-ui text-[12px] font-bold text-copper"
+            className="mt-1 font-ui text-[12px] font-bold text-caramel"
             data-testid="market-plan-no-room-today"
           >
             ⚠️ No fridge room: {plan.noRoomToday.map((id) => INGREDIENTS[id].name).join(", ")}{" "}
@@ -301,7 +311,7 @@ export function MarketPlanPanel({
           </p>
         ) : null}
         {plan.noRoom.length > plan.noRoomToday.length && plan.rows.length > 0 ? (
-          <p className="mt-1 font-ui text-[12px] font-bold text-walnut/60">
+          <p className="mt-1 font-ui text-[12px] font-bold text-walnut/90">
             ⏳ Later, no room:{" "}
             {/* Emoji, the names on hover (developer 2026-10-23: no long lists). */}
             {plan.noRoom

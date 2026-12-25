@@ -36,7 +36,7 @@ export function Hat() {
     <svg className="oc-hat" viewBox="0 0 120 84" aria-hidden="true" focusable="false">
       <path
         d="M22 52c-14-2-20-16-12-26 7-9 19-9 26-3 3-12 15-19 27-17 11 2 19 9 21 19 11-4 23 3 24 14 1 9-6 16-15 17v18H28V52Z"
-        fill="#f3e7bc"
+        fill="#fffdf6"
         stroke="#d9cdb4"
         strokeWidth="2.2"
         strokeLinejoin="round"
@@ -44,7 +44,7 @@ export function Hat() {
       <path d="M30 56h62" stroke="#e5dcc6" strokeWidth="2" fill="none" />
       <path
         d="M30 70h62v8c0 2-2 4-4 4H34c-2 0-4-2-4-4v-8Z"
-        fill="#eed8a0"
+        fill="#f4ecd8"
         stroke="#d9cdb4"
         strokeWidth="2"
       />

@@ -84,7 +84,7 @@ export function CityRankHero({ save }: { save: SaveData }) {
       <div className="relative grid grid-cols-[auto_1fr] items-center gap-x-3 @min-[560px]:grid-cols-[auto_1fr_auto]">
         <PIcon name="pieces/trophy" fallback="🏆" size={64} />
         <div className="min-w-0">
-          <p className="font-display text-[34px] leading-tight text-[#fff1cf] [text-shadow:0_3px_0_#2a1204]">
+          <p className="font-display text-[34px] leading-tight text-[#fff4dc] [text-shadow:0_3px_0_#2a1204]">
             #{c.rank} <span className="text-[17.5px] text-ivory/75">of {c.total}</span>
           </p>
           <p className="font-hand text-[17px] text-gold/90">
@@ -163,7 +163,7 @@ export function CityLeaderboard({ save }: { save: SaveData }) {
         title="City restaurant guide"
         icon={<PIcon name="icons-a/skyline" fallback="🏙️" size={26} />}
       >
-        <p className="font-hand text-[15px] leading-snug text-walnut/70">
+        <p className="font-hand text-[15px] leading-snug text-walnut/90">
           Happy guests, games, dares and upgrades build your reputation. #1 needs all{" "}
           {LAST_CAMPAIGN_LEVEL} levels too.
         </p>
@@ -173,7 +173,7 @@ export function CityLeaderboard({ save }: { save: SaveData }) {
             return (
               <li key={row.rival?.id ?? "you"}>
                 {gap ? (
-                  <p className="py-0.5 text-center font-ui text-[12px] font-bold text-walnut/40">
+                  <p className="py-0.5 text-center font-ui text-[12px] font-bold text-walnut/90">
                     ⋯
                   </p>
                 ) : null}
@@ -183,7 +183,7 @@ export function CityLeaderboard({ save }: { save: SaveData }) {
                     row.player
                       ? "pg-you"
                       : row.rank <= 3
-                        ? "border border-[#ecd9b3] bg-[#f0d6ab]"
+                        ? "border border-[#ecd9b3] bg-[#fbf1e0]"
                         : "",
                   )}
                   data-city-rank={row.rank}
@@ -218,7 +218,7 @@ export function CityLeaderboard({ save }: { save: SaveData }) {
                     <span
                       className={cn(
                         "block truncate font-ui text-[12px] font-bold leading-tight",
-                        row.rival ? "text-walnut/55" : "font-hand text-[15px] italic text-copper",
+                        row.rival ? "text-walnut/90" : "font-hand text-[15px] italic text-caramel",
                       )}
                     >
                       {row.rival ? `${row.rival.cuisine} · ${row.rival.district}` : "That's you"}
@@ -300,9 +300,9 @@ export function ChefTitleCard({ save }: { save: SaveData }) {
       {goal && goal.next ? (
         <div className="mt-2" data-testid="chef-title-goal">
           <GlossBar fraction={goal.fraction} label="Progress to the next title" />
-          <p className="mt-1 font-ui text-[12.5px] font-bold text-walnut/75">
+          <p className="mt-1 font-ui text-[12.5px] font-bold text-walnut/90">
             {identityProgressText(save, goal)} to{" "}
-            <span className="text-copper">{goal.next.title}</span>
+            <span className="text-caramel">{goal.next.title}</span>
           </p>
         </div>
       ) : (
@@ -312,7 +312,7 @@ export function ChefTitleCard({ save }: { save: SaveData }) {
       )}
       {bestPlateOf(save) > 0 || chefRecordOf(save).fastestMs > 0 ? (
         <p
-          className="mt-2 font-ui text-[12.5px] font-bold text-walnut/70"
+          className="mt-2 font-ui text-[12.5px] font-bold text-walnut/90"
           data-testid="chef-title-records"
         >
           {[
@@ -335,8 +335,8 @@ export function ChefTitleCard({ save }: { save: SaveData }) {
             className={cn(
               "inline-flex min-h-8 items-center gap-1 rounded-full border px-2.5 py-1 font-display text-[13px]",
               s.tier > 0
-                ? "border-[#e2b24a] bg-[linear-gradient(180deg,#fff0b8,#fbd978)] text-walnut-dark"
-                : "border-walnut/15 bg-ivory/60 text-walnut/55",
+                ? "border-[#e2b24a] bg-[linear-gradient(180deg,#fffaf0,#fbd978)] text-walnut-dark"
+                : "border-walnut/15 bg-ivory/60 text-walnut/90",
             )}
           >
             <PIcon
@@ -345,7 +345,7 @@ export function ChefTitleCard({ save }: { save: SaveData }) {
               size={18}
             />
             {s.identity.name}
-            <span aria-label={`${s.tier} of 4`} className="text-copper">
+            <span aria-label={`${s.tier} of 4`} className="text-caramel">
               {s.tier > 0 ? "★".repeat(s.tier) : "–"}
             </span>
           </span>
@@ -401,14 +401,15 @@ export function PrestigeCard({ save }: { save: SaveData }) {
           >
             {p.tier.name}
           </p>
-          <p className="font-hand text-[16px] leading-snug text-walnut/70">{p.tier.feel}</p>
+          <p className="font-hand text-[16px] leading-snug text-walnut/90">{p.tier.feel}</p>
         </div>
       </div>
       {p.next ? (
         <div className="mt-2" data-testid="prestige-goal">
           <GlossBar fraction={p.fraction} label="Progress to the next prestige" />
-          <p className="mt-1 font-ui text-[12.5px] font-bold text-walnut/75">
-            {p.points} of {p.next.from} points to <span className="text-copper">{p.next.name}</span>
+          <p className="mt-1 font-ui text-[12.5px] font-bold text-walnut/90">
+            {p.points} of {p.next.from} points to{" "}
+            <span className="text-caramel">{p.next.name}</span>
           </p>
         </div>
       ) : (
@@ -426,10 +427,10 @@ export function PrestigeCard({ save }: { save: SaveData }) {
             <div
               key={part.id}
               data-part={part.id}
-              className="flex min-h-12 items-center gap-2 rounded-xl border border-[#ebd2a0] bg-[#f0d6ab] px-2 py-1.5"
+              className="flex min-h-12 items-center gap-2 rounded-xl border border-[#ebd2a0] bg-[#fbf1e0] px-2 py-1.5"
             >
               <PIcon name={art} fallback={emoji} size={26} />
-              <span className="min-w-0 flex-1 font-ui text-[12px] font-bold leading-tight text-walnut/75">
+              <span className="min-w-0 flex-1 font-ui text-[12px] font-bold leading-tight text-walnut/90">
                 {part.label} <span className="block text-walnut-dark">{part.value}</span>
               </span>
               <span className="shrink-0 font-display text-[14.5px] text-olive">+{part.points}</span>
@@ -469,7 +470,7 @@ export function LeagueCard({ save }: { save: SaveData }) {
               >
                 {v.league.name} League
               </p>
-              <p className="font-hand text-[16px] leading-snug text-walnut/70">
+              <p className="font-hand text-[16px] leading-snug text-walnut/90">
                 {v.league.identity} ·{" "}
                 {daysLeft === 0
                   ? "last day of the week"
@@ -508,7 +509,7 @@ export function LeagueCard({ save }: { save: SaveData }) {
             data-row={r.player ? "player" : "rival"}
             className={cn(
               "flex min-h-11 items-center gap-2 rounded-2xl px-2 py-1 font-display text-[15.5px]",
-              r.player ? "pg-you text-walnut-dark" : "bg-[#f0d6ab] text-walnut-dark",
+              r.player ? "pg-you text-walnut-dark" : "bg-[#fbf1e0] text-walnut-dark",
               i + 1 === PROMOTION_RANK && "mb-2 border-b border-dashed border-walnut/30",
             )}
           >
@@ -526,12 +527,12 @@ export function LeagueCard({ save }: { save: SaveData }) {
         ))}
       </ol>
       {last ? (
-        <p className="mt-2 font-ui text-[12px] font-bold text-walnut/60" data-testid="league-last">
+        <p className="mt-2 font-ui text-[12px] font-bold text-walnut/90" data-testid="league-last">
           Last week ({weekStartOf(last.week)}): #{last.rank} of 10
           {last.promoted ? ", promoted" : ""}
         </p>
       ) : null}
-      <p className="mt-1.5 font-hand text-[14px] leading-snug text-walnut/55">
+      <p className="mt-1.5 font-hand text-[14px] leading-snug text-walnut/90">
         The city's restaurants compete each week. Nobody drops down a league.
       </p>
     </ProgressCard>

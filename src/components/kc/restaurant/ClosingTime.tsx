@@ -97,13 +97,13 @@ export function ClosingTime({
           <ToonScene name="closing" className="!aspect-[900/240]" />
         </div>
         <div className="px-5 pb-2 pt-4">
-          <p className="font-display text-[15px] uppercase tracking-[0.05em] text-walnut/60">
+          <p className="font-display text-[15px] uppercase tracking-[0.05em] text-walnut/90">
             Day {p.day} · Closing time
           </p>
           <p className="font-display text-[28px] text-[var(--toon-ink)]">🌙 Time to close up</p>
           {/* Developer 2026-11-08: say it plainly - the restaurant is closed, and when the next day starts. */}
           <p
-            className="mt-0.5 font-ui text-[13px] font-bold text-walnut/75"
+            className="mt-0.5 font-ui text-[13px] font-bold text-walnut/90"
             data-testid="closing-notice"
           >
             🔒 Closed for tonight · Day {p.day + 1} opens with your next service
@@ -144,13 +144,13 @@ export function ClosingTime({
           ) : null}
 
           <div className="mt-3 flex items-center gap-2">
-            <p className="font-display text-[14.5px] uppercase tracking-wide text-walnut/60">
+            <p className="font-display text-[14.5px] uppercase tracking-wide text-walnut/90">
               Close up
             </p>
             <span
               className={cn(
                 "rounded-full px-2 py-0.5 font-display text-[13px]",
-                left > 0 ? "bg-copper/15 text-copper" : "bg-sage/20 text-olive",
+                left > 0 ? "bg-copper/15 text-caramel" : "bg-sage/20 text-olive",
               )}
               data-testid="closing-left"
             >
@@ -209,7 +209,7 @@ export function ClosingTime({
               />
             ))}
           </ul>
-          <p className="mt-1 flex items-center gap-1 font-ui text-[12px] font-bold text-walnut/60">
+          <p className="mt-1 flex items-center gap-1 font-ui text-[12px] font-bold text-walnut/90">
             🧹 Also in Restaurant → Cleanliness
             <InfoTip label="About closing">
               Tonight's chores are the Cleanliness section's closing tasks. Clean them here or
@@ -224,7 +224,7 @@ export function ClosingTime({
             <p
               className={cn(
                 "mt-3 font-ui text-[13.5px] font-bold",
-                p.spoiled.quantity > 0 ? "text-tomato" : "text-walnut/70",
+                p.spoiled.quantity > 0 ? "text-brick" : "text-walnut/90",
               )}
               data-testid="closing-spoiled"
             >
@@ -238,7 +238,7 @@ export function ClosingTime({
             <div className="mt-2" data-testid="closing-cleaner">
               <SupplyBottle bottle={p.cleaner} per="closing" />
               {p.cleaner.status === "empty" ? (
-                <p className="flex items-center gap-1.5 font-ui text-[12.5px] text-tomato">
+                <p className="flex items-center gap-1.5 font-ui text-[12.5px] text-brick">
                   💧 No cleaning liquid · water tonight
                   <InfoTip label="Where to buy cleaning liquid">
                     Buy some in the Market → Takeaway → Securing &amp; hygiene.
@@ -256,7 +256,7 @@ export function ClosingTime({
                   data-closing-supply={l.id}
                   className={cn(
                     "font-ui text-[13.5px] font-bold",
-                    l.have >= l.need ? "text-walnut-dark" : "text-tomato",
+                    l.have >= l.need ? "text-walnut-dark" : "text-brick",
                   )}
                 >
                   {l.have >= l.need ? "✓" : "⚠"} {l.label}: {l.have}/{l.need}
@@ -271,7 +271,7 @@ export function ClosingTime({
           {/* Bug report 2026-11-29: what wore out tonight, and what the day used up the last of. */}
           {p.worn.length > 0 ? (
             <div className="toon-well mt-3 p-3" data-testid="closing-worn">
-              <p className="font-display text-[14.5px] uppercase tracking-wide text-walnut/60">
+              <p className="font-display text-[14.5px] uppercase tracking-wide text-walnut/90">
                 Worn out tonight
               </p>
               <ul className="mt-1 space-y-0.5">
@@ -292,7 +292,7 @@ export function ClosingTime({
                   type="button"
                   data-testid="closing-replace"
                   onClick={() => buy(p.worn[0]!.id)}
-                  className="toon-btn mt-2 min-h-12 w-full rounded-full px-3 font-display text-[15px] [--tb-top:#fbedc9] [--tb-bot:#e9cd96] [--tb-slab:#b88f52] [--tb-ink:#4a2610]"
+                  className="toon-btn mt-2 min-h-12 w-full rounded-full px-3 font-display text-[15px] [--tb-top:#fffaf0] [--tb-bot:#fbe3b6] [--tb-slab:#b88f52] [--tb-ink:#4a2610]"
                 >
                   🛒 Replace them in the Market
                 </button>
@@ -303,7 +303,7 @@ export function ClosingTime({
             <p
               className={cn(
                 "mt-2 flex items-start gap-1.5 font-ui text-[13px] font-bold",
-                p.used.some((u) => u.left === 0) ? "text-tomato" : "text-walnut/75",
+                p.used.some((u) => u.left === 0) ? "text-brick" : "text-walnut/90",
               )}
               data-testid="closing-daily"
             >
@@ -333,14 +333,14 @@ export function ClosingTime({
           ) : null}
 
           <div className="toon-well mt-3 p-3" data-testid="closing-count">
-            <p className="font-display text-[14.5px] uppercase tracking-wide text-walnut/60">
+            <p className="font-display text-[14.5px] uppercase tracking-wide text-walnut/90">
               Today's count
             </p>
             {p.cashAtOpening !== null ? (
               <p className="font-ui text-[14.5px] font-bold text-walnut-dark">
                 {formatUsd(p.cashAtOpening)} at opening → {formatUsd(p.cashNow)} now
                 {change !== null ? (
-                  <span className={cn("ml-1", change >= 0 ? "text-olive" : "text-tomato")}>
+                  <span className={cn("ml-1", change >= 0 ? "text-olive" : "text-brick")}>
                     ({change >= 0 ? "+" : "−"}
                     {formatUsd(Math.abs(change))})
                   </span>
@@ -352,7 +352,7 @@ export function ClosingTime({
               </p>
             )}
             {p.fullDayEnd ? (
-              <p className="mt-1 font-ui text-[12.5px] text-walnut/70">
+              <p className="mt-1 font-ui text-[12.5px] text-walnut/90">
                 💰 Pays the team · closes the books
               </p>
             ) : null}
@@ -428,26 +428,24 @@ function ChoreRow({
       <span
         className={cn(
           "min-w-0 flex-1 font-ui text-[13.5px] font-bold leading-tight",
-          done ? "text-walnut/60" : "text-walnut-dark",
+          done ? "text-walnut/90" : "text-walnut-dark",
         )}
       >
         {r.label}
         {r.type === "sink" && r.pieces > 0 ? (
-          <span className="block text-[12px] font-extrabold text-copper">
+          <span className="block text-[12px] font-extrabold text-caramel">
             🫧 {r.pieces} in the sink{r.state === "blocked" ? " · no soap" : ""}
           </span>
         ) : null}
         {r.type === "task" && r.state === "blocked" ? (
-          <span className="block text-[12px] font-extrabold text-tomato">
-            ⏳ Waits for supplies
-          </span>
+          <span className="block text-[12px] font-extrabold text-brick">⏳ Waits for supplies</span>
         ) : null}
       </span>
       {done ? (
         <span className="anim-pop shrink-0 font-display text-[14px] text-olive">✓</span>
       ) : locked ? (
         <span
-          className="shrink-0 font-display text-[14px] text-walnut/60"
+          className="shrink-0 font-display text-[14px] text-walnut/90"
           data-testid="chore-locked"
         >
           💵 First
@@ -457,12 +455,12 @@ function ChoreRow({
           <button
             type="button"
             onClick={() => onBuy(r.needs[0]!)}
-            className="toon-btn min-h-12 shrink-0 rounded-full px-3 font-display text-[14px] [--tb-top:#d94a32] [--tb-bot:#b02a17] [--tb-slab:#8a2010] [--tb-ink:#fff1cf] [--tb-stroke:#5a140a]"
+            className="toon-btn min-h-12 shrink-0 rounded-full px-3 font-display text-[14px] [--tb-top:#d94a32] [--tb-bot:#b02a17] [--tb-slab:#8a2010] [--tb-ink:#fff4dc] [--tb-stroke:#5a140a]"
           >
             🛒 {getSupplyItem(r.needs[0])?.name.split(" ·")[0] ?? "Buy"}
           </button>
         ) : (
-          <span className="shrink-0 font-display text-[14px] text-walnut/60">⏳ START</span>
+          <span className="shrink-0 font-display text-[14px] text-walnut/90">⏳ START</span>
         )
       ) : sink ? null : (
         <button
@@ -505,7 +503,7 @@ function CleanerOffer({ dayCleaner, credits }: { dayCleaner: DayCleanerOffer; cr
               supplies in stock; the count stays yours. Hire one for good in Staff.
             </InfoTip>
           </p>
-          <p className="font-ui text-[12px] font-bold text-walnut/65">
+          <p className="font-ui text-[12px] font-bold text-walnut/90">
             Washes the dishes · does the routine chores
           </p>
         </div>
@@ -538,7 +536,7 @@ function CleanerOffer({ dayCleaner, credits }: { dayCleaner: DayCleanerOffer; cr
         ) : null}
       </div>
       {said ? (
-        <p className="mt-1.5 font-display text-[14px] text-tomato" role="status">
+        <p className="mt-1.5 font-display text-[14px] text-brick" role="status">
           {said}
         </p>
       ) : null}

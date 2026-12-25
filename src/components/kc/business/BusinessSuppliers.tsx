@@ -130,7 +130,8 @@ export function BusinessSuppliers({
         icon={<PIcon name="icons-c/calendar" fallback="🌤️" size={26} />}
         right={
           <span className="flex items-center gap-1.5">
-            <ValuePill className="min-h-8 text-[13px]">
+            {/* beside the long heading only where there is room for both */}
+            <ValuePill className="hidden min-h-8 text-[13px] @min-[520px]:inline-flex">
               <PIcon name="icons-c/calendar" fallback="📅" size={20} />
               Day {currentDay}
             </ValuePill>
@@ -141,7 +142,7 @@ export function BusinessSuppliers({
                   key={e.id}
                   className={cn(
                     "mt-1 block font-ui text-[12px] font-bold",
-                    market.event?.id === e.id ? "text-copper" : "text-walnut/70",
+                    market.event?.id === e.id ? "text-caramel" : "text-walnut/90",
                   )}
                 >
                   {e.name}
@@ -169,7 +170,7 @@ export function BusinessSuppliers({
                   : pct(market.event.priceModifier, true)}
               </ValuePill>
             </div>
-            <p className="mt-0.5 flex items-center gap-1.5 font-ui text-[12.5px] font-bold text-walnut/75">
+            <p className="mt-0.5 flex items-center gap-1.5 font-ui text-[12.5px] font-bold text-walnut/90">
               <span className="min-w-0 flex-1">{supplierEventGlance(market.event, active)}</span>
               <InfoTip label={`About ${market.event.name}`}>
                 {supplierEventSummary(market.event, active)}
@@ -185,7 +186,7 @@ export function BusinessSuppliers({
           </p>
         )}
         <p
-          className="relative mt-3 flex items-center gap-2 font-ui text-[13px] font-bold text-walnut/70"
+          className="relative mt-3 flex items-center gap-2 font-ui text-[13px] font-bold text-walnut/90"
           title="Before any contract discount"
         >
           <ValuePill className="text-[13.5px]">
@@ -196,7 +197,7 @@ export function BusinessSuppliers({
         </p>
       </ProgressCard>
 
-      {message ? <p className="text-center font-hand text-[16px] text-copper">{message}</p> : null}
+      {message ? <p className="text-center font-hand text-[16px] text-caramel">{message}</p> : null}
 
       {active ? (
         <Panel tone="dark" className="p-4">
@@ -233,7 +234,7 @@ export function BusinessSuppliers({
           </KButton>
         </Panel>
       ) : (
-        <p className="font-hand text-[16px] leading-snug text-walnut/65">
+        <p className="font-hand text-[16px] leading-snug text-walnut/90">
           📜 1 contract · 🏷️ discount · 📦 minimum · 💸 cancel fee
         </p>
       )}
@@ -270,7 +271,7 @@ export function BusinessSuppliers({
                       {terms.cancellationFee > 0 ? formatUsd(terms.cancellationFee) : "nothing"}.
                     </InfoTip>
                   </p>
-                  <p className="font-hand text-[15px] leading-tight text-walnut/65">
+                  <p className="font-hand text-[15px] leading-tight text-walnut/90">
                     {formatUsd(market.referenceBasePrice)} item → {formatUsd(todayPrice)} today at{" "}
                     {terms.minimumOrder}+ units
                   </p>
@@ -313,14 +314,14 @@ export function BusinessSuppliers({
                   value={terms.cancellationFee > 0 ? formatUsd(terms.cancellationFee) : "Free"}
                 />
               </div>
-              <p className="relative mt-2 flex items-center gap-1.5 font-ui text-[12px] font-bold text-walnut/60">
+              <p className="relative mt-2 flex items-center gap-1.5 font-ui text-[12px] font-bold text-walnut/90">
                 <PIcon name="icons-a/sparkles" fallback="✨" size={18} />
                 For reference: delivery{" "}
                 {terms.deliveryTime === 0 ? "same day" : `${terms.deliveryTime} day`} · quality{" "}
                 {pct(terms.qualityModifier, true)}
               </p>
               {terms.minimumOrder > freeStorage ? (
-                <p className="relative mt-1 font-hand text-[14px] leading-snug text-copper">
+                <p className="relative mt-1 font-hand text-[14px] leading-snug text-caramel">
                   ❄️ Needs {terms.minimumOrder} free · you have {formatQuantity(freeStorage)}
                 </p>
               ) : null}
@@ -340,10 +341,10 @@ export function BusinessSuppliers({
 /** One of the three facts of a contract (minimum order, length, cancel fee): a cream tile with a painted icon. */
 function ContractFact({ icon, label, value }: { icon: ReactNode; label: string; value: string }) {
   return (
-    <div className="flex min-h-[56px] items-center justify-center gap-2 rounded-2xl border border-[#ebd2a0] bg-[linear-gradient(180deg,#f2dfb8,#efd5a4)] px-2 py-1.5">
+    <div className="flex min-h-[56px] flex-col items-center justify-center gap-x-2 gap-y-1 rounded-2xl border border-[#ebd2a0] bg-[linear-gradient(180deg,#fffaf0,#fcefd6)] px-1.5 py-1.5 text-center @min-[420px]:flex-row @min-[420px]:text-left">
       {icon}
-      <span className="min-w-0 text-left leading-tight">
-        <span className="block font-ui text-[12px] font-bold text-walnut/60">{label}</span>
+      <span className="min-w-0 leading-tight">
+        <span className="block font-ui text-[12px] font-bold text-walnut/90">{label}</span>
         <span className="block font-display text-[15px] font-black text-walnut-dark">{value}</span>
       </span>
     </div>
@@ -364,7 +365,7 @@ function SupplierCreditCard({ save }: { save: SaveData }) {
       <p className="mt-1 font-display text-[18px] font-black text-walnut-dark">
         {c.owed > 0 ? `You owe ${formatUsd(c.owed)}` : "Nothing owed"}
       </p>
-      <p className="mt-0.5 font-ui text-[12.5px] text-walnut/70">
+      <p className="mt-0.5 font-ui text-[12.5px] text-walnut/90">
         {c.owed > 0
           ? "Repaid automatically from your next level's earnings."
           : "Everything taken on credit has been repaid."}{" "}

@@ -1,3 +1,4 @@
+import { LandscapeBackdrop } from "@/components/kc/game/LandscapeBackdrop";
 import { useUnlockText } from "./navLevel";
 import { InfoTip } from "./common/InfoTip";
 import { useState } from "react";
@@ -129,10 +130,10 @@ export function KitchenUpgrades({
                     : ""}
                 </InfoTip>
               </p>
-              <p className="font-ui text-[13px] font-bold uppercase italic tracking-wide text-copper">
+              <p className="font-ui text-[13px] font-bold uppercase italic tracking-wide text-[#74400f]">
                 {selected.tagline}
               </p>
-              <p className="mt-1 font-ui text-[12.5px] font-bold leading-snug text-walnut/70">
+              <p className="mt-1 font-ui text-[12.5px] font-bold leading-snug text-walnut-dark/90">
                 {selected.description}
               </p>
               {showBenefit(selected.id) ? (
@@ -165,7 +166,7 @@ export function KitchenUpgrades({
                 >
                   🔨 Build · {formatUsd(kitchenTierPrice(selected, save))}
                 </KButton>
-                <p className="mt-2 text-center font-hand text-[15px] text-walnut/65">
+                <p className="mt-2 text-center font-hand text-[15px] text-walnut-dark/90">
                   {shortfall > 0
                     ? `${notEnoughMoneyText(kitchenTierPrice(selected, save), save.credits)} Balance ${formatUsd(save.credits)}.`
                     : "A permanent investment in your restaurant."}
@@ -175,7 +176,7 @@ export function KitchenUpgrades({
                 ) : null}
               </>
             ) : state === "current" ? (
-              <div className="flex min-h-12 items-center justify-center gap-3 rounded-full border-2 border-[#e2b24a] bg-[linear-gradient(180deg,#8fb35a,#5f8a35_60%,#4a7228)] px-4 font-display text-[17px] font-black text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.35)]">
+              <div className="flex min-h-12 items-center justify-center gap-3 rounded-full border-2 border-[#e2b24a] bg-[linear-gradient(180deg,#358a16,#1d660c)] px-4 font-display text-[17px] font-black text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.35)]">
                 <PIcon name="icons-a/sparkles" fallback="✦" size={22} />
                 <PIcon name="icons-a/crown" fallback="👑" size={28} />
                 Current Kitchen
@@ -203,7 +204,7 @@ export function KitchenUpgrades({
               data-kitchen={u.id}
               data-state={uState}
               className={cn(
-                "press relative flex flex-col items-center gap-1.5 overflow-hidden rounded-[20px] border bg-[linear-gradient(180deg,#f2dfb8,#efd5a4)] p-3 text-center",
+                "press relative flex flex-col items-center gap-1.5 overflow-hidden rounded-[20px] border bg-[linear-gradient(180deg,#fffaf0,#fcefd6)] p-3 text-center",
                 isCurrent
                   ? "border-[#e2b24a] shadow-[0_0_0_2px_rgba(248,199,82,0.45)]"
                   : "border-[#ebd2a0]",
@@ -230,18 +231,18 @@ export function KitchenUpgrades({
               <span className="relative flex w-full items-center justify-center gap-0.5">
                 <Art
                   name="biz:pieces/laurel-left"
-                  className="pointer-events-none h-9 w-auto shrink-0"
+                  className="pointer-events-none h-9 w-auto shrink-0 max-[359px]:hidden"
                 />
                 <span className="bz-ribbon-dark min-w-0 flex-1 rounded-full px-2.5 py-1 font-display text-[13.5px] font-black leading-tight">
                   {u.name}
                 </span>
                 <Art
                   name="biz:pieces/laurel-right"
-                  className="pointer-events-none h-9 w-auto shrink-0"
+                  className="pointer-events-none h-9 w-auto shrink-0 max-[359px]:hidden"
                 />
               </span>
               <span
-                className="relative font-ui text-[12.5px] font-bold leading-snug text-walnut/70"
+                className="relative font-ui text-[12.5px] font-bold leading-snug text-walnut-dark/90"
                 data-testid="kitchen-description"
               >
                 {u.description}
@@ -275,7 +276,7 @@ export function KitchenUpgrades({
 
       <p
         className={cn(
-          "pb-2 pt-5 text-center font-hand text-[16px] text-walnut/50",
+          "pb-2 pt-5 text-center font-hand text-[16px] text-walnut-dark/90",
           !embedded && "px-6",
         )}
       >
@@ -290,6 +291,7 @@ export function KitchenUpgrades({
 
   return (
     <div className="relative h-full w-full overflow-hidden bg-cream">
+      <LandscapeBackdrop section="equipment" wash="page" />
       <div className="relative h-full overflow-y-auto no-scrollbar pb-24">
         <ScreenHeader
           title="Kitchen Upgrades"

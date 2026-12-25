@@ -139,7 +139,7 @@ export function BusinessRefrigerator({
             name="biz:banners/equipment-scene"
             className="absolute inset-0 h-full w-full object-contain"
           />
-          <h2 className="absolute left-[6.5%] top-[40%] flex h-[30%] w-[36%] items-center justify-center text-center font-display text-[13px] font-black leading-none text-[#efd8a2] drop-shadow-[0_1px_1px_rgba(40,20,5,0.8)] sm:text-[19px]">
+          <h2 className="absolute left-[6.5%] top-[40%] flex h-[30%] w-[36%] items-center justify-center text-center font-display text-[13px] font-black leading-none text-[#fff1cf] drop-shadow-[0_1px_1px_rgba(40,20,5,0.8)] sm:text-[19px]">
             Kitchen equipment
           </h2>
         </section>
@@ -173,7 +173,11 @@ export function BusinessRefrigerator({
         title="Your refrigerator"
         icon={<PIcon name="biz:icons-a/fridge-icon" fallback="❄️" size={26} />}
         right={
-          <ValuePill tone={CONDITION_TONE[conditionBand]} className="min-h-8 px-3 text-[13px]">
+          <ValuePill
+            tone={CONDITION_TONE[conditionBand]}
+            // the smallest phone has no room beside the heading; the Condition meter below says the same
+            className="min-h-8 px-3 text-[13px] max-[359px]:hidden"
+          >
             <PIcon name="biz:icons-a/thumbs-up" fallback="👍" size={20} />
             {conditionBand}
           </ValuePill>
@@ -211,7 +215,7 @@ export function BusinessRefrigerator({
           />
         </div>
 
-        <p className="mt-3 flex flex-wrap items-center gap-2 border-t border-dashed border-walnut/20 pt-3 font-hand text-[15px] leading-snug text-walnut/65">
+        <p className="mt-3 flex flex-wrap items-center gap-2 border-t border-dashed border-walnut/20 pt-3 font-hand text-[15px] leading-snug text-walnut/90">
           <PIcon name="biz:icons-a/wrench" fallback="🔧" size={24} />
           &lt;60: {formatUsd(maintenanceCostFor(59) ?? 0)}
           <PIcon name="biz:icons-a/burst" fallback="💥" size={24} />
@@ -237,7 +241,7 @@ export function BusinessRefrigerator({
       </ProgressCard>
 
       {message ? (
-        <p className="text-center font-hand text-[16px] text-copper" aria-live="polite">
+        <p className="text-center font-hand text-[16px] text-caramel" aria-live="polite">
           {message}
         </p>
       ) : null}
@@ -259,7 +263,7 @@ export function BusinessRefrigerator({
               <article
                 key={def.id}
                 className={cn(
-                  "relative flex flex-col rounded-[20px] border bg-[linear-gradient(180deg,#f2dfb8,#efd5a4)] p-3",
+                  "relative flex flex-col rounded-[20px] border bg-[linear-gradient(180deg,#fffaf0,#fcefd6)] p-3",
                   isCurrent
                     ? "border-[#e2b24a] shadow-[0_0_0_2px_rgba(248,199,82,0.45)]"
                     : "border-[#ebd2a0]",
@@ -323,7 +327,7 @@ export function BusinessRefrigerator({
                     </KButton>
                   )}
                   {!isCurrent && tooSmall ? (
-                    <p className="mt-1.5 flex items-center justify-center gap-1 text-center font-ui text-[12px] font-bold text-copper">
+                    <p className="mt-1.5 flex items-center justify-center gap-1 text-center font-ui text-[12px] font-bold text-caramel">
                       <PIcon name="icons-b/box" fallback="📦" size={18} />
                       Too small · {shortUnits(used)} stored
                     </p>
@@ -333,7 +337,7 @@ export function BusinessRefrigerator({
             );
           })}
         </div>
-        <p className="mt-3 flex items-center justify-center gap-2 text-center font-hand text-[16px] text-walnut/60">
+        <p className="mt-3 flex items-center justify-center gap-2 text-center font-hand text-[16px] text-walnut/90">
           <span aria-hidden className="h-px w-10 bg-walnut/25" />
           <PIcon name="icons-b/box" fallback="📦" size={22} />
           Your stock moves to the new fridge
@@ -351,7 +355,7 @@ export function BusinessRefrigerator({
           name="biz:decor-c/knives-deco"
           className="pointer-events-none absolute right-3 top-1 hidden h-[60px] w-auto @min-[900px]:block"
         />
-        <p className="flex flex-wrap items-center gap-x-4 gap-y-1.5 font-hand text-[16px] leading-snug text-walnut/75">
+        <p className="flex flex-wrap items-center gap-x-4 gap-y-1.5 font-hand text-[16px] leading-snug text-walnut/90">
           <span className="inline-flex items-center gap-1.5">
             <PIcon name="biz:icons-a/cart" fallback="🛒" size={26} /> Shared
           </span>

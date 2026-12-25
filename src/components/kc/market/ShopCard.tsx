@@ -118,7 +118,7 @@ function BasketIcon({ size = 20 }: { size?: number }) {
 export function ClockIcon() {
   return (
     <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden className="shrink-0">
-      <circle cx="12" cy="12" r="9" fill="#f2dfb8" stroke="#6f5a45" strokeWidth="2" />
+      <circle cx="12" cy="12" r="9" fill="#fffaf0" stroke="#6f5a45" strokeWidth="2" />
       <path d="M12 7v5l3.5 2" stroke="#6f5a45" strokeWidth="2" strokeLinecap="round" fill="none" />
     </svg>
   );
@@ -221,7 +221,7 @@ export function PricePill({ price, per }: { price: string; per?: string | undefi
         {price}
       </span>
       {per ? (
-        <span className="font-ui text-[12px] font-bold leading-none text-walnut/70">/ {per}</span>
+        <span className="font-ui text-[12px] font-bold leading-none text-walnut/90">/ {per}</span>
       ) : null}
     </div>
   );
@@ -245,7 +245,7 @@ export function ShopLine({
       className={cn(
         "mt-1 text-center leading-tight [&>*]:mx-[3px] [&>svg]:inline-block [&>svg]:align-[-3px]",
         hand
-          ? "font-hand text-[14px] italic text-walnut/75"
+          ? "font-hand text-[14px] italic text-walnut/90"
           : "font-ui text-[12px] font-bold text-walnut-dark/85",
         className,
       )}
@@ -358,7 +358,7 @@ export function WalletLine({ children, warn = false }: { children: ReactNode; wa
     <p
       className={cn(
         "wallet-line mt-1.5 flex items-center justify-center gap-1 text-center font-ui text-[12px] font-bold leading-tight",
-        warn ? "text-copper" : "text-walnut/70",
+        warn ? "text-caramel" : "text-walnut/90",
       )}
     >
       {warn ? null : <TrendIcon />}

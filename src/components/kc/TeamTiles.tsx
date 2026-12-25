@@ -37,7 +37,7 @@ export function TeamTile({ person }: { person: TeamTileData }) {
       <p
         className={cn(
           "flex w-full items-center gap-1 rounded-full px-2 py-1 font-display text-[12.5px] leading-none",
-          met ? "bg-sage/20 text-olive" : "bg-tomato/12 text-tomato",
+          met ? "bg-sage/20 text-olive" : "bg-tomato/12 text-brick",
         )}
       >
         <span aria-hidden="true">{met ? "✓" : "⛔"}</span>

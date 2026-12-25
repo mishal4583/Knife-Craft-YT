@@ -89,7 +89,7 @@ const boxOn =
 /** A font size in stage units, scaled with the stage's width. */
 const fsOn =
   (stage: { readonly w: number }) =>
-  (px: number): CSSProperties => ({ fontSize: `${(px / stage.w) * 100}cqw` });
+  (px: number): CSSProperties => ({ fontSize: `max(8.5px, ${(px / stage.w) * 100}cqw)` });
 /** A touch target never smaller than 48 px, whatever the stage's scale. */
 const TOUCH: CSSProperties = { minWidth: 48, minHeight: 48 };
 const img = (name: string) => `url(${kdUrl(name)})`;
@@ -618,7 +618,7 @@ export function KitchenDispatchGame({
         mascot: [0, 90, 146, 124],
         // (the tip sits beside the Slip card, not on it: on it, a tap on the card opened the help)
         tip: [390, 122, 48, 48],
-        pause: [468, 8, 64, 64],
+        pause: [460, 8, 64, 64],
         notice: [110, 104, 280, 90],
         panel: [0, 0, 0, 0],
         card: [444, 104, 78, 88],
@@ -752,14 +752,14 @@ export function KitchenDispatchGame({
         >
           <span
             aria-hidden="true"
-            className="absolute left-0 right-0 text-center font-extrabold text-[#dff0ff] drop-shadow-[0_1px_0_rgba(0,0,0,.4)]"
+            className="absolute left-0 right-0 whitespace-nowrap text-center font-extrabold text-white [-webkit-text-stroke:2px_#0d3a75] [paint-order:stroke_fill]"
             style={{ top: "21%", ...fs(9.5) }}
           >
             Level ▾
           </span>
           <span
             data-testid="kd-level"
-            className="mt-[20%] drop-shadow-[0_2px_0_rgba(0,0,0,.4)]"
+            className="mt-[20%] [-webkit-text-stroke:2.5px_#0d3a75] [paint-order:stroke_fill]"
             style={fs(24)}
           >
             {playLevel}
@@ -771,7 +771,7 @@ export function KitchenDispatchGame({
             ...box(...ui.title),
             backgroundImage: img("title-sign"),
             backgroundSize: "100% 100%",
-            ...fs(21),
+            ...fs(wide ? 17 : 21),
           }}
         >
           <span className="mt-[6%] drop-shadow-[0_2px_0_rgba(0,0,0,.45)]">Unload the Van</span>
@@ -781,7 +781,7 @@ export function KitchenDispatchGame({
           onClick={() => setPaused((p) => !p)}
           aria-label={paused ? "Resume" : "Pause"}
           data-testid="kd-pause"
-          className="grid place-items-center font-black text-white"
+          className="grid place-items-center font-black text-white [-webkit-text-stroke:2.5px_#0d3a75] [paint-order:stroke_fill]"
           style={{ ...box(...ui.pause), ...TOUCH, ...roundBtn, ...fs(24) }}
         >
           {paused ? "▶" : "Ⅱ"}
@@ -838,7 +838,7 @@ export function KitchenDispatchGame({
           </span>
           <span
             aria-hidden="true"
-            className="absolute inset-x-0 bottom-[5%] text-center font-black text-[#5a3419]"
+            className="absolute inset-x-0 bottom-[5%] text-center font-black text-[#3a1f0c]"
             style={fs(15)}
           >
             Slip
@@ -892,11 +892,13 @@ export function KitchenDispatchGame({
             style={{ left: "28%", ...fs(19) }}
             data-testid="kd-time"
           >
-            <span className="drop-shadow-[0_2px_0_rgba(0,0,0,.55)]">{clock(secondsLeft)}</span>
+            <span className="[-webkit-text-stroke:2.5px_#17430c] [paint-order:stroke_fill]">
+              {clock(secondsLeft)}
+            </span>
           </span>
         </div>
         <div
-          className="flex items-center justify-center gap-[4%] font-black text-[#5a3419]"
+          className="flex items-center justify-center gap-[4%] font-black text-[#3a1f0c]"
           style={{
             ...box(...ui.left),
             backgroundImage: img("label-plate"),
@@ -922,7 +924,7 @@ export function KitchenDispatchGame({
             />
           </svg>
           <span>
-            Crates <span className="text-[#c0412a]">{cratesLeft(round)}</span>
+            Crates <span className="text-[#9a2614]">{cratesLeft(round)}</span>
           </span>
         </div>
         <div
@@ -969,7 +971,7 @@ export function KitchenDispatchGame({
                 }}
               />
               <span
-                className="pointer-events-none grid place-items-center font-black text-[#5a3419]"
+                className="pointer-events-none grid place-items-center font-black text-[#3a1f0c]"
                 style={{
                   ...box(cx + 17, top - 9, 34, 34),
                   backgroundImage: img("count-badge"),
@@ -981,7 +983,7 @@ export function KitchenDispatchGame({
                 {b.n}
               </span>
               <span
-                className="pointer-events-none grid place-items-center font-black text-[#5a3419]"
+                className="pointer-events-none grid place-items-center font-black text-[#3a1f0c]"
                 style={{
                   ...box(cx - 46, top + (wide ? 58 : 72), 92, wide ? 28 : 31),
                   backgroundImage: img("label-plate"),

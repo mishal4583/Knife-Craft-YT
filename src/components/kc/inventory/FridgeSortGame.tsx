@@ -648,7 +648,7 @@ export function FridgeSortGame({
               <p className="font-display text-[22px] font-extrabold text-walnut-dark">
                 The fridge is tidy ✨
               </p>
-              <p className="mt-1 font-ui text-[14px] text-walnut/70">
+              <p className="mt-1 font-ui text-[14px] text-walnut/90">
                 Buy food in the Market and it waits here.
               </p>
             </>
@@ -657,7 +657,7 @@ export function FridgeSortGame({
               <p className="font-display text-[22px] font-extrabold text-walnut-dark">
                 Fridge Sort is not open yet
               </p>
-              <p className="mt-1 font-ui text-[14px] text-walnut/70">
+              <p className="mt-1 font-ui text-[14px] text-walnut/90">
                 It opens as your restaurant grows. Your food is safe.
               </p>
             </>
@@ -724,7 +724,7 @@ export function FridgeSortGame({
           glow
             ? "border-gold bg-gold/30 shadow-[0_0_0_3px_rgba(230,180,60,0.4)]"
             : "border-[#d9b779]/70 bg-white/25 land:border land:border-[#e8d3a0] land:bg-[#fff7e0]/80",
-          need === 0 && "opacity-70",
+          need === 0 && "opacity-85",
         )}
       >
         <span className="relative block min-h-0 w-full flex-1" aria-hidden>
@@ -745,7 +745,7 @@ export function FridgeSortGame({
           />
           <span
             className={cn(
-              "pointer-events-none absolute z-10 max-w-[98%] truncate whitespace-nowrap rounded-full bg-[#f3e1b8]/95 px-2 py-0.5 font-display text-[13px] text-walnut-dark shadow-sm max-[360px]:px-1 max-[360px]:text-[10px] land:bg-[#fffaf0] land:px-[1.8cqh] land:py-[.5cqh] land:text-[clamp(13px,2.2cqh,19px)]",
+              "pointer-events-none absolute z-10 max-w-[98%] truncate whitespace-nowrap rounded-full bg-[#f3e1b8]/95 px-2 py-0.5 font-display text-[13px] text-walnut-dark shadow-sm max-[360px]:px-1 max-[360px]:text-[10px] [@media(max-height:365px)]:px-1 [@media(max-height:365px)]:text-[9.5px] land:bg-[#fffaf0] land:px-[1.8cqh] land:py-[.5cqh] land:text-[clamp(13px,2.2cqh,19px)]",
               ART_CHIP[kind],
             )}
             data-shelf-chip={t.id}
@@ -862,7 +862,7 @@ export function FridgeSortGame({
           testId="sort-timer"
           className={cn(
             "h-12 min-w-0 flex-1 font-display text-[19px] tabular-nums land:h-[7cqh] land:min-h-12 land:text-[clamp(24px,4.2cqh,40px)]",
-            low ? "text-tomato" : "text-ivory",
+            low ? "text-[#ffb09c]" : "text-ivory",
           )}
         >
           <span aria-hidden>⏱</span> {clock(msLeft)}

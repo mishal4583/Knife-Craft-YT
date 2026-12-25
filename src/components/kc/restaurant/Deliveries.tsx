@@ -68,7 +68,7 @@ export function StandingOrdersCard({
         className="pt-10"
         data-testid="standing-orders"
       >
-        <p className="font-ui text-[13.5px] text-walnut/70">
+        <p className="font-ui text-[13.5px] text-walnut/90">
           Deliveries start {u.when(DELIVERIES_FROM)}.
         </p>
       </ProgressCard>
@@ -91,7 +91,7 @@ export function StandingOrdersCard({
         name="biz:decor-a/orders-cluster"
         className="pointer-events-none absolute right-12 top-0 hidden h-16 w-auto @min-[620px]:block"
       />
-      <p className="flex flex-wrap items-center gap-x-4 gap-y-1 font-ui text-[13.5px] text-walnut/70">
+      <p className="flex flex-wrap items-center gap-x-4 gap-y-1 font-ui text-[13.5px] text-walnut/90">
         <span className="inline-flex items-center gap-1.5">
           <PIcon name="biz:icons-a/moon" fallback="🌙" size={22} /> Order at closing
         </span>
@@ -108,14 +108,14 @@ export function StandingOrdersCard({
               key={k}
               data-standing-order={k}
               data-on={st[k] ? "true" : "false"}
-              className="flex items-center gap-3 rounded-[18px] border border-[#ebd2a0] bg-[linear-gradient(180deg,#f2dfb8,#efd5a4)] p-2.5"
+              className="flex items-center gap-3 rounded-[18px] border border-[#ebd2a0] bg-[linear-gradient(180deg,#fffaf0,#fcefd6)] p-2.5"
             >
               <PIcon name={meta.art} fallback={meta.icon} size={52} />
               <div className="min-w-0 flex-1">
                 <p className="font-display text-[16.5px] font-black text-walnut-dark">
                   {meta.title}
                 </p>
-                <p className="flex flex-wrap items-center gap-x-2 gap-y-1 font-ui text-[12px] leading-snug text-walnut/70">
+                <p className="flex flex-wrap items-center gap-x-2 gap-y-1 font-ui text-[12px] leading-snug text-walnut/90">
                   <ValuePill className="min-h-6 px-2 text-[12px]">
                     {st[k] ? `Next: Day ${next}` : "Off"}
                   </ValuePill>
@@ -135,7 +135,7 @@ export function StandingOrdersCard({
         })}
       </div>
       {last ? (
-        <p className="mt-2 font-ui text-[12.5px] text-walnut/70" data-testid="last-delivery">
+        <p className="mt-2 font-ui text-[12.5px] text-walnut/90" data-testid="last-delivery">
           Last: Day {last.day} · {KIND_META[last.kind].title} · {last.lines.length} lines ·{" "}
           {formatUsd(last.cost)}
           {last.skipped.length ? ` · ${last.skipped.length} skipped` : ""}
@@ -164,11 +164,11 @@ export function MorningDeliveries({ save }: { save: SaveData }) {
           <p className="font-extrabold">
             🚚 {KIND_META[d.kind].title} arrived · {formatUsd(d.cost)}
           </p>
-          <p className="text-[12.5px] text-walnut/70">
+          <p className="text-[12.5px] text-walnut/90">
             {d.lines.map((l) => nameOf(l.id)).join(", ") || "Nothing needed"}
           </p>
           {d.skipped.length ? (
-            <p className={cn("text-[12.5px] font-bold text-tomato")}>
+            <p className={cn("text-[12.5px] font-bold text-brick")}>
               Not delivered (no cash or fridge room): {d.skipped.map(nameOf).join(", ")}
             </p>
           ) : null}
@@ -187,7 +187,7 @@ export function TonightsOrder({ save, level }: { save: SaveData; level: number }
       className="mt-3 rounded-2xl border border-walnut/15 bg-ivory/70 p-2"
       data-testid="tonights-order"
     >
-      <p className="font-display text-[14.5px] uppercase tracking-wide text-walnut/70">
+      <p className="font-display text-[14.5px] uppercase tracking-wide text-walnut/90">
         🚚 Tonight's order · arrives in the morning
       </p>
       {orders.map((o) => (

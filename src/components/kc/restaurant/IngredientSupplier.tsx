@@ -63,7 +63,7 @@ export function IngredientSupplier({
           name="biz:decor-a/produce-cluster"
           className="pointer-events-none absolute right-12 top-0 hidden h-16 w-auto @min-[620px]:block"
         />
-        <p className="flex flex-wrap items-center gap-x-4 gap-y-1 font-hand text-[16px] leading-snug text-walnut/70">
+        <p className="flex flex-wrap items-center gap-x-4 gap-y-1 font-hand text-[16px] leading-snug text-walnut/90">
           <span className="inline-flex items-center gap-1.5">
             <PIcon name="icons-a/coins" fallback="💵" size={24} /> Sets Market prices
           </span>
@@ -72,7 +72,7 @@ export function IngredientSupplier({
           </span>
         </p>
         {message ? (
-          <p className="mt-2 text-center font-hand text-[16px] text-copper">{message}</p>
+          <p className="mt-2 text-center font-hand text-[16px] text-caramel">{message}</p>
         ) : null}
         <div className="mt-3 space-y-2">
           {choices.map((c) => (
@@ -83,7 +83,7 @@ export function IngredientSupplier({
                 "flex flex-wrap items-center gap-3 rounded-[18px] border p-3",
                 c.current
                   ? "bz-hot"
-                  : "border-[#ebd2a0] bg-[linear-gradient(180deg,#f2dfb8,#efd5a4)]",
+                  : "border-[#ebd2a0] bg-[linear-gradient(180deg,#fffaf0,#fcefd6)]",
               )}
             >
               <PIcon
@@ -95,7 +95,7 @@ export function IngredientSupplier({
                 <p className="font-display text-[18px] font-black leading-tight text-walnut-dark">
                   {c.name}
                 </p>
-                <p className="font-hand text-[15px] leading-tight text-walnut/70">
+                <p className="font-hand text-[15px] leading-tight text-walnut/90">
                   {change(c.priceChange)} · {example} {formatUsd(c.exampleUnitCost)} a unit
                 </p>
                 {c.freshnessBonusDays > 0 || c.qualityBonusPct > 0 ? (
@@ -119,7 +119,7 @@ export function IngredientSupplier({
                 ) : null}
               </div>
               {c.current ? (
-                <ValuePill tone="green" className="min-h-10 px-4 uppercase">
+                <ValuePill tone="green" className="min-h-10 px-4 uppercase @max-[420px]:w-full">
                   <PIcon name="icons-c/tick" fallback="✓" size={20} />
                   Current
                 </ValuePill>
@@ -127,6 +127,8 @@ export function IngredientSupplier({
                 <KButton
                   size="md"
                   variant="cream"
+                  // under the words in a narrow card: beside them it left the words 60 px
+                  className="@max-[420px]:w-full"
                   onClick={() => {
                     selectSupplier(c.id);
                     setMessage(`${c.name} now stocks your Market.`);

@@ -1,5 +1,10 @@
 import { useMemo, useState } from "react";
-import { COOK_PREVIEW, cookPreviewIndex, cookRecipe } from "@/game/cooking/cookRecipes";
+import {
+  COOK_PREVIEW,
+  cookPreviewKitchen,
+  cookPreviewIndex,
+  cookRecipe,
+} from "@/game/cooking/cookRecipes";
 import type { CookResult } from "@/game/cooking/cookLine";
 import { AudioManager } from "@/game/AudioManager";
 import { ResultCard } from "../common/ResultCard";
@@ -39,6 +44,7 @@ export function CookScreen({
       <CookGame
         key={`${recipe.id}-${round}`}
         recipe={recipe}
+        kitchen={cookPreviewKitchen()}
         reducedMotion={reducedMotion}
         onDone={(r) => {
           AudioManager.playSfx("gameWin");

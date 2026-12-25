@@ -56,7 +56,7 @@ export function SauceStationChip({
     >
       <span aria-hidden>🥣</span> Sauce Station · make {left === 1 ? "1 sauce" : `${left} sauces`}
       {m > 0 ? (
-        <span className="text-[12px] font-bold text-walnut/70">
+        <span className="text-[12px] font-bold text-walnut/90">
           · 🍾 {m}/{SAUCES.length}
         </span>
       ) : null}

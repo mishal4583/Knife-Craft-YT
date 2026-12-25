@@ -394,7 +394,7 @@ export function DessertRunGame({
             />
             <span className="block min-w-0 flex-1">
               {/* a narrow phone has room for the dessert's name and the count only (a bug found 2026-11-26: the label wrapped to three lines over the plate and the name and count were cut off; 2026-12-18: the name wraps below 400 px, not only below 360, because "Mango Mousse", "Croquembouche", "Grand Dessert" and "Berry Mousse" were cut at 360 and 390 once Dessert Run moved to Level 14) */}
-              <p className="truncate text-[11px] font-black uppercase tracking-[.16em] text-[#a56a31] max-[399px]:tracking-[.06em] max-[399px]:hidden">
+              <p className="truncate text-[11px] font-black uppercase tracking-[.16em] text-[#7a4312] max-[399px]:tracking-[.06em] max-[399px]:hidden">
                 Dessert Run
               </p>
               {/* the count goes to its own line when it does not fit beside the name: neither is ever cut off */}
@@ -409,7 +409,7 @@ export function DessertRunGame({
                   {state?.dessert.short}
                 </span>
                 <span
-                  className="shrink-0 text-[12px] font-bold text-[#c8321f]"
+                  className="shrink-0 text-[12px] font-bold text-[#a02c18]"
                   data-testid="dr-count"
                 >
                   {delivered}/{total}

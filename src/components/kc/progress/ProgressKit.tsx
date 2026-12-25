@@ -152,7 +152,7 @@ export function RibbonHeading({
     );
   }
   return (
-    <h2 className="pg-ribbon absolute -left-2 -top-4 z-10 flex min-h-10 items-center gap-1.5 py-1 pl-2.5 pr-5 font-display text-[17px] uppercase leading-tight tracking-wide">
+    <h2 className="pg-ribbon absolute -left-2 -top-4 z-10 flex min-h-10 max-w-[calc(100%-3rem)] items-center gap-1.5 py-1 pl-2.5 pr-5 font-display text-[17px] uppercase leading-tight tracking-wide">
       {icon ? <span className="shrink-0">{icon}</span> : null}
       <span className="min-w-0">{children}</span>
     </h2>
@@ -224,7 +224,7 @@ export function ValuePill({
 }) {
   const t =
     tone === "red"
-      ? "bg-[linear-gradient(180deg,#ffd5cb,#f08c7a)] border-[var(--toon-outline)] text-[#6a1409] shadow-[0_2px_0_var(--toon-outline)]"
+      ? "bg-[linear-gradient(180deg,#ffe3df,#f08c7a)] border-[var(--toon-outline)] text-[#6a1409] shadow-[0_2px_0_var(--toon-outline)]"
       : tone === "gold"
         ? "bg-[linear-gradient(180deg,#ffe98f,#ffc94a)] border-[var(--toon-outline)] text-[var(--toon-ink)] shadow-[0_2px_0_var(--toon-outline)]"
         : tone === "green"

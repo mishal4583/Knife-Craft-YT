@@ -73,7 +73,7 @@ import { GameHUD } from "./GameHUD";
 import { CutResultPanel } from "./CutResultPanel";
 import { KnifeReport } from "./KnifeReport";
 import { CookStep } from "../cooking/CookStep";
-import { warmStoveArt } from "../cooking/stoveDraw";
+import { kitchenOf, warmStoveArt } from "../cooking/stoveDraw";
 import { cookRecipe } from "@/game/cooking/cookRecipes";
 import type { CookResult } from "@/game/cooking/cookLine";
 import { taughtTechniques, showsBeginnerHint, COACH_TEXT, CUT_WAYS } from "@/game/coaching";
@@ -444,8 +444,8 @@ export function Preparation({
   /** How the dish is cooked at the stove (cookRecipes.ts); null only for a dish the kitchen does not know. */
   const cookPlan = useMemo(() => cookRecipe(view.recipeId), [view.recipeId]);
   useEffect(() => {
-    if (cookPlan) warmStoveArt(cookPlan);
-  }, [cookPlan]);
+    if (cookPlan) warmStoveArt(cookPlan, kitchenOf(kitchenSkin));
+  }, [cookPlan, kitchenSkin]);
 
   const bridgeRef = useRef<GameBridge | null>(null);
   if (!bridgeRef.current) bridgeRef.current = new GameBridge();
@@ -1582,7 +1582,7 @@ export function Preparation({
             <p className="font-display text-[22px] font-black tracking-tight text-walnut-dark">
               Paused
             </p>
-            <p className="mt-1 font-hand text-[17px] text-walnut/70">the kitchen will wait</p>
+            <p className="mt-1 font-hand text-[17px] text-walnut/90">the kitchen will wait</p>
             <div className="mt-4 space-y-2">
               <KButton
                 full
@@ -1638,7 +1638,7 @@ export function Preparation({
         >
           <p className="rounded-[18px] bg-ivory px-5 py-3 text-center font-display text-[18px] font-extrabold text-walnut-dark shadow-lift">
             👨‍🍳 Prep Cook is cutting
-            <span className="block font-hand text-[16px] font-normal text-walnut/75">
+            <span className="block font-hand text-[16px] font-normal text-walnut/90">
               {view.emoji} {view.title}
             </span>
           </p>
@@ -1709,7 +1709,7 @@ export function Preparation({
         >
           <p className="rounded-[18px] bg-ivory px-5 py-3 text-center font-display text-[18px] font-extrabold text-walnut-dark shadow-lift">
             🍽️ Plate ready
-            <span className="block font-hand text-[16px] font-normal text-walnut/75">
+            <span className="block font-hand text-[16px] font-normal text-walnut/90">
               waiting for the rest of the table
             </span>
           </p>
@@ -1768,7 +1768,7 @@ export function Preparation({
           {!care.wiped ? (
             <button
               type="button"
-              className="pointer-events-auto flex min-h-12 items-center gap-2 rounded-full bg-copper px-5 font-ui text-[14px] font-extrabold text-ivory shadow-lift active:scale-95"
+              className="pointer-events-auto flex min-h-12 items-center gap-2 rounded-full bg-caramel px-5 font-ui text-[14px] font-extrabold text-ivory shadow-lift active:scale-95"
               onClick={wipeNow}
             >
               🧽 Wipe the table
@@ -1820,6 +1820,7 @@ export function Preparation({
 
       {cooking === "cooking" && cookPlan ? (
         <CookStep
+          kitchen={kitchenOf(kitchenSkin)}
           recipe={cookPlan}
           name={view.title}
           reducedMotion={!!floor?.reducedMotion}

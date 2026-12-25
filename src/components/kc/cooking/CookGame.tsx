@@ -31,6 +31,7 @@ import {
   cookUrl,
   drawRoom,
   drawStove,
+  kitchenUrl,
   loadStoveArt,
   newMotion,
   sizzleOf,
@@ -72,12 +73,15 @@ const press = (fn: () => void) => ({
 export function CookGame({
   recipe,
   name = recipe.name,
+  kitchen,
   reducedMotion,
   onDone,
 }: {
   recipe: CookRecipe;
   /** What the guest calls it, when that is not the recipe's own name. */
   name?: string;
+  /** Which of the six kitchens it is cooked in (1-6): the restaurant's own. Looks only. */
+  kitchen: number;
   reducedMotion: boolean;
   onDone: (result: CookResult) => void;
 }) {
@@ -87,8 +91,8 @@ export function CookGame({
   const roomRef = useRef<HTMLCanvasElement>(null);
   const [size, setSize] = useState({ w: 540, h: 960 });
   const layout = useMemo(
-    () => stoveLayout(size.w, size.h, wide, recipe),
-    [size.w, size.h, wide, recipe],
+    () => stoveLayout(size.w, size.h, wide, recipe, kitchen),
+    [size.w, size.h, wide, recipe, kitchen],
   );
   const layoutRef = useRef<StoveLayout>(layout);
   layoutRef.current = layout;
@@ -127,7 +131,7 @@ export function CookGame({
       readyRef.current = true;
       setReady(true);
     };
-    artRef.current = loadStoveArt(recipe, go, () => {
+    artRef.current = loadStoveArt(recipe, kitchen, go, () => {
       if (alive && readyRef.current) setPictures((n) => n + 1);
     });
     // a picture that never comes must not hold the dish up
@@ -136,7 +140,7 @@ export function CookGame({
       alive = false;
       window.clearTimeout(late);
     };
-  }, [recipe]);
+  }, [recipe, kitchen]);
 
   const take = useCallback(
     (events: readonly CookEvent[], before: CookState, after: CookState) => {
@@ -401,16 +405,14 @@ export function CookGame({
             disabled={left === 0}
             {...press(() => tap({ kind: "step", step: i }))}
           >
-            <img
-              src={
-                s.kind === "basic"
-                  ? basicUrl(s.id)
-                  : cookUrl(left > 0 ? `tray-${s.food}` : "tray-empty")
-              }
-              alt=""
-              draggable={false}
-              className={s.kind === "basic" ? "ck-basic" : "ck-food"}
-            />
+            {s.kind === "basic" ? (
+              <img src={basicUrl(s.id)} alt="" draggable={false} className="ck-basic" />
+            ) : (
+              <span className="ck-food">
+                <img src={kitchenUrl(kitchen, "tray")} alt="" draggable={false} />
+                {left > 0 ? <img src={cookUrl(`tray-${s.food}`)} alt="" draggable={false} /> : null}
+              </span>
+            )}
             <span className="ck-name">{name}</span>
             {s.kind === "food" && s.count > 1 && left > 0 ? (
               <span className="ck-count">{left}</span>
@@ -480,7 +482,7 @@ export function CookGame({
         aria-label="Ring the bell: serve the dish"
         {...press(() => tap({ kind: "bell" }))}
       >
-        <img src={`${BASE}toon/bell.webp`} alt="" draggable={false} />
+        <img src={kitchenUrl(kitchen, "bell")} alt="" draggable={false} />
       </button>
 
       {pointAt && !served ? (

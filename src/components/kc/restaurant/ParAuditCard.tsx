@@ -37,11 +37,11 @@ export function ParAuditCard({
           the tools today's dishes need. Broken pieces have already left the stock.
         </InfoTip>
       </p>
-      <p className="font-ui text-[12px] leading-snug text-walnut/70">
+      <p className="font-ui text-[12px] leading-snug text-walnut/90">
         🔁 Every {AUDIT_EVERY} days · 💺 {audit.seats} seats × {PAR_PER_SEAT}
       </p>
       {short.length === 0 ? (
-        <p className="mt-1 font-ui text-[13px] font-bold text-sage" data-testid="par-ok">
+        <p className="mt-1 font-ui text-[13px] font-bold text-moss" data-testid="par-ok">
           ✓ Everything is at par ({rows.length} lines counted)
         </p>
       ) : (
@@ -49,7 +49,7 @@ export function ParAuditCard({
           {short.map((r) => (
             <AuditLine key={r.id} row={r} onBuy={onBuy} />
           ))}
-          <p className="font-ui text-[12px] text-walnut/65">
+          <p className="font-ui text-[12px] text-walnut/90">
             {rows.length - short.length} of {rows.length} lines at par.
           </p>
         </div>
@@ -76,7 +76,7 @@ function AuditLine({
         <p className="truncate text-[13px] font-bold text-walnut-dark">
           {item?.name.split(" ·")[0] ?? row.id}
         </p>
-        <p className="text-[12px] text-tomato">
+        <p className="text-[12px] text-brick">
           {row.have} of {row.par} · {row.short} short
         </p>
       </div>

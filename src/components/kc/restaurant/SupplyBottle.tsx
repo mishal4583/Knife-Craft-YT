@@ -67,7 +67,7 @@ export function SupplyBottle({
           className={cn(
             "font-ui",
             compact ? "text-[10.5px] leading-tight" : "text-[12.5px]",
-            bottle.status === "ok" ? "text-walnut/60" : "text-tomato",
+            bottle.status === "ok" ? "text-walnut/90" : "text-brick",
           )}
         >
           {bottle.status === "empty"
@@ -82,7 +82,7 @@ export function SupplyBottle({
           type="button"
           onClick={onRestock}
           className={cn(
-            "press min-h-12 shrink-0 rounded-full border border-walnut-dark/30 bg-[linear-gradient(170deg,var(--color-gold),var(--color-copper))] font-ui font-extrabold text-ivory",
+            "press min-h-12 shrink-0 rounded-full border-2 border-[#b9740f] bg-[linear-gradient(180deg,#ffe17a,#f4b02a)] font-ui font-extrabold text-[#4a2610] shadow-[0_3px_0_#b9740f]",
             compact ? "px-2.5 text-[11px]" : "px-3 text-[13.5px]",
           )}
         >

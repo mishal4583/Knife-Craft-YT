@@ -70,7 +70,7 @@ export function StockroomBadges({ save, className }: { save: SaveData; className
           }}
         />
       ))}
-      <span className="font-display text-[13px] text-walnut/60">{n}/12</span>
+      <span className="font-display text-[13px] text-walnut/90">{n}/12</span>
     </div>
   );
 }

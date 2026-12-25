@@ -10,7 +10,7 @@
   max-width: 100%;
   display: flex;
   flex-direction: column;
-  background-color: #efd7a2;
+  background-color: #f7edd7;
   overflow: hidden;
   user-select: none;
   -webkit-user-select: none;
@@ -58,7 +58,7 @@
 }
 
 .level-pill {
-  background: linear-gradient(145deg, #f2deb3, #f2ddb0);
+  background: linear-gradient(145deg, #fff8e9, #f2ddb0);
   color: #70451f;
   border: 1px solid rgba(176, 119, 48, 0.42);
   box-shadow: 0 2px 7px rgba(74, 43, 20, 0.2);
@@ -73,7 +73,7 @@
 }
 
 .hub-pill {
-  background: linear-gradient(145deg, #f2dfb8, #f1dfbd);
+  background: linear-gradient(145deg, #fffaf0, #f1dfbd);
   color: #4d2f1d;
   border: 1px solid rgba(113, 76, 40, 0.24);
   box-shadow: 0 2px 7px rgba(74, 43, 20, 0.2);
@@ -92,7 +92,7 @@
   width: 48px;
   height: 48px;
   border-radius: 8px;
-  background: linear-gradient(145deg, #f2dfb8, #ead5ad);
+  background: linear-gradient(145deg, #fffaf0, #ead5ad);
   border: 1px solid rgba(113, 76, 40, 0.3);
   color: #4d2f1d;
   font-size: 16px;
@@ -102,7 +102,7 @@
 }
 
 .zoom-btn:hover:not(:disabled) {
-  background: #f3e6bd;
+  background: #fffdf7;
   border-color: rgba(113, 76, 40, 0.5);
   transform: translateY(-1px);
 }
@@ -495,9 +495,9 @@
   justify-content: center;
   gap: 1px;
   padding: 2px 6px;
-  border: 2px solid #efd8a6;
+  border: 2px solid #fff2d5;
   border-radius: 999px;
-  background: linear-gradient(145deg, #f2deb3, #e9d5b0);
+  background: linear-gradient(145deg, #fff8e9, #e9d5b0);
   color: #3c2517;
   font:
     900 15px/1 system-ui,
@@ -516,7 +516,7 @@
   width: 16px;
   height: 16px;
   place-items: center;
-  border: 1px solid #efd8a6;
+  border: 1px solid #fff2d5;
   border-radius: 50%;
   background: linear-gradient(145deg, #ff654e, #c91f16);
   color: #fff;
@@ -530,7 +530,7 @@
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  background: linear-gradient(145deg, #f2e0b5, #f2dfc0);
+  background: linear-gradient(145deg, #fff9eb, #f2dfc0);
   border: 1px solid rgba(192, 83, 67, 0.48);
   color: #8c3024;
   padding: 3px 8px;
@@ -549,7 +549,7 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  background: linear-gradient(145deg, #f2e1b3, #f2dfb8);
+  background: linear-gradient(145deg, #fff9e9, #fffaf0);
   border: 1px solid rgba(184, 128, 52, 0.65);
   color: #59371c;
   padding: 3px 10px;
@@ -589,7 +589,7 @@
   width: 92%;
   max-width: 440px;
   /* the toon card (toon/toonDialog.css): parchment inside a gold ring inside a brown one */
-  background: radial-gradient(120% 70% at 50% 0%, #fbf1d4 0%, #fcefd0 62%, #f7e0ac 100%);
+  background: radial-gradient(120% 70% at 50% 0%, #fefbef 0%, #fcefd0 62%, #f7edd7 100%);
   border: 0;
   border-radius: 24px;
   padding: 14px 16px;
@@ -597,7 +597,7 @@
     0 0 0 3px #f1c45a,
     0 0 0 6px #8a5a1c,
     0 14px 28px rgba(60, 34, 15, 0.45),
-    inset 0 0 0 3px #fbefce;
+    inset 0 0 0 3px #fefbec;
   z-index: 40;
   animation: cardSlideUp 0.18s ease-out;
   display: flex;
@@ -617,7 +617,7 @@
   z-index: 2;
   margin: -14px -16px 0;
   padding: 14px 16px 6px;
-  background: #fbf0d4;
+  background: #fefbef;
 }
 
 @keyframes cardSlideUp {
@@ -661,7 +661,7 @@
   height: 38px;
   border: 2px solid #8a5a1c;
   border-radius: 12px;
-  background: linear-gradient(#fbeebb, #f8dd8d);
+  background: linear-gradient(#fefae5, #f8dd8d);
   box-shadow: 0 2px 0 #c99a40;
   font-size: 22px;
 }
@@ -732,7 +732,7 @@
   top: 60px;
   left: 50%;
   transform: translateX(-50%);
-  background: linear-gradient(145deg, #f2e0b5, #f2dfc0);
+  background: linear-gradient(145deg, #fff9eb, #f2dfc0);
   border: 1px solid rgba(192, 83, 67, 0.48);
   color: #713327;
   padding: 10px 18px;
@@ -864,7 +864,7 @@
   width: 34%;
   height: 12%;
   border-radius: 40% 40% 20% 20%;
-  background: #f2dfb8;
+  background: #fffaf0;
   box-shadow: 0 0 0 0.6px #5b3d2b;
   transform: translateX(-50%);
 }
@@ -1282,7 +1282,7 @@
   padding: 0.15em 0.7em;
   border-radius: 999px;
   border: 1px solid rgba(60, 40, 20, 0.45);
-  background: linear-gradient(180deg, #f3eebc, #d8d4c6);
+  background: linear-gradient(180deg, #fffef5, #d8d4c6);
   color: #3a2616;
   font: 800 max(9px, 0.95cqw) / 1.2 "Nunito", system-ui, sans-serif;
   white-space: nowrap;

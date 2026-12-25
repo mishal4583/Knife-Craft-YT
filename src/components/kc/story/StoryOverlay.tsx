@@ -186,7 +186,7 @@ export function StoryOverlay({
               dangerouslySetInnerHTML={{ __html: STORY_ART[beat.dlg.art] }}
             />
             <Panel tone="cream" className="px-4 py-3">
-              <p className="font-ui text-[12px] font-extrabold uppercase tracking-wide text-walnut/60">
+              <p className="font-ui text-[12px] font-extrabold uppercase tracking-wide text-walnut/90">
                 {beat.dlg.who}
               </p>
               <p className="mt-1 font-script text-[18px] text-walnut-dark">{beat.dlg.say}</p>
@@ -241,7 +241,7 @@ export function StoryOverlay({
                 <p className="mt-1 font-ui text-[12px] font-bold leading-tight text-walnut-dark">
                   {CARD_LABEL[c].name}
                 </p>
-                <p className="font-ui text-[11px] font-extrabold uppercase tracking-wide text-sage">
+                <p className="font-ui text-[11px] font-extrabold uppercase tracking-wide text-moss">
                   {CARD_LABEL[c].tag}
                 </p>
               </Panel>

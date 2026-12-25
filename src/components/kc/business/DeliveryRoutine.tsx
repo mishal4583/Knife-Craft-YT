@@ -40,7 +40,7 @@ function StepRow({
         "press flex w-full items-center gap-3 rounded-2xl border-2 px-3 text-left font-ui",
         compact ? "min-h-12 py-1.5" : "min-h-14 py-2",
         locked
-          ? "border-walnut/15 bg-ivory/50 text-walnut/55"
+          ? "border-walnut/15 bg-ivory/50 text-walnut/90"
           : active
             ? "border-[#b4552f] bg-[linear-gradient(170deg,#fbdcc9,#eeb08f)] text-walnut-dark shadow-soft"
             : "border-[#b8873f] bg-[linear-gradient(170deg,#f7e3b0,#e8c27a)] text-walnut-dark",
@@ -48,15 +48,15 @@ function StepRow({
     >
       <span
         aria-hidden
-        className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-walnut-dark/85 font-display text-[15px] font-black text-gold"
+        className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-walnut-dark font-display text-[15px] font-black text-gold"
       >
         {step.n}
       </span>
       <span className="min-w-0 flex-1">
-        <span className="block truncate text-[14px] font-extrabold">
+        <span className="block text-[14px] font-extrabold leading-tight">
           <span aria-hidden>{step.icon}</span> {step.label}
         </span>
-        <span className="block truncate text-[12px] font-bold text-walnut/70">
+        <span className="block truncate text-[12px] font-bold text-walnut-dark/90">
           {locked
             ? `🔒 ${step.lockedBy}`
             : step.required
@@ -106,7 +106,7 @@ function SkipButton({
         ▶ Skip “{step.label}” with an ad · {left} left today
       </KButton>
       {failed ? (
-        <p className="mt-1 font-ui text-[12px] font-bold text-walnut/70">
+        <p className="mt-1 font-ui text-[12px] font-bold text-walnut-dark/90">
           No ad right now. You can still play it.
         </p>
       ) : null}
@@ -144,7 +144,7 @@ export function DeliveryRoutineCard({
       data-testid="delivery-routine"
       aria-label="Delivery routine"
       className={cn(
-        "rounded-[20px] border border-[#f3d9a9] bg-[linear-gradient(145deg,#f2e1b3,#f6dfb5)] p-3 shadow-soft",
+        "rounded-[20px] border border-[#f3d9a9] bg-[linear-gradient(145deg,#fff9e9,#f6dfb5)] p-3 shadow-soft",
         className,
       )}
     >
@@ -204,20 +204,22 @@ export function ServiceGateSheet({
   return (
     <div
       data-testid="service-gate"
-      className="absolute inset-0 z-[70] flex items-center justify-center bg-walnut-dark/55 p-3 backdrop-blur-[3px]"
+      className="absolute inset-0 z-[70] flex overflow-y-auto overscroll-contain bg-walnut-dark/55 p-3 backdrop-blur-[3px]"
       onClick={onClose}
     >
       <div
         role="dialog"
         aria-label="Before you open"
-        className="w-full max-w-[340px]"
+        // m-auto, not items-center: a card taller than the window scrolls instead of losing its title and its buttons (found 2026-12-25)
+        className="m-auto w-full max-w-[340px] land:max-w-[760px]"
         onClick={(e) => e.stopPropagation()}
       >
         <ToonDialog
           inline
           title="Before you open"
           emblem="t-checklist"
-          maxWidth={340}
+          maxWidth={760}
+          className="land:[&_.td-emblem]:!hidden landx:[&_.td-emblem]:!block land:[&_.td-ribbon]:!mt-3 landx:[&_.td-ribbon]:!-mt-1.5"
           onClose={onClose}
           closeTestId="gate-x"
         >
@@ -231,70 +233,72 @@ export function ServiceGateSheet({
             </h2>
             <WhyTip />
           </div>
-          <div className="mt-3 grid gap-2">
+          <div className="mt-3 grid gap-2 land:mt-2 land:grid-cols-3">
             {gate.steps.map((s) => (
               <StepRow key={s.id} step={s} active={s.id === gate.next?.id} onGo={go} />
             ))}
           </div>
-          {/* Not in the mood to play (developer 2026-11-13): the hired Prep Cook does the next step from here; when he can be hired and is
+          <div className="land:grid land:grid-cols-2 land:items-start land:gap-x-3 land:[&>*:only-child]:col-span-2">
+            {/* Not in the mood to play (developer 2026-11-13): the hired Prep Cook does the next step from here; when he can be hired and is
             not on the team, the sheet offers him. */}
-          {gate.next?.required ? (
-            <p
-              className="mt-2 text-center font-ui text-[12.5px] font-bold text-walnut/75"
-              data-testid="gate-required"
-            >
-              Play it once to open. No skips this time.
-            </p>
-          ) : null}
-          {hasPrepCook &&
-          gate.next &&
-          !gate.next.required &&
-          onPrepCookStep &&
-          prepCookSteps.includes(gate.next.id) ? (
-            <div className="mt-2">
-              <KButton
-                full
-                variant="sage"
-                className="h-auto min-h-12 px-2 py-1.5 text-[13px] leading-tight"
-                data-testid="gate-prep-cook"
-                onClick={() => onPrepCookStep(gate.next!.id)}
+            {gate.next?.required ? (
+              <p
+                className="mt-2 text-center font-ui text-[12.5px] font-bold text-walnut/90"
+                data-testid="gate-required"
               >
-                🧑‍🍳 Prep Cook does “{gate.next.label}”
-              </KButton>
-              <p className="mt-1 flex items-center gap-1.5 font-ui text-[12px] font-bold text-walnut/70">
-                No stars, no reward
-                <InfoTip label="About the Prep Cook">
-                  He does the step for you, here or from inside each game. You earn stars, Hype and
-                  pins only when you play it yourself.
-                </InfoTip>
+                Play it once to open. No skips this time.
               </p>
-            </div>
-          ) : null}
-          {!hasPrepCook && !gate.next?.required && canHirePrepCook && onHirePrepCook ? (
-            <div className="mt-2" data-testid="gate-hire-prep-cook-box">
-              <KButton
-                full
-                variant="orange"
-                className="h-auto min-h-12 px-2 py-1.5 text-[13px] leading-tight"
-                data-testid="gate-hire-prep-cook"
-                onClick={() => onHirePrepCook()}
-              >
-                🧑‍🍳 Hire a Prep Cook · {formatUsd(prepCookWage)} a day
-              </KButton>
-              <p className="mt-1 flex items-center gap-1.5 font-ui text-[12px] font-bold text-walnut/70">
-                He can do these steps for you
-                <InfoTip label="About the Prep Cook">
-                  Hiring is free; he is paid {formatUsd(prepCookWage)} at each closing. He checks
-                  the delivery, unpacks it, stocks the shelves and makes the sauce when you ask him.
-                  You earn stars and Hype only when you play a step yourself.
-                </InfoTip>
-              </p>
-            </div>
-          ) : null}
-          {gate.next && onSkip ? (
-            <SkipButton step={gate.next} left={skipsLeft} onSkip={onSkip} />
-          ) : null}
-          <div className="mt-3 grid gap-2">
+            ) : null}
+            {hasPrepCook &&
+            gate.next &&
+            !gate.next.required &&
+            onPrepCookStep &&
+            prepCookSteps.includes(gate.next.id) ? (
+              <div className="mt-2">
+                <KButton
+                  full
+                  variant="sage"
+                  className="h-auto min-h-12 px-2 py-1.5 text-[13px] leading-tight"
+                  data-testid="gate-prep-cook"
+                  onClick={() => onPrepCookStep(gate.next!.id)}
+                >
+                  🧑‍🍳 Prep Cook does “{gate.next.label}”
+                </KButton>
+                <p className="mt-1 flex items-center gap-1.5 font-ui text-[12px] font-bold text-walnut-dark/90">
+                  No stars, no reward
+                  <InfoTip label="About the Prep Cook">
+                    He does the step for you, here or from inside each game. You earn stars, Hype
+                    and pins only when you play it yourself.
+                  </InfoTip>
+                </p>
+              </div>
+            ) : null}
+            {!hasPrepCook && !gate.next?.required && canHirePrepCook && onHirePrepCook ? (
+              <div className="mt-2" data-testid="gate-hire-prep-cook-box">
+                <KButton
+                  full
+                  variant="orange"
+                  className="h-auto min-h-12 px-2 py-1.5 text-[13px] leading-tight"
+                  data-testid="gate-hire-prep-cook"
+                  onClick={() => onHirePrepCook()}
+                >
+                  🧑‍🍳 Hire a Prep Cook · {formatUsd(prepCookWage)} a day
+                </KButton>
+                <p className="mt-1 flex items-center gap-1.5 font-ui text-[12px] font-bold text-walnut-dark/90">
+                  He can do these steps for you
+                  <InfoTip label="About the Prep Cook">
+                    Hiring is free; he is paid {formatUsd(prepCookWage)} at each closing. He checks
+                    the delivery, unpacks it, stocks the shelves and makes the sauce when you ask
+                    him. You earn stars and Hype only when you play a step yourself.
+                  </InfoTip>
+                </p>
+              </div>
+            ) : null}
+            {gate.next && onSkip ? (
+              <SkipButton step={gate.next} left={skipsLeft} onSkip={onSkip} />
+            ) : null}
+          </div>
+          <div className="mt-3 grid gap-2 land:mt-2 land:grid-cols-2 land:[&>*:only-child]:col-span-2">
             {gate.next ? (
               <KButton full onClick={() => go(gate.next!.to)} data-testid="gate-go">
                 {gate.next.icon} {gate.next.label}

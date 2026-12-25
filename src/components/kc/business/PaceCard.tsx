@@ -77,7 +77,7 @@ export function PaceCard({ save }: { save: SaveData }) {
           ))}
         </div>
       ) : (
-        <p className="font-ui text-[13px] text-walnut/70" data-testid="pace-empty">
+        <p className="font-ui text-[13px] text-walnut/90" data-testid="pace-empty">
           🌙 Close your first day to see your pace
         </p>
       )}
@@ -137,7 +137,7 @@ function GuestsRow({ save }: { save: SaveData }) {
               </p>
               {next ? (
                 <p
-                  className="mt-1.5 flex flex-wrap gap-1.5 text-[12px] font-extrabold text-walnut/75"
+                  className="mt-1.5 flex flex-wrap gap-1.5 text-[12px] font-extrabold text-walnut/90"
                   data-testid="pace-guests-parts"
                 >
                   <GuestChip>
@@ -154,7 +154,7 @@ function GuestsRow({ save }: { save: SaveData }) {
         </div>
         {last ? (
           <p
-            className="flex items-center gap-2 font-display text-[15px] font-black text-walnut/80"
+            className="flex items-center gap-2 font-display text-[15px] font-black text-walnut/90"
             data-testid="pace-last-stars"
           >
             <PIcon name="icons-a/star" fallback="⭐" size={28} />
@@ -199,7 +199,7 @@ function PaceTile({
         "flex min-h-[76px] flex-wrap items-center gap-x-2.5 gap-y-1.5 rounded-2xl border px-3 py-2",
         strong
           ? "bz-hot"
-          : "border-[#ebd2a0] bg-[linear-gradient(180deg,#f2dfb8,#efd5a4)] shadow-[inset_0_1px_0_rgba(255,255,255,0.8)]",
+          : "border-[#ebd2a0] bg-[linear-gradient(180deg,#fffaf0,#fcefd6)] shadow-[inset_0_1px_0_rgba(255,255,255,0.8)]",
       )}
     >
       <span className="flex items-center gap-2">
@@ -245,7 +245,7 @@ function PaceFigure({
         divider && "border-l border-[#e8d3a6]",
       )}
     >
-      <span className="text-[10.5px] font-extrabold uppercase leading-none text-walnut/55">
+      <span className="text-[10.5px] font-extrabold uppercase leading-none text-walnut/90">
         {caption}
       </span>
       <span

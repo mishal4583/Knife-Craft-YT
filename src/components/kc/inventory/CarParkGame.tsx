@@ -290,7 +290,7 @@ export function CarParkGame({
       {/* A phone on its side (developer 2026-11-18): the title and the patience on the left, the lot as tall as the screen in the middle, the tow on the right. */}
       <header className="relative z-10 flex items-center justify-between gap-2 px-3 pt-[max(10px,env(safe-area-inset-top))] land:col-start-1 land:row-start-1 land:px-2 land:pt-2">
         <div className="rounded-2xl border border-[#e6bd69] bg-[#fff3d8]/95 px-3 py-2 shadow-lg">
-          <div className="text-[10px] font-black uppercase tracking-[.18em] text-[#9a6533]">
+          <div className="text-[10px] font-black uppercase tracking-[.18em] text-[#7a4a1c]">
             🚗 Car Park
           </div>
           <div className="text-sm font-extrabold">Keep the neighbour smiling</div>

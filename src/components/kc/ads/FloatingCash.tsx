@@ -129,7 +129,7 @@ export function FloatingCash({
       className="press anim-pop absolute left-3 top-[44%] z-30 flex min-h-12 min-w-12 flex-col items-center land:left-[calc(var(--kc-rail)+12px)]"
     >
       {/* (a little smaller on the narrowest phones: the gap beside the cards at 320 px is 89 px) */}
-      <span className="anim-breathe grid h-14 w-14 place-items-center rounded-full border-2 border-gold bg-[radial-gradient(circle_at_35%_30%,#f0dfa8,#f2cf74)] text-[30px] shadow-lift [@media(max-width:359px)]:h-12 [@media(max-width:359px)]:w-12 [@media(max-width:359px)]:text-[26px]">
+      <span className="anim-breathe grid h-14 w-14 place-items-center rounded-full border-2 border-gold bg-[radial-gradient(circle_at_35%_30%,#fff6d8,#f2cf74)] text-[30px] shadow-lift [@media(max-width:359px)]:h-12 [@media(max-width:359px)]:w-12 [@media(max-width:359px)]:text-[26px]">
         💰
       </span>
       <span className="-mt-2 whitespace-nowrap rounded-full border border-walnut-dark/40 bg-walnut-dark/90 px-2 py-0.5 font-display text-[14px] text-ivory shadow-soft [@media(max-width:359px)]:px-1 [@media(max-width:359px)]:text-[11px]">

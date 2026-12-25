@@ -11,6 +11,10 @@
 //  10  no console errors
 // Screenshots go to tools/e2e/out/businessredesign-<w>x<h>-<tab>.png. Prints PASS/FAIL per check and exits 1 on any failure.
 import { MOVED_IN_BUSINESS, boot, launch, openShortcut, seedSave, sleep } from "./harness.mjs";
+import { fileURLToPath } from "node:url";
+
+/** Beside this file, whatever folder it is started from. */
+const OUT = fileURLToPath(new URL("./out/", import.meta.url));
 
 const results = [];
 const check = (id, ok, detail) => {
@@ -209,7 +213,7 @@ for (const [w, h] of SIZES) {
       outside.slice(0, 4),
     );
     if (w === 1815 || w === 390)
-      await page.screenshot({ path: `out/businessredesign-${tag}-${tab}.png` });
+      await page.screenshot({ path: `${OUT}businessredesign-${tag}-${tab}.png` });
     await page.evaluate(() => {
       const s = [...document.querySelectorAll("div")].find((d) =>
         d.classList.contains("overflow-y-auto"),

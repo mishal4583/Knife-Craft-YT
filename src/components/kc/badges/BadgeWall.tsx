@@ -30,7 +30,7 @@ export function BadgeWall({ save, onOpenBadges }: { save: SaveData; onOpenBadges
   return (
     <section data-testid="badge-wall" aria-label="Wall of Fame">
       <button type="button" onClick={onOpenBadges} className="press block w-full text-left">
-        <span className="block text-center font-display text-[14.5px] uppercase tracking-[0.05em] text-copper">
+        <span className="block text-center font-display text-[14.5px] uppercase tracking-[0.05em] text-caramel">
           Wall of Fame
         </span>
         <span className="relative mx-auto mt-1 block aspect-[760/360] w-full max-w-[560px]">
@@ -52,7 +52,7 @@ export function BadgeWall({ save, onOpenBadges }: { save: SaveData; onOpenBadges
             </span>
           ))}
         </span>
-        <span className="mt-0.5 block text-center font-hand text-[15px] leading-snug text-walnut/70">
+        <span className="mt-0.5 block text-center font-hand text-[15px] leading-snug text-walnut/90">
           {pinned.length > 0
             ? pinned.map((p) => p.badge.name).join(" · ")
             : held > 0

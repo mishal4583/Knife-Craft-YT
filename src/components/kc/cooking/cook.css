@@ -38,7 +38,7 @@
   font-size: 30px;
   line-height: 1;
   color: var(--toon-ink);
-  background: linear-gradient(180deg, #fff0c4, #f1d9a5);
+  background: linear-gradient(180deg, #fff0c4, #fcf4dd);
   border: 3px solid var(--toon-outline);
   box-shadow: 0 4px 0 var(--toon-outline);
 }
@@ -62,7 +62,7 @@
   white-space: nowrap;
   line-height: 1.2;
   color: #ffe9b0;
-  -webkit-text-stroke: 5px var(--toon-outline);
+  -webkit-text-stroke: 5px var(--toon-ink);
   paint-order: stroke fill;
   pointer-events: none;
 }
@@ -140,6 +140,22 @@
 .ck-tray .ck-basic {
   padding: 2px 0;
 }
+/* the kitchen's tray, and the food heaped in it */
+.ck-food {
+  position: relative;
+  min-height: 0;
+  width: 100%;
+  flex: 1 1 0;
+}
+.ck-food img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.ck-food img + img {
+  filter: none;
+}
 .ck-name {
   flex: none;
   max-width: 100%;
@@ -209,7 +225,7 @@
   filter: drop-shadow(0 5px 4px rgba(40, 18, 4, 0.5));
 }
 .ck-bell-off img {
-  filter: grayscale(0.4) brightness(0.8) drop-shadow(0 5px 4px rgba(40, 18, 4, 0.5));
+  filter: saturate(0.85) brightness(0.94) drop-shadow(0 5px 4px rgba(40, 18, 4, 0.4));
 }
 .ck-bell-on img {
   animation: ck-ring 0.5s ease-in-out infinite alternate;
@@ -252,7 +268,7 @@
   font-size: 32px;
   text-align: center;
   color: #ffe9b0;
-  -webkit-text-stroke: 6px var(--toon-outline);
+  -webkit-text-stroke: 6px var(--toon-ink);
   paint-order: stroke fill;
 }
 .ck-wide .ck-guide {

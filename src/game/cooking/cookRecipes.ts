@@ -421,3 +421,8 @@ export function cookPreviewIndex(): number {
   const n = Number(/[?&]cook=(\d+)/.exec(location.search)?.[1] ?? 1);
   return Math.min(COOK_PREVIEW.length, Math.max(1, n || 1)) - 1;
 }
+
+/** ?cook=6&kitchen=4: the preview in one of the six kitchens (1-6; the first without it). */
+export function cookPreviewKitchen(): number {
+  return Math.min(6, Math.max(1, Number(/[?&]kitchen=(\d+)/.exec(location.search)?.[1]) || 1));
+}

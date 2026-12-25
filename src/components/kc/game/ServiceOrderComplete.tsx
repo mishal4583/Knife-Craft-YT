@@ -91,16 +91,16 @@ function SettlementBreakdown({
 
   return (
     <details className="mt-3 text-left">
-      <summary className="cursor-pointer text-center font-ui text-[12px] font-extrabold uppercase tracking-[0.16em] text-copper">
+      <summary className="cursor-pointer text-center font-ui text-[12px] font-extrabold uppercase tracking-[0.16em] text-caramel">
         Settlement Breakdown
       </summary>
-      <div className="mt-2 space-y-1.5 rounded-[14px] bg-cream/70 p-3 font-ui text-[12.5px] font-bold text-walnut/80">
+      <div className="mt-2 space-y-1.5 rounded-[14px] bg-cream/70 p-3 font-ui text-[12.5px] font-bold text-walnut/90">
         <Row label="Recipe Earnings" value={settlement.revenue} />
         <Row label="Quality Bonus" value={settlement.qualityBonus} />
         <div className="my-1 h-px bg-walnut/10" />
         {foodFromStock(settlement) ? (
           // Unified Restaurant: the ingredients came from your own stock, paid in the Market.
-          <p className="text-walnut/60">🥕 Ingredients · from your stock</p>
+          <p className="text-walnut/90">🥕 Ingredients · from your stock</p>
         ) : (
           <Row label="Ingredient COGS" value={-settlement.finalCOGS} />
         )}
@@ -133,7 +133,7 @@ function Row({ label, value, strong }: { label: string; value: number; strong?: 
   return (
     <div className={strong ? "flex justify-between text-walnut-dark" : "flex justify-between"}>
       <span className="truncate pr-2">{label}</span>
-      <span className={value < 0 ? "text-copper" : "text-olive"}>{formatUsdChange(value)}</span>
+      <span className={value < 0 ? "text-caramel" : "text-olive"}>{formatUsdChange(value)}</span>
     </div>
   );
 }
@@ -454,7 +454,7 @@ export function ServiceOrderComplete({
           >
             {special?.reveal ? (
               <span
-                className="font-ui text-[13px] font-extrabold text-copper"
+                className="font-ui text-[13px] font-extrabold text-caramel"
                 data-testid="mystery-reveal"
               >
                 It was {special.reveal}!{" "}
@@ -479,7 +479,7 @@ export function ServiceOrderComplete({
                 economically-zero, never inferred from coinsAwarded === 0
                 (a genuine settlement can also floor at 0, rarely). */}
           {served.isReplay ? (
-            <p className="mt-3 font-ui text-[12px] font-extrabold uppercase tracking-[0.16em] text-walnut/50">
+            <p className="mt-3 font-ui text-[12px] font-extrabold uppercase tracking-[0.16em] text-walnut/90">
               🔁 Replay · no money earned
             </p>
           ) : isBusinessOrder && served.businessPayment ? (
@@ -579,13 +579,13 @@ export function ServiceOrderComplete({
             />
           ) : null}
           {isBusinessOrder && served.businessCustomers ? (
-            <p className="mt-3 font-ui text-[12px] font-bold uppercase tracking-[0.14em] text-walnut/60">
+            <p className="mt-3 font-ui text-[12px] font-bold uppercase tracking-[0.14em] text-walnut/90">
               Customers today {served.businessCustomers.served} / {served.businessCustomers.target}{" "}
               served
             </p>
           ) : null}
           {isBusinessOrder && served.businessCustomers?.complete ? (
-            <p className="mt-1 font-hand text-[16px] leading-snug text-walnut/70">
+            <p className="mt-1 font-hand text-[16px] leading-snug text-walnut/90">
               ✓ Today's customers are complete. 🌙 End the day when ready.
             </p>
           ) : null}
@@ -593,7 +593,7 @@ export function ServiceOrderComplete({
           <div className="sticky bottom-0 z-10 -mx-5 mt-4 space-y-2 px-5 pb-1 pt-3 [background:linear-gradient(180deg,transparent,var(--toon-card)_30%)] [@media(max-height:640px)]:-mx-4 [@media(max-height:640px)]:mt-2 [@media(max-height:640px)]:px-4">
             {afterServe ? (
               <div data-testid="after-serve">
-                <p className="font-hand text-[17px] leading-snug text-walnut/80">
+                <p className="font-hand text-[17px] leading-snug text-walnut/90">
                   {afterServe.chips.length > 0
                     ? "While you wait, you could…"
                     : "Your next customer is waiting in the Kitchen."}
@@ -601,7 +601,7 @@ export function ServiceOrderComplete({
                 {afterServe.teaser ? (
                   <p
                     data-testid="level-teaser"
-                    className="mt-1.5 font-ui text-[13.5px] font-extrabold text-copper"
+                    className="mt-1.5 font-ui text-[13.5px] font-extrabold text-caramel"
                   >
                     ✨ {afterServe.teaser}
                   </p>
@@ -629,7 +629,7 @@ export function ServiceOrderComplete({
                   <p
                     role="status"
                     data-testid="next-blocked"
-                    className="font-hand text-[16px] leading-snug text-copper"
+                    className="font-hand text-[16px] leading-snug text-caramel"
                   >
                     {blockNext}
                   </p>
@@ -660,7 +660,7 @@ export function ServiceOrderComplete({
       ) : (
         <>
           {bookNote}
-          <p className="mt-2 font-hand text-[17px] text-walnut/70">
+          <p className="mt-2 font-hand text-[17px] text-walnut/90">
             Everything's prepared — {customer.name} is waiting.
           </p>
           {serveError ? (

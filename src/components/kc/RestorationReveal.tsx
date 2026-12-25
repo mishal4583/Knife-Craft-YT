@@ -102,7 +102,7 @@ export function RestorationReveal({
         ref={cardRef}
         className="kc-fit anim-pop flex w-full max-w-[400px] flex-col rounded-[26px] border border-gold/40 bg-[linear-gradient(170deg,var(--color-ivory),var(--color-cream))] p-4 text-center shadow-lift"
       >
-        <p className="font-display text-[13.5px] uppercase tracking-[0.05em] text-copper">
+        <p className="font-display text-[13.5px] uppercase tracking-[0.05em] text-caramel">
           {major ? "The restaurant comes back to life" : "A little more of the restaurant"}
         </p>
         <div
@@ -143,7 +143,7 @@ export function RestorationReveal({
             <p className="mt-2 font-display text-[21px] font-black leading-tight text-walnut-dark">
               {stage.name}
             </p>
-            <p className="font-hand text-[16px] leading-snug text-walnut/75">{stage.line}</p>
+            <p className="font-hand text-[16px] leading-snug text-walnut/90">{stage.line}</p>
           </>
         ) : (
           <p className="mt-2 font-display text-[19px] font-black leading-tight text-walnut-dark">
@@ -155,7 +155,7 @@ export function RestorationReveal({
             {(major ? lines : lines.slice(0, 2)).map((l) => (
               <p
                 key={l.kind}
-                className="font-ui text-[12.5px] font-bold leading-snug text-walnut/80"
+                className="font-ui text-[12.5px] font-bold leading-snug text-walnut/90"
               >
                 {l.icon} {l.text}
               </p>

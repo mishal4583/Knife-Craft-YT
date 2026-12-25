@@ -84,7 +84,7 @@ export function CoverActions({
             💳 Supplier credit · {formatUsd(offer.creditCost)}
           </KButton>
           <p
-            className="flex items-center gap-1.5 font-ui text-[12.5px] leading-snug text-walnut/70"
+            className="flex items-center gap-1.5 font-ui text-[12.5px] leading-snug text-walnut/90"
             data-testid={`psc-credit-note-${offer.part}`}
           >
             🚚 Delivered now · ↩ repaid from next earnings
@@ -96,7 +96,7 @@ export function CoverActions({
         </>
       ) : null}
       {message ? (
-        <p className="font-ui text-[12.5px] font-bold leading-snug text-copper">{message}</p>
+        <p className="font-ui text-[12.5px] font-bold leading-snug text-caramel">{message}</p>
       ) : null}
     </div>
   );

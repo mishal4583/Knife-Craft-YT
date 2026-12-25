@@ -72,7 +72,7 @@ export function BookPageNote({
         </span>
         {variant ? (
           <span
-            className="mt-0.5 block font-script text-[14px] leading-snug text-walnut/75"
+            className="mt-0.5 block font-script text-[14px] leading-snug text-walnut/90"
             data-testid="book-note-variant"
           >
             Made with {withArticle(VARIANTS[variant].name)} — {VARIANT_MEMORIES[variant]}

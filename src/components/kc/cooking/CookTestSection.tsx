@@ -39,7 +39,7 @@ export function CookTestSection({ onPlay }: { onPlay: (screen: CookTestScreen) =
               <span className="absolute left-1 top-1 grid h-[22px] min-w-[22px] place-items-center rounded-full border-2 border-[var(--toon-outline)] bg-[var(--toon-card)] font-display text-[12px] leading-none text-[var(--toon-ink)]">
                 {n}
               </span>
-              <span className="text-center font-ui text-[12px] font-bold leading-[1.1]">
+              <span className="text-center font-ui text-[12px] font-bold leading-[1.1] [-webkit-text-stroke:2px_#164a09] [paint-order:stroke_fill]">
                 {name}
               </span>
             </button>

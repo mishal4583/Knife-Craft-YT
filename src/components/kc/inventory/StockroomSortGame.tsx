@@ -582,7 +582,7 @@ export function StockroomSortGame({
               <p className="font-display text-[22px] font-extrabold text-walnut-dark">
                 The shelves are tidy ✨
               </p>
-              <p className="mt-1 font-ui text-[14px] text-walnut/70">
+              <p className="mt-1 font-ui text-[14px] text-walnut/90">
                 Buy supplies in the Market and they wait here.
               </p>
             </>
@@ -591,7 +591,7 @@ export function StockroomSortGame({
               <p className="font-display text-[22px] font-extrabold text-walnut-dark">
                 Stock the shelves is not open yet
               </p>
-              <p className="mt-1 font-ui text-[14px] text-walnut/70">
+              <p className="mt-1 font-ui text-[14px] text-walnut/90">
                 It opens as your restaurant grows. Your supplies are safe.
               </p>
             </>
@@ -842,7 +842,7 @@ export function StockroomSortGame({
       data-cubbies={board.cubbies.length}
     >
       {/* HUD: pause, clock and score on the painted wooden plaques (the same pieces as Fridge Sort) */}
-      <div className="flex items-center gap-2 px-3 pt-3 land:col-start-1 land:row-start-1 land:px-5 land:pt-5">
+      <div className="flex items-center gap-2 px-3 pt-3 land:col-start-1 land:row-start-1 land:gap-1 land:px-5 land:pt-5 landx:gap-2">
         <button
           type="button"
           onClick={pause}
@@ -856,15 +856,18 @@ export function StockroomSortGame({
         <Plaque
           testId="stock-timer"
           className={cn(
-            "h-12 min-w-0 flex-1 font-display text-[19px] tabular-nums",
-            low ? "text-tomato" : "text-ivory",
+            "h-12 min-w-0 flex-1 whitespace-nowrap font-display text-[19px] tabular-nums land:text-[17px]",
+            low ? "text-[#ffb09c]" : "text-ivory",
           )}
         >
-          <span aria-hidden>⏱</span> {clock(msLeft)}
+          <span aria-hidden className="land:hidden landx:inline">
+            ⏱
+          </span>{" "}
+          {clock(msLeft)}
         </Plaque>
         <Plaque
           testId="stock-score"
-          className="h-12 min-w-[104px] px-2 font-display text-[17px] tabular-nums text-ivory"
+          className="h-12 min-w-[104px] whitespace-nowrap px-2 font-display text-[17px] tabular-nums text-ivory land:min-w-[62px] land:px-1 landx:min-w-[104px] landx:px-2"
         >
           <span aria-hidden className="text-gold">
             ★

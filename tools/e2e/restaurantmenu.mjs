@@ -22,7 +22,7 @@ const atLevel = (n, popularity) =>
       currentLevelId: `level-${n}`,
       highestUnlockedLevelId: `level-${n}`,
       completedLevelIds: Array.from({ length: n - 1 }, (_, i) => `level-${i + 1}`),
-      campaignVersion: 2,
+      campaignVersion: 4, // (2 was renumbered on load, to a level before the player may choose dishes)
     },
     story: { introDone: true, milestoneMask: 0xffff, finaleSeen: true },
   });

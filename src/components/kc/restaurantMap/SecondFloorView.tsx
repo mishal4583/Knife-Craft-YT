@@ -202,7 +202,7 @@ function FillBar({ fill, testId }: { fill: Fill; testId: string }) {
         />
       </div>
       <p
-        className={`mt-1 font-ui text-[12px] ${warm ? "font-extrabold text-copper" : "text-walnut/65"}`}
+        className={`mt-1 font-ui text-[12px] ${warm ? "font-extrabold text-caramel" : "text-walnut/90"}`}
       >
         {fillText(fill)}
       </p>
@@ -446,21 +446,21 @@ export function SecondFloorView({
     if (open === "pickup") {
       return (
         <>
-          <p className="font-ui text-[13px] leading-snug text-walnut/75">
+          <p className="font-ui text-[13px] leading-snug text-walnut/90">
             Every order the machines make waits here. Collect it into your wallet.
           </p>
           <div className="mt-3 flex items-baseline justify-between font-ui text-walnut-dark">
             <span className="text-[13px]">Waiting</span>
             <span className="font-display text-2xl font-bold">{formatUsd(waiting)}</span>
           </div>
-          <p className="mt-1 font-ui text-[12px] text-walnut/65">
+          <p className="mt-1 font-ui text-[12px] text-walnut/90">
             The floor earns {formatUsd(perHour)} per hour from {ownedCount}{" "}
             {ownedCount === 1 ? "station" : "stations"}.
           </p>
           {wholeFill ? <FillBar fill={wholeFill} testId="floor-fill" /> : null}
           {ownedCount > 0 ? (
             <p
-              className="mt-1 flex items-center gap-1 font-ui text-[12px] text-walnut/65"
+              className="mt-1 flex items-center gap-1 font-ui text-[12px] text-walnut/90"
               data-testid="floor-popularity"
             >
               ⭐ +{floorPopularityDelta(save)} popularity a day
@@ -483,7 +483,7 @@ export function SecondFloorView({
             </KButton>
             {ownedCount > 0 ? (
               <p
-                className="mt-1.5 flex items-center gap-1 font-ui text-[12px] font-bold text-walnut/70"
+                className="mt-1.5 flex items-center gap-1 font-ui text-[12px] font-bold text-walnut/90"
                 data-testid="floor-streak"
                 data-days={streak.days}
                 data-counted={streak.counted}
@@ -569,7 +569,7 @@ export function SecondFloorView({
               </KButton>
             </div>
           ) : null}
-          <h4 className="mt-4 font-display text-[13.5px] uppercase tracking-[0.05em] text-copper">
+          <h4 className="mt-4 font-display text-[13.5px] uppercase tracking-[0.05em] text-caramel">
             Floor team · hired for good, no wages
           </h4>
           {(["server", "cleaner"] as const).map((role) => {
@@ -598,11 +598,11 @@ export function SecondFloorView({
                     )}{" "}
                     {def.name}s: {have} / {def.max}
                   </span>
-                  <span className={have < need ? "text-copper" : "text-sage"}>
+                  <span className={have < need ? "text-caramel" : "text-moss"}>
                     {need === 0 ? "" : have < need ? `needs ${need}` : "enough"}
                   </span>
                 </div>
-                <p className="mt-1 font-ui text-[12px] leading-snug text-walnut/65">{def.blurb}</p>
+                <p className="mt-1 font-ui text-[12px] leading-snug text-walnut/90">{def.blurb}</p>
                 <div className="mt-2">
                   <KButton
                     full
@@ -627,10 +627,10 @@ export function SecondFloorView({
           })}
           {canOpenBranch(save) ? (
             <div className="mt-4" data-testid="open-branch">
-              <h4 className="font-display text-[13.5px] uppercase tracking-[0.05em] text-copper">
+              <h4 className="font-display text-[13.5px] uppercase tracking-[0.05em] text-caramel">
                 Franchise
               </h4>
-              <p className="mt-1 flex items-center gap-1 font-ui text-[12px] leading-snug text-walnut/65">
+              <p className="mt-1 flex items-center gap-1 font-ui text-[12px] leading-snug text-walnut/90">
                 Every machine is Tier 3 with {FRANCHISE_MIN_TABLES}+ tables.
                 <InfoTip label="What a new branch does">
                   Open a new branch: the floor starts again with prices and guests paying ×10, and
@@ -650,7 +650,7 @@ export function SecondFloorView({
               data-branch={floor.branch ?? 0}
             >
               <BranchBadge branch={floor.branch ?? 0} />
-              <p className="min-w-0 font-ui text-[12px] leading-snug text-walnut/65">
+              <p className="min-w-0 font-ui text-[12px] leading-snug text-walnut/90">
                 Branch {(floor.branch ?? 0) + 1} · {look.name} look · +{(floor.branch ?? 0) * 50}%
                 income
                 {(floor.branch ?? 0) >= MAX_BRANCH ? " · 🏆 final branch" : ""}
@@ -662,7 +662,7 @@ export function SecondFloorView({
     }
     if (open === "seating") {
       return (
-        <p className="font-ui text-[13px] leading-snug text-walnut/75">
+        <p className="font-ui text-[13px] leading-snug text-walnut/90">
           {ownedCount === 0
             ? playerLevel < STATIONS_OPEN_AT
               ? `🔒 Stations on sale ${u.when(STATIONS_OPEN_AT)} · look around`
@@ -685,14 +685,14 @@ export function SecondFloorView({
         SELF_SERVE_MACHINES + (floor.servers ?? 0) * FLOOR_STAFF.server.covers <= ownedCount;
       return (
         <>
-          <p className="font-ui text-[13px] leading-snug text-walnut/75">{d.blurb}</p>
+          <p className="font-ui text-[13px] leading-snug text-walnut/90">{d.blurb}</p>
           <p className="mt-2 font-ui text-[12.5px] text-walnut-dark">
             Earns {formatUsd(d.perHour[0])} an hour at one table · stores up to{" "}
             {hoursText(d.capHours[0])}
           </p>
           {needsServer ? (
             <p
-              className="mt-1 font-ui text-[12px] text-walnut/65"
+              className="mt-1 font-ui text-[12px] text-walnut/90"
               data-testid="station-needs-server"
             >
               🧑‍🍳 Half speed until a Floor Server runs it (
@@ -734,7 +734,7 @@ export function SecondFloorView({
     const funds = save.credits + waiting;
     return (
       <>
-        <p className="font-ui text-[13px] leading-snug text-walnut/75">{d.blurb}</p>
+        <p className="font-ui text-[13px] leading-snug text-walnut/90">{d.blurb}</p>
         <p className="mt-2 font-ui text-[12.5px] text-walnut-dark" data-testid="station-stats">
           Tier {owned.level} · {tables} {tables === 1 ? "table" : "tables"} · Polish {polish}/
           {MAX_POLISH}
@@ -750,7 +750,7 @@ export function SecondFloorView({
         </p>
         {staffed ? (
           <>
-            <p className="mt-1 font-ui text-[12px] text-walnut/65">
+            <p className="mt-1 font-ui text-[12px] text-walnut/90">
               Made so far: {formatUsd(here)}
               {here >= cap ? " · full, collect at the Pickup Counter" : ""}
             </p>
@@ -759,7 +759,7 @@ export function SecondFloorView({
             ) : null}
           </>
         ) : (
-          <p className="mt-1 font-display text-[14.5px] text-copper">
+          <p className="mt-1 font-display text-[14.5px] text-caramel">
             🧑‍🍳 Half speed, holds {formatUsd(cap)} · hire a Floor Server
           </p>
         )}
@@ -855,7 +855,7 @@ export function SecondFloorView({
               />
             </KButton>
           ) : (
-            <p className="text-center font-display text-[14.5px] text-sage">Top tier</p>
+            <p className="text-center font-display text-[14.5px] text-moss">Top tier</p>
           )}
         </div>
       </>
@@ -1092,7 +1092,7 @@ export function SecondFloorView({
 
       {!open && ownedCount > 0 && (rushOn || hype >= HYPE_MAX) ? (
         <div
-          className={`absolute bottom-[160px] left-2 right-2 z-20 land:bottom-[120px] land:left-1/2 land:right-auto land:w-[min(760px,calc(100%-24px))] land:-translate-x-1/2 flex min-h-12 items-center justify-between gap-2 rounded-2xl border px-3 py-1.5 font-display text-[15px] shadow-lg ${rushOn ? "border-copper/50 bg-copper text-ivory" : "border-[#f5c451] bg-ivory/95 text-walnut-dark"}`}
+          className={`absolute bottom-[160px] left-2 right-2 z-20 land:bottom-[120px] land:left-1/2 land:right-auto land:w-[min(760px,calc(100%-24px))] land:-translate-x-1/2 flex min-h-12 items-center justify-between gap-2 rounded-2xl border px-3 py-1.5 font-display text-[15px] shadow-lg ${rushOn ? "border-copper/50 bg-caramel text-ivory" : "border-[#f5c451] bg-ivory/95 text-walnut-dark"}`}
           data-testid={rushOn ? "rush-on" : "rush-ready"}
         >
           {rushOn ? (
@@ -1137,10 +1137,10 @@ export function SecondFloorView({
           data-testid="floor-first-machine"
           data-stage={firstGuide.stage}
         >
-          <p className="font-display text-[13.5px] uppercase tracking-[0.05em] text-copper">
+          <p className="font-display text-[13.5px] uppercase tracking-[0.05em] text-caramel">
             Your first machine
             {dueMachine ? (
-              <span className="text-tomato" data-testid="floor-required">
+              <span className="text-brick" data-testid="floor-required">
                 {" "}
                 · {neededText(dueMachine.inServices)}
               </span>
@@ -1151,7 +1151,7 @@ export function SecondFloorView({
               <p className="mt-0.5 font-display text-[16px] font-extrabold leading-snug text-walnut-dark">
                 Save {formatUsd(firstGuide.missing)} more
               </p>
-              <p className="font-hand text-[16px] leading-snug text-walnut/80">
+              <p className="font-hand text-[16px] leading-snug text-walnut/90">
                 The {firstGuide.name} machine is {formatUsd(firstGuide.price)}. Keep{" "}
                 {formatUsd(firstGuide.needed - firstGuide.price)} for food and wages.
               </p>
@@ -1167,7 +1167,7 @@ export function SecondFloorView({
                   style={{ width: `${Math.round(firstGuide.fraction * 100)}%` }}
                 />
               </div>
-              <p className="mt-0.5 font-ui text-[12px] font-bold text-walnut/70">
+              <p className="mt-0.5 font-ui text-[12px] font-bold text-walnut/90">
                 {formatUsd(firstGuide.have)} of {formatUsd(firstGuide.needed)} · every service pays
                 more
               </p>
@@ -1178,7 +1178,7 @@ export function SecondFloorView({
                 <p className="font-display text-[16px] font-extrabold leading-snug text-walnut-dark">
                   Buy the {firstGuide.name} machine
                 </p>
-                <p className="font-hand text-[16px] leading-snug text-walnut/80">
+                <p className="font-hand text-[16px] leading-snug text-walnut/90">
                   {formatUsd(firstGuide.price)} · you still keep{" "}
                   {formatUsd(firstGuide.have - firstGuide.price)}. It earns while you cook.
                 </p>
@@ -1209,10 +1209,10 @@ export function SecondFloorView({
             <div className="truncate font-extrabold" data-testid="floor-goal-title">
               {PURCHASE_INFO[goal.kind].icon} {goalTitle(goal, floor.stations[goal.id])}
             </div>
-            <div className="font-bold text-sage" data-testid="floor-goal-gain">
+            <div className="font-bold text-moss" data-testid="floor-goal-gain">
               {gainText(goal.gain, formatUsd)}
             </div>
-            <div className="text-walnut/70">
+            <div className="text-walnut/90">
               {formatUsd(goal.price)}
               {goalShort > 0 ? ` · ${formatUsd(goalShort)} to go` : " · ready"}
             </div>
@@ -1269,7 +1269,7 @@ export function SecondFloorView({
           </div>
           <div className="mt-2">{panel}</div>
           {note ? (
-            <p role="status" className="mt-2 text-center font-display text-[14.5px] text-copper">
+            <p role="status" className="mt-2 text-center font-display text-[14.5px] text-caramel">
               {note}
             </p>
           ) : null}

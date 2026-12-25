@@ -1,3 +1,4 @@
+import { LandscapeBackdrop } from "@/components/kc/game/LandscapeBackdrop";
 import { BadgeWall } from "./badges/BadgeWall";
 import { openBadgesTab } from "./badges/badgesTab";
 import { useState } from "react";
@@ -74,6 +75,7 @@ export function RestaurantProgress({ go, save }: { go: (s: ScreenId) => void; sa
   return (
     <div className="relative h-full w-full overflow-hidden bg-cream">
       <div className="absolute inset-0 bg-[radial-gradient(90%_50%_at_50%_0%,rgba(216,168,78,0.28),transparent_60%)]" />
+      <LandscapeBackdrop section="restaurant" wash="page" />
       <div className="relative h-full overflow-y-auto no-scrollbar pb-24">
         <ScreenHeader
           title={"🏆 Restaurant Progress"}
@@ -87,7 +89,7 @@ export function RestaurantProgress({ go, save }: { go: (s: ScreenId) => void; sa
           <button
             type="button"
             onClick={() => go("achievements")}
-            className="flex min-h-14 w-full items-center justify-between rounded-2xl border border-[#e2b24a] bg-[linear-gradient(120deg,#f0deab,#f6dca0)] px-4 py-3 text-left shadow-soft transition-transform active:scale-[0.99]"
+            className="flex min-h-14 w-full items-center justify-between rounded-2xl border border-[#e2b24a] bg-[linear-gradient(120deg,#fff6dc,#f6dca0)] px-4 py-3 text-left shadow-soft transition-transform active:scale-[0.99]"
           >
             <span className="flex items-center gap-3">
               <span className="grid h-10 w-10 place-items-center rounded-xl bg-walnut text-xl text-ivory">
@@ -98,7 +100,7 @@ export function RestaurantProgress({ go, save }: { go: (s: ScreenId) => void; sa
                   Achievements
                 </span>
                 <span
-                  className="block font-ui text-[12px] text-walnut/65"
+                  className="block font-ui text-[12px] text-walnut/90"
                   data-testid="achievements-entry-note"
                 >
                   {collectableTotal(save) > 0
@@ -107,7 +109,7 @@ export function RestaurantProgress({ go, save }: { go: (s: ScreenId) => void; sa
                 </span>
               </span>
             </span>
-            <span aria-hidden="true" className="font-ui text-xl font-bold text-copper">
+            <span aria-hidden="true" className="font-ui text-xl font-bold text-caramel">
               ›
             </span>
           </button>
@@ -204,7 +206,7 @@ function NumbersCard({ save }: { save: SaveData }) {
               {sup.brokenTotal > 0 ? ` · ${sup.brokenTotal} pieces broken` : ""}
             </span>
           </ValuePill>
-          <p className="flex flex-wrap items-center gap-x-1.5 rounded-2xl border border-[#ebd2a0] bg-[#f0d6ab] px-3 py-1 font-hand text-[15px] leading-snug text-walnut/75">
+          <p className="flex flex-wrap items-center gap-x-1.5 rounded-2xl border border-[#ebd2a0] bg-[#fbf1e0] px-3 py-1 font-hand text-[15px] leading-snug text-walnut/90">
             <PIcon name="icons-b/sparkles" fallback="✨" size={18} />
             <span>
               {SPOTLESS_QUALITY_STREAK} spotless in a row → +{SPOTLESS_QUALITY_PCT * 100}% dish
@@ -288,17 +290,17 @@ function StandingCard({ save, p }: { save: SaveData; p: Progress }) {
         </div>
         {s.endlessUnlocked ? (
           <div className="mt-3 rounded-[16px] bg-gold/15 p-3" data-testid="endless-stars">
-            <p className="font-display text-[14.5px] uppercase tracking-[0.05em] text-walnut/60">
+            <p className="font-display text-[14.5px] uppercase tracking-[0.05em] text-walnut/90">
               Endless stars
             </p>
             <p className="mt-0.5 font-display text-[22px] font-black leading-tight text-walnut-dark">
               ★ {stars.total}
             </p>
-            <p className="font-ui text-[12.5px] font-bold text-walnut/75">
+            <p className="font-ui text-[12.5px] font-bold text-walnut/90">
               {stars.days} {stars.days === 1 ? "day" : "days"} run · best day {stars.bestDay} /{" "}
               {ENDLESS_STARS_PER_DAY}
             </p>
-            <p className="mt-1 font-hand text-[14px] leading-snug text-walnut/65">
+            <p className="mt-1 font-hand text-[14px] leading-snug text-walnut/90">
               ⭐ 💵 profitable · 👥 busy · ✨ clean{" "}
               <InfoTip label="How stars are earned">
                 Up to {ENDLESS_STARS_PER_DAY} a day: profitable, busy (no guest turned away) and
@@ -307,7 +309,7 @@ function StandingCard({ save, p }: { save: SaveData; p: Progress }) {
             </p>
           </div>
         ) : (
-          <p className="mt-2 font-hand text-[15px] leading-snug text-walnut/70">
+          <p className="mt-2 font-hand text-[15px] leading-snug text-walnut/90">
             Complete all {LAST_CAMPAIGN_LEVEL} campaign levels to unlock Endless Restaurant.
           </p>
         )}
@@ -344,7 +346,7 @@ function NextGoal({ p }: { p: Progress }) {
               <PIcon name={art.icon[0]} fallback={art.icon[1]} size={34} />
               <span className="min-w-0">{goal.name}</span>
             </p>
-            <p className="font-hand text-[16px] text-walnut/70">
+            <p className="font-hand text-[16px] text-walnut/90">
               {opensInMarket(goal)
                 ? `Unlocks in the Market ${u.when(goal.atLevel)}`
                 : `Unlocks ${u.when(goal.atLevel)}`}
@@ -377,11 +379,11 @@ function NextGoal({ p }: { p: Progress }) {
           <p className="font-display text-[15.5px] text-walnut-dark">
             {p.level.completed} / {p.level.total}
           </p>
-          <p className="mt-2 font-display text-[14.5px] uppercase tracking-[0.05em] text-copper">
+          <p className="mt-2 font-display text-[14.5px] uppercase tracking-[0.05em] text-caramel">
             Final Reward · Family Legacy
           </p>
           {p.familyLegacy.waived ? (
-            <p className="font-hand text-[16px] leading-snug text-walnut/70">
+            <p className="font-hand text-[16px] leading-snug text-walnut/90">
               Finished the campaign before the Final Reward existed · not paid
             </p>
           ) : (
@@ -392,7 +394,7 @@ function NextGoal({ p }: { p: Progress }) {
           <p className="mt-1 font-display text-[16.5px] font-black text-walnut-dark">
             Your restaurant is yours.
           </p>
-          <p className="mt-1 font-hand text-[16px] text-walnut/70">
+          <p className="mt-1 font-hand text-[16px] text-walnut/90">
             All {p.level.total} levels mastered · ♾️ Endless Service unlocked
           </p>
         </>
@@ -439,7 +441,7 @@ function CampaignCard({ p }: { p: Progress }) {
         <PIcon name="icons-a/map" fallback="🗺️" size={34} />
         {p.level.completed} / {p.level.total} levels
       </p>
-      <p className="mt-0.5 font-ui text-[13px] font-bold text-walnut/70">
+      <p className="mt-0.5 font-ui text-[13px] font-bold text-walnut/90">
         {p.campaignComplete
           ? `All ${p.chapter.total} chapters complete`
           : `Chapter ${p.chapter.number} / ${p.chapter.total}${p.chapter.title ? ` · ${p.chapter.title}` : ""}`}
@@ -628,7 +630,7 @@ function Earnings({ p }: { p: Progress }) {
         />
         <EarningsChart p={p} />
       </div>
-      <p className="mt-1 flex items-center gap-1.5 font-hand text-[14px] leading-snug text-walnut/60">
+      <p className="mt-1 flex items-center gap-1.5 font-hand text-[14px] leading-snug text-walnut/90">
         📈 The reward curve
         <InfoTip label="About this chart">
           What each completed level pays at today's reward rates — the reward curve, not a record of
@@ -702,7 +704,7 @@ function EarningsChart({ p }: { p: Progress }) {
   const y = (v: number) => top + (1 - v / maxY) * (H - top - bottom);
   if (pts.length === 0) {
     return (
-      <p className="py-4 text-center font-hand text-[15px] text-walnut/60">
+      <p className="py-4 text-center font-hand text-[15px] text-walnut/90">
         Complete your first level to start this chart.
       </p>
     );
@@ -818,7 +820,7 @@ function Journey({ p }: { p: Progress }) {
             <p className="pg-pill rounded-full px-2 py-0.5 font-display text-[13px] leading-tight text-walnut-dark">
               {s.reached ? "✓" : "🔒"} {s.name}
             </p>
-            <p className="font-hand text-[14px] leading-none text-walnut/65">
+            <p className="font-hand text-[14px] leading-none text-walnut/90">
               {s.current
                 ? "your kitchen"
                 : s.reached && u.live
@@ -855,8 +857,8 @@ function Knives({ p }: { p: Progress }) {
               k.equipped
                 ? "border-[#9cc36a] bg-[linear-gradient(180deg,#f3f9e6,#e1efc3)]"
                 : k.owned
-                  ? "border-[#e6bf5e] bg-[linear-gradient(180deg,#f0e1a8,#fde9a8)]"
-                  : "border-[#ebd2a0] bg-[#f0d6ab]",
+                  ? "border-[#e6bf5e] bg-[linear-gradient(180deg,#fff7d9,#fde9a8)]"
+                  : "border-[#ebd2a0] bg-[#fbf1e0]",
             )}
           >
             <span className="grid h-10 w-10 shrink-0 place-items-center">
@@ -916,7 +918,7 @@ function Knives({ p }: { p: Progress }) {
               }
             />
           </div>
-          <p className="mt-1 font-hand text-[14px] text-walnut/60">
+          <p className="mt-1 font-hand text-[14px] text-walnut/90">
             across the knives you own · {p.blacksmith.maxAll} with the full collection
           </p>
         </div>
@@ -946,8 +948,8 @@ function Boards({ p }: { p: Progress }) {
             className={cn(
               "relative flex flex-col items-center gap-1 rounded-2xl border p-2 text-center",
               b.equipped
-                ? "border-[#e2b24a] bg-[linear-gradient(180deg,#eedda0,#fde19a)] shadow-[0_0_12px_rgba(255,214,120,0.6)]"
-                : "border-[#ebd2a0] bg-[#f0d6ab]",
+                ? "border-[#e2b24a] bg-[linear-gradient(180deg,#fff4cc,#fde19a)] shadow-[0_0_12px_rgba(255,214,120,0.6)]"
+                : "border-[#ebd2a0] bg-[#fbf1e0]",
             )}
           >
             <div className={cn(!b.owned && "opacity-45 grayscale")}>
@@ -1022,7 +1024,7 @@ function Milestones({ p }: { p: Progress }) {
         ) : undefined
       }
     >
-      <p className="font-hand text-[14px] leading-snug text-walnut/60 @min-[720px]:min-h-12">
+      <p className="font-hand text-[14px] leading-snug text-walnut/90 @min-[720px]:min-h-12">
         💰 Each pays once · collect in Achievements
       </p>
       <Art
@@ -1039,7 +1041,7 @@ function Milestones({ p }: { p: Progress }) {
                 "flex min-h-10 items-center gap-2 rounded-xl px-2 py-1 font-ui text-[13.5px]",
                 m.done
                   ? "bg-[linear-gradient(90deg,#fdeec7,#fbe6ad)] font-extrabold text-walnut-dark"
-                  : "font-bold text-walnut/55",
+                  : "font-bold text-walnut/90",
               )}
             >
               <StatusMark done={m.done} />
@@ -1049,7 +1051,7 @@ function Milestones({ p }: { p: Progress }) {
               <span
                 className={cn(
                   "flex shrink-0 items-center gap-1 text-right font-display text-[15px]",
-                  m.paid ? "text-olive" : "text-walnut/45",
+                  m.paid ? "text-olive" : "text-walnut/90",
                 )}
               >
                 {m.paid ? <PIcon name="icons-c/coin" fallback="🪙" size={18} /> : null}
@@ -1161,7 +1163,7 @@ function PopularityCard({ p }: { p: Progress }) {
         <Eyebrow>⭐ Popularity</Eyebrow>
         <p className="font-display text-[22px] font-black text-walnut-dark">
           {p.popularity}
-          <span className="font-hand text-[15px] font-normal text-walnut/60"> / 100</span>
+          <span className="font-hand text-[15px] font-normal text-walnut/90"> / 100</span>
         </p>
       </div>
       <div className="mt-1">
@@ -1173,7 +1175,7 @@ function PopularityCard({ p }: { p: Progress }) {
       <p className="mt-2 font-display text-[14.5px] font-black leading-snug text-walnut-dark">
         {p.popularityMood}
       </p>
-      <p className="mt-1 flex items-center gap-1.5 font-hand text-[15px] leading-snug text-walnut/70">
+      <p className="mt-1 flex items-center gap-1.5 font-hand text-[15px] leading-snug text-walnut/90">
         ⭐ Grows with good service
         <InfoTip label="About popularity">
           Popularity is your restaurant's Business Mode score — it grows with good service there.
@@ -1188,7 +1190,7 @@ function Benchmark({ p }: { p: Progress }) {
   return (
     <Panel className="p-4">
       <Eyebrow>🏆 Local restaurant rankings — city benchmark</Eyebrow>
-      <p className="mt-1 flex items-center gap-1.5 font-hand text-[15px] leading-snug text-walnut/70">
+      <p className="mt-1 flex items-center gap-1.5 font-hand text-[15px] leading-snug text-walnut/90">
         🏙️ You vs the city
         <InfoTip label="About the rankings">
           See how your restaurant compares with the city's benchmark restaurants. These are
@@ -1203,7 +1205,7 @@ function Benchmark({ p }: { p: Progress }) {
               "flex items-center gap-3 px-3 py-2 font-ui text-[13.5px]",
               r.isPlayer
                 ? "bg-gold/25 font-extrabold text-walnut-dark"
-                : "bg-ivory/50 font-bold text-walnut/80",
+                : "bg-ivory/50 font-bold text-walnut/90",
             )}
           >
             <span className="w-5 shrink-0 text-right">{r.rank}</span>
@@ -1217,7 +1219,7 @@ function Benchmark({ p }: { p: Progress }) {
           </div>
         ))}
       </div>
-      <p className="mt-1 text-right font-ui text-[11px] font-bold text-walnut/50">
+      <p className="mt-1 text-right font-ui text-[11px] font-bold text-walnut/90">
         popularity out of 100
       </p>
     </Panel>

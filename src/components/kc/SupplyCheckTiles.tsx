@@ -78,7 +78,7 @@ export function SupplyShortTile({
       <p
         className={cn(
           "flex w-full items-center gap-1 rounded-full px-2 py-1 font-display text-[12.5px] leading-none",
-          blocking ? "bg-tomato/12 text-tomato" : "bg-gold/25 text-copper",
+          blocking ? "bg-tomato/12 text-brick" : "bg-gold/25 text-caramel",
         )}
       >
         <span aria-hidden="true">{blocking ? "⛔" : "⚠️"}</span>
@@ -88,13 +88,13 @@ export function SupplyShortTile({
       <p className="mt-1 line-clamp-2 min-h-[2.3em] text-center font-display text-[14px] font-black leading-[1.15] text-walnut-dark">
         {p.name}
       </p>
-      <p className="truncate text-center font-ui text-[10.5px] font-bold text-walnut/55">
+      <p className="truncate text-center font-ui text-[10.5px] font-bold text-walnut/90">
         {[p.size, ...p.tags.filter((t) => t !== "Menu guests")].filter(Boolean).join(" · ") || " "}
       </p>
       <div className="mt-auto pt-1.5">
-        <div className="flex items-baseline justify-between font-display text-[12px] uppercase tracking-wide text-walnut/55">
+        <div className="flex items-baseline justify-between font-display text-[12px] uppercase tracking-wide text-walnut/90">
           <span>Have / need</span>
-          <span className={cn("text-[13px] normal-case", blocking ? "text-tomato" : "text-copper")}>
+          <span className={cn("text-[13px] normal-case", blocking ? "text-brick" : "text-caramel")}>
             {row.have} / {row.need}
           </span>
         </div>
@@ -140,7 +140,7 @@ export function SupplyReadyChip({ row }: { row: SupplyCheckRow }) {
         <span className="block truncate font-display text-[14px] leading-tight text-walnut-dark">
           {p.name}
         </span>
-        <span className="block truncate font-ui text-[10.5px] font-bold leading-tight text-walnut/55">
+        <span className="block truncate font-ui text-[10.5px] font-bold leading-tight text-walnut/90">
           {[p.size, ...p.tags].filter(Boolean).join(" · ") || " "}
         </span>
       </span>

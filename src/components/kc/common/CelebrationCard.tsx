@@ -150,7 +150,7 @@ export function CelebrationCard({
                       className={
                         // Chef Pride (Phase 2): a rival chef's reply is in the chef's own hand.
                         /^Chef \S+: /.test(l)
-                          ? "pt-0.5 font-hand text-[17px] leading-snug text-copper"
+                          ? "pt-0.5 font-hand text-[17px] leading-snug text-caramel"
                           : "font-ui text-[15px] font-bold text-walnut-dark"
                       }
                       {...(/^Chef \S+: /.test(l) ? { "data-testid": "celebration-rival" } : {})}

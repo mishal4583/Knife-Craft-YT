@@ -96,7 +96,7 @@ export function ClosingPlan({
       data-testid="closing-plan"
       className="mt-3 rounded-2xl border border-walnut/12 bg-gradient-to-b from-ivory to-cream p-3"
     >
-      <p className="font-display text-[13px] uppercase tracking-wide text-walnut/60">
+      <p className="font-display text-[13px] uppercase tracking-wide text-walnut/90">
         Tonight’s close · {steps.length} steps
       </p>
       <ol className="mt-2 grid grid-cols-2 gap-2 land:grid-cols-4 landx:grid-cols-4">
@@ -128,7 +128,7 @@ export function ClosingPlan({
           >
             <div className="flex items-center gap-2">
               <Plate name="bin" fallback="🗑️" className="h-[40px] w-[40px]" />
-              <p className="min-w-0 flex-1 font-display text-[14.5px] leading-snug text-tomato">
+              <p className="min-w-0 flex-1 font-display text-[14.5px] leading-snug text-brick">
                 {Math.round(spoiled.quantity * 10) / 10} units expire tonight · use or clear
               </p>
             </div>
@@ -148,7 +148,7 @@ export function ClosingPlan({
                   </li>
                 ))}
                 {more > 0 ? (
-                  <li className="grid h-[42px] min-w-[42px] place-items-center rounded-full bg-tomato/12 px-2 font-display text-[14px] text-tomato">
+                  <li className="grid h-[42px] min-w-[42px] place-items-center rounded-full bg-tomato/12 px-2 font-display text-[14px] text-brick">
                     +{more}
                   </li>
                 ) : null}
@@ -201,7 +201,7 @@ export function AreaThumbs() {
   return (
     <ul className="mt-1.5 flex gap-3" data-testid="area-thumbs">
       {areas.map((a) => (
-        <li key={a.id} className="flex items-center gap-1.5 font-ui text-[12px] text-walnut/70">
+        <li key={a.id} className="flex items-center gap-1.5 font-ui text-[12px] text-walnut/90">
           <img
             src={`${import.meta.env.BASE_URL}cleanliness/${a.id}.webp`}
             alt=""

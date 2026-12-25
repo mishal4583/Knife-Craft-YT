@@ -32,7 +32,7 @@ export function FridgeCheckChip({
       )}
     >
       <span aria-hidden>🔍</span> Fridge Check
-      {pins > 0 ? <span className="text-[12px] font-bold text-walnut/70">· 📍 {pins}</span> : null}
+      {pins > 0 ? <span className="text-[12px] font-bold text-walnut/90">· 📍 {pins}</span> : null}
     </button>
   );
 }

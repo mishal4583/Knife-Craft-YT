@@ -7,7 +7,7 @@
   margin: 0 auto;
   padding: 0 14px 14px;
   border-radius: 28px;
-  background: radial-gradient(120% 70% at 50% 0%, #fffdf4 0%, #fcefd0 62%, #f7e0ac 100%);
+  background: radial-gradient(120% 70% at 50% 0%, #fffdf4 0%, #fcefd0 62%, #f7edd7 100%);
   box-shadow:
     0 0 0 3px var(--td-gold),
     0 0 0 6px var(--td-brown),
@@ -89,6 +89,8 @@
 .td-inline .td-ribbon {
   transform: none;
   margin-top: -6px;
+  /* the ribbon's shadow and tails hang below it: the first line starts clear of them */
+  margin-bottom: 14px;
 }
 .td-inline .td-x {
   top: 4px;

@@ -1,3 +1,4 @@
+import { LandscapeBackdrop } from "@/components/kc/game/LandscapeBackdrop";
 import { useState } from "react";
 import type { ScreenId } from "./data";
 import { KButton, Panel, ScreenHeader, Badge, Divider } from "./common/primitives";
@@ -235,6 +236,7 @@ export function RecipeDetail({
   return (
     <div className="relative h-full w-full overflow-hidden bg-cream">
       <div className="absolute inset-0 bg-[radial-gradient(85%_45%_at_50%_0%,rgba(216,168,78,0.3),transparent_62%)]" />
+      <LandscapeBackdrop section="menu" wash="page" />
       <div className="relative h-full overflow-y-auto no-scrollbar pb-24">
         <ScreenHeader
           title={level.title}
@@ -281,7 +283,7 @@ export function RecipeDetail({
         </div>
 
         {unlocked ? (
-          <p className="px-6 pt-3 text-center font-display text-[16px] leading-snug text-[var(--toon-ink)]/80">
+          <p className="px-6 pt-3 text-center font-display text-[16px] leading-snug text-[var(--toon-ink)]/90">
             {level.description}
           </p>
         ) : null}
@@ -292,7 +294,7 @@ export function RecipeDetail({
         {unlocked ? (
           <div className="px-4 pt-3">
             <Panel className="p-4" data-testid="signature-panel">
-              <p className="font-display text-[13.5px] uppercase tracking-[0.05em] text-copper">
+              <p className="font-display text-[13.5px] uppercase tracking-[0.05em] text-caramel">
                 Signature dish
               </p>
               <ol className="mt-2 space-y-1.5">
@@ -310,7 +312,7 @@ export function RecipeDetail({
                           "mt-[1px] grid h-6 w-6 shrink-0 place-items-center rounded-full text-[13px]",
                           got
                             ? "border-2 border-[var(--toon-outline)] bg-[#7cc24a] text-[#23440f]"
-                            : "border-2 border-[var(--toon-outline)]/40 text-walnut/40",
+                            : "border-2 border-[var(--toon-outline)]/40 text-walnut/90",
                         )}
                         aria-hidden="true"
                       >
@@ -320,12 +322,12 @@ export function RecipeDetail({
                         <span
                           className={cn(
                             "block font-display text-[16px]",
-                            got ? "text-walnut-dark" : "text-walnut/55",
+                            got ? "text-walnut-dark" : "text-walnut/90",
                           )}
                         >
                           {TIER_INFO[t].icon} {TIER_INFO[t].name}
                         </span>
-                        <span className="block font-ui text-[13px] font-bold leading-snug text-walnut/70">
+                        <span className="block font-ui text-[13px] font-bold leading-snug text-walnut/90">
                           {TIER_INFO[t].how}
                         </span>
                       </span>
@@ -335,14 +337,14 @@ export function RecipeDetail({
               </ol>
               {tier && typeof record.best === "number" ? (
                 <p
-                  className="mt-2 font-ui text-[12.5px] font-bold text-walnut/75"
+                  className="mt-2 font-ui text-[12.5px] font-bold text-walnut/90"
                   data-testid="signature-best"
                 >
-                  Best plate so far: <span className="text-copper">{qualityFor(record.best)}</span>
+                  Best plate so far: <span className="text-caramel">{qualityFor(record.best)}</span>
                   {upNext ? <> · next: {TIER_INFO[upNext].name}</> : <> · the top of the book</>}
                 </p>
               ) : (
-                <p className="mt-2 font-hand text-[15px] text-walnut/55">
+                <p className="mt-2 font-hand text-[15px] text-walnut/90">
                   A page waiting to be written.
                 </p>
               )}
@@ -357,7 +359,7 @@ export function RecipeDetail({
               ) : null}
               {visit && (visit.bestCombo > 0 || visit.variants.length > 0) ? (
                 <p
-                  className="mt-2 rounded-xl bg-gold/12 px-2.5 py-1.5 font-ui text-[12px] font-bold text-walnut/75"
+                  className="mt-2 rounded-xl bg-gold/12 px-2.5 py-1.5 font-ui text-[12px] font-bold text-walnut/90"
                   data-testid="signature-visit"
                 >
                   This visit (not saved)
@@ -385,17 +387,17 @@ export function RecipeDetail({
                   completed (recipeProgress[id].done, pre-existing data),
                   never a numeric/percentage rating. */}
               {!unlocked ? (
-                <span className="font-display text-[14px] text-walnut/55">
+                <span className="font-display text-[14px] text-walnut/90">
                   {describeUnlockRequirement(level.unlockRequirements)}
                 </span>
               ) : prepared ? (
                 <Badge tone="sage">Prepared</Badge>
               ) : (
-                <span className="font-ui text-[12px] text-walnut/45">Not prepared yet</span>
+                <span className="font-ui text-[12px] text-walnut/90">Not prepared yet</span>
               )}
             </div>
             <Divider />
-            <p className="font-display text-[13.5px] uppercase tracking-[0.05em] text-copper">
+            <p className="font-display text-[13.5px] uppercase tracking-[0.05em] text-caramel">
               Ingredients
             </p>
             <ul className="mt-2 space-y-1.5">
@@ -410,7 +412,7 @@ export function RecipeDetail({
               ))}
             </ul>
             <Divider />
-            <p className="font-display text-[13.5px] uppercase tracking-[0.05em] text-copper">
+            <p className="font-display text-[13.5px] uppercase tracking-[0.05em] text-caramel">
               Techniques
             </p>
             <div className="mt-2 flex flex-wrap gap-1.5">
@@ -421,7 +423,7 @@ export function RecipeDetail({
               ))}
             </div>
             <Divider />
-            <p className="font-display text-[13.5px] uppercase tracking-[0.05em] text-copper">
+            <p className="font-display text-[13.5px] uppercase tracking-[0.05em] text-caramel">
               Preparation
             </p>
             <ol className="mt-2 space-y-1.5">

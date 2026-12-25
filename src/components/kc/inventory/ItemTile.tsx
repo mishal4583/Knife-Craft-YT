@@ -7,22 +7,22 @@ export type TileTone = "urgent" | "low" | "ok" | "none";
 const PLATE: Record<TileTone, string> = {
   urgent: "bg-[radial-gradient(circle_at_50%_30%,#ffe3dc,#f5a79a)]",
   low: "bg-[radial-gradient(circle_at_50%_30%,#fff0d2,#fbc27f)]",
-  ok: "bg-[radial-gradient(circle_at_50%_30%,#fff1cf,#f3dcab)]",
-  none: "bg-[radial-gradient(circle_at_50%_30%,#f3e8cf,#dcc9a0)] opacity-70",
+  ok: "bg-[radial-gradient(circle_at_50%_30%,#fff4dc,#fdf5df)]",
+  none: "bg-[radial-gradient(circle_at_50%_30%,#fdf9ed,#dcc9a0)] opacity-70",
 };
 
 const AMOUNT: Record<TileTone, string> = {
-  urgent: "bg-[#ea6a58] text-[#ffe9c8] [text-shadow:0_1.5px_0_#5a1810]",
+  urgent: "bg-[#c23a29] text-[#fff9ea] [text-shadow:0_1.5px_0_#5a1810]",
   low: "bg-[#ffb347] text-[var(--toon-ink)]",
   ok: "bg-[#b8e08a] text-[#23440f]",
-  none: "bg-[#dcc9a0] text-[var(--toon-ink)]/65",
+  none: "bg-[#dcc9a0] text-[var(--toon-ink)]/90",
 };
 
 const TILE: Record<TileTone, string> = {
   urgent: "bg-[linear-gradient(180deg,#fff0eb,#fbd5cc)]",
-  low: "bg-[linear-gradient(180deg,#ffe9c8,#fde3bd)]",
-  ok: "bg-[linear-gradient(180deg,#fdf0cf,#f3dcab)]",
-  none: "bg-[linear-gradient(180deg,#f3e8cf,#e6d6ae)]",
+  low: "bg-[linear-gradient(180deg,#fff9ea,#fff7e6)]",
+  ok: "bg-[linear-gradient(180deg,#fff8e4,#fdf5df)]",
+  none: "bg-[linear-gradient(180deg,#fdf9ed,#faf4e0)]",
 };
 
 /**
@@ -122,7 +122,7 @@ export function ItemTile({
       {amount !== undefined ? <AmountChip tone={tone}>{amount}</AmountChip> : null}
       {children}
       {action ? (
-        <span className="mt-auto font-display text-[13px] text-[#b5550f]">{action}</span>
+        <span className="mt-auto font-display text-[13px] text-[#8f3f08]">{action}</span>
       ) : null}
     </button>
   );

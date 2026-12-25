@@ -90,7 +90,7 @@
   border: 0.22em solid #e2b45a;
   background:
     radial-gradient(ellipse at 50% 30%, rgba(255, 255, 255, 0.75), rgba(255, 255, 255, 0) 62%),
-    linear-gradient(#f1ddae, #f8e5bd);
+    linear-gradient(#fff6e1, #f8e5bd);
   box-shadow:
     0 1em 2.4em rgba(25, 10, 2, 0.55),
     inset 0 0 0 0.16em #f3d68e,
@@ -113,7 +113,7 @@
   border-radius: 999px;
   padding: 0.35em 1em;
   border: 0.12em solid #e6d3a2;
-  background: linear-gradient(#efd9a4, #f3e2bb);
+  background: linear-gradient(#fbf0d6, #f3e2bb);
   color: #6b4426;
 }
 [data-orient="landscape"] .sv-head [data-testid="plate-tier"] {
@@ -156,7 +156,7 @@
   height: 6.6rem;
   transform: translate(-50%, -50%) skewX(-12deg) rotate(-2deg);
   border-radius: 0.4rem;
-  background: repeating-conic-gradient(#efdfa7 0 25%, #6fa070 0 50%) 0 0 / 1.7rem 1.7rem;
+  background: repeating-conic-gradient(#f4f0e2 0 25%, #6fa070 0 50%) 0 0 / 1.7rem 1.7rem;
   box-shadow: 0 0.4rem 0.8rem rgba(60, 30, 5, 0.35);
   pointer-events: none;
 }

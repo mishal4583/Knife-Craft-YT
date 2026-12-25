@@ -629,7 +629,7 @@ function Round({
           testId="insp-timer"
           className={cn(
             "h-12 min-w-0 flex-1 font-display text-[19px] tabular-nums",
-            low ? "text-tomato" : "text-ivory",
+            low ? "text-[#ffb09c]" : "text-ivory",
           )}
         >
           <span aria-hidden>⏱</span> {clock(msLeft)}
@@ -881,7 +881,10 @@ function Round({
           <ToonDialog
             title="Delivery Inspection"
             emblem="t-checklist"
-            maxWidth={340}
+            // wide: three hints side by side, or Start fell below a sideways phone (found 2026-12-25)
+            maxWidth={wide ? 660 : 340}
+            // a short sideways phone has no room for the picture over the ribbon
+            className="land:!mt-3 landx:!mt-[84px] land:[&_.td-emblem]:!hidden landx:[&_.td-emblem]:!block"
             onClose={onExit}
           >
             <ToonPill icon="timer">
@@ -890,7 +893,7 @@ function Round({
             {practice ? (
               <p className="td-note">{isFirst ? "Your first round" : "Extra round"}</p>
             ) : null}
-            <ul className="td-rows">
+            <ul className="td-rows land:grid-cols-3">
               <ToonDlgRow pic={<ToonDlgPic art="tap" />}>Tap the bad ones</ToonDlgRow>
               <ToonDlgRow pic={<ToonDlgPic art="drag" />}>
                 Drag fresh food aside to look behind it
@@ -899,7 +902,7 @@ function Round({
                 Magnifier: slide over the pile to zoom in
               </ToonDlgRow>
             </ul>
-            <div className="td-buttons">
+            <div className="td-buttons land:auto-cols-fr land:grid-flow-col">
               <ToonDlgButton look="green" play onClick={start} testId="insp-start">
                 Start
               </ToonDlgButton>
@@ -1154,8 +1157,8 @@ function HowTo({ tierNumber, onDone }: { tierNumber: number; onDone: () => void 
             { g: "drag", word: "Drag" },
           ]}
         />
-        <p className="mt-0.5 text-center font-ui text-[13px] font-bold text-walnut/80">
-          Find what is <b className="text-tomato">NOT FRESH</b> before time runs out.
+        <p className="mt-0.5 text-center font-ui text-[13px] font-bold text-walnut/90">
+          Find what is <b className="text-brick">NOT FRESH</b> before time runs out.
         </p>
         <div className="mt-2 rounded-2xl bg-white/60 p-2">
           <p className="font-display text-[14px] uppercase tracking-wide text-[#a3281b]">
@@ -1194,16 +1197,16 @@ function HowTo({ tierNumber, onDone }: { tierNumber: number; onDone: () => void 
           </div>
         ) : null}
         <div className="relative mt-1.5 flex items-center gap-3 rounded-2xl bg-white/60 p-2 font-ui text-[12.5px] font-bold text-walnut-dark">
-          <span>
+          <span className="pr-7">
             <b>Tap</b> bad food. <b>Drag</b> fresh food aside to look behind. 🔎 magnifies.
           </span>
-          <span className="pointer-events-none absolute -right-1 -top-4">
+          <span className="pointer-events-none absolute -right-1 top-1">
             <PointerHand size={34} />
           </span>
         </div>
         {/* Pinned to the bottom of the card, so a small phone (320 x 568) never has to scroll to reach it. */}
-        <div className="sticky bottom-0 -mx-3.5 -mb-3.5 mt-1 rounded-b-[28px] bg-[#f7e0ac] px-3.5 pb-3.5 pt-1.5">
-          <p className="mb-1 text-center font-ui text-[12px] font-bold text-walnut/65">
+        <div className="sticky bottom-0 -mx-3.5 -mb-3.5 mt-1 rounded-b-[28px] bg-[#f7edd7] px-3.5 pb-3.5 pt-1.5">
+          <p className="mb-1 text-center font-ui text-[12px] font-bold text-walnut/90">
             A wrong tap costs 4 seconds.
           </p>
           <ToonDlgButton look="green" onClick={onDone} testId="insp-guide-ok">

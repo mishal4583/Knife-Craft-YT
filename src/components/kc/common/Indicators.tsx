@@ -60,7 +60,7 @@ export function StatRow({
 }) {
   return (
     <div className="flex items-center gap-2 @min-[390px]:gap-3">
-      <span className="w-[68px] shrink-0 font-ui text-[12px] font-bold text-walnut/80">
+      <span className="w-[68px] shrink-0 font-ui text-[12px] font-bold text-walnut/90">
         {label}
       </span>
       <span className="flex-1">
@@ -75,7 +75,7 @@ export function StatRow({
       <span className="min-w-7 shrink-0 text-right font-display text-[14px] text-walnut-dark @min-[390px]:w-[62px]">
         {value}
         {typeof next === "number" ? (
-          <span className={next > value ? "text-olive" : "text-walnut/40"}> → {next}</span>
+          <span className={next > value ? "text-olive" : "text-walnut/90"}> → {next}</span>
         ) : null}
       </span>
     </div>

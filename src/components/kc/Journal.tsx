@@ -1,3 +1,4 @@
+import { LandscapeBackdrop } from "@/components/kc/game/LandscapeBackdrop";
 import { useEscapeClose } from "./common/useEscapeClose";
 import { useLandscape } from "./game/layoutMode";
 import {
@@ -79,6 +80,7 @@ export function DailyOrder({
   return (
     <div className="relative h-full w-full overflow-hidden bg-cream">
       <div className="absolute inset-0 bg-[radial-gradient(90%_50%_at_50%_10%,rgba(216,168,78,0.32),transparent_62%)]" />
+      <LandscapeBackdrop section="kitchen" wash="page" />
       <div className="relative flex h-full flex-col overflow-y-auto no-scrollbar pb-24">
         <ScreenHeader
           title="Today's Special"
@@ -97,13 +99,13 @@ export function DailyOrder({
               className="toon-chalk mt-3"
               style={{ ["--chalk" as string]: toonCssUrl("chalkboard-frame") }}
             >
-              <div className="grid h-[76px] w-[76px] shrink-0 place-items-center rounded-full border-[3px] border-[var(--toon-outline)] bg-[radial-gradient(circle_at_50%_30%,#fff1cf,#f3dcab)] text-[46px] leading-none shadow-[0_3px_0_var(--toon-outline)]">
+              <div className="grid h-[76px] w-[76px] shrink-0 place-items-center rounded-full border-[3px] border-[var(--toon-outline)] bg-[radial-gradient(circle_at_50%_30%,#fff4dc,#fdf5df)] text-[46px] leading-none shadow-[0_3px_0_var(--toon-outline)]">
                 {level.emoji}
               </div>
               <p className="mt-2 text-center font-display text-[24px] leading-none text-[#fff4d6] [text-shadow:0_2px_0_rgb(0_0_0/0.45)]">
                 {level.title}
               </p>
-              <p className="mt-1 text-center font-display text-[14px] text-[#e9d7a6]">
+              <p className="mt-1 text-center font-display text-[14px] text-[#fbf4dd]">
                 {level.subtitle}
               </p>
             </div>
@@ -177,6 +179,7 @@ export function EndlessService({
   return (
     <div className="relative h-full w-full overflow-hidden bg-cream">
       <div className="absolute inset-0 bg-[radial-gradient(90%_50%_at_50%_10%,rgba(125,146,112,0.3),transparent_62%)]" />
+      <LandscapeBackdrop section="kitchen" wash="page" />
       <div className="relative flex h-full flex-col overflow-y-auto no-scrollbar pb-24">
         <ScreenHeader
           title="Endless Service"
@@ -186,7 +189,7 @@ export function EndlessService({
 
         <div className="px-4 pt-2">
           <Panel className="p-4">
-            <p className="font-display text-[13.5px] uppercase tracking-[0.05em] text-copper">
+            <p className="font-display text-[13.5px] uppercase tracking-[0.05em] text-caramel">
               Today
             </p>
             <div className="mt-2 space-y-2 font-display text-[16px] text-[var(--toon-ink)]">
@@ -483,7 +486,7 @@ function Row({ label, value }: { label: string; value: string }) {
   return (
     <div className="flex items-center justify-between px-3 py-3">
       <span className="font-ui text-[13.5px] font-bold text-walnut-dark">{label}</span>
-      <span className="font-ui text-[12.5px] font-bold text-walnut/55">{value} ›</span>
+      <span className="font-ui text-[12.5px] font-bold text-walnut/90">{value} ›</span>
     </div>
   );
 }

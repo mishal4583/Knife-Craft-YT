@@ -4,18 +4,28 @@ THE STOVE'S PICTURES, part 3 of 3: EVERY OTHER FOOD, for all the levels (develop
 A food's picture is a sheet of loose pieces: 6 looks across, and down raw, half cooked, cooked, burnt (a food that is never cooked has the one raw row).
   - Codex's sheets (Cook Assets/, prompts in docs/planning/REAL-COOKING-CODEX-PROMPTS-2026-12-24.md) are used as soon as they are there: see CODEX_COOKED and CODEX_FRESH;
   - until then a food is made from pictures the game owns: a Codex piece of the same shape in the food's own colours, a painted ingredient, or a drawn cube or slice.
-The same cell size either way, so a new sheet changes no code. Then the oven, the bowl, and each food's steel tray.
-Run after make-cook-art.py and make-cook-line-art.py:  py -3 scripts/make-cook-food-art.py   (needs Pillow, numpy)
+The same cell size either way, so a new sheet changes no code. Then the bowl, and each food heaped as it waits in its tray (the tray itself belongs to the kitchen: make-cook-kitchens.py).
+Run after make-cook-art.py and make-cook-line-art.py:  py -3 scripts/make-cook-food-art.py   (needs Pillow, numpy). Some pictures only: name them after it.
 """
 import math
 import os
 import random
+import sys
 from concurrent.futures import ThreadPoolExecutor
+from functools import lru_cache
 
 import numpy as np
 from PIL import Image, ImageChops, ImageDraw, ImageEnhance, ImageFilter
 
-from cook_art import CODEX, FEST, INK, OUT, ROOT, cells, column, fit, grid, lay, load, save, trim
+from cook_art import CODEX, FEST, INK, OUT, ROOT, column, fit, grid, lay, load, toon, trim
+from cook_art import save as save_
+
+ONLY = set(sys.argv[1:])  # py -3 scripts/make-cook-food-art.py pumpkin soup-curry : rebuild only these (and their trays)
+
+
+def save(im, name, q=88):
+    return save_(im, name, q) if not ONLY or name in ONLY else im
+
 
 KIT = os.path.join(FEST, "00_shared", "ingredients")
 LIB = os.path.join(ROOT, "assets", "ingredient_library")
@@ -257,12 +267,15 @@ def fillet():
 # ---------------------------------------------------------------- the foods
 CELL = (112, 112)
 BIG = (150, 150)
-# Codex's sheets for the foods that are cooked: food -> (sheet, its two columns)
+# Codex's sheets for the foods that are cooked: food -> (sheet, the first of its two columns). This is what is PAINTED on the sheets that came (2026-12-24), which is
+# not always what the prompts asked for: look at a new sheet before adding it here. Not used: the shrimps (no dish has any), the whole mushrooms and the spring onion
+# sticks (the player cut slices and rings, which veg2 and veg have).
 CODEX_COOKED = {
-    "salmon": ("fish", 0), "onion": ("fish", 2), "tomato": ("fish", 4), "potato": ("fish", 6),
-    "cabbage": ("grill-veg", 0), "spinach": ("grill-veg", 2), "asparagus": ("grill-veg", 4), "corn": ("grill-veg", 6),
-    "broccoli": ("wok-veg", 0), "cauliflower": ("wok-veg", 2), "peapod": ("wok-veg", 4), "greenbean": ("wok-veg", 6),
-    "tofu": ("pot-veg", 0), "eggplant": ("pot-veg", 2), "pumpkin": ("pot-veg", 4), "sweetpotato": ("pot-veg", 6),
+    "salmon": ("fish", 0),
+    "eggplant": ("grill-veg", 0), "corn": ("grill-veg", 2), "asparagus": ("grill-veg", 4), "onion": ("grill-veg", 6),
+    "zucchini": ("pan-veg", 2), "potato": ("pan-veg", 4), "tomato": ("pan-veg", 6),
+    "broccoli": ("wok-veg", 0), "cabbage": ("wok-veg", 2), "peapod": ("wok-veg", 4),
+    "pumpkin": ("pot-veg", 0), "cauliflower": ("pot-veg", 2), "spinach": ("pot-veg", 4), "sweetpotato": ("pot-veg", 6),
     "turnip": ("root-veg", 0), "celery": ("root-veg", 2), "artichoke": ("root-veg", 4), "chilli": ("root-veg", 6),
 }
 # ... and for what goes on the plate uncooked: food -> (sheet, row, the first of its two columns)
@@ -276,15 +289,74 @@ CODEX_FRESH = {
 }
 
 g = lambda *c: c
+
+
+@lru_cache(None)
+def codex(name):
+    path = os.path.join(CODEX, f"{name}-sheet.png")
+    return load(path) if os.path.exists(path) else None
+
+
+def flesh(im, skin, dark, mid, light):
+    """Only the faces where `skin` (r, g, b -> true) shows, in the food's own flesh colours: the game peels its sweet potato, and its pumpkin is orange all over."""
+    a = np.array(im).astype(float)
+    r, gr, b = (np.array(Image.fromarray(a[:, :, i].astype("uint8")).filter(ImageFilter.GaussianBlur(3))).astype(float) for i in range(3))
+    m = Image.fromarray((skin(r, gr, b) * 255).astype("uint8")).filter(ImageFilter.MedianFilter(9)).filter(ImageFilter.GaussianBlur(2.5))
+    m = np.array(m).astype(float)[:, :, None] / 255
+    lum = a[:, :, :3] @ np.array([0.3, 0.55, 0.15])
+    face = (m[:, :, 0] > 0.6) & (a[:, :, 3] > 200)
+    if face.sum() < 200:
+        return im
+    lo, hi = np.percentile(lum[face], (8, 97))
+    t = np.clip((lum - lo) / max(1, hi - lo), 0, 1)[:, :, None]
+    d, c, l = (np.array(v, float) for v in (dark, mid, light))
+    new = np.where(t < 0.5, d + (c - d) * (t / 0.5), c + (l - c) * ((t - 0.5) / 0.5))
+    ink = np.clip((lum[:, :, None] - lo * 0.4) / max(1, lo * 0.5), 0, 1)
+    new = np.array(INK, float) * 0.8 * (1 - ink) + new * ink
+    a[:, :, :3] = a[:, :, :3] * (1 - m) + new * m
+    return Image.fromarray(np.clip(a, 0, 255).astype("uint8"), "RGBA")
+
+
+green = lambda r, gr, b: (gr > r * 0.76) & (gr > b * 1.15)
+purple = lambda r, gr, b: (b > gr * 0.56) & (r > gr * 1.3) & (r > 60)
+SIDE = {  # food -> its skin, and the flesh of a face in the shade, for raw, half cooked and cooked (burnt stays as painted)
+    "pumpkin": (green, (((196, 86, 8), (226, 118, 18), (246, 156, 48)), ((186, 80, 10), (218, 110, 18), (242, 148, 44)), ((150, 62, 12), (198, 92, 18), (232, 132, 38)))),
+    "sweetpotato": (purple, (((200, 86, 24), (228, 114, 36), (250, 158, 80)), ((192, 82, 20), (222, 108, 30), (246, 150, 70)), ((158, 64, 16), (204, 92, 24), (236, 134, 54)))),
+}
+
+
+def painted(food):
+    """Codex's looks of a food, each in its four stages, or None while its sheet has not come."""
+    sheet_name, col = CODEX_COOKED.get(food, (None, 0))
+    sheet = codex(sheet_name) if sheet_name else None
+    if not sheet:
+        return None
+    n = 4 if sheet_name == "fish" else 8
+    # (240 px is plenty for a 150 px cell, and colouring it is ten times faster than the sheet's own size)
+    looks = [[fit(im, 240) for im in column(sheet, n, c)] for c in (col, col + 1)]
+    if food in SIDE:
+        skin, tones = SIDE[food]
+        looks = [[flesh(im, skin, *tones[r]) if r < 3 else im for r, im in enumerate(look)] for look in looks]
+    return looks
+
+
+potato = painted("potato")
+
+
+def cubes(dark, mid, light, seed, brown=0.5, **k):
+    """A diced food without a sheet of its own: Codex's cubes in its colours."""
+    return recolour(potato, dark, mid, light, brown) if potato else dice(light, mid, dark, seed, **k)
+
+
 COOKED = {
     "salmon": lambda: ([festival("salmon", ("gameplay", "healthy"))], BIG, FLAT),
-    "tofu": lambda: (dice(g(255, 250, 232), g(238, 226, 198), g(222, 206, 172), 3), CELL, SIX),
+    "tofu": lambda: (cubes(g(206, 184, 142), g(234, 220, 188), g(255, 251, 234), 3, 0.75), CELL, SIX),
     "onion": lambda: (recolour(ring, g(142, 44, 132), g(222, 170, 216), g(255, 244, 252), gold=(g(176, 92, 26), g(240, 176, 74), g(255, 230, 158))), CELL, SIX),
     "tomato": lambda: ([stages(outline(kit("tomato_slice")), 5, limp=0.2)], CELL, FLAT),
     "potato": lambda: (dice(g(250, 226, 142), g(236, 200, 108), g(220, 180, 88), 11), CELL, SIX),
     "sweetpotato": lambda: (dice(g(255, 160, 84), g(238, 128, 58), g(216, 106, 44), 13), CELL, SIX),
     "pumpkin": lambda: (dice(g(255, 184, 66), g(246, 150, 34), g(228, 126, 22), 15, skin=(206, 104, 20)), CELL, SIX),
-    "turnip": lambda: (dice(g(252, 246, 244), g(234, 220, 230), g(214, 196, 212), 17, skin=(176, 96, 168)), CELL, SIX),
+    "turnip": lambda: (cubes(g(196, 172, 196), g(228, 212, 226), g(254, 250, 250), 17, skin=(176, 96, 168)), CELL, SIX),
     "beetroot": lambda: (rounds(19, flesh=g(176, 26, 74), rim=g(122, 16, 52), inner=g(196, 48, 96), mark=dots(g(206, 70, 116), ((1, 0.0),), 0.03)), CELL, FLAT),
     "cabbage": lambda: (recolour(pepper, g(108, 160, 62), g(196, 224, 134), g(246, 250, 214), 0.4), CELL, SIX),
     "celery": lambda: (recolour(pepper, g(96, 150, 44), g(168, 208, 92), g(228, 242, 176), 0.4), CELL, SIX),
@@ -302,8 +374,8 @@ COOKED = {
                                 mark=dots(g(198, 164, 108), ((11, 0.6), (7, 0.34)), 0.016, 1.3)), CELL, FLAT),
     "zucchini": lambda: (rounds(39, flesh=g(238, 242, 188), rim=g(52, 112, 38), inner=g(196, 218, 130),
                                 mark=dots(g(204, 208, 134), ((9, 0.42),), 0.024, 1.3)), CELL, FLAT),
-    "coconut": lambda: (dice(g(255, 255, 250), g(240, 236, 226), g(224, 218, 204), 41, skin=(112, 66, 34)), CELL, SIX),
-    "mango": lambda: (dice(g(255, 202, 62), g(250, 168, 34), g(236, 142, 20), 43), CELL, SIX),
+    "coconut": lambda: (cubes(g(204, 194, 176), g(236, 230, 218), g(255, 255, 252), 41, skin=(112, 66, 34)), CELL, SIX),
+    "mango": lambda: (cubes(g(222, 118, 12), g(252, 168, 30), g(255, 214, 96), 43), CELL, SIX),
 }
 wedge = lambda: small(kit("lemon_wedge"))
 
@@ -341,7 +413,7 @@ RAW = {
     "fennel": lambda: ([lib("fennel")], CELL, FLAT),
     "kiwi": lambda: ([slice_(g(132, 196, 46), g(126, 88, 44), 55, inner=g(108, 172, 34), mark=both(spokes(g(186, 226, 110), 18, 0.012, 0.7), dots(g(34, 30, 20), ((14, 0.4),), 0.017, 1.4), dots(g(244, 246, 210), ((1, 0.0),), 0.1)))], CELL, FLAT),
     "watermelon": lambda: ([lib("watermelon")], CELL, FLAT),
-    "pineapple": lambda: ([cube(g(255, 226, 92), g(248, 196, 48), g(232, 172, 30), 57), cube(g(255, 226, 92), g(248, 196, 48), g(232, 172, 30), 58, wide=0.86)], CELL, SIX),
+    "pineapple": lambda: ([look[0] for look in cubes(g(222, 158, 18), g(252, 208, 52), g(255, 238, 134), 57)], CELL, SIX),
     "grapes": lambda: ([lib("grapes")], CELL, FLAT),
     "strawberry": lambda: ([kit("strawberries")], CELL, FLAT),
     "pear": lambda: ([lib("pear")], CELL, FLAT),
@@ -352,38 +424,39 @@ RAW = {
     "butter": lambda: ([kit("butter_pat")], CELL, FLAT),
     "bread": lambda: ([kit("toast_slice")], BIG, FLAT),
     "baguette": lambda: ([slice_(g(250, 208, 122), g(190, 108, 38), 59, inner=g(236, 176, 84), thick=0.13, mark=dots(g(222, 160, 76), ((9, 0.6), (6, 0.3), (1, 0.05)), 0.03))], CELL, FLAT),
-    "sashimi": lambda: ([festival("salmon", ("gameplay", "healthy"))[0]], BIG, FLAT),
+    "sashimi": lambda: ([look[0] for look in painted("salmon") or [festival("salmon", ("gameplay", "healthy"))]], BIG, FLAT),
 }
 
 
-def codex(name):
-    path = os.path.join(CODEX, f"{name}-sheet.png")
-    return load(path) if os.path.exists(path) else None
+LEAN = ((0, 0), (0, 1), (-14, 0))  # pieces painted lying down, in perspective: they may lean, not stand on end
+LYING = {"salmon", "potato", "pumpkin", "sweetpotato", "eggplant", "zucchini", "tomato", "corn", "broccoli", "cauliflower"}
 
 
 def cook(food):
-    make = COOKED[food]
-    sheet_name, col = CODEX_COOKED.get(food, (None, 0))
-    sheet = codex(sheet_name) if sheet_name else None
-    looks, cell, turns = make()
-    if sheet:
-        save(cells(sheet, 8, (col, col + 1), cell, SIX), food, 90)
+    if ONLY and food not in ONLY:
         return None
-    save(lay(looks, cell, turns), food, 90)
+    looks, cell, turns = COOKED[food]()
+    own = painted(food)
+    if own:
+        save(lay(own, cell, LEAN if food in LYING else SIX), food, 90)
+        return None
+    save(lay(looks, cell, LEAN if len(looks) == 2 and turns is FLAT else turns), food, 90)
     return food
 
 
 def raw_only(food):
+    if ONLY and food not in ONLY:
+        return None
     make = RAW[food]
     sheet_name, row, col = CODEX_FRESH[food]
     sheet = codex(sheet_name)
     looks, cell, turns = make()
     if sheet:
-        X, Y = grid(sheet, 8)
-        looks = [trim(sheet.crop((X[c][0] - 4, Y[row][0] - 4, X[c][1] + 4, Y[row][1] + 4))) for c in (col, col + 1)]
+        looks = [trim(sheet.crop((x0 - 4, y0 - 4, x1 + 4, y1 + 4))) for x0, y0, x1, y1 in grid(sheet, 8)[row][col:col + 2]]
         turns = SIX
     else:
-        looks = [i if i.width < 130 else outline(i) for i in looks]
+        looks = [i if i.width < 130 or len(looks) == 2 else outline(i) for i in looks]
+        turns = LEAN if len(looks) == 2 and turns is FLAT else turns
     save(lay([[i] for i in looks], cell, turns), food, 90)
     return None if sheet else food
 
@@ -395,64 +468,54 @@ chicken = fillet()
 S = Image.new("RGBA", (248, 172 * 4))
 for i, im in enumerate(chicken):
     im = fit(im, 240, 164)
-    S.alpha_composite(im, ((248 - im.width) // 2, i * 172 + (172 - im.height) // 2))
+    S.alpha_composite(toon(im), ((248 - im.width) // 2, i * 172 + (172 - im.height) // 2))
 save(S, "chicken", 90)
 
-# ---------------------------------------------------------------- the oven: a glowing top heat in a steel case over the baking tray, open so the food can be watched
-W, H = 640, 452
-top = load(OUT, "steel-top.webp").resize((W, H))
-case = Image.new("L", (W * 2, H * 2), 0)
-ImageDraw.Draw(case).rounded_rectangle((6, 6, W * 2 - 6, H * 2 - 6), 44, fill=255)
-body = ImageEnhance.Brightness(top).enhance(0.92)
-body.putalpha(case.resize((W, H), Image.LANCZOS))
-hole = (30, 40, W - 30, H - 22)
-d = ImageDraw.Draw(body)
-d.rounded_rectangle(hole, 14, fill=(46, 24, 14, 255))
-hot = Image.new("RGBA", (W, H))
-h = ImageDraw.Draw(hot)
-h.rectangle((hole[0], hole[1], hole[2], hole[1] + 150), fill=(255, 110, 24, 120))
-hot = hot.filter(ImageFilter.GaussianBlur(38))
-inside = Image.new("L", (W, H), 0)
-ImageDraw.Draw(inside).rounded_rectangle(hole, 14, fill=255)
-hot.putalpha(ImageChops.multiply(hot.getchannel("A"), inside))
-body.alpha_composite(hot)
-d = ImageDraw.Draw(body)
-for y in (56, 78):
-    d.rounded_rectangle((52, y, W - 52, y + 13), 6, fill=(255, 126, 34, 255), outline=(150, 40, 10, 255), width=3)
-    d.rounded_rectangle((60, y + 3, W - 60, y + 6), 2, fill=(255, 226, 150, 255))
-tray = fit(trim(load(CODEX, "pans-sheet.png").crop((0, 1024, 1024, 2048))), 540)
-body.alpha_composite(tray, ((W - tray.width) // 2, H - 26 - tray.height))
-d.rounded_rectangle((3, 3, W - 4, H - 4), 22, outline=INK + (255,), width=5)
-d.rounded_rectangle(hole, 14, outline=INK + (255,), width=4)
-d.line([(24, 14), (W - 24, 14)], fill=(255, 246, 226, 200), width=4)
-save(body, "oven", 90)
+# ---------------------------------------------------------------- what the pot is filled with: Codex's painted pools without their outline, squashed into the pot by the game
+pools = codex("soup-surface")
+if pools:
+    def pool(col, row, ramped=None, see=1.0):
+        q = trim(pools.crop((col * 1024, row * 1024, col * 1024 + 1024, row * 1024 + 1024)))
+        im = q.crop((round(q.width * 0.035), round(q.height * 0.035), round(q.width * 0.965), round(q.height * 0.965))).resize((760, 760), Image.LANCZOS)
+        if ramped:
+            im = ramp(im, *ramped)
+        m = Image.new("L", im.size, 0)
+        ImageDraw.Draw(m).ellipse((4, 4, 755, 755), fill=round(255 * see))
+        im.putalpha(m)
+        return im.resize((380, 380), Image.LANCZOS)
+
+    save(pool(1, 0), "soup-tomato", 88)
+    save(pool(0, 1), "soup-curry", 88)
+    save(pool(0, 0, (g(188, 112, 14), g(232, 164, 40), g(255, 232, 150))), "soup-oil", 88)  # (clean frying oil is lighter than the painted broth)
+    # the sheet has no cream and no water (and its green soup is for no dish): the curry's swirl and the broth's shine in their colours
+    save(pool(0, 1, (g(214, 178, 122), g(246, 226, 180), g(255, 250, 230))), "soup-cream", 88)
+    save(pool(0, 0, (g(138, 166, 176), g(188, 214, 220), g(242, 250, 252)), 0.78), "soup-water", 88)
 
 bowls = codex("bowl")
 bowl = trim(bowls.crop((0, 0, bowls.width // 2, bowls.height))) if bowls else trim(load(FEST, "gameplay", "pasta", "layer_pasta-bowl.png"))
 save(fit(bowl, 520), "bowl", 90)
 
 # ---------------------------------------------------------------- the cut food waiting on the counter
-tray = fit(trim(load(FEST, "00_shared", "trays_containers", "ingredient_pan_large.png")), 280)
-save(tray, "tray-empty")
+TRAY = (280, 191)
 
 
 def heap(name, cell, n, size, seed):
+    if ONLY and name not in ONLY:
+        return
     pieces = load(OUT, name + ".webp")
     cols = pieces.width // cell[0]
     rr = random.Random(seed)
     spots = sorted(((rr.uniform(-1, 1), rr.uniform(-1, 1)) for _ in range(n)), key=lambda p: p[1])
-    food = Image.new("RGBA", tray.size)
+    food = Image.new("RGBA", TRAY)
     for i, (u, v) in enumerate(spots):
         p = trim(pieces.crop(((i % cols) * cell[0], 0, (i % cols + 1) * cell[0], cell[1])))
         p = fit(p, max(1, round(p.width * size)))
-        cx, cy = tray.width * (0.5 + 0.3 * u * (1 - 0.18 * abs(v))), tray.height * (0.35 + 0.14 * v)
+        cx, cy = TRAY[0] * (0.5 + 0.3 * u * (1 - 0.18 * abs(v))), TRAY[1] * (0.35 + 0.14 * v)
         shadow = Image.new("RGBA", p.size, (40, 24, 14, 0))
         shadow.putalpha(p.getchannel("A").point(lambda q: q // 3))
         food.alpha_composite(shadow, (round(cx - p.width / 2), max(0, round(cy - p.height / 2) + 4)))
         food.alpha_composite(p, (round(cx - p.width / 2), max(0, round(cy - p.height / 2))))
-    out = tray.copy()
-    out.alpha_composite(food)
-    out.save(os.path.join(OUT, f"tray-{name}.webp"), quality=86, method=6)
+    food.save(os.path.join(OUT, f"tray-{name}.webp"), quality=86, method=4)
 
 
 HEAPS = {  # food: cell, pieces, size, seed
@@ -471,4 +534,5 @@ with ThreadPoolExecutor(5) as pool:
 
 files = os.listdir(OUT)
 print(f"public/cook: {len(files)} files, {sum(os.path.getsize(os.path.join(OUT, f)) for f in files) // 1024} KB")
-print("still made from the game's own pictures, no Codex sheet yet:", ", ".join(made))
+if not ONLY:
+    print("still made from the game's own pictures, no Codex sheet yet:", ", ".join(made))

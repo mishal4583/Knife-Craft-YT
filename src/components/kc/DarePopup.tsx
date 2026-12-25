@@ -60,12 +60,12 @@ export function DarePopup({
       aria-modal="true"
       aria-label={heading}
     >
-      <div className="anim-pop relative my-auto w-full max-w-[360px] rounded-[26px] border-[3px] border-[#e8a93c] bg-[linear-gradient(180deg,#f1dfad,#fde6b4)] px-3.5 pb-4 shadow-lift land:max-w-[660px] [@media(max-height:460px)]:pb-3">
+      <div className="anim-pop relative my-auto w-full max-w-[360px] rounded-[26px] border-[3px] border-[#e8a93c] bg-[linear-gradient(180deg,#fff7e0,#fde6b4)] px-3.5 pb-4 shadow-lift land:max-w-[660px] [@media(max-height:460px)]:pb-3">
         {/* The painted ribbon (the chef's hat and the leaves are part of it); the words sit on its flat middle and grow with its width. */}
         <div className="pointer-events-none relative mx-auto -mt-[52px] mb-1 w-[calc(100%+20px)] max-w-[440px] [container-type:inline-size] [@media(max-height:460px)]:-mt-[28px] [@media(max-height:460px)]:max-w-[260px]">
           <Painted src="dare/ribbon" className="block aspect-[760/273] w-full" />
           <h2
-            className="absolute inset-x-[19%] bottom-[30%] top-[35%] flex flex-col items-center justify-center whitespace-nowrap font-display font-black leading-[1.05] text-[#efdaa6] [font-size:clamp(14px,5.2cqw,22px)] [text-shadow:0_2px_3px_rgba(70,10,6,0.85)]"
+            className="absolute inset-x-[19%] bottom-[30%] top-[35%] flex flex-col items-center justify-center whitespace-nowrap font-display font-black leading-[1.05] text-[#fff3d6] [font-size:clamp(14px,5.2cqw,22px)] [text-shadow:0_2px_3px_rgba(70,10,6,0.85)]"
             data-testid="dare-popup-heading"
           >
             A Dare from <span className="block">{chefCallName(chef)}!</span>
@@ -96,10 +96,10 @@ export function DarePopup({
             ) : null}
           </div>
           {/* The speech bubble, its tail toward the chef. */}
-          <div className="relative w-full min-w-0 flex-1 self-stretch rounded-[26px] border-2 border-[#f0cf88] bg-[#f3e9bb] px-3.5 py-3 text-center shadow-soft land:self-center">
+          <div className="relative w-full min-w-0 flex-1 self-stretch rounded-[26px] border-2 border-[#f0cf88] bg-[#fffdf4] px-3.5 py-3 text-center shadow-soft land:self-center">
             <span
               aria-hidden
-              className="absolute -top-[9px] left-1/2 h-4 w-4 -translate-x-1/2 rotate-45 border-l-2 border-t-2 border-[#f0cf88] bg-[#f3e9bb] land:-left-[9px] land:top-1/2 land:-translate-y-1/2 land:translate-x-0 land:-rotate-45"
+              className="absolute -top-[9px] left-1/2 h-4 w-4 -translate-x-1/2 rotate-45 border-l-2 border-t-2 border-[#f0cf88] bg-[#fffdf4] land:-left-[9px] land:top-1/2 land:-translate-y-1/2 land:translate-x-0 land:-rotate-45"
             />
             <p className="flex items-center justify-center gap-2 font-hand text-[23px] font-bold leading-tight text-walnut-dark">
               <Painted src="dare/spoons" className="h-7 w-7 shrink-0" />

@@ -67,7 +67,7 @@ export function DeliverySlip({
         }}
       >
         {/* plain paper under the picture, so the list reads even before it has loaded */}
-        <div aria-hidden="true" className="absolute rounded-xl bg-[#efd5a6]" style={PAPER} />
+        <div aria-hidden="true" className="absolute rounded-xl bg-[#fcefd8]" style={PAPER} />
         <img
           src={kdUrl("slip")}
           alt=""

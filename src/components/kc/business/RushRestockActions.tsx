@@ -44,7 +44,7 @@ export function RushRestockActions({
     return (
       <div className="mt-2 space-y-2">
         {planned.reason === "exceedsShortageLimit" ? (
-          <p className="font-hand text-[14px] leading-snug text-copper">
+          <p className="font-hand text-[14px] leading-snug text-caramel">
             🚚 Supplier shortage today · buy what you can in the Market
           </p>
         ) : null}
@@ -82,13 +82,13 @@ export function RushRestockActions({
           {busy === "ad" ? "Loading ad…" : "🎬 Watch Ad · Restock Free"}
         </KButton>
       ) : null}
-      <p className="text-center font-hand text-[14px] leading-snug text-walnut/65">
+      <p className="text-center font-hand text-[14px] leading-snug text-walnut/90">
         {canAfford
           ? `Market price ${formatUsd(plan.marketCost)} + ${Math.round(RUSH_RESTOCK_FEE * 100)}% rush fee · this order only`
           : `Rush Restock costs ${formatUsd(plan.cashCost)} · you have ${formatUsd(save.credits)}`}
       </p>
       {message ? (
-        <p className="text-center font-hand text-[15px] leading-snug text-copper">{message}</p>
+        <p className="text-center font-hand text-[15px] leading-snug text-caramel">{message}</p>
       ) : null}
       {market}
     </div>

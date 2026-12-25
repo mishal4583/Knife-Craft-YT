@@ -144,7 +144,7 @@ export function BusinessCleanliness({
           <p className="font-display text-[20px] font-black leading-tight text-walnut-dark">
             Cleanliness &amp; Maintenance
           </p>
-          <p className="mt-0.5 font-ui text-[12.5px] font-semibold leading-snug text-walnut/70">
+          <p className="mt-0.5 font-ui text-[12.5px] font-semibold leading-snug text-walnut/90">
             🍳 🍽️ 🚻 ready for the next service
           </p>
         </div>
@@ -225,7 +225,7 @@ function WaitingLine({ save }: { save: SaveData }) {
   if (parts.length === 0) return null;
   return (
     <p
-      className="mt-1.5 px-1 font-ui text-[12.5px] font-bold leading-snug text-walnut/75"
+      className="mt-1.5 px-1 font-ui text-[12.5px] font-bold leading-snug text-walnut/90"
       data-testid="cleaner-waiting"
     >
       Still open: {parts.join(" · ")}
@@ -261,7 +261,7 @@ function ReadyCard({
               "press flex min-h-14 flex-col items-center justify-center rounded-2xl border-[3px] border-[var(--toon-outline)] px-1 py-1 font-display shadow-[0_3px_0_var(--toon-outline)]",
               a.tasks.length === 0
                 ? "bg-[linear-gradient(180deg,#d6efb1,#9ad456)] text-[#23440f]"
-                : "bg-[linear-gradient(180deg,#ffd5cb,#f08c7a)] text-[#6a1409]",
+                : "bg-[linear-gradient(180deg,#ffe3df,#f08c7a)] text-[#6a1409]",
             )}
             data-ready-area={a.area}
             data-ready={a.tasks.length === 0 ? "ready" : "attention"}
@@ -412,7 +412,7 @@ function AreaCard({
     view.status === "clean" ? "bg-sage" : view.status === "attention" ? "bg-gold" : "bg-tomato";
   return (
     <Panel
-      className="overflow-hidden rounded-[24px] border border-[#dfc89e] bg-[#f2deb3] p-0 shadow-[0_8px_22px_rgba(75,44,21,.16)]"
+      className="overflow-hidden rounded-[24px] border border-[#dfc89e] bg-[#fff8e9] p-0 shadow-[0_8px_22px_rgba(75,44,21,.16)]"
       data-testid={`area-${view.area}`}
       data-area-status={view.status}
     >
@@ -485,7 +485,7 @@ function AreaCard({
             data-spot-status={s.status}
             title={s.note}
           >
-            <span className="relative grid h-12 w-12 place-items-center rounded-full border border-[#ead8b7] bg-[#f2dfb8] text-[22px] shadow-[0_3px_8px_rgba(76,43,19,.12)]">
+            <span className="relative grid h-12 w-12 place-items-center rounded-full border border-[#ead8b7] bg-[#fffaf0] text-[22px] shadow-[0_3px_8px_rgba(76,43,19,.12)]">
               <span aria-hidden>{s.icon}</span>
               <span
                 className={cn(
@@ -499,7 +499,7 @@ function AreaCard({
                 {s.status === "ok" ? "✓" : "!"}
               </span>
             </span>
-            <span className="text-center font-ui text-[11.5px] font-bold leading-tight text-walnut/80">
+            <span className="text-center font-ui text-[11.5px] font-bold leading-tight text-walnut/90">
               {s.label}
             </span>
           </div>
@@ -550,7 +550,7 @@ function AreaCard({
                         </span>
                       ) : null}
                     </p>
-                    <p className="font-ui text-[12px] text-walnut/65">
+                    <p className="font-ui text-[12px] text-walnut/90">
                       {t.rule.uses.length
                         ? `Uses ${t.rule.uses.map((u) => getSupplyItem(u.id)?.name.split(" ·")[0]).join(", ")}`
                         : "No supplies"}
@@ -575,7 +575,7 @@ function AreaCard({
                       type="button"
                       onClick={() => onStaff(reasons[t.kind] as string)}
                       data-need-staff={reasons[t.kind]}
-                      className="press min-h-12 rounded-full bg-copper/90 px-3 font-display text-[14.5px] text-ivory"
+                      className="press min-h-12 rounded-full bg-caramel px-3 font-display text-[14.5px] text-ivory"
                     >
                       Hire a {reasons[t.kind] === "server" ? "Server" : "Prep Cook"} ›
                     </button>
@@ -601,7 +601,7 @@ function AreaCard({
             {view.spots
               .filter((s) => s.note)
               .map((s) => (
-                <p key={s.id} className="font-ui text-[12.5px] text-walnut/70">
+                <p key={s.id} className="font-ui text-[12.5px] text-walnut/90">
                   {s.icon} {s.note}
                 </p>
               ))}
@@ -651,7 +651,7 @@ function StaffCard({
             {hired ? "On duty" : today ? "Today only" : "Not hired"}
           </span>
           <p className="font-display text-[17px] font-black text-walnut-dark">Cleaner</p>
-          <p className="font-ui text-[12.5px] text-walnut/70">
+          <p className="font-ui text-[12.5px] text-walnut/90">
             {level >= wagesFrom
               ? `💵 ${formatUsd(wage)}/day`
               : `💵 ${hired ? "" : `Hire ${formatUsd(staffHireFee("cleaner") ?? 0)} · `}${
@@ -700,7 +700,7 @@ function StaffCard({
           {hired ? "Manage the team ›" : "Hire a Cleaner ›"}
         </KButton>
       ) : null}
-      <p className="mt-1 font-ui text-[12px] text-walnut/60">
+      <p className="mt-1 font-ui text-[12px] text-walnut/90">
         🧴 Your team needs the supplies in stock
       </p>
     </Panel>
@@ -758,7 +758,7 @@ function HistoryCard({ save, level }: { save: SaveData; level: number }) {
         </p>
       </div>
       {last ? (
-        <p className="mt-1 font-ui text-[12.5px] text-walnut/70">
+        <p className="mt-1 font-ui text-[12.5px] text-walnut/90">
           Last service: {isSpotless(last) ? "✨ spotless" : "🧽 not spotless"} · best streak{" "}
           {rec.bestStreak}
         </p>
@@ -823,7 +823,7 @@ function SuppliesCard({ save, go }: { save: SaveData; go: (s: ScreenId) => void 
         <button
           type="button"
           onClick={() => openMarketSupplies(go, "cleaning")}
-          className="press min-h-12 rounded-full bg-copper px-3 font-display text-[15px] text-ivory shadow-soft"
+          className="press min-h-12 rounded-full bg-caramel px-3 font-display text-[15px] text-ivory shadow-soft"
         >
           🛒 Market
         </button>
@@ -860,7 +860,7 @@ function SuppliesCard({ save, go }: { save: SaveData; go: (s: ScreenId) => void 
                 <span
                   className={cn(
                     "block font-ui text-[11px] font-bold",
-                    it.low ? "text-tomato" : "text-walnut/60",
+                    it.low ? "text-brick" : "text-walnut/90",
                   )}
                 >
                   {it.low ? "Low · " : ""}
@@ -892,7 +892,7 @@ function SuppliesCard({ save, go }: { save: SaveData; go: (s: ScreenId) => void 
                 "press min-h-12 rounded-full border px-3 font-display text-[14.5px]",
                 owned
                   ? "border-sage/40 bg-sage/15 text-olive"
-                  : "border-tomato/40 bg-tomato/10 text-tomato",
+                  : "border-tomato/40 bg-tomato/10 text-brick",
               )}
             >
               <SupplyIcon id={item.id} fallback={item.icon} /> {item.name.split(" ·")[0]}{" "}
@@ -945,7 +945,7 @@ function Intro({ onDone }: { onDone: () => void }) {
           {s.icon}
         </p>
         <p className="font-display text-[20px] font-black text-walnut-dark">{s.title}</p>
-        <p className="mt-1 font-ui text-[14px] leading-snug text-walnut/80">{s.line}</p>
+        <p className="mt-1 font-ui text-[14px] leading-snug text-walnut/90">{s.line}</p>
         <div className="mt-3 flex justify-center gap-1.5" aria-hidden>
           {INTRO_STEPS.map((_, i) => (
             <span

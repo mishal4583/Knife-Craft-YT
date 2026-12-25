@@ -115,7 +115,8 @@ const sheet = (page) =>
     if (!s) return null;
     const dialog = s.querySelector('[role="dialog"]').getBoundingClientRect();
     return {
-      title: s.querySelector("h2")?.textContent.trim(),
+      // the first line inside the card; the ribbon above it always says "Before you open" (card redrawn 2026-12-24)
+      title: s.querySelector(".td-body h2")?.textContent.trim(),
       steps: [...s.querySelectorAll('[data-testid^="flow-step-"]')].map((e) =>
         e.dataset.testid.replace("flow-step-", ""),
       ),

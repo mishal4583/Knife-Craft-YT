@@ -6,6 +6,7 @@ import {
   AD_BONUSES_FROM_LEVEL,
 } from "@/game/ads/adBonuses";
 import { GIFT_STREAK, giftStreakState } from "@/game/daily/giftStreak";
+import { toonArt } from "./toon/Toon";
 import { useToday } from "./useToday";
 import { formatUsd } from "@/game/money";
 import { cn } from "@/lib/utils";
@@ -51,32 +52,41 @@ export function DailyGiftCard({
       data-day={s.todayDay}
       data-done={s.done}
       className={cn(
-        "toon-card w-[176px] max-w-full rounded-[18px] px-2.5 py-1.5 text-left landx:w-[240px] landx:px-3 landx:py-2.5",
-        ready
-          ? "press [--toon-outline:#8a5a10] ring-2 ring-[#ffd45a]"
-          : "cursor-default saturate-[.85]",
+        "kc-gift relative w-[176px] max-w-full rounded-[18px] px-2.5 py-1 text-left landx:w-[272px] landx:rounded-[22px] landx:px-3.5 landx:pb-3 landx:pt-2.5",
+        ready ? "press kc-gift--ready" : "cursor-default",
       )}
     >
-      <span className="block font-display text-[14px] leading-none text-[#6b3a14] landx:text-[20px]">
-        🎁 Daily gift
+      <span className="flex items-center gap-1.5 landx:gap-2.5">
+        <img
+          src={toonArt("gift")}
+          alt=""
+          aria-hidden="true"
+          draggable={false}
+          className="h-[28px] w-[28px] shrink-0 object-contain drop-shadow-[0_3px_3px_rgba(80,35,5,0.4)] landx:-ml-1.5 landx:-mt-5 landx:h-[62px] landx:w-[62px]"
+        />
+        <span className="min-w-0 flex-1">
+          <span className="block font-display text-[14px] leading-none text-[#4a2008] landx:text-[23px]">
+            Daily gift
+          </span>
+          <span
+            className={cn(
+              "block truncate font-display text-[13px] leading-tight landx:mt-1 landx:text-[16px]",
+              ready || taken ? "text-[#1f6a1f]" : "text-[#6b4a22]",
+            )}
+            data-testid="kitchen-gift-status"
+          >
+            {ready
+              ? `${formatUsd(due)} · Take ›`
+              : taken
+                ? "✓ Taken today"
+                : formatUsd(dailyGiftAmount(levelNumber))}
+          </span>
+        </span>
       </span>
-      <span
-        className={cn(
-          "block truncate font-display text-[14px] leading-tight",
-          ready ? "text-[#1f6a1f]" : "text-[#6b4a22]",
-        )}
-        data-testid="kitchen-gift-status"
-      >
-        {ready
-          ? `${formatUsd(due)} · Take ›`
-          : taken
-            ? "✓ Taken today"
-            : formatUsd(dailyGiftAmount(levelNumber))}
-      </span>
-      {/* The streak's week: days done, today, and the two rewards. */}
+      {/* The streak's week as seven coins: days done, today, and the two rewards. */}
       {/* Hidden on a short screen (320 x 568): the line below still says which day it is. */}
       <span
-        className="mt-1 flex items-center gap-[3px] [@media(max-height:600px)]:hidden"
+        className="mt-1 flex items-center justify-between gap-[3px] [@media(max-height:600px)]:hidden landx:mt-2"
         aria-hidden="true"
       >
         {Array.from({ length: GIFT_STREAK.CYCLE }, (_, i) => {
@@ -90,12 +100,8 @@ export function DailyGiftCard({
               data-gift-day={day}
               data-gift-done={done}
               className={cn(
-                "grid h-[18px] flex-1 place-items-center rounded-full border-2 font-display text-[11px] leading-none landx:h-[26px] landx:max-w-[26px] landx:text-[13px]",
-                done
-                  ? "border-[#8a5a10] bg-[linear-gradient(180deg,#ffe27a,#f0a81c)] text-[#4a2610]"
-                  : isToday
-                    ? "border-[#2b7d20] bg-[linear-gradient(180deg,#9be86a,#52bb3d)] text-[#1d3a0c] shadow-[0_0_0_3px_rgb(155_232_106/0.45)]"
-                    : "border-[#b58a4a]/70 bg-[var(--toon-well)] text-[#8a6a3a]",
+                "kc-gift-day grid aspect-square w-full max-w-[20px] place-items-center rounded-full font-display text-[11px] leading-none landx:max-w-[31px] landx:text-[15px]",
+                done ? "kc-gift-day--done" : isToday ? "kc-gift-day--today" : "",
               )}
             >
               {reward ? (day === 7 ? "★" : "$") : day}
@@ -104,7 +110,7 @@ export function DailyGiftCard({
         })}
       </span>
       <span
-        className="mt-0.5 block font-ui text-[11px] font-bold leading-tight text-[#6b4a22]"
+        className="mt-0.5 block font-ui text-[11px] font-extrabold leading-tight text-[#6b3a14] landx:mt-1.5 landx:text-[13px]"
         data-testid="kitchen-gift-line"
       >
         {s.restarted

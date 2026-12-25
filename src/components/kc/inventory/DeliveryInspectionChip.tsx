@@ -34,7 +34,7 @@ export function DeliveryInspectionChip({
       )}
     >
       <span aria-hidden>🔎</span> Check the delivery · {left}
-      {pins > 0 ? <span className="text-[12px] font-bold text-walnut/70">· 🎖️ {pins}</span> : null}
+      {pins > 0 ? <span className="text-[12px] font-bold text-walnut/90">· 🎖️ {pins}</span> : null}
     </button>
   );
 }

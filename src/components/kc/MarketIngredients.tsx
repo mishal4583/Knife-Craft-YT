@@ -236,7 +236,7 @@ export function MarketIngredients({
               className="mt-2 flex flex-wrap items-center justify-between gap-2"
               data-testid="market-supplier"
             >
-              <span className="font-ui text-[12px] font-bold text-walnut/70">
+              <span className="font-ui text-[12px] font-bold text-walnut/90">
                 🚚 Supplier: {getSupplier(getSelectedSupplierId(save))?.name ?? "Local Market"}
                 {supplierPriceNote(save)}
               </span>
@@ -249,14 +249,14 @@ export function MarketIngredients({
           </>
         ) : null}
         {contractActive && contract ? (
-          <p className="mt-1 font-ui text-[12px] font-bold text-walnut/70">
+          <p className="mt-1 font-ui text-[12px] font-bold text-walnut/90">
             📜 {getSupplier(contract.supplierId)?.name ?? "Supplier"}: −
             {Math.round(contract.discount * 100)}% on {contract.minimumOrder}+
             {event?.suspendsContractDiscount ? " · paused today" : ""}
           </p>
         ) : null}
         {prepCook ? (
-          <p className="font-ui text-[12px] font-bold text-walnut/70">
+          <p className="font-ui text-[12px] font-bold text-walnut/90">
             🧑‍🍳 Prep Cook discount included
           </p>
         ) : null}
@@ -265,14 +265,14 @@ export function MarketIngredients({
       {event ? (
         <Panel tone="cream" className="p-3">
           <div className="flex items-center justify-between gap-2">
-            <p className="font-display text-[14.5px] uppercase tracking-[0.05em] text-copper">
+            <p className="font-display text-[14.5px] uppercase tracking-[0.05em] text-caramel">
               🚚 Today · {event.name}
             </p>
             <InfoTip label={`About ${event.name}`}>
               {supplierEventSummary(event, contractActive)}
             </InfoTip>
           </div>
-          <p className="font-ui text-[12.5px] font-bold text-walnut/75">
+          <p className="font-ui text-[12.5px] font-bold text-walnut/90">
             {supplierEventGlance(event, contractActive)}
           </p>
         </Panel>
@@ -417,7 +417,7 @@ export function MarketIngredients({
                       </p>
                     ) : null}
                     {message ? (
-                      <p className="mt-1 text-center font-hand text-[13px] leading-tight text-copper">
+                      <p className="mt-1 text-center font-hand text-[13px] leading-tight text-caramel">
                         {message}
                       </p>
                     ) : null}

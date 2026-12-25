@@ -29,7 +29,7 @@ export function RequiredUpgradeCard({
       data-testid="psc-upgrade-need"
       data-item={need.upgrade.id}
     >
-      <p className="flex items-center gap-1.5 font-display text-[13.5px] uppercase tracking-[0.05em] text-copper">
+      <p className="flex items-center gap-1.5 font-display text-[13.5px] uppercase tracking-[0.05em] text-caramel">
         {kitchen
           ? "🏠 Your kitchen must grow"
           : staff
@@ -43,7 +43,7 @@ export function RequiredUpgradeCard({
       <p className="mt-0.5 font-display text-[17px] font-extrabold leading-snug text-walnut-dark">
         {need.name}
       </p>
-      <p className="font-ui text-[12.5px] font-bold leading-snug text-walnut/70">{need.gives}</p>
+      <p className="font-ui text-[12.5px] font-bold leading-snug text-walnut/90">{need.gives}</p>
       {need.canPay ? (
         <KButton
           full
@@ -55,7 +55,7 @@ export function RequiredUpgradeCard({
           {kitchen ? "Build" : staff ? "Hire" : "Buy"} · {formatUsd(need.price)}
         </KButton>
       ) : (
-        <p className="mt-1 font-ui text-[12.5px] font-bold text-tomato">
+        <p className="mt-1 font-ui text-[12.5px] font-bold text-brick">
           {formatUsd(need.price)} · {formatUsd(need.shortBy)} short
         </p>
       )}
@@ -71,7 +71,7 @@ export function RequiredUpgradeCard({
         </KButton>
       ) : null}
       {failed ? (
-        <p className="mt-1 font-ui text-[12.5px] font-bold leading-snug text-copper">
+        <p className="mt-1 font-ui text-[12.5px] font-bold leading-snug text-caramel">
           Could not buy it · try again
         </p>
       ) : null}

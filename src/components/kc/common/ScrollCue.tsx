@@ -6,8 +6,8 @@ const EDGE_PX = 24;
 /**
  * A screen's scroll cue (developer 2026-10-18: "there isn't even an arrow to
  * show scroll up or down"). The screens hide their scrollbars, so a list
- * longer than the screen says so: "▾ More" while there is more below (a tap
- * moves down most of a screen), "▴ Top" once the player is well down and at
+ * longer than the screen says so: a round "▾" while there is more below (a tap
+ * moves down most of a screen), "▴" once the player is well down and at
  * the end. It sits just above the bottom bar, centred (the corners hold the
  * Business screens' "🗺️ Map" button), and finds the screen's own
  * scroll area (its tallest vertical scroll area), so every screen with the
@@ -68,12 +68,15 @@ export function ScrollCue({ hidden = false }: { hidden?: boolean }) {
           data-testid="scroll-cue"
           data-scroll-cue={state}
           aria-label={state === "more" ? "Scroll down: more below" : "Back to the top"}
-          className="press anim-up absolute bottom-full left-1/2 mb-2 -translate-x-1/2 land:bottom-3 land:left-full land:mb-0 land:ml-3 land:translate-x-0 flex min-h-12 min-w-12 items-center justify-center gap-1 rounded-full border border-walnut-dark/40 bg-walnut-dark/85 px-3 font-display text-[14.5px] text-ivory shadow-lift backdrop-blur-sm"
+          className="press anim-up absolute bottom-full left-1/2 mb-2 -translate-x-1/2 land:bottom-3 land:left-full land:mb-0 land:ml-3 land:translate-x-0 grid h-12 w-12 place-items-center font-display text-ivory"
         >
-          <span aria-hidden className="text-[15px] leading-none">
+          {/* a small round arrow (2026-12-25): the wide "More" pill covered the words of the card behind it */}
+          <span
+            aria-hidden
+            className="grid h-9 w-9 place-items-center rounded-full border-2 border-[#e9b54a] bg-walnut-dark/90 text-[19px] leading-none shadow-lift"
+          >
             {state === "more" ? "▾" : "▴"}
           </span>
-          {state === "more" ? "More" : "Top"}
         </button>
       ) : null}
     </span>

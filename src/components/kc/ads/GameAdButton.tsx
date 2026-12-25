@@ -73,12 +73,12 @@ export function GameAdButton({
           />
           <span className="min-w-0 flex-1">
             <span className="block text-[14px] font-black leading-tight">Watch an ad: {title}</span>
-            <span className="block text-[12px] font-bold leading-tight text-walnut/75">{note}</span>
+            <span className="block text-[12px] font-bold leading-tight text-walnut/90">{note}</span>
           </span>
         </span>
       </button>
       {failed ? (
-        <p className="mt-1 font-ui text-[12px] font-bold text-walnut/70">
+        <p className="mt-1 font-ui text-[12px] font-bold text-walnut/90">
           No ad right now. You can still try again.
         </p>
       ) : null}

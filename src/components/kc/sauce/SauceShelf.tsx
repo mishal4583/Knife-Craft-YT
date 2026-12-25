@@ -139,7 +139,7 @@ export function SauceShelf({
           {sel ? (
             <p className="text-[13.5px] font-extrabold text-walnut-dark">
               {sel.icon} {sel.name}
-              <span className="block text-[12px] font-bold text-walnut/70">
+              <span className="block text-[12px] font-bold text-walnut/90">
                 {isMastered(save, sel.id)
                   ? "Mastered with three stars"
                   : isMade(save, sel.id)
@@ -150,7 +150,7 @@ export function SauceShelf({
               </span>
             </p>
           ) : (
-            <p className="text-[13px] font-bold text-walnut/75">
+            <p className="text-[13px] font-bold text-walnut/90">
               Tap a bottle · 🥇 {gold} mastered · 🎖️ {pins}/{MAX_PINS} pins
             </p>
           )}

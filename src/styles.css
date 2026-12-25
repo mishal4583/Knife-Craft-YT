@@ -58,14 +58,19 @@
   --font-ui: "Nunito", ui-rounded, system-ui, sans-serif;
   --font-hand: "Caveat", cursive;
 
-  /* Beige, never near-white (cartoon plan 2026-12-23: the testers saw the old 92-97 % lightness cards as white). Ivory is now the LIGHT end of the card, not a white. */
-  --color-cream: oklch(0.88 0.068 82);
-  --color-ivory: oklch(0.925 0.055 86);
+  /* Cream and off-white (RULE CHANGE, developer 2026-12-25: "use the previous beige and white or off white in the entire game, not just beige"; it undoes the all-beige recolour
+     of 2026-12-23). */
+  --color-cream: oklch(0.955 0.036 86);
+  --color-ivory: oklch(0.968 0.028 88);
   --color-walnut: oklch(0.435 0.079 55);
   --color-walnut-dark: oklch(0.298 0.052 52);
   --color-copper: oklch(0.606 0.109 62);
+  /* The words' own shades (design audit 2026-12-25): copper, tomato and sage are for shapes; as small text on a cream card they stay under WCAG AA. */
+  --color-caramel: #8a4f14;
+  --color-brick: #a02c18;
+  --color-moss: #42602f;
   --color-sage: oklch(0.629 0.049 137);
-  --color-olive: oklch(0.518 0.058 122);
+  --color-olive: oklch(0.45 0.075 128);
   --color-tomato: oklch(0.575 0.148 33);
   --color-gold: oklch(0.759 0.117 84);
   --color-charcoal: oklch(0.276 0.011 71);
@@ -76,18 +81,19 @@
 
   --ease-cozy: cubic-bezier(0.22, 1, 0.36, 1);
 
-  /* THE TOON KIT (cartoon plan 2026-12-23): parchment cards, a dark-brown outline, thick bottom slabs, a colour language (green go, gold reward, orange spend, red blocked, blue info). */
-  --toon-paper: #f8e8c4;
-  --toon-card: #f1d9a5;
-  --toon-well: #e3c28a;
-  --toon-outline: #4a2610;
+  /* THE TOON KIT (cartoon plan 2026-12-23): off-white to cream cards, a caramel edge with a soft slab, brown ink, a colour language (green go, gold reward, orange spend, red blocked, blue info). */
+  --toon-paper: #fffaf0;
+  --toon-card: #fdebcb;
+  --toon-well: #f3d9a6;
+  --toon-outline: #a0682f;
+  --toon-slab: #cf9d62;
   --toon-ink: #4a2610;
 }
 
 @utility paper {
   background-color: var(--color-ivory);
   background-image:
-    radial-gradient(circle at 18% 12%, oklch(1 0 0 / 0.32), transparent 55%),
+    radial-gradient(circle at 18% 12%, oklch(1 0 0 / 0.7), transparent 55%),
     repeating-linear-gradient(
       112deg,
       oklch(0.435 0.079 55 / 0.035) 0px,
@@ -118,7 +124,7 @@
 }
 
 @utility card-warm {
-  background: linear-gradient(165deg, oklch(0.935 0.052 86), oklch(0.9 0.062 83));
+  background: linear-gradient(165deg, oklch(0.98 0.02 88), oklch(0.94 0.035 84));
   border: 1px solid oklch(0.435 0.079 55 / 0.18);
   box-shadow: var(--shadow-soft), var(--shadow-inset-warm);
 }
@@ -127,10 +133,10 @@
    a gold ribbon heading, a cream value pill and the player's gold row. Colours are read from the developer's mock-ups. */
 @utility pg-card {
   container-type: inline-size;
-  background: linear-gradient(180deg, var(--toon-paper), var(--toon-card) 24%, var(--toon-card));
-  border: 3px solid var(--toon-outline);
+  background: linear-gradient(180deg, var(--toon-paper), var(--toon-card));
+  border: 2px solid var(--toon-outline);
   box-shadow:
-    0 4px 0 var(--toon-outline),
+    0 4px 0 var(--toon-slab),
     0 10px 16px -6px oklch(0.298 0.052 52 / 0.35),
     inset 0 2px 0 oklch(1 0 0 / 0.6);
 }
@@ -139,63 +145,63 @@
 @utility pg-ribbon {
   background: linear-gradient(180deg, #ffe98f, #ffc94a 58%, #f4a824);
   color: var(--toon-ink);
-  border: 3px solid var(--toon-outline);
+  border: 2px solid #b9740f;
   border-radius: 12px 16px 16px 12px;
   box-shadow:
     inset 0 2px 0 #fff4c8,
-    0 3px 0 var(--toon-outline);
+    0 3px 0 #b9740f;
 }
 
 @utility pg-pill {
-  background: linear-gradient(180deg, #fdf0cf, #f3dcab);
+  background: linear-gradient(180deg, #fff8e4, #fdf5df);
   border: 2px solid var(--toon-outline);
-  box-shadow: 0 2px 0 var(--toon-outline);
+  box-shadow: 0 2px 0 var(--toon-slab);
 }
 
 @utility pg-you {
   background: linear-gradient(180deg, #fff1bd, #ffd96e);
-  border: 3px solid var(--toon-outline);
+  border: 2px solid var(--toon-outline);
 }
 
 /* Business pages (developer 2026-11-25): the walnut ribbon heading, the gold-tinted "this one" row and the brown table head. */
 @utility bz-ribbon-dark {
   background: linear-gradient(180deg, #a16638, #6e3f1f 58%, #4a2610);
-  color: #fff1cf;
+  color: #fff4dc;
   text-shadow: 0 1.5px 0 #2a1204;
-  border: 3px solid var(--toon-outline);
+  border: 2px solid #3a1c0a;
   border-radius: 12px 16px 16px 12px;
   box-shadow:
     inset 0 2px 0 rgb(255 226 160 / 0.35),
-    0 3px 0 var(--toon-outline);
+    0 3px 0 #3a1c0a;
 }
 
 @utility bz-hot {
   background: linear-gradient(180deg, #fff3c4, #ffd96e);
-  border: 3px solid var(--toon-outline);
-  box-shadow: 0 2px 0 var(--toon-outline);
+  border: 2px solid var(--toon-outline);
+  box-shadow: 0 2px 0 var(--toon-slab);
 }
 
 @utility bz-thead {
   background: linear-gradient(180deg, #8a5330, #5a3218);
-  color: #fff1cf;
-  border: 3px solid var(--toon-outline);
+  color: #fff4dc;
+  border: 2px solid #3a1c0a;
   border-radius: 14px;
-  box-shadow: 0 3px 0 var(--toon-outline);
+  box-shadow: 0 3px 0 #3a1c0a;
 }
 
-/* A parchment card: solid beige, a 3 px dark outline, a thick brown slab under it like a pressable toy. */
+/* A card: off-white fading to cream, a thin caramel edge, a soft slab under it (developer 2026-12-25, their Plan Ahead picture). */
 @utility toon-card {
   background: linear-gradient(
     180deg,
     var(--toon-paper) 0%,
-    var(--toon-card) 22%,
+    var(--toon-card) 88%,
     var(--toon-card) 100%
   );
-  border: 3px solid var(--toon-outline);
+  border: 2px solid var(--toon-outline);
   color: var(--toon-ink);
   box-shadow:
-    0 5px 0 var(--toon-outline),
-    0 12px 20px -6px oklch(0.298 0.052 52 / 0.38),
+    0 4px 0 var(--toon-slab),
+    0 12px 20px -8px oklch(0.298 0.052 52 / 0.38),
     inset 0 2px 0 oklch(0.99 0.04 90 / 0.7);
 }
 
@@ -211,23 +217,23 @@
 
 /* The toon button (KButton): a glossy face, a 3 px outline and a coloured slab that sinks when pressed. --tb-top / --tb-bot = face, --tb-slab = the thickness, --tb-ink = the text. */
 @utility toon-btn {
-  --tb-top: #9be86a;
-  --tb-bot: #52bb3d;
-  --tb-slab: #2b7d20;
-  --tb-ink: #1d3a0c;
-  --tb-stroke: #1d5214;
+  --tb-top: #459f20;
+  --tb-bot: #22750f;
+  --tb-slab: #17500a;
+  --tb-ink: #fffbe8;
+  --tb-stroke: #164a09;
   font-family: var(--font-display);
   letter-spacing: 0.02em;
   color: var(--tb-ink);
   background:
-    linear-gradient(180deg, oklch(1 0 0 / 0.24) 0%, oklch(1 0 0 / 0.04) 42%, transparent 43%),
+    linear-gradient(180deg, oklch(1 0 0 / 0.16) 0%, oklch(1 0 0 / 0.02) 40%, transparent 43%),
     linear-gradient(180deg, var(--tb-top), var(--tb-bot));
-  border: 3px solid var(--toon-outline);
+  border: 2px solid var(--tb-slab);
   box-shadow:
     0 4px 0 var(--tb-slab),
-    0 7px 0 var(--toon-outline),
     0 12px 14px -4px oklch(0.298 0.052 52 / 0.4),
-    inset 0 2px 0 oklch(1 0 0 / 0.45);
+    inset 0 0 0 2px oklch(1 0 0 / 0.22),
+    inset 0 2px 0 oklch(1 0 0 / 0.4);
   transition:
     transform 0.12s var(--ease-cozy),
     box-shadow 0.12s var(--ease-cozy),
@@ -236,7 +242,6 @@
     transform: translateY(4px);
     box-shadow:
       0 0 0 var(--tb-slab),
-      0 3px 0 var(--toon-outline),
       0 5px 8px -4px oklch(0.298 0.052 52 / 0.4),
       inset 0 2px 0 oklch(1 0 0 / 0.3);
     filter: brightness(0.96);
@@ -475,6 +480,112 @@ html.kc-reduced-motion .kc-fever-vignette {
   box-shadow:
     inset 0 0 0 1.5px rgba(255, 219, 130, 0.35),
     0 4px 10px rgba(30, 12, 2, 0.4);
+}
+/* THE KITCHEN'S CARDS (developer 2026-12-25, their mock-up): off-white and gold. The gift, the next kitchen, the next customer. */
+.kc-page-sheet {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(255, 251, 240, 0.95), rgba(253, 240, 213, 0.95));
+}
+@media (min-height: 520px) and (min-width: 1200px) {
+  .kc-page-sheet {
+    inset: 0 auto 0 50%;
+    width: calc(var(--kc-col) + 28px);
+    transform: translateX(-50%);
+    border: solid #e0a63a;
+    border-width: 0 4px;
+    background: linear-gradient(180deg, #fffcf3 0%, #fff5de 60%, #fdeccb 100%);
+    box-shadow:
+      0 0 0 2px #8a4f1c,
+      inset 0 0 0 2px #fffdf6,
+      0 0 26px rgba(40, 18, 4, 0.55);
+  }
+}
+.kc-gift {
+  border: 2px solid #b9782c;
+  background: linear-gradient(180deg, #fffdf6 0%, #fff3d8 60%, #fbe2b0 100%);
+  box-shadow:
+    inset 0 0 0 2px #ffe6a8,
+    0 4px 0 #cf9d62,
+    0 10px 18px -4px rgba(34, 18, 8, 0.5);
+}
+.kc-gift--ready {
+  border-color: #c98412;
+  box-shadow:
+    inset 0 0 0 2px #ffd45a,
+    0 0 0 3px rgba(255, 212, 90, 0.75),
+    0 4px 0 3px #c98412,
+    0 12px 20px -4px rgba(34, 18, 8, 0.5);
+}
+.kc-gift-day {
+  border: 1.5px solid #c3a071;
+  background: linear-gradient(180deg, #f3e4c8, #dcc39a);
+  color: #7a5a34;
+  box-shadow: inset 0 1.5px 0 rgba(255, 255, 255, 0.7);
+}
+.kc-gift-day--done {
+  border-color: #a5660c;
+  background: linear-gradient(180deg, #ffee9c, #ffc93c 55%, #f0a01a);
+  color: #4a2008;
+  box-shadow:
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.85),
+    0 2px 0 #b9740f;
+}
+.kc-gift-day--today {
+  border-color: #17500a;
+  background: linear-gradient(180deg, #459f20, #22750f);
+  color: #fffbe8;
+  box-shadow:
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.4),
+    0 0 0 3px rgba(122, 200, 80, 0.5);
+}
+.kc-collect {
+  border: 1.5px solid #b9740f;
+  background: linear-gradient(180deg, #ffeaa0, #ffcf55 60%, #f2ab2a);
+  color: #4a2008;
+  box-shadow: inset 0 1.5px 0 rgba(255, 255, 255, 0.7);
+}
+.kc-next-kitchen {
+  border: 2px solid #e9b54a;
+  background:
+    radial-gradient(120% 90% at 50% 0%, rgba(255, 200, 120, 0.18), transparent 60%),
+    linear-gradient(180deg, #6a3d20 0%, #452410 100%);
+  box-shadow:
+    inset 0 0 0 1.5px rgba(255, 219, 130, 0.3),
+    0 4px 10px rgba(30, 12, 2, 0.4);
+}
+.kc-order {
+  border: 3px solid #e0a63a;
+  background: linear-gradient(180deg, #fffdf6 0%, #fff5de 55%, #fdeac4 100%);
+  box-shadow:
+    0 0 0 2px #8a4f1c,
+    inset 0 0 0 2px #fffdf4,
+    inset 0 0 0 4px rgba(226, 170, 70, 0.55),
+    0 9px 20px rgba(34, 18, 8, 0.45);
+}
+.kc-order-tag {
+  border: 1.5px solid #d99a2e;
+  background: linear-gradient(180deg, #ffe9a4, #ffc95a);
+  color: #4a2008;
+  box-shadow: inset 0 1.5px 0 rgba(255, 255, 255, 0.7);
+}
+/* the ranking's heading as a plaque on the plate's top edge, where the window is tall and wide enough */
+@media (min-width: 1000px) and (min-height: 700px) {
+  /* the hat hangs on the plaque's corner, off the words */
+  .kc-plate-hat {
+    top: -23px !important;
+    left: calc(50% - 104px) !important;
+    rotate: -16deg;
+  }
+  .kc-plate-tag {
+    margin-top: -20px;
+    padding: 5px 18px 6px;
+    border: 2px solid #e9b54a;
+    border-radius: 14px;
+    background: linear-gradient(180deg, #7a4826, #4a2913);
+    font-size: 17px;
+    box-shadow: 0 3px 5px rgba(30, 12, 2, 0.4);
+  }
 }
 html.kc-reduced-motion .kc-rep-close,
 html.kc-reduced-motion [data-bar-fill] {
@@ -1123,7 +1234,7 @@ html.kc-reduced-motion .kc-fx {
   border-radius: 7px;
   background:
     radial-gradient(120% 140% at 50% 0%, rgba(255, 255, 255, 0.45), transparent 60%),
-    linear-gradient(180deg, #eed8a1, #ecd6a8);
+    linear-gradient(180deg, #fbefd2, #ecd6a8);
   border: 2px solid #8a5a2b;
   box-shadow:
     0 3px 5px rgba(20, 10, 4, 0.45),
@@ -1279,7 +1390,7 @@ html.kc-reduced-motion .kc-fx {
   border-radius: 3px 8px 3px 3px;
   background:
     repeating-linear-gradient(0deg, rgba(190, 40, 40, 0.8) 0 4px, transparent 4px 8px),
-    repeating-linear-gradient(90deg, rgba(190, 40, 40, 0.8) 0 4px, transparent 4px 8px), #efd0a6;
+    repeating-linear-gradient(90deg, rgba(190, 40, 40, 0.8) 0 4px, transparent 4px 8px), #f5ece0;
   transform: rotate(-8deg);
   box-shadow: 0 2px 3px rgba(20, 10, 4, 0.4);
 }
@@ -1293,7 +1404,7 @@ html.kc-reduced-motion .kc-fx {
   border: 2px solid #8a5a2b;
   border-radius: 4px;
   background: #2f3a33;
-  color: #efdba7;
+  color: #f4efe2;
   font-family: var(--font-hand, "Caveat", cursive);
   font-size: 13px;
   line-height: 0.95;
@@ -1312,7 +1423,7 @@ html.kc-reduced-motion .kc-fx {
   border-radius: 10px;
   border: 1.5px solid #e3c07a;
   background: linear-gradient(180deg, #3f6b3c, #29492a);
-  color: #f0ddad;
+  color: #fff6df;
   box-shadow: 0 2px 4px rgba(10, 20, 8, 0.45);
 }
 .shop-stock-pill__crate {
@@ -1330,7 +1441,7 @@ html.kc-reduced-motion .kc-fx {
   background:
     radial-gradient(90% 60% at 20% 10%, rgba(255, 255, 255, 0.45), transparent 70%),
     radial-gradient(80% 70% at 90% 100%, rgba(190, 140, 70, 0.18), transparent 70%),
-    linear-gradient(180deg, #efd8a3, #f0deb8);
+    linear-gradient(180deg, #faefd6, #f0deb8);
   border-top: 2px solid #8a5a2b;
 }
 .shop-card__rivet {
@@ -1369,7 +1480,7 @@ html.kc-reduced-motion .kc-fx {
   max-width: 100%;
   padding: 5px 12px 5px 6px;
   border-radius: 999px;
-  background: linear-gradient(180deg, #f2dfb8, #f6e8c8);
+  background: linear-gradient(180deg, #fffaf0, #f6e8c8);
   border: 1px solid rgba(140, 90, 40, 0.3);
   box-shadow:
     inset 0 -2px 0 rgba(140, 90, 40, 0.12),
@@ -1394,7 +1505,7 @@ html.kc-reduced-motion .kc-fx {
   position: relative;
   z-index: 1;
   flex: none;
-  background: linear-gradient(180deg, #f0daab, #ecd29e);
+  background: linear-gradient(180deg, #fff4dc, #ecd29e);
   border: 1.5px solid #8a5a2b;
   color: #4a2a14;
   font-family: var(--font-ui, "Nunito", sans-serif);
@@ -1411,7 +1522,7 @@ html.kc-reduced-motion .kc-fx {
   border-radius: 10px;
   background: #3b2010;
   box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.5);
-  color: #f0daab;
+  color: #fff4dc;
   text-align: center;
 }
 .shop-card__stepper-leaf {
@@ -1437,7 +1548,7 @@ html.kc-reduced-motion .kc-fx {
   padding: 4px 6px;
   border-radius: 12px;
   border: 1.5px solid rgba(140, 90, 40, 0.3);
-  background: linear-gradient(180deg, #f2dfb8, #f4e5c4);
+  background: linear-gradient(180deg, #fffaf0, #f4e5c4);
   box-shadow: 0 1px 2px rgba(60, 30, 10, 0.15);
 }
 .shop-card__tile--on {
@@ -1468,7 +1579,7 @@ html.kc-reduced-motion .kc-fx {
 }
 /* The toon colour language (2026-12-23): orange = spend. "short" = blocked (red), "done" = owned (green). */
 .shop-card__buy--go {
-  border: 3px solid var(--toon-outline, #4a2610);
+  border: 2px solid #b5550f;
   background:
     radial-gradient(120% 90% at 50% 0%, rgba(255, 255, 255, 0.45), transparent 60%),
     linear-gradient(180deg, #ffb347, #f58a1f 60%, #e06f0e);
@@ -1476,10 +1587,10 @@ html.kc-reduced-motion .kc-fx {
   text-shadow: 0 1px 0 rgba(255, 236, 190, 0.7);
   box-shadow:
     inset 0 -3px 0 rgba(120, 50, 0, 0.3),
-    0 4px 0 var(--toon-outline, #4a2610);
+    0 4px 0 #b5550f;
 }
 .shop-card__buy--short {
-  border: 3px solid var(--toon-outline, #4a2610);
+  border: 2px solid #7a1d10;
   background:
     radial-gradient(120% 90% at 50% 0%, rgba(255, 255, 255, 0.3), transparent 60%),
     linear-gradient(180deg, #ea6a58, #c9402f 60%, #a82f22);
@@ -1489,23 +1600,23 @@ html.kc-reduced-motion .kc-fx {
     0 0 3px #5a1810;
   box-shadow:
     inset 0 -3px 0 rgba(80, 10, 0, 0.3),
-    0 4px 0 var(--toon-outline, #4a2610);
+    0 4px 0 #7a1d10;
 }
 .shop-card__buy--done {
-  border: 3px solid var(--toon-outline, #4a2610);
+  border: 2px solid #3a7a1c;
   background: linear-gradient(180deg, #b8e08a, #7cc24a 60%, #5aa233);
   color: #23440f;
   text-shadow: 0 1px 0 rgba(235, 255, 210, 0.7);
   box-shadow:
     inset 0 -3px 0 rgba(30, 80, 10, 0.3),
-    0 4px 0 var(--toon-outline, #4a2610);
+    0 4px 0 #3a7a1c;
 }
 .shop-card__buy--wood {
-  border: 3px solid var(--toon-outline, #4a2610);
+  border: 2px solid #3a1c0a;
   background: linear-gradient(180deg, #a16638, #6e3f1f);
-  color: #fff1cf;
+  color: #fff4dc;
   text-shadow: 0 1.5px 0 #2a1204;
-  box-shadow: 0 4px 0 var(--toon-outline, #4a2610);
+  box-shadow: 0 4px 0 #3a1c0a;
 }
 .shop-card__buy:disabled {
   opacity: 0.6;

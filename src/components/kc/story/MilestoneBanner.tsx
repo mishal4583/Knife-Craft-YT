@@ -125,7 +125,7 @@ export function MilestoneBanner({
           >
             <span
               aria-hidden
-              className="grid h-7 w-7 place-items-center rounded-full border border-walnut/20 bg-ivory font-ui text-[13.5px] font-extrabold text-walnut/70 shadow-soft"
+              className="grid h-7 w-7 place-items-center rounded-full border border-walnut/20 bg-ivory font-ui text-[13.5px] font-extrabold text-walnut/90 shadow-soft"
             >
               ✕
             </span>
@@ -156,7 +156,7 @@ export function MilestoneBanner({
             </p>
             {tier ? (
               <p
-                className="mt-0.5 font-script text-[19px] font-bold leading-tight text-copper"
+                className="mt-0.5 font-script text-[19px] font-bold leading-tight text-caramel"
                 data-testid="banner-tier"
                 data-tier={tier.id}
               >
@@ -177,7 +177,7 @@ export function MilestoneBanner({
                     <p className="font-story text-[22px] font-black leading-none text-walnut-dark">
                       {s.value}
                     </p>
-                    <p className="mt-0.5 truncate font-ui text-[11px] font-extrabold uppercase tracking-[0.08em] text-walnut/60">
+                    <p className="mt-0.5 truncate font-ui text-[11px] font-extrabold uppercase tracking-[0.08em] text-walnut/90">
                       {s.label}
                     </p>
                   </div>
@@ -186,7 +186,7 @@ export function MilestoneBanner({
             ) : null}
             {rows?.length ? (
               <div
-                className="mt-2 space-y-0.5 border-t border-walnut/15 pt-2 font-ui text-[13.5px] font-bold text-walnut/75"
+                className="mt-2 space-y-0.5 border-t border-walnut/15 pt-2 font-ui text-[13.5px] font-bold text-walnut/90"
                 data-testid="banner-rows"
               >
                 {rows.map((r) => (
@@ -215,14 +215,14 @@ export function MilestoneBanner({
             ) : null}
             {quote ? (
               <p
-                className="mt-2 border-t border-walnut/15 pt-2 font-script text-[16px] leading-snug text-walnut/80"
+                className="mt-2 border-t border-walnut/15 pt-2 font-script text-[16px] leading-snug text-walnut/90"
                 data-testid="banner-grandma"
               >
                 👵 “{quote}”
               </p>
             ) : null}
             {grand ? (
-              <p className="mt-2 font-ui text-[11px] font-bold text-walnut/50">Tap to continue</p>
+              <p className="mt-2 font-ui text-[11px] font-bold text-walnut/90">Tap to continue</p>
             ) : null}
           </div>
         </Panel>

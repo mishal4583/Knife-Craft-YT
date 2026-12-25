@@ -70,7 +70,7 @@ export function FestivalSelect({
           </p>
         </div>
       </header>
-      <ul className="grid min-h-0 flex-1 auto-rows-min grid-cols-1 gap-2.5 overflow-y-auto overscroll-contain px-3 pb-5 pt-1 land:grid-cols-2 land:@min-[1000px]:grid-cols-3">
+      <ul className="grid min-h-0 flex-1 auto-rows-min grid-cols-1 gap-2.5 overflow-y-auto overscroll-contain px-3 pb-5 pt-1 land:@min-[700px]:grid-cols-2 land:@min-[1000px]:grid-cols-3">
         {FESTIVAL_EVENTS.map((event) => {
           const status = festivalStatus(save, event);
           const record = records[event.id];
@@ -89,8 +89,8 @@ export function FestivalSelect({
               data-state={state}
               className={`flex min-h-[92px] items-center gap-2.5 rounded-[22px] border-[3px] border-[var(--toon-outline)] p-2.5 shadow-[0_4px_0_var(--toon-outline)] ${
                 playable
-                  ? "bg-[linear-gradient(170deg,#fff0b8,#ffd96e)]"
-                  : "bg-[linear-gradient(180deg,#ecdcb8,#dcc796)]"
+                  ? "bg-[linear-gradient(170deg,#fffaf0,#ffd96e)]"
+                  : "bg-[linear-gradient(180deg,#fbf5e4,#dcc796)]"
               }`}
             >
               <span
@@ -100,7 +100,7 @@ export function FestivalSelect({
                 <FestivalMark event={event} size={40} />
               </span>
               <span className="min-w-0 flex-1">
-                <span className="block font-display text-[13px] uppercase tracking-wide text-[#a4581c]">
+                <span className="block font-display text-[13px] uppercase tracking-wide text-[#8a4516]">
                   Event {event.number}
                 </span>
                 <span className="block font-display text-[19px] leading-tight text-[var(--toon-ink)]">

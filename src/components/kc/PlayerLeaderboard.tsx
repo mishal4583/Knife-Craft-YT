@@ -71,7 +71,7 @@ export function PlayerLeaderboard({ save }: { save: SaveData }) {
           </InfoTip>
         }
       >
-        <p className="font-hand text-[15px] leading-snug text-walnut/70">
+        <p className="font-hand text-[15px] leading-snug text-walnut/90">
           Your Reputation: <b data-testid="player-leaderboard-mine">{mine}</b>
         </p>
         {canSignIn ? (
@@ -145,7 +145,7 @@ export function PlayerLeaderboard({ save }: { save: SaveData }) {
           </p>
         ) : null}
         {mode === "in_game" && phase === "loading" ? (
-          <p role="status" className="mt-2 font-ui text-[13px] font-bold text-walnut/60">
+          <p role="status" className="mt-2 font-ui text-[13px] font-bold text-walnut/90">
             Loading…
           </p>
         ) : null}
@@ -163,7 +163,7 @@ export function PlayerLeaderboard({ save }: { save: SaveData }) {
           rows.length === 0 ? (
             <div className="mt-2 text-center">
               <ToonSticker art="come-back" size={64} />
-              <p className="font-ui text-[13px] font-bold text-walnut/60">
+              <p className="font-ui text-[13px] font-bold text-walnut/90">
                 No scores yet. Yours can be the first.
               </p>
             </div>
@@ -174,18 +174,18 @@ export function PlayerLeaderboard({ save }: { save: SaveData }) {
                   key={`${r.rank}-${r.name}`}
                   className={cn(
                     "flex min-h-12 items-center gap-2 rounded-2xl px-2 py-1.5",
-                    r.you ? "pg-you" : r.rank <= 3 ? "border border-[#ecd9b3] bg-[#f0d6ab]" : "",
+                    r.you ? "pg-you" : r.rank <= 3 ? "border border-[#ecd9b3] bg-[#fbf1e0]" : "",
                   )}
                   data-leaderboard-rank={r.rank}
                   data-leaderboard-you={r.you || undefined}
                 >
-                  <span className="grid w-9 shrink-0 place-items-center font-display text-[16px] font-black text-copper">
+                  <span className="grid w-9 shrink-0 place-items-center font-display text-[16px] font-black text-caramel">
                     {r.rank}
                   </span>
                   <span className="min-w-0 flex-1 truncate font-display text-[15px] text-walnut-dark">
                     {r.name}
                     {r.you ? (
-                      <span className="ml-1.5 font-hand text-[15px] italic text-copper">You</span>
+                      <span className="ml-1.5 font-hand text-[15px] italic text-caramel">You</span>
                     ) : null}
                   </span>
                   <ValuePill className="shrink-0 px-2.5">

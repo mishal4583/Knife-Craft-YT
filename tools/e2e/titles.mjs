@@ -103,7 +103,7 @@ await shot(page, "titles-progress");
 check(
   "1 Progress shows the title worn (Precision Chef: 120 perfect cuts, 12 plates of 95%+), the bar to the next tier (both numbers) and six chips",
   !!c1 &&
-    c1.name === "🔪 Precision Chef" &&
+    /Precision Chef$/.test(c1.name) && // its knife is a picture now
     /^120 of 300 perfect cuts · plates of 95%\+ 12 of 30 to Master of the Edge$/.test(
       c1.goal ?? "",
     ) &&

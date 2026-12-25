@@ -14,7 +14,7 @@ const cost = (amount: number) => (amount > 0 ? `−${formatUsd(amount)}` : forma
 
 function Line({ label, value }: { label: string; value: string }) {
   return (
-    <div className="flex items-baseline justify-between gap-3 font-ui text-[12.5px] font-bold text-walnut/70">
+    <div className="flex items-baseline justify-between gap-3 font-ui text-[12.5px] font-bold text-walnut/90">
       <span>{label}</span>
       <span className="shrink-0 tabular-nums">{value}</span>
     </div>
@@ -76,12 +76,12 @@ export function BusinessHistory({ save }: { save: SaveData }) {
           className="pointer-events-none absolute right-3 top-0 hidden h-16 w-auto @min-[720px]:block"
         />
         {days.length === 0 ? (
-          <p className="font-hand text-[15px] text-walnut/60">
+          <p className="font-hand text-[15px] text-walnut/90">
             📅 No day closed yet · last {HISTORY_DAYS} kept
           </p>
         ) : (
           <>
-            <p className="flex flex-wrap items-center gap-x-4 gap-y-1.5 font-ui text-[13px] font-bold leading-snug text-walnut/75 @min-[720px]:pr-28">
+            <p className="flex flex-wrap items-center gap-x-4 gap-y-1.5 font-ui text-[13px] font-bold leading-snug text-walnut/90 @min-[720px]:pr-28">
               <Chip icon={<PIcon name="icons-a/bars" fallback="📊" size={22} />}>
                 {days.length} day{days.length === 1 ? "" : "s"}
               </Chip>
@@ -155,7 +155,7 @@ function DayRow({
 }) {
   return (
     <div
-      className={cn("rounded-[14px]", zebra ? "bg-[#f3dfb6]/55" : "bg-[#f1dab1]/70")}
+      className={cn("rounded-[14px]", zebra ? "bg-[#f3dfb6]/55" : "bg-[#fff6e6]/70")}
       data-history-day={d.day}
     >
       <button

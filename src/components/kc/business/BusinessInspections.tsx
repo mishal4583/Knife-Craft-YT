@@ -89,7 +89,7 @@ function Icons({ report }: { report: ReturnType<typeof inspectBusiness> }) {
           key={c.category}
           title={`${CATEGORY_LABEL[c.category]}: ${RESULT_TEXT[c.result]}`}
           className={cn(
-            "relative grid h-12 w-12 place-items-center rounded-full border bg-[linear-gradient(180deg,#f2dfb8,#efd5a4)] text-[20px] shadow-[inset_0_1px_0_rgba(255,255,255,0.8)]",
+            "relative grid h-12 w-12 place-items-center rounded-full border bg-[linear-gradient(180deg,#fffaf0,#fcefd6)] text-[20px] shadow-[inset_0_1px_0_rgba(255,255,255,0.8)]",
             c.result === "PASS"
               ? "border-[#cfe0b0]"
               : c.result === "WARNING"
@@ -258,7 +258,7 @@ export function InspectionScreen({
             <p className="font-display text-[20px] font-black leading-tight text-walnut-dark">
               {head.title}
             </p>
-            <p className="font-ui text-[13px] font-bold leading-tight text-walnut/75">
+            <p className="font-ui text-[13px] font-bold leading-tight text-walnut/90">
               {passed} / {report.categories.length} checks pass · {head.line}
             </p>
           </div>
@@ -304,7 +304,7 @@ export function InspectionScreen({
                     <p className="font-display text-[15px] leading-tight text-walnut-dark">
                       {CATEGORY_LABEL[c.category]}
                     </p>
-                    <p className="font-ui text-[12.5px] font-bold leading-tight text-walnut/70">
+                    <p className="font-ui text-[12.5px] font-bold leading-tight text-walnut/90">
                       {c.glance}
                     </p>
                   </div>
@@ -339,7 +339,7 @@ export function InspectionScreen({
                   </KButton>
                 ) : null}
                 {fix && "hint" in fix ? (
-                  <p className="mt-1.5 font-hand text-[14px] leading-snug text-walnut/60">
+                  <p className="mt-1.5 font-hand text-[14px] leading-snug text-walnut/90">
                     {fix.hint}
                   </p>
                 ) : null}
@@ -359,14 +359,14 @@ export function InspectionScreen({
         <p
           className={cn(
             "mt-1.5 font-display text-[18px] font-black",
-            fine > 0 ? "text-copper" : "text-olive",
+            fine > 0 ? "text-caramel" : "text-olive",
           )}
         >
           {fine > 0
             ? `💸 Fine ${formatUsd(fine)}${atClose.inspectionFine.finePaid === 0 ? " · not collected (no debt)" : ""}`
             : "No fine"}
         </p>
-        <p className="mt-0.5 font-hand text-[14.5px] leading-snug text-walnut/60">
+        <p className="mt-0.5 font-hand text-[14.5px] leading-snug text-walnut/90">
           🕵️ Last: {lastResult ?? "none yet"}
           {atClose.inspectionReport.overall === "WARNING"
             ? lastResult === "WARNING" || lastResult === "FAIL"
@@ -376,25 +376,25 @@ export function InspectionScreen({
         </p>
         <div className="mt-3 grid grid-cols-2 gap-2 text-center">
           <div className="rounded-[14px] border border-walnut/10 bg-ivory/60 px-2 py-2">
-            <p className="font-ui text-[11px] font-bold text-walnut/55">Small fine</p>
+            <p className="font-ui text-[11px] font-bold text-walnut/90">Small fine</p>
             <p className="font-display text-[16.5px] font-black text-walnut-dark">
               {formatUsd(repeatedWarningFineAmount())}
             </p>
-            <p className="font-hand text-[13px] leading-tight text-walnut/55">
+            <p className="font-hand text-[13px] leading-tight text-walnut/90">
               warning after warning
             </p>
           </div>
           <div className="rounded-[14px] border border-walnut/10 bg-ivory/60 px-2 py-2">
-            <p className="font-ui text-[11px] font-bold text-walnut/55">Large fine</p>
+            <p className="font-ui text-[11px] font-bold text-walnut/90">Large fine</p>
             <p className="font-display text-[16.5px] font-black text-walnut-dark">
               {formatUsd(failFineAmount())}
             </p>
-            <p className="font-hand text-[13px] leading-tight text-walnut/55">
+            <p className="font-hand text-[13px] leading-tight text-walnut/90">
               any failed inspection
             </p>
           </div>
         </div>
-        <p className="mt-2 flex items-center gap-1.5 font-hand text-[14px] leading-snug text-walnut/55">
+        <p className="mt-2 flex items-center gap-1.5 font-hand text-[14px] leading-snug text-walnut/90">
           What the inspector checks
           <InfoTip label="What the inspector checks">
             Warnings come from stock near its shelf life, a fridge below 60 condition or 75%+ full,

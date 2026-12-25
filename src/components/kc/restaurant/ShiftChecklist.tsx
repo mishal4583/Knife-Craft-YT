@@ -66,10 +66,10 @@ export function ShiftChecklist({
           {meta.icon}
         </span>
         <div className="min-w-0 flex-1">
-          <p className="font-display text-[14.5px] uppercase tracking-wide text-walnut/70">
+          <p className="font-display text-[14.5px] uppercase tracking-wide text-walnut/90">
             {meta.title} · {items.length}
           </p>
-          <p className="font-ui text-[12px] text-walnut/60">{meta.goal}</p>
+          <p className="font-ui text-[12px] text-walnut/90">{meta.goal}</p>
         </div>
       </div>
       {flash ? (
@@ -126,7 +126,7 @@ export function ShiftChecklist({
         <button
           type="button"
           onClick={onOpenCleanliness}
-          className="press mt-1 min-h-12 w-full rounded-full font-display text-[14.5px] text-copper"
+          className="press mt-1 min-h-12 w-full rounded-full font-display text-[14.5px] text-caramel"
         >
           See every area in Cleanliness ›
         </button>

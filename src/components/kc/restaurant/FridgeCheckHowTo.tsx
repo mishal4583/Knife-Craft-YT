@@ -112,7 +112,7 @@ function sortPages(tier: CheckTier, measure: "lb" | "kg", early: boolean): Page[
             ))}
           </div>
           {three ? null : (
-            <p className="mt-2 font-ui text-[12px] font-bold text-walnut/75">
+            <p className="mt-2 font-ui text-[12px] font-bold text-walnut/90">
               No Use-first pile yet: food that is going off is still a KEEP.
             </p>
           )}
@@ -134,13 +134,13 @@ function sortPages(tier: CheckTier, measure: "lb" | "kg", early: boolean): Page[
             </div>
             <ol className="grid min-w-0 flex-1 gap-1.5 text-left font-ui text-[13px] font-bold leading-snug text-walnut-dark">
               <li>
-                <b className="text-copper">1.</b> <i>Bought</i> = how old it is: <b>6 days</b>.
+                <b className="text-caramel">1.</b> <i>Bought</i> = how old it is: <b>6 days</b>.
               </li>
               <li>
-                <b className="text-copper">2.</b> <i>Lasts</i> = its shelf life: <b>7 days</b>.
+                <b className="text-caramel">2.</b> <i>Lasts</i> = its shelf life: <b>7 days</b>.
               </li>
               <li>
-                <b className="text-copper">3.</b> Closing judges it for <b>tomorrow</b>: 6 + 1 = 7.
+                <b className="text-caramel">3.</b> Closing judges it for <b>tomorrow</b>: 6 + 1 = 7.
                 All its days are used, so it is spoiled: <Chip v="bin" />
               </li>
             </ol>
@@ -341,7 +341,7 @@ export function FridgeCheckHowTo({
             type="button"
             data-testid="fc-guide-skip"
             onClick={onDone}
-            className="mx-auto mt-1 min-h-12 px-3 font-display text-[14.5px] text-walnut/70 underline"
+            className="mx-auto mt-1 min-h-12 px-3 font-display text-[14.5px] text-walnut/90 underline"
           >
             Skip
           </button>

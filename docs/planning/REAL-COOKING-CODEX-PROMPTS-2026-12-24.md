@@ -3,7 +3,7 @@
 For `REAL-COOKING-PLAN-V2-2026-12-24.md`. Codex is close to its weekly limit, so this list is in strict order: **make them from the top and stop whenever the limit comes.**
 Nothing here blocks the build: the three-dish try-out (`?cook=1`, `2`, `3`) already runs on art the game owns. Each picture below only replaces something weaker.
 
-> **Status, 2026-12-24 night:** `pans-sheet`, `veg-sheet`, `strips-sheet` and `veg2-sheet` are delivered and in the game. The restaurant's range, hood, wall and counter need no picture.
+> **Status, 2026-12-24 night:** `pans-sheet`, `veg-sheet`, `strips-sheet` and `veg2-sheet` are delivered and in the game. The six kitchens are drawn by script (see "The six kitchens").
 > **The developer approved the stove for ALL levels, so the next pictures are "Order 2" below, sheets 5 to 13, from the top.** Every dish already works without them: until a sheet
 > is there, `scripts/make-cook-food-art.py` makes that food from pictures the game owns (recoloured pieces, painted ingredients). Each new sheet replaces those by itself.
 
@@ -49,6 +49,23 @@ Nothing here blocks the build: the three-dish try-out (`?cook=1`, `2`, `3`) alre
 
 **STOP HERE for the prototype.** Play it on a phone before spending more.
 
+## What has come, and what is still needed (2026-12-24, evening)
+
+In the game: `pans`, `veg`, `veg2`, `strips`, `fish`, `grill-veg`, `pan-veg`, `wok-veg`, `pot-veg`, `soup-surface`. The last six do not hold what their prompts below asked for, so `scripts/make-cook-food-art.py` (`CODEX_COOKED`) names what is really PAINTED on them:
+
+| Sheet | What is on it | Used for |
+|---|---|---|
+| `fish` | salmon, shrimp (4 wide columns) | salmon, sashimi; no dish has shrimp |
+| `grill-veg` | eggplant, corn, asparagus, white onion | all four |
+| `pan-veg` | whole mushrooms, zucchini, potato cubes, tomato | all but the mushrooms (the player slices them) |
+| `wok-veg` | broccoli, cabbage, snow pea, spring onion sticks | all but the spring onion (the player cuts rings) |
+| `pot-veg` | pumpkin, cauliflower, spinach, sweet potato | all; the green rind and the purple skin are recoloured to flesh |
+| `soup-surface` | brown broth, tomato, yellow curry, green soup | tomato, curry, oil; cream and water are recoloured; no dish is green |
+
+**Still needed, in this order:** `fresh1` (10), `fresh2` (11), `root-veg` (9), `bowl` (13), then one new sheet, `extra-veg-sheet.png`:
+
+> [style line] A sheet of single cut food pieces on an exact 8 column by 4 row grid, one piece in the middle of each cell, no piece touching another, wide empty gaps between columns and rows. Columns 1 and 2: tofu cubes, two angles. Columns 3 and 4: green bean pieces, finger length, two angles. Columns 5 and 6: round beetroot slices, two angles. Columns 7 and 8: peeled orange mango cubes, two angles. The SAME pieces repeat in every row in the same place, angle and size; only the cooking changes. Row 1: raw, bright and fresh. Row 2: half cooked, softer, a light oil shine. Row 3: perfectly cooked, golden-brown edges, glossy. Row 4: burnt, dark brown to black, dry.
+
 ## Order 2: food for all the levels (9 images, make them from the top)
 
 All are 2048 x 2048, transparent, saved in `Cook Assets/`. Paste the style line first and attach `Cook Assets/veg-sheet.png` as the reference for line weight, shine and piece size.
@@ -91,6 +108,21 @@ All are 2048 x 2048, transparent, saved in `Cook Assets/`. Paste the style line 
 
 **Good if:** in sheets 5 to 9 each column keeps its shape from top to bottom, and rows 3 and 4 are clearly different at thumbnail size.
 
+## The six kitchens (optional, 2026-12-24)
+
+Every part is already drawn and in the game. A painted one replaces it when saved as `Cook Assets/kitchens/k<n>-<part>.png` and `py -3 scripts/make-cook-kitchens.py k<n>` is run. The walls gain the most, so make them first, kitchen 6 first. Attach the developer's "Chef's Kitchen" reference picture and the drawn part (`public/cook/k6-wall-wide.webp`), and keep its exact size and shape.
+
+> [style line, but NOT transparent] The back wall of a restaurant kitchen, straight from the front, exactly 1600 x 560, filling the whole picture to every edge. A narrow shelf runs along the very bottom with a few things standing on it; the middle third of the shelf stays empty (a big pan stands in front of it). No stove, no counter, no letters. Kitchen: **[one line below]**
+
+- `k6-wall-wide`: dark marble with thin gold veins, gold-framed windows left and right, copper pans on a gold rail, spice jars, red flowers, a gold trophy, silver domes.
+- `k5-wall-wide`: light marble, emerald and gold, two gold-framed windows, copper pans, red flowers, a blender and a rice cooker.
+- `k4-wall-wide`: teal and white diamond tiles, copper rail, a window, a blender, a juicer, a small oven.
+- `k3-wall-wide`: cream bricks, red shelf, a window with pink flowers, a rice cooker, a toaster.
+- `k2-wall-wide`: mint tiles, a window with flowers, a toaster, a crate of vegetables.
+- `k1-wall-wide`: plain cream plaster, one small wooden window, an old soup pot, garlic, a crate of vegetables.
+
+The upright phone has its own wall: the same prompts at 900 x 760, saved as `k<n>-wall-tall`.
+
 ## When a sheet arrives
 
-Put it in `Cook Assets/` (not committed) and run `py -3 scripts/make-cook-food-art.py`: a sheet that is there is used, one that is missing keeps its stand-in. The script cuts it at the empty gaps between the pieces (`cells`), so leave wide gaps.
+Put it in `Cook Assets/` (not committed) and run `py -3 scripts/make-cook-food-art.py`: a sheet that is there is used, one that is missing keeps its stand-in. **Look at the sheet first**: if it holds other foods than its prompt, correct `CODEX_COOKED` / `CODEX_FRESH` in the script. `py -3 scripts/make-cook-food-art.py pumpkin soup-curry` rebuilds only the named pictures. The script cuts it at the empty gaps between the pieces (`cells`), so leave wide gaps.

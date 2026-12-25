@@ -25,10 +25,10 @@ export function BusinessPaymentLines({
     <div className="w-full">
       {rows.map(([label, value]) => (
         <div key={label} className="flex items-center justify-between py-0.5">
-          <p className="font-ui text-[12px] font-bold uppercase tracking-[0.14em] text-walnut/60">
+          <p className="font-ui text-[12px] font-bold uppercase tracking-[0.14em] text-walnut/90">
             {label}
           </p>
-          <p className="font-ui text-[13.5px] font-bold tabular-nums text-walnut/80">{value}</p>
+          <p className="font-ui text-[13.5px] font-bold tabular-nums text-walnut/90">{value}</p>
         </div>
       ))}
       <div className="flex items-center justify-between border-t border-walnut/15 pt-1">

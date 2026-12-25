@@ -37,7 +37,7 @@ export function ReplayBonusSheet({
           <p className="mt-2 font-display text-[22px] font-black text-walnut-dark">
             Reward Granted! {formatUsdChange(amount)}
           </p>
-          <p className="mt-1 font-hand text-[17px] text-walnut/70">
+          <p className="mt-1 font-hand text-[17px] text-walnut/90">
             Your Replay Bonus is in your wallet.
           </p>
           <div className="mt-4">
@@ -48,23 +48,23 @@ export function ReplayBonusSheet({
         </div>
       ) : (
         <div className="text-center" data-testid="replay-bonus-offer">
-          <p className="font-display text-[13.5px] uppercase tracking-[0.05em] text-copper">
+          <p className="font-display text-[13.5px] uppercase tracking-[0.05em] text-caramel">
             Level replayed
           </p>
           <p className="mt-1 font-display text-[20px] font-black leading-tight text-walnut-dark">
             Replay Bonus · {formatUsd(amount)}
           </p>
-          <p className="mt-1 font-hand text-[16px] leading-snug text-walnut/70">
+          <p className="mt-1 font-hand text-[16px] leading-snug text-walnut/90">
             🔁 Replays don't pay · 🎬 watch a short ad for a bonus
           </p>
           {phase === "REQUESTING_AD" && canClose ? (
-            <p className="mt-3 rounded-[12px] bg-walnut/8 px-3 py-2 font-ui text-[12.5px] font-bold text-walnut/80">
+            <p className="mt-3 rounded-[12px] bg-walnut/8 px-3 py-2 font-ui text-[12.5px] font-bold text-walnut/90">
               ⏳ Waiting for the ad · keep playing, the bonus adds itself
             </p>
           ) : null}
           {phase === "FAILED" && failure ? (
             <p
-              className="mt-3 rounded-[12px] bg-walnut/8 px-3 py-2 font-ui text-[12.5px] font-bold text-walnut/80"
+              className="mt-3 rounded-[12px] bg-walnut/8 px-3 py-2 font-ui text-[12.5px] font-bold text-walnut/90"
               data-testid="replay-bonus-failed"
             >
               {failureMessage(failure)}
@@ -84,7 +84,7 @@ export function ReplayBonusSheet({
               {busy ? "Keep playing" : "No thanks"}
             </KButton>
           </div>
-          <p className="mt-2 font-ui text-[11px] font-bold text-walnut/50">
+          <p className="mt-2 font-ui text-[11px] font-bold text-walnut/90">
             {leftToday} Replay Bonus{leftToday === 1 ? "" : "es"} left today
           </p>
         </div>
