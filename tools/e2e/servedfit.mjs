@@ -6,6 +6,8 @@
 //   V3 every button in it is inside the window and at least 40 px on its shorter side (the aspect test's A3; 48 px at natural size, 85 % at the most a card is shrunk)
 //   V4 no scrollbar is drawn anywhere (scrollbar-width none), no sideways scroll
 //   V5 no console errors
+//   V6 nothing in the card lies over anything else in it: each word, picture and button is what a tap on its middle meets, the buttons come after the money lines, and the room's
+//      "Tap or swipe the cash" line is clear of the card (developer 2026-12-25, a 1916 x 905 screenshot: the buttons stood on the dish)
 // Run: KC_YOUTUBE_STANDIN=1 KC_URL=http://localhost:4173/ node tools/e2e/servedfit.mjs   (against `npx vite preview --port 4173 --strictPort`)
 import fs from "node:fs";
 import { launch, boot, seedSave, MOVED_IN_BUSINESS, clickButton, sleep, shot } from "./harness.mjs";
@@ -114,6 +116,8 @@ const SIZES = [
   [1280, 720],
   [1920, 540],
   [1366, 768],
+  [1916, 905],
+  [1440, 900],
 ];
 try {
   await boot(page, saveAt(32));
@@ -133,7 +137,14 @@ try {
   }
   await sleep(500);
   const bad = [];
-  for (const [w, h] of SIZES) {
+  // With the menu guest's button, then without it, as on a day with no menu guest: the shorter card is the one whose buttons climbed over the dish
+  for (const [w, h, two] of [...SIZES, ...SIZES.map(([w, h]) => [w, h, true])]) {
+    await page.evaluate((two) => {
+      const b = [...document.querySelectorAll('[data-testid="served-actions"] > button')].find(
+        (x) => /Menu guest/.test(x.textContent),
+      );
+      if (b) b.style.display = two ? "none" : "";
+    }, !!two);
     await page.setViewport({ width: w, height: h, deviceScaleFactor: 1 });
     await sleep(900);
     const m = await page.evaluate(() => {
@@ -143,6 +154,8 @@ try {
       const hat = document.querySelector(".sv-wrap > .oc-hat")?.getBoundingClientRect();
       const top = Math.min(r.top, hat ? hat.top : r.top);
       const wrap = card.closest(".sv-wrap") ?? card;
+      // what a closed "Settlement breakdown" holds is not drawn, though it still has a box
+      const folded = (el) => !!el.closest("details:not([open])") && !el.closest("summary");
       const btns = [...card.querySelectorAll("button")]
         .map((b) => b.getBoundingClientRect())
         .filter((x) => x.width > 0 && x.height > 0);
@@ -156,7 +169,7 @@ try {
         !wrap.hasAttribute("data-fit-scroll") &&
         [...card.querySelectorAll("*")].some((el) => {
           const e = el.getBoundingClientRect();
-          return e.height > 0 && e.bottom > r.bottom + 2;
+          return !folded(el) && e.height > 0 && e.bottom > r.bottom + 2;
         });
       return {
         fit: wrap.style.getPropertyValue("--fit") || "1",
@@ -172,6 +185,36 @@ try {
             : btns.every(inside)) &&
           (!closeBtn || inside(closeBtn)),
         minBtn: Math.round(Math.min(...btns.map((x) => Math.min(x.width, x.height)))),
+        covered: (() => {
+          const out = [];
+          const hint = document
+            .querySelector('[data-testid="dining-cash-hint"]')
+            ?.getBoundingClientRect();
+          if (
+            hint?.height &&
+            hint.right > r.left &&
+            hint.left < r.right &&
+            hint.bottom > r.top &&
+            hint.top < r.bottom
+          )
+            out.push("the room's hint line");
+          // (a card that scrolls has its bar pinned over what scrolls past, on purpose)
+          if (wrap.hasAttribute("data-fit-scroll")) return out;
+          const b = card.querySelector('[data-testid="served-actions"]').getBoundingClientRect();
+          for (const el of card.querySelectorAll(
+            "p, img.sv-img, [data-testid=wallet-pill], summary, .toon-ribbon",
+          )) {
+            const e = el.getBoundingClientRect();
+            if (
+              !folded(el) &&
+              !el.closest('[data-testid="served-actions"]') &&
+              e.height > 0 &&
+              e.bottom > b.top + 2
+            )
+              out.push(el.getAttribute("data-testid") ?? el.className.toString().slice(0, 24));
+          }
+          return out;
+        })(),
         sideways: document.documentElement.scrollWidth > innerWidth + 1,
       };
     });
@@ -185,11 +228,17 @@ try {
     if (m.cut) why.push("something cut off at the bottom");
     if (!m.btnsInside) why.push("a button outside the window");
     if (m.minBtn < 40) why.push(`a button only ${m.minBtn}px (scale ${m.fit})`);
+    if (m.covered.length) why.push(`covered: ${m.covered.join(", ")}`);
     if (m.sideways) why.push("sideways scroll");
-    if (why.length) bad.push({ w, h, fit: m.fit, why });
-    if (w === 890 || w === 844) await shot(page, `servedfit-${w}x${h}`);
+    if (why.length) bad.push({ w, h, two: !!two, fit: m.fit, why });
+    if ([890, 844, 1916, 1024].includes(w))
+      await shot(page, `servedfit-${w}x${h}${two ? "-two" : ""}`);
   }
-  check("V1-V4 the Served card fits whole, unscrolled, at every size", bad.length === 0, bad);
+  check(
+    "V1-V4, V6 the Served card fits whole, unscrolled, nothing over anything, at every size",
+    bad.length === 0,
+    bad,
+  );
   const bars = await page.evaluate(() => {
     const hasBar = (e) => {
       const cs = getComputedStyle(e);

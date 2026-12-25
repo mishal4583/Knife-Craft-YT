@@ -97,7 +97,9 @@ console.log("B. Read-only");
   const kitchen = code("src/components/kc/Kitchen.tsx");
   const logic = code("src/game/kitchen/nextKitchenUpgrade.ts");
   assert(
-    /\{RESTAURANT_MODE \? <NextKitchenStrip save=\{save\} go=\{go\} \/> : null\}/.test(kitchen) &&
+    /\{RESTAURANT_MODE \? \(?\s*<NextKitchenStrip\s+save=\{save\}\s+go=\{go\}\s+covered=\{stripCovered\}\s*\/>\s*\)? : null\}/.test(
+      kitchen,
+    ) &&
       /onClick=\{\(\) => go\("kitchen-upgrades"\)\}/.test(kitchen) &&
       !/purchaseKitchenUpgrade|debitWallet|appendLedgerEntry|persist/.test(logic),
     "B2: restaurant build only; the strip opens Kitchen Upgrades and buys nothing itself",

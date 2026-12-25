@@ -30,6 +30,8 @@ import {
   save,
   text,
   openShortcut,
+  MOVED_IN_BUSINESS,
+  REQUIRED_PLAYS_DONE,
 } from "./harness.mjs";
 
 const results = [];
@@ -59,11 +61,19 @@ const STOCK = Object.fromEntries([
   entry("butter", 1, DAY, 400),
   entry("garlic", 1),
 ]);
+// Level 25: the first level whose menu has a cheddar dish (3b asks which dishes use it; at the seed's own Level 10 there is none).
 const fridgeSave = (refrigeratorId = "basic-refrigerator", credits = 100_000) =>
   seedSave({
     version: 2,
     credits,
+    levelProgress: {
+      currentLevelId: "level-25",
+      highestUnlockedLevelId: "level-25",
+      completedLevelIds: Array.from({ length: 24 }, (_, i) => `level-${i + 1}`),
+    },
     business: {
+      ...MOVED_IN_BUSINESS,
+      ...REQUIRED_PLAYS_DONE,
       calendar: { businessDay: DAY },
       inventory: STOCK,
       refrigerator: { refrigeratorId },

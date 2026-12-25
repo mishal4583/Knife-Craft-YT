@@ -352,10 +352,13 @@ export function Kitchen({
   const orderWrapRef = useRef<HTMLDivElement>(null);
   const detailsRef = useRef<HTMLDivElement>(null);
   const [detailsMax, setDetailsMax] = useState<number | null>(null);
+  /** The open details (with the day strip on top) reach over the next-kitchen card: it steps aside until they close (2026-12-25: its price was half covered). */
+  const [stripCovered, setStripCovered] = useState(false);
   const detailsKey = `${dare?.status ?? "-"}:${dare?.dare.id ?? "-"}`;
   useLayoutEffect(() => {
     if (!orderCardExpanded) {
       setDetailsMax(null);
+      setStripCovered(false);
       return;
     }
     const measure = () => {
@@ -379,6 +382,11 @@ export function Kitchen({
       const least = dareH ? Math.ceil(dareH) + 2 : DETAILS_MIN;
       const next = room >= det.scrollHeight ? null : Math.max(least, room);
       setDetailsMax((cur) => (cur === next ? cur : next));
+      const strip = root.querySelector('[data-testid="next-kitchen-strip"]');
+      const wrapTop = wrapBottom - chrome - (next ?? det.scrollHeight);
+      const s = strip?.getBoundingClientRect();
+      const w = wrap.getBoundingClientRect();
+      setStripCovered(!!s && s.bottom > wrapTop && s.right > w.left && s.left < w.right);
     };
     measure();
     window.addEventListener("resize", measure);
@@ -513,7 +521,7 @@ export function Kitchen({
             <DailyGiftCard save={save} levelNumber={reached} onOpen={onOpenDailyGift} />
           ) : null}
           {stacked ? null : <AskPaigeButton />}
-          {RESTAURANT_MODE ? <NextKitchenStrip save={save} go={go} /> : null}
+          {RESTAURANT_MODE ? <NextKitchenStrip save={save} go={go} covered={stripCovered} /> : null}
           {pendingCashTotal(save) > 0 && onCollectTableCash ? (
             <button
               type="button"
@@ -853,11 +861,11 @@ export function Kitchen({
               className="mr-1.5 hidden h-[18px] w-[18px] align-[-3px] text-gold landx:inline"
               aria-hidden="true"
             />
-            {/* the smallest phones leave the count of services out rather than cut the line */}
+            {/* the smallest phones leave the weekday and the count of services out rather than cut the line */}
             {dayStripText(clock)
-              .split(/( \(\d+ services\))/)
+              .split(/( · (?:Mon|Tue|Wed|Thu|Fri|Sat|Sun)(?= ·)| \(\d+ services\))/)
               .map((part, i) =>
-                i === 1 ? (
+                i % 2 === 1 ? (
                   <span key={i} className="max-[359px]:hidden">
                     {part}
                   </span>
@@ -935,7 +943,7 @@ export function Kitchen({
           </div>
           <div className="mt-1.5 flex items-center justify-between gap-2 [@media(max-height:620px)]:mt-0.5">
             <div className={`min-w-0 flex-1 ${todayUnlocked ? "" : "opacity-50"}`}>
-              <p className="line-clamp-2 font-display text-[18px] font-black leading-[1.06] text-[#392013] sm:text-[20px] landx:text-[30px] landx:[@media(max-height:620px)]:text-[22px]">
+              <p className="line-clamp-2 max-[359px]:line-clamp-3 font-display text-[18px] max-[359px]:text-[16px] font-black leading-[1.06] text-[#392013] sm:text-[20px] landx:text-[30px] landx:[@media(max-height:620px)]:text-[22px]">
                 {todayLevel.title}
               </p>
               <p
@@ -1790,7 +1798,15 @@ export function BottomNav({ active, go }: { active: ScreenId | null; go: (s: Scr
  * level, and the wallet's progress towards it. Read-only — building happens on
  * the Kitchen Upgrades screen it opens. Hidden once every tier is built.
  */
-function NextKitchenStrip({ save, go }: { save: SaveData; go: (s: ScreenId) => void }) {
+function NextKitchenStrip({
+  save,
+  go,
+  covered,
+}: {
+  save: SaveData;
+  go: (s: ScreenId) => void;
+  covered: boolean;
+}) {
   const u = useUnlockText();
   const next = nextKitchenUpgrade(save);
   if (!next) return null;
@@ -1804,7 +1820,10 @@ function NextKitchenStrip({ save, go }: { save: SaveData; go: (s: ScreenId) => v
       data-testid="next-kitchen-strip"
       data-state={next.ready ? "ready" : next.state}
       aria-label={`Next kitchen: ${next.name}, ${formatUsd(next.price)}${next.state === "locked" ? `, opens ${u.when(next.unlockLevel)}` : ""}. You have ${formatUsd(save.credits)}.`}
-      className="press kc-next-kitchen min-h-12 w-[188px] max-w-full rounded-2xl px-3 py-1.5 text-left landx:w-[250px] landx:rounded-[18px] landx:px-3.5 landx:py-2"
+      className={cn(
+        "press kc-next-kitchen min-h-12 w-[188px] max-w-full rounded-2xl px-3 py-1.5 text-left landx:flex landx:min-h-[134px] landx:w-[250px] landx:flex-col landx:justify-center landx:gap-1 landx:rounded-[18px] landx:px-3.5 landx:py-2",
+        covered && "invisible",
+      )}
     >
       <p className="flex items-center gap-1.5 whitespace-nowrap font-display text-[13px] text-[#fff4dc] landx:text-[17px]">
         <Art

@@ -174,7 +174,7 @@ export function DiningCashView({
           ) : null}
         </div>
         <p
-          className="pointer-events-none absolute inset-x-0 bottom-1 z-[15] text-center font-hand text-[16px] text-ivory/95 [text-shadow:0_1px_3px_rgba(0,0,0,0.8)]"
+          className="pointer-events-none absolute inset-x-0 bottom-1 z-[15] text-center font-hand text-[16px] text-ivory/95 [text-shadow:0_1px_3px_rgba(0,0,0,0.8)] land:inset-x-auto land:bottom-3 land:left-3 land:max-w-[24%] land:rounded-2xl land:bg-walnut-dark/85 land:px-3 land:py-1.5 land:leading-tight"
           data-testid="dining-cash-hint"
         >
           {cents > 0

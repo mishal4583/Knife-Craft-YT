@@ -103,10 +103,20 @@ console.log("A. The steps");
   assert(
     SAUCE_REQUIRED_FROM === 10 &&
       flowSteps(none, 9).every((x) => x.id !== "sauce") &&
-      sauceDay?.n === 5 &&
+      !!sauceDay &&
       !sauceDay.lockedBy &&
       !serviceGate(none, 11).open,
-    "A1b: from Level 10 'Make today's sauce' is step 5 and holds the service until it is done",
+    "A1b: from Level 10 'Make today's sauce' is a step of the routine and holds the service until it is done",
+  );
+  // RULE CHANGE (developer 2026-12-25, "fix it": the list could read 1, 2, 3, 5, 6; the sauce was always "step 5"): the waiting steps count 1, 2, 3 in the order they are shown.
+  const counts = (save: SaveData, n: number) => flowSteps(save, n).map((x) => x.n);
+  assert(
+    [none, ONE].every((save) =>
+      Array.from({ length: 91 }, (_, i) => counts(save, i + 1)).every((ns) =>
+        ns.every((n, i) => n === i + 1),
+      ),
+    ) && counts(ONE, 14).length > counts(none, 14).length,
+    "A1e: the steps are numbered 1, 2, 3 with none left out, at every level, with and without a delivery",
   );
   const covered = coverSauceToday(none);
   assert(

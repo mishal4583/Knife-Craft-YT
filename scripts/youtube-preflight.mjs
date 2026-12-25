@@ -130,6 +130,10 @@ if (indexHtml) {
   const jsText = jsFiles.map((f) => readFileSync(f, "utf8")).join("\n");
   const count = (re) => (jsText.match(re) ?? []).length;
   check(
+    "no cooking test section in the build (config/cookTest.ts, testing only)",
+    !/["'`]cook-test["'`]/.test(jsText),
+  );
+  check(
     "no WebAssembly, eval() or web workers in the build (Privacy 7)",
     count(/WebAssembly\./g) +
       count(/\beval\(/g) +

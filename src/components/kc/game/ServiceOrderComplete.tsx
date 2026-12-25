@@ -388,7 +388,7 @@ export function ServiceOrderComplete({
       {/* Cartoon look (plan 2026-12-23, Phase 3): a ribbon, and the plate's presentation tier as a chip under it. */}
       <div className="sv-head mb-1 flex flex-col items-center gap-1.5">
         <ToonRibbon tone={served ? "green" : "gold"}>
-          <span className="sv-pill">{served ? "Served!" : "Order Ready"}</span>
+          {served ? "Served!" : "Order Ready"}
         </ToonRibbon>
         {plateTier ? (
           <span
@@ -501,44 +501,47 @@ export function ServiceOrderComplete({
               👨‍🍳 Cut by your Prep Cook
             </p>
           ) : null}
-          {served.popularExtra && served.popularExtra > 0 && !served.isReplay ? (
-            <p
-              className="kc-stage toon-chip mx-1 mt-2 text-[15px]"
-              data-testid="popular-line"
-              style={stage(300)}
-            >
-              🔥 Popular +{formatUsd(served.popularExtra)}
-            </p>
-          ) : null}
-          {/* Phase 2 (C3): the tip, as its own line under the order pay. */}
-          {tip > 0 ? (
-            <p
-              className="kc-stage toon-chip mx-1 mt-2 text-[15px]"
-              data-testid="tip-line"
-              style={stage(360)}
-            >
-              💸 Tip {formatUsdChange(tip)}
-            </p>
-          ) : null}
-          {bill && paidCents + tip > 0 ? (
-            <p
-              className="kc-stage toon-chip mx-1 mt-2 text-[15px]"
-              data-testid="bill-line"
-              style={stage(420)}
-            >
-              🧾 Bill {formatUsd(paidCents + tip)}
-            </p>
-          ) : null}
-          {/* Phase 2 (B2/B3): the payment (and tip) as cash to sweep in. */}
-          {paidCents + tip > 0 && cashAtTable ? (
-            <p
-              className="toon-chip mt-2 text-[15px]"
-              data-tone="dark"
-              data-testid={remaining > 0 ? "cash-prompt" : "cash-collected"}
-            >
-              {remaining > 0 ? `💵 ${formatUsd(remaining)} on the table` : "✓ Cash collected"}
-            </p>
-          ) : paidCents + tip > 0 ? (
+          <div className="mt-2 flex flex-wrap items-center justify-center gap-x-2 gap-y-1.5 empty:hidden">
+            {served.popularExtra && served.popularExtra > 0 && !served.isReplay ? (
+              <p
+                className="kc-stage toon-chip text-[15px]"
+                data-testid="popular-line"
+                style={stage(300)}
+              >
+                🔥 Popular +{formatUsd(served.popularExtra)}
+              </p>
+            ) : null}
+            {/* Phase 2 (C3): the tip, as its own line under the order pay. */}
+            {tip > 0 ? (
+              <p
+                className="kc-stage toon-chip text-[15px]"
+                data-testid="tip-line"
+                style={stage(360)}
+              >
+                💸 Tip {formatUsdChange(tip)}
+              </p>
+            ) : null}
+            {bill && paidCents + tip > 0 ? (
+              <p
+                className="kc-stage toon-chip text-[15px]"
+                data-testid="bill-line"
+                style={stage(420)}
+              >
+                🧾 Bill {formatUsd(paidCents + tip)}
+              </p>
+            ) : null}
+            {/* Phase 2 (B2/B3): the payment (and tip) as cash to sweep in. */}
+            {paidCents + tip > 0 && cashAtTable ? (
+              <p
+                className="toon-chip text-[15px]"
+                data-tone="dark"
+                data-testid={remaining > 0 ? "cash-prompt" : "cash-collected"}
+              >
+                {remaining > 0 ? `💵 ${formatUsd(remaining)} on the table` : "✓ Cash collected"}
+              </p>
+            ) : null}
+          </div>
+          {paidCents + tip > 0 && !cashAtTable ? (
             <div className="kc-stage" style={stage(520)}>
               <CashVacuum
                 payCents={paidCents}
@@ -590,7 +593,10 @@ export function ServiceOrderComplete({
             </p>
           ) : null}
           {/* a bar that stays at the bottom of the card, so the way on is never below the fold (the card now carries ribbon, chips and the big number) */}
-          <div className="sticky bottom-0 z-10 -mx-5 mt-4 space-y-2 px-5 pb-1 pt-3 [background:linear-gradient(180deg,transparent,var(--toon-card)_30%)] [@media(max-height:640px)]:-mx-4 [@media(max-height:640px)]:mt-2 [@media(max-height:640px)]:px-4">
+          <div
+            data-testid="served-actions"
+            className="sv-actions sticky bottom-0 z-10 -mx-5 mt-4 space-y-2 px-5 pb-1 pt-3 [background:linear-gradient(180deg,transparent,var(--toon-card)_30%)] [@media(max-height:640px)]:-mx-4 [@media(max-height:640px)]:mt-2 [@media(max-height:640px)]:px-4"
+          >
             {afterServe ? (
               <div data-testid="after-serve">
                 <p className="font-hand text-[17px] leading-snug text-walnut/90">

@@ -938,7 +938,7 @@ export function FridgeSortGame({
               className="h-full overflow-y-auto rounded-[26px] border-4 border-[#b9773a] bg-[radial-gradient(ellipse_at_50%_0%,#fde7b0,#f0c377_55%,#e2a65a)] p-1 shadow-inner land:rounded-[clamp(26px,4cqh,40px)] land:border-[clamp(4px,.7cqh,7px)] land:border-[#d9a441] land:bg-[linear-gradient(#fbeecb,#f3dca8)] land:p-[1.6cqh] land:shadow-[inset_0_0_0_3px_rgba(255,238,175,.85),0_10px_22px_rgba(40,20,5,.45)]"
             >
               <div
-                className="grid h-full grid-cols-2 gap-1 land:h-auto land:content-start land:gap-[1.2cqh]"
+                className="grid h-full grid-cols-2 gap-1 land:h-auto land:content-start land:gap-x-[max(8px,1.2cqh)] land:gap-y-[max(6px,1.2cqh)]"
                 style={
                   wide
                     ? { gridTemplateRows: rowSizes, gridAutoRows: dense ? "13cqh" : "17cqh" }
@@ -962,16 +962,16 @@ export function FridgeSortGame({
         <div className="contents land:col-start-1 land:row-start-3 land:flex land:min-h-0 land:min-w-0 land:flex-col land:items-center land:justify-end land:gap-[1.6cqh] land:px-[3cqw] land:pb-[4cqh]">
           {/* the delivery slip: what was bought, and how many loose pieces that is (1 lb of tomato is about 3 tomatoes) */}
           <div
-            className="mx-3 mt-1.5 flex items-center gap-1.5 overflow-x-auto rounded-xl bg-[#3b2a1d]/75 px-2 py-1 land:order-last land:mx-0 land:mt-0 land:max-w-full land:gap-[.9cqh] land:flex-wrap land:justify-center land:rounded-[28px] land:border-2 land:border-[#d6a23c] land:bg-[#4a2c16] land:px-[2.6cqh] land:py-[1.3cqh]"
+            className="mx-3 mt-1.5 flex items-center gap-1.5 overflow-x-auto rounded-xl bg-[#3b2a1d]/75 px-2 py-1 land:order-last land:mx-0 land:mt-0 land:max-w-full land:gap-[.9cqh] land:flex-wrap land:justify-center [@media(max-height:365px)]:land:flex-nowrap [@media(max-height:365px)]:land:justify-start [@media(max-height:365px)]:land:gap-[2px] land:rounded-[28px] land:border-2 land:border-[#d6a23c] land:bg-[#4a2c16] land:px-[2.6cqh] land:py-[1.3cqh]"
             data-testid="sort-slip"
           >
-            <span className="shrink-0 font-display text-[13px] text-ivory/80 land:text-[clamp(14px,2.4cqh,22px)] land:text-ivory">
+            <span className="shrink-0 [@media(max-height:365px)]:land:hidden font-display text-[13px] text-ivory/80 land:text-[clamp(14px,2.4cqh,22px)] land:text-ivory">
               🧾 Delivery
             </span>
             {round.ingredients.map((id) => (
               <span
                 key={id}
-                className="flex shrink-0 items-center gap-0.5 rounded-full bg-[#fff7e6]/90 px-1.5 py-0.5 font-display text-[13px] text-walnut-dark land:px-[1.4cqh] land:py-[.6cqh] land:text-[clamp(13px,2.2cqh,20px)]"
+                className="flex shrink-0 items-center gap-0.5 rounded-full bg-[#fff7e6]/90 px-1.5 py-0.5 font-display text-[13px] text-walnut-dark land:px-[1.4cqh] land:py-[.6cqh] land:text-[clamp(13px,2.2cqh,20px)] [@media(max-height:365px)]:land:gap-0 [@media(max-height:365px)]:land:px-px [@media(max-height:365px)]:land:text-[11px]"
               >
                 <IngredientIcon
                   id={id}

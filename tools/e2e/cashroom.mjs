@@ -262,10 +262,10 @@ try {
     await openForService(false);
     await sleep(500);
     const row = await page.evaluate(() => {
-      // Repaired 2026-12-05: the chore name span is font-extrabold now (it was font-bold)
+      // (by its place in the row, not by a font class: that changed twice, 2026-12-05 and 2026-12-25)
       const li = document.querySelector('[data-testid="shift-chores-opening"] [data-chore-task]');
       if (!li) return null;
-      const label = li.querySelector("span.font-extrabold");
+      const label = li.querySelector("span.min-w-0.flex-1");
       const btn = li.querySelector("button");
       const l = label?.getBoundingClientRect();
       const b = btn?.getBoundingClientRect();

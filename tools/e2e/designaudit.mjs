@@ -193,8 +193,15 @@ function measure() {
     if (over.length && !clamped && r.height < 80 && el.textContent.trim().length > 3) {
       const passing = over.some((t) => {
         for (let p = t; p && !p.contains(el); p = p.parentElement)
-          if (/sticky|fixed/.test(getComputedStyle(p).position) || p.matches("[data-bottom-nav]"))
+          if (/fixed/.test(getComputedStyle(p).position) || p.matches("[data-bottom-nav]"))
             return true;
+          else if (/sticky/.test(getComputedStyle(p).position)) {
+            // only in a list that really scrolls: in a card that does not, a sticky bar just lies on the words (the Served card, 2026-12-25)
+            let box = p.parentElement;
+            while (box && !/(auto|scroll)/.test(getComputedStyle(box).overflowY))
+              box = box.parentElement;
+            return !!box && box.contains(el) && box.scrollHeight > box.clientHeight + 1;
+          }
         return false;
       });
       if (!passing) say("COVERED", `${id(el)} by ${id(over[0])}`);

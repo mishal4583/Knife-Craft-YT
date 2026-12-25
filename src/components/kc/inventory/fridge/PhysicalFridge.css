@@ -269,6 +269,24 @@
   width: 100%;
   min-width: 0;
 }
+/* A bigger model is a wider appliance (2026-12-25: on a tablet the small one was stretched as wide as the Commercial). */
+.kcf--basic-refrigerator .kcf-unit {
+  max-width: 560px;
+  margin-inline: auto;
+}
+.kcf--commercial-refrigerator .kcf-unit,
+.kcf--professional-refrigerator .kcf-unit {
+  flex: 0 0 auto;
+  min-width: min(100%, 760px);
+  margin-inline: auto;
+}
+.kcf--professional-refrigerator .kcf-unit {
+  min-width: min(100%, 960px);
+}
+.kcf--commercial-refrigerator .kcf-body,
+.kcf--professional-refrigerator .kcf-body {
+  justify-content: center;
+}
 .kcf--commercial-refrigerator .kcf-unit,
 .kcf--professional-refrigerator .kcf-unit {
   border-radius: 10px;

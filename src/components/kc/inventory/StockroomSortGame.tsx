@@ -80,6 +80,8 @@ const wallBox = (w: number, h: number) => {
     h: Math.max(300, h - top - FLOOR_WIDE * imgH),
   };
 };
+/** On a short sideways phone the HUD column is this wide and the cabinet has all the room beside it (centred on the picture it was 144 px wide on a 568 px phone). */
+const SHORT_HUD_W = 200;
 /** The cabinet's height as a share of its width. A short upright phone draws the compartments alone (their room is worth more than the trim). */
 const unitShape = (cols: number, rows: number, bare: boolean) =>
   bare
@@ -618,6 +620,9 @@ export function StockroomSortGame({
   const hintMode = round.tier.hint;
   const hintOn = hintMode === "always" || (hintMode === "after-miss" && idle);
   const selPiece = selected ? (board.cubbies[selected.c]?.front[selected.slot] ?? null) : null;
+  // A SHORT upright phone (developer 2026-11-29; it is a six-row cabinet at the top levels): the cabinet's crown, pillars and base give their room to the rows, and it stands at the very bottom.
+  // A short sideways phone too (2026-12-25): with the crown and the floor its pieces lay over each other and over the name board.
+  const shortUnit = viewport.h <= (wide ? 370 : 640);
   // LANDSCAPE (developer 2026-11-20: every game in full landscape): the cabinet in the middle at the window's height, the HUD and the note in a column on the left, the
   // wide room behind. A phone has two compartments across (a third would leave pieces under a finger's width) and grows ROWS; a wide window grows COLUMNS too
   // (developer 2026-12-10): of the shapes with no empty place (`wideColumnChoices`: 6 = 3 x 2, 8 = 4 x 2, 10 = 5 x 2, 12 = 4 x 3) the one with the most columns
@@ -625,9 +630,13 @@ export function StockroomSortGame({
   const unitCols = (() => {
     if (!wide) return 2;
     const n = board.cubbies.length;
-    const box = wallBox(viewport.w, viewport.h);
+    const box = shortUnit
+      ? { w: viewport.w - SHORT_HUD_W - 24, h: viewport.h - 10 }
+      : wallBox(viewport.w, viewport.h);
     const cubbyW = (c: number) =>
-      (Math.min(box.w, box.h / unitShape(c, Math.ceil(n / c), false)) * (1 - 2 * SIDE)) / c;
+      (Math.min(box.w, box.h / unitShape(c, Math.ceil(n / c), shortUnit)) *
+        (shortUnit ? 1 : 1 - 2 * SIDE)) /
+      c;
     const choices = wideColumnChoices(n);
     const best = Math.max(...choices.map(cubbyW));
     // the shape that fills the wall box best has the biggest compartments (a tall shelf in a tall box); of the shapes within a hair of that, the one with more columns
@@ -637,13 +646,11 @@ export function StockroomSortGame({
       : choices.reduce((b, c) => (cubbyW(c) > cubbyW(b) ? c : b), choices[0]!);
   })();
   const unitRows = Math.ceil(board.cubbies.length / unitCols);
-  // A SHORT upright phone (developer 2026-11-29; it is a six-row cabinet at the top levels): the cabinet's crown, pillars and base give their room to the rows, and it stands at the very bottom
-  const shortUnit = !wide && viewport.h <= 640;
   const unitRatio = unitShape(unitCols, unitRows, shortUnit);
-  const floorGap = wide
-    ? `calc(max(100cqw * 0.5625, 100cqh) * ${FLOOR_WIDE})`
-    : shortUnit
-      ? undefined
+  const floorGap = shortUnit
+    ? undefined
+    : wide
+      ? `calc(max(100cqw * 0.5625, 100cqh) * ${FLOOR_WIDE})`
       : `calc(max(100cqw * ${(16 / 9).toFixed(4)}, 100cqh) * ${FLOOR_TALL})`;
   const boards = boardsLeft(save, playerLevel);
   void tick;
@@ -833,6 +840,7 @@ export function StockroomSortGame({
         backgroundImage: `url(${wide ? landscapeGameArt("stockroom") : srUrl("backdrop")})`,
         backgroundSize: "cover",
         backgroundPosition: "center bottom",
+        ...(wide && shortUnit ? { gridTemplateColumns: `${SHORT_HUD_W}px minmax(0, 1fr)` } : null),
       }}
       data-testid="stockroom-sort"
       data-phase={phase}
@@ -980,7 +988,11 @@ export function StockroomSortGame({
         className="mx-auto mt-1 flex min-h-0 w-full max-w-[460px] flex-1 flex-col overflow-y-auto px-3 pb-1 no-scrollbar land:col-start-2 land:row-span-3 land:row-start-1 land:mt-0 land:h-full land:w-[min(calc(max(100cqw,100cqh*1.7778)*0.47),calc(100cqw-2*clamp(200px,28cqw,290px)))] land:max-w-none land:pt-[max(12px,calc(100cqh-max(100cqw*0.5625,100cqh)*0.9))]"
         // It STANDS on the painted floor (developer 2026-12-04: it floated mid-wall; 2026-12-09: "let the shelf sit on the floor"). The room covers the board from its bottom
         // edge, so the floor line is a share of the picture's height (`cq` units here are the board's own: the nearest ancestor container).
-        style={{ containerType: "size", ...(floorGap ? { paddingBottom: floorGap } : null) }}
+        style={{
+          containerType: "size",
+          ...(floorGap ? { paddingBottom: floorGap } : null),
+          ...(wide && shortUnit ? { width: "100%", paddingTop: 6 } : null),
+        }}
       >
         {/* The whole cabinet fits the height it has (developer 2026-11-13: boards grew to six rows; since 2026-12-10 they grow from three): its width follows the room, so a tall
             board gets a little narrower instead of scrolling, but never under 290 px (a piece stays about 47 px wide: a very small phone scrolls). Its shape is `unitShape`. */}

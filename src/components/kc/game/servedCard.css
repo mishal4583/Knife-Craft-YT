@@ -106,16 +106,6 @@
   gap: 0.5rem;
   flex-wrap: wrap;
 }
-[data-orient="landscape"] .sv-head .sv-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.35em;
-  border-radius: 999px;
-  padding: 0.35em 1em;
-  border: 0.12em solid #e6d3a2;
-  background: linear-gradient(#fbf0d6, #f3e2bb);
-  color: #6b4426;
-}
 [data-orient="landscape"] .sv-head [data-testid="plate-tier"] {
   display: inline-flex;
   align-items: center;
@@ -220,6 +210,28 @@
 }
 [data-orient="landscape"] .sv-wrap[data-fit-scroll] .sv-card {
   overflow-y: auto;
+}
+
+/* The buttons. On a phone the bar sticks to the bottom of the scrolling card. In a wide window the card is shrunk to the room and does NOT scroll, and "sticky" then holds on to the
+   room instead and lifts the bar over the dish (developer 2026-12-25, a 1916 x 905 screenshot): it is an ordinary last row there, the buttons side by side while they have the room. */
+[data-orient="landscape"] .sv-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.5rem;
+  margin-top: 0.6rem;
+}
+[data-orient="landscape"] .sv-actions > * {
+  flex: 1 1 100%;
+  margin: 0;
+}
+[data-orient="landscape"] .sv-actions > button {
+  flex: 1 1 12rem;
+  width: auto;
+}
+[data-orient="landscape"] .sv-wrap:not([data-fit-scroll]) .sv-actions {
+  position: static;
+  background: none;
 }
 
 /* the wallet between two gold laurels */

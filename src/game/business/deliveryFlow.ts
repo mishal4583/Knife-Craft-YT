@@ -116,7 +116,7 @@ export const REQUIRED_STEP: Readonly<
 
 export type FlowStep = {
   id: FlowStepId;
-  /** Its position in the opening routine. */
+  /** Its place in the list the player sees: 1, 2, 3, with no number left out. */
   n: number;
   icon: string;
   /** The action, short ("Check the delivery"). */
@@ -208,7 +208,7 @@ export function flowSteps(save: SaveData, level: number): FlowStep[] {
   return withRequired(save, level, toCheck, out);
 }
 
-/** Marks the waiting steps that are required, adds the required games with no step of their own waiting, and numbers the list in order. */
+/** Marks the waiting steps that are required, adds the required games with no step of their own waiting, and numbers the list in order (always, developer 2026-12-25: it read 1, 2, 3, 5, 6). */
 function withRequired(
   save: SaveData,
   level: number,
@@ -216,7 +216,6 @@ function withRequired(
   steps: FlowStep[],
 ): FlowStep[] {
   const pending = pendingRequiredPlays(save, level);
-  if (pending.length === 0) return steps;
   const out = [...steps];
   for (const play of pending) {
     const spec = REQUIRED_STEP[play.id];

@@ -1137,7 +1137,8 @@ export function SecondFloorView({
           data-testid="floor-first-machine"
           data-stage={firstGuide.stage}
         >
-          <p className="font-display text-[13.5px] uppercase tracking-[0.05em] text-caramel">
+          {/* (a narrow phone: the line keeps clear of the pointing hand over "Buy") */}
+          <p className="font-display text-[13.5px] uppercase tracking-[0.05em] text-caramel max-[359px]:pr-[76px]">
             Your first machine
             {dueMachine ? (
               <span className="text-brick" data-testid="floor-required">

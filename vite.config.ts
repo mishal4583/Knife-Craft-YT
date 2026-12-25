@@ -17,6 +17,8 @@ export default defineConfig({
     // "emoji-jsx" is the game's own JSX runtime (src/lib/emoji-jsx): React's, plus a drawn icon in place of an emoji (Playgama 4.3.2).
     alias: { "@": `${process.cwd()}/src`, "emoji-jsx": `${process.cwd()}/src/lib/emoji-jsx` },
   },
+  // The cooking test section (src/game/config/cookTest.ts) is left out of every build but a `VITE_COOK_TEST=1` one.
+  define: { __COOK_TEST__: JSON.stringify(process.env["VITE_COOK_TEST"] === "1") },
   server: { host: "::", port: 8080 },
   plugins: [
     tailwindcss(),
