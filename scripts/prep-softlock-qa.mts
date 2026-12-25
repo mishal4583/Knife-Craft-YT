@@ -29,6 +29,7 @@ import {
   type IngredientId,
   type TechniqueId,
 } from "../src/game/definitions.ts";
+import { carveSteps } from "../src/game/cooking/cookRecipes.ts";
 import { mustPeelBefore, withRequiredPeelSteps } from "../src/game/prepStepGuards.ts";
 import { LEVELS } from "../src/game/levels/levelDefinitions.ts";
 import {
@@ -269,6 +270,19 @@ function checkSource(label: string, steps: readonly S[], problems: string[]) {
       /: onePortionSteps;/.test(prep) &&
       (prep.match(/preparationSteps: playableSteps,/g) ?? []).length === 2,
     "E2: (shared plates repeat the normalized list, 2026-10-30) Preparation.tsx normalizes both campaign-level and service/business step lists (the HUD indexes the same list the scene plays)",
+  );
+  // Meat cooked whole is cut last (developer 2026-12-25): the reordered list, one plate or two, must come out of the scene's own normalization unchanged,
+  // or the HUD and the board would be on different steps.
+  const moved = [...CAMPAIGN_RECIPES, ...BUSINESS_ONLY_RECIPES].filter((r) => {
+    const one = norm(preparationStepsForRecipe(r) as S[]);
+    return [one, [...one, ...one]].some((list) => {
+      const played = carveSteps(r.id, list as never) as S[];
+      return played.length !== list.length || key(norm(played)) !== key(played);
+    });
+  });
+  assert(
+    moved.length === 0,
+    `E3: with the cooked meat cut last, the board still plays exactly the steps the HUD shows, for one plate and two (${moved.map((r) => r.id).join(", ") || "every dish"})`,
   );
 }
 

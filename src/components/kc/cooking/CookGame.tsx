@@ -479,7 +479,7 @@ export function CookGame({
         className={cn("ck-bell", at.kind === "bell" ? "ck-bell-on" : "ck-bell-off")}
         style={box(layout.bell)}
         data-testid="cook-bell"
-        aria-label="Ring the bell: serve the dish"
+        aria-label={recipe.carve ? "Ring the bell: to the board" : "Ring the bell: serve the dish"}
         {...press(() => tap({ kind: "bell" }))}
       >
         <img src={kitchenUrl(kitchen, "bell")} alt="" draggable={false} />
@@ -499,10 +499,10 @@ export function CookGame({
 
       {served ? (
         <div className="ck-served" data-testid="cook-served">
-          {dishArtUrl(recipe.id) ? (
+          {dishArtUrl(recipe.id) && !recipe.carve ? (
             <img src={dishArtUrl(recipe.id)!} alt="" className="ck-served-dish" />
           ) : null}
-          <b className="ck-served-name">{name}</b>
+          <b className="ck-served-name">{recipe.carve ? "Cooked! Now cut the meat" : name}</b>
         </div>
       ) : null}
     </div>

@@ -23,6 +23,8 @@ export const CMD = {
   SET_COACH: "cmd:setCoach",
   SET_KNIFE: "cmd:setKnife",
   SET_BOARD: "cmd:setBoard",
+  /** The stove is done with the meat that is cut after it is cooked: the board goes on (payload: the foods that were cooked with it). */
+  MEAT_COOKED: "cmd:meatCooked",
   /** Phase 2 (A2) — the player chose "Skip" on the bench-scraper offer: the debris stays, cutting resumes. */
 } as const;
 
@@ -42,6 +44,8 @@ export const EVT = {
   CHEF_TAKE_STARTED: "evt:chefTakeStarted",
   CHEF_TAKE_COMPLETED: "evt:chefTakeCompleted",
   RECIPE_COMPLETED: "evt:recipeCompleted",
+  /** The next step cuts COOKED meat (PrepStep.cooked): the board waits for the stove (CMD.MEAT_COOKED). */
+  STOVE_WAIT: "evt:stoveWait",
   SCENE_READY: "evt:sceneReady",
   COACH: "evt:coach",
   /** Peel steps only: how much of the skin is off (read-only HUD feedback; the peel itself is unchanged). */
@@ -74,6 +78,8 @@ export type PrepStep = {
   techniqueId: TechniqueId;
   /** Phase 16 — mirrors PreparationStep.chainBreak (levelTypes.ts) through to the scene; see that field's own doc. */
   chainBreak?: boolean;
+  /** This meat was cooked whole before it is cut (cooking/cookRecipes.ts carvedMeats): it lies on the board cooked. */
+  cooked?: true;
   /**
    * Task: "shared-destination plating composition fix" — mirrors
    * PreparationStep.destination (levelTypes.ts, already the join of every

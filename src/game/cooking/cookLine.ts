@@ -28,9 +28,13 @@ const fresh = (name: string): CookFood => ({ name, cookMs: 3000, goldenMs: 4000,
 const FOODS = {
   steak: { name: "Steak", cookMs: 4600, goldenMs: 2500, overMs: 3400, turns: true },
   "steak-strip": { name: "Steak", cookMs: 5200, goldenMs: 8500, overMs: 5000 },
+  "steak-cube": { name: "Steak", cookMs: 5400, goldenMs: 8500, overMs: 5000 },
   chicken: { name: "Chicken", cookMs: 4800, goldenMs: 2700, overMs: 3500, turns: true },
   "chicken-strip": { name: "Chicken", cookMs: 5600, goldenMs: 8500, overMs: 5000 },
+  "chicken-cube": { name: "Chicken", cookMs: 5800, goldenMs: 8500, overMs: 5000 },
   salmon: { name: "Salmon", cookMs: 5000, goldenMs: 4400, overMs: 4400 },
+  "salmon-strip": { name: "Salmon", cookMs: 4600, goldenMs: 5000, overMs: 4400 },
+  "salmon-cube": { name: "Salmon", cookMs: 4800, goldenMs: 5000, overMs: 4400 },
   tofu: { name: "Tofu", cookMs: 4600, goldenMs: 4600, overMs: 4600 },
   mushroom: { name: "Mushrooms", cookMs: 5600, goldenMs: 3400, overMs: 3600 },
   carrot: { name: "Carrots", cookMs: 6000, goldenMs: 4600, overMs: 4400 },
@@ -64,6 +68,7 @@ const FOODS = {
   bread: fresh("Toast"),
   baguette: fresh("Toast"),
   sashimi: fresh("Salmon"),
+  "sashimi-cube": fresh("Salmon"),
   butter: fresh("Butter"),
   basil: fresh("Basil"),
   parsley: fresh("Parsley"),
@@ -126,6 +131,8 @@ export type CookRecipe = {
   liquid?: Liquid;
   /** Served in a bowl, not on a plate. */
   bowl?: true;
+  /** Meat that is cooked whole here and cut on the board afterwards (cookRecipes.ts). */
+  carve?: readonly string[];
 };
 
 export type CookPhase = "raw" | "golden" | "over" | "burnt";
@@ -763,7 +770,7 @@ export function guideOf(recipe: CookRecipe, state: CookState): Guide {
   }
   if (plateComplete(recipe, state))
     return {
-      text: "Ring the bell!",
+      text: recipe.carve ? "Ring the bell, then cut the meat" : "Ring the bell!",
       target: { kind: "bell" },
       action: { kind: "bell" },
     };

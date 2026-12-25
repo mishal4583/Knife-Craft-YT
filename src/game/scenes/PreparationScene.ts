@@ -337,6 +337,7 @@ import { turnipTextureSize, paintTurnipTexture } from "../textures/turnipTexture
 import { chickenTextureSize, paintChickenTexture } from "../textures/chickenTexture";
 import { steakTextureSize, paintSteakTexture } from "../textures/steakTexture";
 import { salmonTextureSize, paintSalmonTexture } from "../textures/salmonTexture";
+import { asCooked, cookedCrumb, paintCookedOverlay } from "../textures/cookedMeat";
 // New-ingredient integration pack — Ginger/Green Chili/Cilantro/Green Onion/Lime
 import { gingerTextureSize, paintGingerTexture, gingerLeavesAt } from "../textures/gingerTexture";
 import { chilliTextureSize, paintChilliTexture } from "../textures/chilliTexture";
@@ -454,6 +455,11 @@ type TaperRenderer = {
     overhangGone?: boolean,
   ) => void;
 };
+/** The last raw cut is seen for this long before the stove opens (meat that is cooked whole, then cut). */
+const STOVE_WAIT_MS = 750;
+/** What was cooked with the meat, on the plate: a warm brown over its raw colours. */
+const BROWNED_TINT = 0xf4cd98;
+
 /** Proteins only (chicken/steak/salmon) — no `peeled`/`hasCut` slot at all: no protein has a SKIN entry or a peel step in the source, and a real cut's pale interior is a separate, per-piece system (`ProteinFaceConfig`/`paintProteinCutFace`), not baked into this shared whole-ingredient canvas. */
 type FilletRenderer = {
   geom: {
@@ -1087,6 +1093,8 @@ export class PreparationScene extends Phaser.Scene {
   // own untuned rails) for every fillet ingredient that doesn't
   // override them.
   private filletOpts: FilletOpts = {};
+  /** The step that waits for the stove (PrepStep.cooked), or null. */
+  private stoveStep: number | null = null;
   private boardPolyTopY = 0;
   private boardPolyBotY = 0;
 
@@ -1302,6 +1310,7 @@ export class PreparationScene extends Phaser.Scene {
 
     this.bus.on(CMD.START, this.onStart, this);
     this.bus.on(CMD.RESTART, this.onRestart, this);
+    this.bus.on(CMD.MEAT_COOKED, this.onMeatCooked, this);
     this.bus.on(CMD.SET_COACH, (techniques: readonly string[]) => {
       this.coachTeach = new Set(techniques);
     });
@@ -1373,6 +1382,7 @@ export class PreparationScene extends Phaser.Scene {
     this.time.timeScale = 1;
     this.platingSkipped = false;
     this.decideSpecials(config);
+    this.stoveStep = null;
     this.beginStep(0); // fresh (index 0 has no previous step) — lays out geometry/texture and resets pieces
     // Fresh entry only — Retry/Prep Again (onRestart alone, below) must
     // stay instant and does NOT replay the kitchen-view push-in.
@@ -1385,6 +1395,7 @@ export class PreparationScene extends Phaser.Scene {
     this.clearCutWord();
     this.goldenStep = -1;
     this.maybeOfferCleanup();
+    if (this.steps[0]?.cooked) this.waitForStove(0);
   }
 
   /** "Restart Prep"/"Retry" — always returns to step 0 of the CURRENT session's steps, fully fresh, whichever step the player was actually on. */
@@ -1411,6 +1422,7 @@ export class PreparationScene extends Phaser.Scene {
     this.tweens.timeScale = 1;
     this.time.timeScale = 1;
     this.platingSkipped = false;
+    this.stoveStep = null;
     this.beginStep(0);
     this.endFever("restart");
     this.feverUsed = false;
@@ -1419,6 +1431,7 @@ export class PreparationScene extends Phaser.Scene {
     this.clearCutWord();
     this.goldenStep = -1;
     this.maybeOfferCleanup();
+    if (this.steps[0]?.cooked) this.waitForStove(0);
   }
 
   /**
@@ -1442,7 +1455,9 @@ export class PreparationScene extends Phaser.Scene {
     if (!isChain && prevStep !== null) this.closeOutCurrentIngredient();
 
     this.stepIndex = index;
-    this.ingredient = INGREDIENTS[step.ingredientId];
+    this.ingredient = step.cooked
+      ? asCooked(INGREDIENTS[step.ingredientId])
+      : INGREDIENTS[step.ingredientId];
     // Phase 18 — a cluster ingredient's Chop resolves to a grid (Dice's own
     // fields), not the shared parallel/continuousTap Chop every other
     // ingredient keeps using — see resolveTechniqueFor's own doc.
@@ -1586,12 +1601,36 @@ export class PreparationScene extends Phaser.Scene {
    * from completePeel/runSmash (their own one-shot completion).
    */
   private advanceStepOrFinish(): void {
-    if (this.stepIndex + 1 < this.steps.length) {
-      this.beginStep(this.stepIndex + 1);
+    const next = this.steps[this.stepIndex + 1];
+    if (next) {
+      // Meat that is cooked whole: the stove first, then the knife (developer 2026-12-25).
+      if (next.cooked && !this.steps[this.stepIndex]!.cooked) this.waitForStove(this.stepIndex + 1);
+      else this.beginStep(this.stepIndex + 1);
     } else {
       this.closeOutCurrentIngredient({ forPlating: true });
       this.finishRecipeNow();
     }
+  }
+
+  /** The board stands still until the stove is done (onMeatCooked); step 0: a dish that is nothing but cooked meat waits before its first cut. */
+  private waitForStove(step: number): void {
+    this.stoveStep = step;
+    this.queuedTap = null;
+    this.setCoachVisible(false);
+    if (this.fever) this.endFever("plating");
+    this.time.delayedCall(step === 0 ? 0 : STOVE_WAIT_MS, () => {
+      if (this.stoveStep === step) this.bus.emit(EVT.STOVE_WAIT, { stepIndex: step });
+    });
+  }
+
+  private onMeatCooked(browned: readonly string[]): void {
+    const step = this.stoveStep;
+    if (step === null) return;
+    this.stoveStep = null;
+    if (step > 0) this.beginStep(step);
+    this.platedPieceImages.forEach((img, i) => {
+      if (browned.includes(this.platedPieceMeta[i]?.ingredientId ?? "")) img.setTint(BROWNED_TINT);
+    });
   }
 
   /**
@@ -2692,6 +2731,7 @@ export class PreparationScene extends Phaser.Scene {
     // Phase 3 (D): a special variant's look, painted over the ingredient's
     // own texture inside its silhouette — the pieces (cut from this
     // canvas) and so the plate carry it.
+    if (this.steps[this.stepIndex]?.cooked) paintCookedOverlay(tex.context, this.ingredientId);
     if (this.variantHere()) paintVariantOverlay(tex.context, this.variant!);
     tex.refresh();
     this.ingredientCanvas = tex.canvas;
@@ -3910,6 +3950,7 @@ export class PreparationScene extends Phaser.Scene {
   /** The current ingredient is this order's special variant. */
   /** A special variant's colour while it is on the board (its juice and scraps take it), else undefined. */
   private variantTint(): number | undefined {
+    if (this.steps[this.stepIndex]?.cooked) return cookedCrumb(this.ingredientId);
     return this.variantHere() ? VARIANTS[this.variant!].fleck : undefined;
   }
 
@@ -4636,7 +4677,7 @@ export class PreparationScene extends Phaser.Scene {
   }
 
   private onPointerDown(pointer: Phaser.Input.Pointer): void {
-    if (this.paused) return;
+    if (this.paused || this.stoveStep !== null) return;
     // Phase 2 (A2): while the cloth is offered the board's pointer is the
     // cloth's — this returns before any cut, peel, smash or ring can start
     // (and before the first-touch push-in, which waits for the first cut).
@@ -7675,6 +7716,7 @@ export class PreparationScene extends Phaser.Scene {
 
   /** True while the current step can't take a demonstration: input in flight, the step already done, or the plate on its way. */
   private coachBlocked(): boolean {
+    if (this.stoveStep !== null) return true;
     if (this.cleanup) return true; // Phase 2: no knife demonstration over the cloth
     if (this.pendingRecipePayload || this.tapBusy || this.isDragging || this.peeling) return true;
     if (this.cutBlockedUntilPeeled()) return true;

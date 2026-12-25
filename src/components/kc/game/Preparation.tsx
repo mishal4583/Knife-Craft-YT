@@ -74,7 +74,7 @@ import { CutResultPanel } from "./CutResultPanel";
 import { KnifeReport } from "./KnifeReport";
 import { CookStep } from "../cooking/CookStep";
 import { kitchenOf, warmStoveArt } from "../cooking/stoveDraw";
-import { cookRecipe } from "@/game/cooking/cookRecipes";
+import { carveSteps, carvedMeats, cookRecipe } from "@/game/cooking/cookRecipes";
 import type { CookResult } from "@/game/cooking/cookLine";
 import { taughtTechniques, showsBeginnerHint, COACH_TEXT, CUT_WAYS } from "@/game/coaching";
 import { GameAdButton } from "@/components/kc/ads/GameAdButton";
@@ -391,6 +391,9 @@ export function Preparation({
       : allSteps
     : level!.preparationSteps;
   const onePortionSteps = completableSteps(givenSteps);
+  const dishId = service ? service.order.recipe.id : level!.recipeId;
+  // Meat that is cooked whole (a steak, a grilled breast, a fillet) is cut last, after the stove (developer 2026-12-25; cookRecipes.ts).
+  const carved = carvedMeats(dishId);
   // Customers who ordered the same dish: cut plate 1, then plate 2 …, cook once, serve together.
   // Decided once per order (the order's status moves on while it is cut).
   const [portions] = useState(() =>
@@ -398,7 +401,7 @@ export function Preparation({
       ? 1 + Math.max(0, Math.min(MAX_PARTY - 1, Math.floor(service.sameDishAhead ?? 0)))
       : 1,
   );
-  const playableSteps =
+  const portionedSteps =
     portions > 1
       ? Array.from({ length: portions }, (_, k) =>
           onePortionSteps.map((s) => ({
@@ -407,6 +410,7 @@ export function Preparation({
           })),
         ).flat()
       : onePortionSteps;
+  const playableSteps = carveSteps(dishId, portionedSteps);
   const view = service
     ? {
         recipeId: service.order.recipe.id,
@@ -437,6 +441,7 @@ export function Preparation({
     techniqueId: s.technique,
     ...(s.chainBreak ? { chainBreak: true } : {}),
     ...(s.destination ? { destination: s.destination } : {}),
+    ...(carved.includes(s.ingredient) ? { cooked: true as const } : {}),
   }));
   const firstStep = steps[0]!;
   // Phase C: this dish's bread is baked in the interactive oven first.
@@ -676,6 +681,8 @@ export function Preparation({
   }, [walkedOut]);
   // A peel step's progress (0–1) from the scene's PEEL_PROGRESS — HUD feedback only.
   const [peelFraction, setPeelFraction] = useState(0);
+  /** The hired Prep Cook is at the board (sendPrepCook). */
+  const cookBusyRef = useRef(false);
   const [paused, setPaused] = useState(false);
   const [result, setResult] = useState<CutResult | null>(null);
   const [rewardCoins, setRewardCoins] = useState(0);
@@ -686,11 +693,40 @@ export function Preparation({
   const [cooked, setCooked] = useState<CookResult | "skipped" | null>(null);
   const cookedRef = useRef(cooked);
   cookedRef.current = cooked;
+  /** The stove is on in the middle of the cutting: the meat is cooked whole, then cut. */
+  const carving = useRef(false);
+  /** A dish that is nothing but cooked meat waits for the stove before its first cut. */
+  const [stoveFirst, setStoveFirst] = useState(false);
+  /** What was cooked beside the meat: already cut, and cooked on the plate too. */
+  const browned = () =>
+    (cookPlan?.steps ?? []).flatMap((s) =>
+      s.kind === "food" && !carved.includes(s.food) ? [s.food as string] : [],
+    );
+  const cookNow = () => {
+    carving.current = true;
+    // (the stove is not cutting time)
+    runClock.current = clockPause(runClock.current, performance.now());
+    setPhase("plating");
+    setCooking("cooking");
+  };
   const cookingDone = (result: CookResult | "skipped") => {
     setCooked(result);
     setCooking("off");
+    if (carving.current) {
+      carving.current = false;
+      runClock.current = clockResume(runClock.current, performance.now());
+      setPhase("prep");
+      bridge.meatCooked(browned());
+      return;
+    }
     setPhase("result");
   };
+  const cookIsCutting = cookBusyRef.current || !!service?.prepCook?.auto;
+  useEffect(() => {
+    if (!stoveFirst || floorMode || phase !== "prep" || cookIsCutting) return;
+    setStoveFirst(false);
+    cookNow();
+  }, [stoveFirst, floorMode, phase, cookIsCutting]);
   // At the stove nobody in the dining room loses patience (developer 2026-12-24).
   const atTheStove = cooking === "baking" || cooking === "cooking";
   // Phase 2 (developer 2026-10-30): cleaning the board is other work — the door clock waits.
@@ -910,6 +946,11 @@ export function Preparation({
           if (milestoneTimer.current !== null) window.clearTimeout(milestoneTimer.current);
           milestoneTimer.current = window.setTimeout(() => setComboMilestone(null), COMBO.TOAST_MS);
         }
+      } else if (event.type === "STOVE_WAIT") {
+        // Cutting the same plate again does not cook it twice.
+        if (cookedRef.current || !cookPlan) bridge.meatCooked(browned());
+        else if (event.payload.stepIndex === 0) setStoveFirst(true);
+        else cookNow();
       } else if (event.type === "PLATING_STARTED") {
         // The actual plating + chef-hands sequence plays out inside the
         // Phaser canvas (see PreparationScene) — this only keeps the
@@ -1008,7 +1049,9 @@ export function Preparation({
       setPaused(p);
       runClock.current = p
         ? clockPause(runClock.current, performance.now())
-        : clockResume(runClock.current, performance.now());
+        : carving.current
+          ? runClock.current
+          : clockResume(runClock.current, performance.now());
     });
 
     return () => {
@@ -1118,6 +1161,8 @@ export function Preparation({
     setProgressByAxis({ h: 0, v: 0 });
     setResult(null);
     setRewardCoins(0);
+    carving.current = false;
+    setStoveFirst(false);
     setCooking("off");
     setPhase("prep");
     setShowHint(true);
@@ -1244,6 +1289,7 @@ export function Preparation({
   function sendPrepCook() {
     if (!cookReady) return;
     if (floorMode === "arrive") floorDone();
+    cookBusyRef.current = true;
     setCookBusy(true);
     cookTimer.current = window.setTimeout(
       () => {
@@ -1659,7 +1705,12 @@ export function Preparation({
           data-patience={
             service.door.patience === null ? "" : Math.round(service.door.patience * 100)
           }
-          className="pointer-events-none absolute right-2 top-2 z-[60] flex items-center gap-1.5 rounded-full bg-walnut-dark/80 px-3 py-1 font-ui text-[12.5px] font-extrabold text-ivory shadow-soft"
+          // (at the stove it hangs under the instruction card: the top row holds the dish's name and Skip)
+          className={`pointer-events-none absolute right-2 z-[60] flex items-center gap-1.5 rounded-full bg-walnut-dark/80 px-3 py-1 font-ui text-[12.5px] font-extrabold text-ivory shadow-soft ${
+            cooking === "cooking"
+              ? "top-[150px] [@media(min-aspect-ratio:13/10)]:top-[76px]"
+              : "top-2"
+          }`}
         >
           🚪 {service.door.waiting} waiting
           {service.door.patience !== null ? (

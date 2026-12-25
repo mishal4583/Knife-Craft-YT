@@ -340,6 +340,8 @@ Release zip: the CONTENTS of `dist/` →
     milestone, the midpoint); THE LAST PAGE plays at L91 (mask bit 2048).
 - **Cooking (RULE CHANGE, developer 2026-12-24):** the six cooking films are gone; after the last cut the player cooks every dish at the stove (`components/kc/cooking/`, rules `game/cooking/`;
   REFERENCE "The stove"). It never changes the knife grade, pay or stock, never blocks (burnt food only costs time), always says the next step, and guests wait meanwhile. A new dish needs a method and its foods (`cook-line-qa`).
+  **Meat (RULE CHANGE, developer 2026-12-25):** as the real recipe does it. Cooked whole (grill, pan-fried salmon): the player cuts everything else, cooks, then cuts the COOKED meat. Cut first (stir-fry, curry, sashimi):
+  the stove shows it in the pieces it was cut into. Meat is never whole at the stove after it was cut (`cook-line-qa` M).
 - **Clips:** the only bundled video is the oven's bread film (`OvenStep.tsx`, `src/assets/video/oven-bread.*`,
   the developer's cartoon clip through `scripts/make-oven-bread-cartoon-video.py` since 2026-12-24 (players: the
   first film was too realistic for a game: a clip shown in the game must look drawn); no skip button, no AI logo). A tap can't skip the plating in

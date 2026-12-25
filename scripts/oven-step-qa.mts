@@ -186,7 +186,9 @@ console.log("C. Wiring");
     /<OvenStep[\s\S]{0,260}onDone=\{\(\) => \(cookPlan \? setCooking\("cooking"\) : cookingDone\("skipped"\)\)\}/.test(
       prep,
     ) &&
-      /const cookingDone = [\s\S]{0,120}setCooked\(result\);\s*setCooking\("off"\);\s*setPhase\("result"\);/.test(
+      // RULE CHANGE (developer 2026-12-25): meat cooked whole goes back to the board to be cut (the one early return); every other dish goes to the report.
+      // An oven dish never has such meat (cook-line-qa M6), so its bread is always followed by the report.
+      /const cookingDone = [\s\S]{0,120}setCooked\(result\);\s*setCooking\("off"\);\s*if \(carving\.current\) \{[^}]*bridge\.meatCooked\(browned\(\)\);\s*return;\s*\}\s*setPhase\("result"\);/.test(
         prep,
       ),
     "C2: when the tray is out the toast is topped at the stove, and the Knife Report follows",

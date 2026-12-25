@@ -41,7 +41,12 @@ const SHEETS: Partial<Record<CookFoodId, Sheet>> = {
   chicken: { w: 248, h: 172, cols: 1, heap: 1, size: 0.29 },
   "steak-strip": pieces(150, 9, 0.2),
   "chicken-strip": pieces(150, 9, 0.2),
-  salmon: pieces(150, 4, 0.29),
+  "steak-cube": pieces(112, 10, 0.145),
+  "chicken-cube": pieces(112, 10, 0.145),
+  // (whole fillets: two in the pan)
+  salmon: pieces(150, 2, 0.4),
+  "salmon-strip": pieces(150, 7, 0.21),
+  "salmon-cube": pieces(112, 9, 0.145),
   tofu: pieces(112, 8, 0.14),
   mushroom: pieces(104, 8, 0.13),
   carrot: pieces(112, 12, 0.125),
@@ -68,7 +73,8 @@ const SHEETS: Partial<Record<CookFoodId, Sheet>> = {
   // only ever on the plate
   bread: pieces(150, 3, 0.33),
   baguette: pieces(112, 3, 0.25),
-  sashimi: pieces(150, 5, 0.23),
+  sashimi: pieces(150, 8, 0.23),
+  "sashimi-cube": pieces(112, 9, 0.15),
   lettuce: pieces(150, 4, 0.26),
   cucumber: pieces(112, 6, 0.14),
   mozzarella: pieces(112, 5, 0.15),

@@ -17,7 +17,7 @@ from functools import lru_cache
 import numpy as np
 from PIL import Image, ImageChops, ImageDraw, ImageEnhance, ImageFilter
 
-from cook_art import CODEX, FEST, INK, OUT, ROOT, column, fit, grid, lay, load, toon, trim
+from cook_art import CODEX, FEST, INK, OUT, ROOT, box_of, column, fit, grid, lay, load, toon, trim
 from cook_art import save as save_
 
 ONLY = set(sys.argv[1:])  # py -3 scripts/make-cook-food-art.py pumpkin soup-curry : rebuild only these (and their trays)
@@ -282,7 +282,7 @@ CODEX_COOKED = {
 CODEX_FRESH = {
     name: (f"fresh{s}", r, c * 2)
     for s, rows in ((1, (("cucumber", "lemon", "lime", "orange"), ("avocado", "basil", "parsley", "cilantro"), ("lettuce", "mozzarella", "radish", "fennel"), ("kiwi", "watermelon", "mango", "pineapple"))),
-                    (2, (("grapes", "strawberry", "pear", "apple"), ("pomegranate", "peach", "cheddar", "beetroot"), ("zucchini", "coconut", "butter", "bread"), ("baguette", None, None, "sashimi"))))
+                    (2, (("grapes", "strawberry", "pear", "apple"), ("pomegranate", "peach", "cheddar", "beetroot"), ("zucchini", "coconut", "butter", "bread"), ("baguette", None, None, None))))
     for r, row in enumerate(rows)
     for c, name in enumerate(row)
     if name
@@ -348,7 +348,64 @@ def cubes(dark, mid, light, seed, brown=0.5, **k):
     return recolour(potato, dark, mid, light, brown) if potato else dice(light, mid, dark, seed, **k)
 
 
+def slab(look, x0, x1, lean=0.1):
+    """A slice cut across a fillet, in all its stages: a band of the painted fillet with an outline of its own."""
+    out = []
+    for im in look:
+        m = Image.new("L", im.size, 0)
+        w, h = im.size
+        ImageDraw.Draw(m).polygon([((x0 + lean) * w, 0), ((x1 + lean) * w, 0), ((x1 - lean) * w, h), ((x0 - lean) * w, h)], fill=255)
+        # soft corners and a smooth edge: the fillet's own painted edge is ragged when a thin slice of it is outlined
+        m = ImageChops.multiply(im.getchannel("A"), m).filter(ImageFilter.GaussianBlur(w * 0.022)).point(lambda v: max(0, min(255, (v - 118) * 12)))
+        piece = im.copy()
+        piece.putalpha(ImageChops.multiply(im.getchannel("A"), m))
+        out.append(outline(trim(piece), 2))
+    return out
+
+
+def salmon_slices():
+    a, b = painted("salmon")
+    return [slab(a, 0.3, 0.62), slab(b, 0.36, 0.68)]
+
+
+def in_cubes(look, box, turns=(0, 90)):
+    """Codex's cubes with a meat's own painted flesh on their faces (a window of it, `box`, where it is solid): the same marbling and sear as its strips. Burnt stays as painted."""
+    out = []
+    for shape, turn in zip(potato, turns):
+        mine = []
+        for r, im in enumerate(shape):
+            if r == 3:
+                mine.append(im)
+                continue
+            x0, y0, x1, y1 = box_of(look[r])
+            w, h = x1 - x0, y1 - y0
+            tex = look[r].crop((round(x0 + box[0] * w), round(y0 + box[1] * h), round(x0 + box[2] * w), round(y0 + box[3] * h)))
+            tex = np.array(tex.rotate(turn, expand=True).resize(shape[0].size, Image.LANCZOS).convert("RGB")).astype(float)
+            a = np.array(shape[0]).astype(float)  # (the raw cube's light and shade: the browned ones have spots of their own)
+            lum = a[:, :, :3] @ np.array([0.3, 0.55, 0.15])
+            solid = a[:, :, 3] > 200
+            mid = np.percentile(lum[solid], 60)
+            shade = np.clip(lum / mid, 0, 1.18)[:, :, None]
+            a[:, :, :3] = np.clip(tex * (0.25 + 0.75 * shade) * np.clip(shade * 2.2 - 0.5, 0, 1) + np.array(INK, float) * 0.8 * (1 - np.clip(shade * 2.2 - 0.5, 0, 1)), 0, 255)
+            mine.append(Image.fromarray(a.astype("uint8"), "RGBA"))
+        out.append(mine)
+    return out
+
+
+def salmon_cubes():
+    return in_cubes(painted("salmon")[1], (0.3, 0.2, 0.75, 0.62))
+
+
+def meat_cubes(first):
+    return in_cubes([fit(im, 240) for im in column(strips, 4, first)], (0.32, 0.36, 0.7, 0.6))
+
+
 COOKED = {
+    # meat diced before it is cooked, and salmon in slices or cubes
+    "steak-cube": lambda: (meat_cubes(0), CELL, SIX),
+    "chicken-cube": lambda: (meat_cubes(2), CELL, SIX),
+    "salmon-strip": lambda: (salmon_slices(), BIG, SIX),
+    "salmon-cube": lambda: (salmon_cubes(), CELL, SIX),
     "salmon": lambda: ([festival("salmon", ("gameplay", "healthy"))], BIG, FLAT),
     "tofu": lambda: (cubes(g(206, 184, 142), g(234, 220, 188), g(255, 251, 234), 3, 0.75), CELL, SIX),
     "onion": lambda: (recolour(ring, g(142, 44, 132), g(222, 170, 216), g(255, 244, 252), gold=(g(176, 92, 26), g(240, 176, 74), g(255, 230, 158))), CELL, SIX),
@@ -424,7 +481,8 @@ RAW = {
     "butter": lambda: ([kit("butter_pat")], CELL, FLAT),
     "bread": lambda: ([kit("toast_slice")], BIG, FLAT),
     "baguette": lambda: ([slice_(g(250, 208, 122), g(190, 108, 38), 59, inner=g(236, 176, 84), thick=0.13, mark=dots(g(222, 160, 76), ((9, 0.6), (6, 0.3), (1, 0.05)), 0.03))], CELL, FLAT),
-    "sashimi": lambda: ([look[0] for look in painted("salmon") or [festival("salmon", ("gameplay", "healthy"))]], BIG, FLAT),
+    "sashimi": lambda: ([look[0] for look in salmon_slices()], BIG, SIX),
+    "sashimi-cube": lambda: ([look[0] for look in salmon_cubes()], CELL, SIX),
 }
 
 
@@ -448,8 +506,8 @@ def raw_only(food):
     if ONLY and food not in ONLY:
         return None
     make = RAW[food]
-    sheet_name, row, col = CODEX_FRESH[food]
-    sheet = codex(sheet_name)
+    sheet_name, row, col = CODEX_FRESH.get(food, (None, 0, 0))
+    sheet = codex(sheet_name) if sheet_name else None
     looks, cell, turns = make()
     if sheet:
         looks = [trim(sheet.crop((x0 - 4, y0 - 4, x1 + 4, y1 + 4))) for x0, y0, x1, y1 in grid(sheet, 8)[row][col:col + 2]]
@@ -523,7 +581,7 @@ HEAPS = {  # food: cell, pieces, size, seed
     "steak-strip": (BIG, 10, 0.62, 5), "chicken-strip": (BIG, 10, 0.62, 5),
     "mushroom": ((104, 104), 15, 0.76, 6), "carrot": (CELL, 20, 0.62, 7), "pepper": (CELL, 18, 0.62, 8),
     "garlic": ((72, 72), 26, 0.62, 9), "ginger": ((80, 80), 30, 0.68, 10), "springonion": ((72, 72), 30, 0.62, 11),
-    "salmon": (BIG, 6, 0.8, 14), "sashimi": (BIG, 8, 0.7, 15), "asparagus": (BIG, 7, 0.72, 16), "lettuce": (BIG, 6, 0.8, 17), "bread": (BIG, 4, 0.8, 18),
+    "salmon": (BIG, 3, 0.98, 14), "salmon-strip": (BIG, 9, 0.72, 14), "sashimi": (BIG, 9, 0.72, 15), "asparagus": (BIG, 7, 0.72, 16), "lettuce": (BIG, 6, 0.8, 17), "bread": (BIG, 4, 0.8, 18),
 }
 for i, food in enumerate([*COOKED, *RAW]):
     HEAPS.setdefault(food, (CELL, 14, 0.72, 20 + i))

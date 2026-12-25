@@ -37,6 +37,7 @@ export type GameBridgeEvent =
   | { type: "CHEF_TAKE_STARTED" }
   | { type: "CHEF_TAKE_COMPLETED" }
   | { type: "RECIPE_COMPLETED"; payload: RecipeCompletedPayload }
+  | { type: "STOVE_WAIT"; payload: { stepIndex: number } }
   | { type: "COACH"; payload: CoachPayload }
   | { type: "PEEL_PROGRESS"; payload: PeelProgressPayload }
   | { type: "CLEANUP"; payload: CleanupPayload }
@@ -95,6 +96,9 @@ export class GameBridge {
     );
     this.bus.on(EVT.STEP_STARTED, (payload: StepStartedPayload) =>
       this.publish({ type: "STEP_STARTED", payload }),
+    );
+    this.bus.on(EVT.STOVE_WAIT, (payload: { stepIndex: number }) =>
+      this.publish({ type: "STOVE_WAIT", payload }),
     );
     this.bus.on(EVT.PLATING_STARTED, () => this.publish({ type: "PLATING_STARTED" }));
     this.bus.on(EVT.PLATING_COMPLETED, () => this.publish({ type: "PLATING_COMPLETED" }));
@@ -252,6 +256,11 @@ export class GameBridge {
 
   restartPreparation(): void {
     this.bus.emit(CMD.RESTART);
+  }
+
+  /** The meat is cooked: the board goes on with the steps that cut it. `browned`: what else was on the heat (its cut pieces look cooked on the plate). */
+  meatCooked(browned: readonly string[]): void {
+    this.bus.emit(CMD.MEAT_COOKED, browned);
   }
 
   /** Sets which techniques the coaching ghost demonstrates (it never touches a cut, a peel or the score). */

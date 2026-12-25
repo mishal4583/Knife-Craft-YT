@@ -1,6 +1,7 @@
 /**
  * COOK_LINE_QA: the stove's rules (game/cooking/cookLine.ts, cookRecipes.ts; plan docs/planning/REAL-COOKING-PLAN-V2-2026-12-24.md).
  *   R. recipes: EVERY dish of the game (levels, guests, Business) has one; each cooks exactly what is cut for it; no raw meat is ever served; every picture is there;
+ *   M. meat (developer 2026-12-25): what is cut before the stove is cooked in pieces, what is cooked whole is cut afterwards, in every dish;
  *   P. phases: raw, golden, over, burnt; nothing raw is served; oil before food; sauce after food; fresh last;
  *   G. grill: two sides, flip, take off; burnt goes in the bin and the tray fills again;
  *   W. wok and pan: tossing, sticking, tipping out; K. the pot, the oven, the toast and the dressing;
@@ -12,7 +13,14 @@
  */
 import fs from "node:fs";
 import { BUSINESS_ONLY_RECIPES, CAMPAIGN_RECIPES } from "../src/game/recipes/campaignRecipes.ts";
-import { cookMethodOf, cookRecipe, type CookMethod } from "../src/game/cooking/cookRecipes.ts";
+import {
+  carveSteps,
+  carvedMeats,
+  cookMethodOf,
+  cookRecipe,
+  type CookMethod,
+} from "../src/game/cooking/cookRecipes.ts";
+import { preparationStepsForRecipe } from "../src/game/service/stepsForRecipe.ts";
 import { DISH_ART_IDS } from "../src/game/dishArtFiles.ts";
 import { ovenStepFor } from "../src/game/cooking/ovenStep.ts";
 import {
@@ -61,7 +69,7 @@ const ALL = kitchen.map((c) => cookRecipe(c.id)).filter((r) => !!r);
 const COOKED = ALL.filter((r) => r.wares.length > 0);
 
 // R
-const plain = (f: string) => (f === "sashimi" ? "salmon" : f.replace(/-strip$/, ""));
+const plain = (f: string) => (f.startsWith("sashimi") ? "salmon" : f.replace(/-(strip|cube)$/, ""));
 const wrong = <T,>(list: readonly T[], bad: (x: T) => boolean, name: (x: T) => string) =>
   list.filter(bad).map(name);
 const none = (id: string, bad: readonly string[]) => check(id, bad.length === 0, bad.slice(0, 12));
@@ -103,7 +111,7 @@ none(
   ),
 );
 none(
-  "R4 no raw meat: chicken and steak are always cooked; raw salmon is only the sashimi, avocado and mango dishes",
+  "R4 no raw meat: chicken and steak are always cooked; raw salmon is only the sashimi and avocado dishes",
   wrong(
     ALL,
     (r) =>
@@ -141,6 +149,109 @@ none(
     (r) => r.id,
   ),
 );
+
+// M: chicken, steak and salmon are never whole at the stove after they were cut, nor in pieces before
+const MEATS = ["chicken", "steak", "salmon"];
+const meatDishes = kitchen.filter((c) =>
+  c.components.some((x) => MEATS.includes(x.ingredientId as string)),
+);
+const atStove = (id: string) =>
+  cookRecipe(id)!.steps.flatMap((s) => (s.kind === "basic" ? [] : [s.food as string]));
+none(
+  `M1 in each of the ${meatDishes.length} meat dishes, meat is whole at the stove only when it is cut afterwards, and in pieces only when it was cut before`,
+  wrong(
+    meatDishes,
+    (c) => {
+      const carved = carvedMeats(c.id);
+      return MEATS.some((m) => {
+        const cuts = c.components.filter((x) => x.ingredientId === m).map((x) => x.technique);
+        if (!cuts.length) return false;
+        const seen = atStove(c.id).filter((f) => plain(f) === m);
+        const raw = cookMethodOf(c.id) === "cold" ? "sashimi" : null;
+        const cubes = cuts.every((t) => t === "dice");
+        const want = carved.includes(m)
+          ? m
+          : raw
+            ? cubes
+              ? "sashimi-cube"
+              : raw
+            : `${m}-${cubes ? "cube" : "strip"}`;
+        return seen.join() !== want;
+      });
+    },
+    (c) => c.id,
+  ),
+);
+none(
+  "M2 a stir-fry and a curry take meat in pieces; a grill takes it whole",
+  wrong(
+    meatDishes,
+    (c) => {
+      const m = cookMethodOf(c.id);
+      const whole = carvedMeats(c.id).length > 0;
+      return m === "wok" || m === "pot" || m === "cold" ? whole : m === "grill" ? !whole : false;
+    },
+    (c) => `${c.id} ${cookMethodOf(c.id)}`,
+  ),
+);
+const key = (s: { ingredient: string; technique: string }) => `${s.ingredient}:${s.technique}`;
+none(
+  "M3 the cutting order: every step stays, a carved meat comes after everything else, each food's own steps stay together and in order",
+  wrong(
+    kitchen,
+    (c) => {
+      const before = preparationStepsForRecipe(c);
+      const carved = carvedMeats(c.id);
+      const after = carveSteps(c.id, before);
+      const is = (s: { ingredient: string }) => carved.includes(s.ingredient);
+      const first = after.findIndex(is);
+      return (
+        [...before].map(key).sort().join() !== [...after].map(key).sort().join() ||
+        (first >= 0 && !after.slice(first).every(is)) ||
+        before.filter(is).map(key).join() !== after.filter(is).map(key).join() ||
+        before
+          .filter((s) => !is(s))
+          .map(key)
+          .join() !==
+          after
+            .filter((s) => !is(s))
+            .map(key)
+            .join()
+      );
+    },
+    (c) => c.id,
+  ),
+);
+{
+  // two plates of one dish: the second plate's food is a fresh piece, not the first one cut again
+  const one = preparationStepsForRecipe(kitchen.find((c) => c.id === "camp-steak-slice-intro")!);
+  const two = carveSteps("camp-steak-slice-intro", [...one, ...one]);
+  check(
+    "M4 two plates together: mushrooms, mushrooms, stove, steak, steak, each a fresh piece",
+    two.map(key).join() === "mushroom:slice,mushroom:slice,steak:slice,steak:slice" &&
+      !!two[1]!.chainBreak &&
+      !!two[3]!.chainBreak,
+    two,
+  );
+  const prep = fs.readFileSync("src/components/kc/game/Preparation.tsx", "utf8");
+  const scene = fs.readFileSync("src/game/scenes/PreparationScene.ts", "utf8");
+  check(
+    "M5 the game uses it: the cutting screen orders its steps so and marks the meat cooked; the board waits for the stove and paints it cooked",
+    /carveSteps\(/.test(prep) &&
+      /cooked: true/.test(prep) &&
+      /bridge\.meatCooked\(/.test(prep) &&
+      /waitForStove\(/.test(scene) &&
+      /paintCookedOverlay\(/.test(scene),
+  );
+  const breadToo = [...CAMPAIGN_RECIPES, ...BUSINESS_ONLY_RECIPES]
+    .filter((r) => ovenStepFor(r.id) && carvedMeats(r.id).length > 0)
+    .map((r) => r.id);
+  check(
+    "M6 no oven dish has meat that is cut after the stove (the stove in the middle would skip its baking)",
+    breadToo.length === 0,
+    breadToo,
+  );
+}
 
 // P
 {

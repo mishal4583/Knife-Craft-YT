@@ -21,6 +21,7 @@ export type CookMethod =
 const METHODS: Record<Exclude<CookMethod, "cold">, readonly string[]> = {
   grill: [
     "chicken-slice-intro",
+    "chicken-cabbage-carrot",
     "eggplant-antipasto",
     "steak-slice-intro",
     "chicken-halve-slice",
@@ -34,16 +35,9 @@ const METHODS: Record<Exclude<CookMethod, "cold">, readonly string[]> = {
     "med-lemon-3way-b",
     "latin-steak-corn",
     "latin-chicken-avocado-grapes",
-    "korean-steak-cabbage",
-    "korean-steak-julienne-carrot",
-    "korean-steak-batch-a",
-    "korean-steak-batch-b",
     "korean-grand-service-plate",
-    "fusion-steak-spinach",
     "fusion-carrot-3way-b",
     "fusion-mushroom-batch-b",
-    "fusion2-garlic-3way-c",
-    "chicken-carrot-plate",
     "finale-chicken-grand",
     "finale-steak-salmon-batch-a",
     "finale-garlic-grand-a",
@@ -52,7 +46,6 @@ const METHODS: Record<Exclude<CookMethod, "cold">, readonly string[]> = {
     "eggplant-plate",
     "chicken-halve-dice",
     "chicken-garden-plate",
-    "korean-chicken-branch",
     "italian-chicken-branch",
     "french-steak-turnip",
     "french-steak-branch",
@@ -72,6 +65,7 @@ const METHODS: Record<Exclude<CookMethod, "cold">, readonly string[]> = {
     "med-lemon-3way-a",
     "med-salmon-branch",
     "thai-salmon-coconut",
+    "thai-salmon-mango",
     "thai-aromatic-batch-b",
     "fusion-salmon-cabbage",
     "fusion-mushroom-batch-a",
@@ -93,8 +87,16 @@ const METHODS: Record<Exclude<CookMethod, "cold">, readonly string[]> = {
     "onion-prep-chain",
   ],
   wok: [
+    // thin-sliced meat, cooked as it was cut (bulgogi and its like)
+    "korean-steak-cabbage",
+    "korean-steak-julienne-carrot",
+    "korean-steak-batch-a",
+    "korean-steak-batch-b",
+    "korean-chicken-branch",
+    "fusion-steak-spinach",
+    "fusion2-garlic-3way-c",
+    "chicken-carrot-plate",
     "chicken-julienne-cabbage",
-    "chicken-cabbage-carrot",
     "chicken-julienne-carrot-bowl",
     "chicken-julienne-pepper-cup",
     "pepper-fajita-julienne",
@@ -197,16 +199,74 @@ const ON_THE_GRILL: ReadonlySet<string> = new Set([
 ]);
 
 const isFood = (id: string): id is CookFoodId => id in COOK_FOODS;
-/** Meat is whole on the grill and in strips in a pan. */
-const cutFor = (id: string, on: WareId): CookFoodId => {
-  const strips = `${id}-strip`;
-  const food = on !== "grill" && isFood(strips) ? strips : id;
-  if (!isFood(food)) throw new Error(`the stove does not know ${id}`);
+
+/**
+ * MEAT, CUT BEFORE OR AFTER (developer 2026-12-25: "chicken, beef and salmon are cut before cooking and while cooking it is not cut"). As the real dish is made:
+ *  - CARVED: a grilled breast, a steak and a pan-fried salmon fillet are cooked WHOLE and cut afterwards. The player cuts everything else, cooks, then cuts the
+ *    cooked meat (carveSteps; Preparation.tsx; the board shows it cooked);
+ *  - CUT FIRST: stir-fries, curries and the pans below take the meat as it was cut: strips for a slice or a julienne, cubes for a dice.
+ */
+const MEAT = ["chicken", "steak", "salmon"] as const;
+const isMeat = (id: string) => (MEAT as readonly string[]).includes(id);
+/** Pan dishes made with pieces of salmon, not with a fillet. */
+const PIECES_IN_THE_PAN: ReadonlySet<string> = new Set([
+  "camp-salmon-tofu-spinach",
+  "camp-fusion2-garlic-3way-b",
+  "camp-fusion2-pepper-batch-b",
+]);
+/** The meats of a dish that are cooked whole and cut afterwards. */
+export function carvedMeats(recipeId: string): readonly string[] {
+  const method = cookMethodOf(recipeId);
+  const whole = method === "grill" || (method === "pan" && !PIECES_IN_THE_PAN.has(recipeId));
+  if (!whole) return [];
+  const used = getCampaignRecipe(recipeId)?.components.map((c) => c.ingredientId as string) ?? [];
+  return MEAT.filter((m) => used.includes(m));
+}
+
+type Cut = { ingredient: string; chainBreak?: boolean };
+/** The cutting steps in the order they are really done: the meat that is carved comes last, after the stove. Every step stays, each ingredient's own steps together. */
+export function carveSteps<T extends Cut>(recipeId: string, steps: readonly T[]): T[] {
+  const carved = carvedMeats(recipeId);
+  if (!steps.some((s) => carved.includes(s.ingredient))) return [...steps];
+  // a run: one piece of food and everything that is done to it
+  const runs: T[][] = [];
+  steps.forEach((s, i) => {
+    if (i === 0 || s.chainBreak || s.ingredient !== steps[i - 1]!.ingredient) runs.push([s]);
+    else runs.at(-1)!.push(s);
+  });
+  const later = (r: T[]) => carved.includes(r[0]!.ingredient);
+  const out: T[] = [];
+  for (const run of [...runs.filter((r) => !later(r)), ...runs.filter(later)]) {
+    // two runs of one food that now lie side by side are still two pieces of it
+    const again = out.at(-1)?.ingredient === run[0]!.ingredient;
+    out.push(...run.map((s, i) => (i === 0 && again ? { ...s, chainBreak: true } : s)));
+  }
+  return out;
+}
+
+/** How each cut ingredient looks at the stove: the food's own picture, or the meat's as it was cut. */
+type Look = (id: string) => CookFoodId;
+const known = (food: string): CookFoodId => {
+  if (!isFood(food)) throw new Error(`the stove does not know ${food}`);
   return food;
 };
-const put = (id: string, on: WareId, count = 1): Extract<CookStep, { kind: "food" }> => ({
+function lookOf(recipeId: string): Look {
+  const carved = carvedMeats(recipeId);
+  const cuts = getCampaignRecipe(recipeId)?.components ?? [];
+  const diced = (id: string) => {
+    const mine = cuts.filter((c) => c.ingredientId === id);
+    return mine.length > 0 && mine.every((c) => c.technique === "dice");
+  };
+  const raw = cookMethodOf(recipeId) === "cold";
+  return (id) => {
+    if (!isMeat(id) || carved.includes(id)) return known(id);
+    if (raw) return diced(id) ? "sashimi-cube" : "sashimi";
+    return known(`${id}-${diced(id) ? "cube" : "strip"}`);
+  };
+}
+const put = (food: CookFoodId, on: WareId, count = 1): Extract<CookStep, { kind: "food" }> => ({
   kind: "food",
-  food: cutFor(id, on),
+  food,
   on,
   count,
 });
@@ -223,21 +283,22 @@ const basic = (id: "oil" | "salt" | "soy" | "water" | "stock" | "spice", on: War
 function inOrder(
   ids: readonly string[],
   on: WareId,
+  look: Look,
   base: readonly string[] = AROMATICS,
 ): CookStep[] {
-  const cook = (id: string) => COOK_FOODS[cutFor(id, on)].cookMs;
+  const cook = (id: string) => COOK_FOODS[look(id)].cookMs;
   const first = base.filter((a) => ids.includes(a));
   const rest = ids.filter((id) => !first.includes(id)).sort((a, b) => cook(b) - cook(a));
-  const meat = rest.filter((id) => cutFor(id, on) !== id);
-  const steps = first.map((id) => put(id, on));
+  const pieces = rest.filter((id) => look(id) !== id);
+  const steps = first.map((id) => put(look(id), on));
   let before = first.at(-1);
-  for (const id of [...meat, ...rest.filter((x) => !meat.includes(x))]) {
-    const step = put(id, on);
+  for (const id of [...pieces, ...rest.filter((x) => !pieces.includes(x))]) {
+    const step = put(look(id), on);
     if (before) {
       const ms = first.includes(before)
         ? 1500
         : Math.max(1000, Math.round((cook(before) - cook(id)) * 0.6));
-      step.after = { food: cutFor(before, on), ms };
+      step.after = { food: look(before), ms };
     }
     steps.push(step);
     before = id;
@@ -245,32 +306,43 @@ function inOrder(
   return steps;
 }
 
-const freshSteps = (ids: readonly string[]): CookStep[] =>
+const freshSteps = (ids: readonly string[], look: Look): CookStep[] =>
   [...ids.filter((i) => !HERBS.has(i)), ...ids.filter((i) => HERBS.has(i))].map((id) => ({
     kind: "fresh",
-    food: cutFor(id, "grill"),
+    food: look(id),
   }));
 
 function build(id: string, name: string, cut: readonly string[]): CookRecipe {
   const method = cookMethodOf(id);
+  const look = lookOf(id);
+  const carve = carvedMeats(id);
   const bread = cut.filter((i) => BREADS.has(i));
   const base: CookStep[] = bread.map((b) => ({
     kind: "fresh",
-    food: cutFor(b, "grill"),
+    food: look(b),
     base: true,
   }));
   const food = cut.filter((i) => !BREADS.has(i));
-  const cool = food.filter((i) => FRESH.has(i));
-  const hot = food.filter((i) => !FRESH.has(i));
+  // (a mango beside a pan-fried fillet is a salsa, not a stew)
+  const isCool = (i: string) => FRESH.has(i) || (method === "pan" && i === "mango");
+  const cool = food.filter(isCool);
+  const hot = food.filter((i) => !isCool(i));
   const made = (
     wares: readonly WareId[],
     steps: readonly CookStep[],
     more: { liquid?: Liquid; bowl?: true } = {},
-  ): CookRecipe => ({ id, name, wares, steps, ...more });
+  ): CookRecipe => ({
+    id,
+    name,
+    wares,
+    steps,
+    ...more,
+    ...(carve.length ? { carve } : {}),
+  });
 
   switch (method) {
     case "grill": {
-      const meat = hot.filter((i) => COOK_FOODS[cutFor(i, "grill")].turns);
+      const meat = hot.filter((i) => COOK_FOODS[look(i)].turns);
       const beside = hot.filter((i) => !meat.includes(i) && ON_THE_GRILL.has(i));
       const others = hot.filter((i) => !meat.includes(i) && !beside.includes(i));
       // grilled vegetables alone need no second pan for a little garlic: it goes on raw, as in an antipasto
@@ -284,26 +356,36 @@ function build(id: string, name: string, cut: readonly string[]): CookRecipe {
             : 2;
       return made(pan.length ? ["grill", "pan"] : ["grill"], [
         ...(pan.length ? [basic("oil", "pan")] : []),
-        ...meat.map((i) => put(i, "grill", pieces(i))),
+        ...meat.map((i) => put(look(i), "grill", pieces(i))),
         ...(meat.length ? [basic("salt", "grill")] : []),
-        ...beside.map((i) => put(i, "grill", meat.length ? 1 : 2)),
-        ...inOrder(pan, "pan"),
-        ...freshSteps([...cool, ...raw]),
+        ...beside.map((i) => put(look(i), "grill", meat.length ? 1 : 2)),
+        ...inOrder(pan, "pan", look),
+        ...freshSteps([...cool, ...raw], look),
       ]);
     }
     case "pan":
       return made(
         ["pan"],
-        [basic("oil", "pan"), ...inOrder(hot, "pan"), basic("salt", "pan"), ...freshSteps(cool)],
+        [
+          basic("oil", "pan"),
+          ...inOrder(hot, "pan", look),
+          basic("salt", "pan"),
+          ...freshSteps(cool, look),
+        ],
       );
     case "wok":
       return made(
         ["wok"],
-        [basic("oil", "wok"), ...inOrder(hot, "wok"), basic("soy", "wok"), ...freshSteps(cool)],
+        [
+          basic("oil", "wok"),
+          ...inOrder(hot, "wok", look),
+          basic("soy", "wok"),
+          ...freshSteps(cool, look),
+        ],
       );
     case "pot": {
       const first = [...AROMATICS, "celery"];
-      const foods = inOrder(hot, "pot", first);
+      const foods = inOrder(hot, "pot", look, first);
       const bases = hot.filter((i) => first.includes(i)).length;
       const curry = hot.some((i) => i === "ginger" || i === "chilli") || /curry|masala/i.test(name);
       return made(
@@ -315,7 +397,7 @@ function build(id: string, name: string, cut: readonly string[]): CookRecipe {
           ...foods.slice(bases),
           ...(bases ? [] : [basic("spice", "pot")]),
           basic("stock", "pot"),
-          ...freshSteps(cool),
+          ...freshSteps(cool, look),
         ],
         { liquid: hot.includes("tomato") ? "tomato" : curry ? "curry" : "cream", bowl: true },
       );
@@ -326,8 +408,8 @@ function build(id: string, name: string, cut: readonly string[]): CookRecipe {
         [
           basic("water", "pot"),
           basic("salt", "pot"),
-          ...inOrder(hot, "pot", []),
-          ...freshSteps(cool),
+          ...inOrder(hot, "pot", look, []),
+          ...freshSteps(cool, look),
         ],
         { liquid: "water" },
       );
@@ -337,9 +419,9 @@ function build(id: string, name: string, cut: readonly string[]): CookRecipe {
         ["pot"],
         [
           basic("oil", "pot"),
-          ...inOrder(fried, "pot", []),
+          ...inOrder(fried, "pot", look, []),
           basic("salt", "pot"),
-          ...freshSteps([...cool, ...hot.filter((i) => i === "tomato")]),
+          ...freshSteps([...cool, ...hot.filter((i) => i === "tomato")], look),
         ],
         { liquid: "oil" },
       );
@@ -347,7 +429,7 @@ function build(id: string, name: string, cut: readonly string[]): CookRecipe {
     case "oven":
       return made(
         ["oven"],
-        [...inOrder(hot, "oven", []), basic("salt", "oven"), ...freshSteps(cool)],
+        [...inOrder(hot, "oven", look, []), basic("salt", "oven"), ...freshSteps(cool, look)],
       );
     case "toast": {
       // only the mushrooms are cooked, with the garlic; tomato and basil go on fresh
@@ -355,26 +437,25 @@ function build(id: string, name: string, cut: readonly string[]): CookRecipe {
       return made(fried.length ? ["pan"] : [], [
         ...base,
         ...(fried.length
-          ? [basic("oil", "pan"), ...inOrder(fried, "pan"), basic("salt", "pan")]
+          ? [basic("oil", "pan"), ...inOrder(fried, "pan", look), basic("salt", "pan")]
           : []),
-        ...freshSteps([...(fried.length ? [] : hot), ...cool]),
+        ...freshSteps([...(fried.length ? [] : hot), ...cool], look),
         ...(fried.length ? [] : [{ kind: "basic", id: "oil", on: "plate" } as const]),
       ]);
     }
     case "cold": {
-      const raw = food.map((i) => (i === "salmon" ? "sashimi" : i));
       const fruit = food.every((i) => FRUIT.has(i));
       return made(
         [],
         [
           ...base,
-          ...freshSteps(raw),
+          ...freshSteps(food, look),
           ...(fruit
             ? []
             : [
                 {
                   kind: "basic",
-                  id: raw.includes("sashimi") ? "soy" : "oil",
+                  id: food.includes("salmon") ? "soy" : "oil",
                   on: "plate",
                 } as const,
               ]),
@@ -414,6 +495,12 @@ export const COOK_PREVIEW: readonly string[] = [
   "camp-finale-onion-rings-smash",
   "camp-korean-grand-service-plate",
   "camp-garden-tomato-cucumber",
+  "camp-french-steak-turnip",
+  "camp-chicken-dice-batch-a",
+  "camp-med-salmon-lemon",
+  "camp-fusion2-pepper-batch-b",
+  "camp-korean-steak-cabbage",
+  "camp-salmon-avocado-plate",
 ];
 
 /** ?cook=1 …: which dish the developer's preview link opens. */
