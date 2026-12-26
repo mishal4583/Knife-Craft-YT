@@ -3692,6 +3692,16 @@ Every dish of the game is cooked or plated by the player after the last cut, whe
 - **Art** three scripts, run in this order -> `public/cook/`: `make-cook-art.py` (from the festival art), `make-cook-line-art.py` (Codex's first vegetables and strips), `make-cook-food-art.py` (every other food, the heaps waiting in the trays, the bowl). Food without a Codex sheet in `Cook Assets/` uses a stand-in made from the game's own pictures; the script prints which. Prompts: `docs/planning/REAL-COOKING-CODEX-PROMPTS-2026-12-24.md`. `cook_art.toon()` gives every food the festival look (grain painted out, clear bright colours). The kitchens: `make-cook-kitchens.py` (drawn by `tools/e2e/draw-cook-kitchens.mjs`, props from the festival and Sauce Station; a picture `Cook Assets/kitchens/k<n>-<part>.png` replaces the drawn one).
 - **Guards** `tools/e2e/cookmeat.mjs` (real levels: whole, then cut; cut, then cooked), `cook-line-qa` (all 222 dishes: contents, pictures, no raw meat, meat M1-M5, always finishable, star bands for simulated newcomers, average and skilled players), `tools/e2e/cooklevel.mjs` (real levels), `tools/e2e/cookline.mjs` (the try-out, seven window sizes), `cookshots.mjs` (pictures only). Every browser test that plays a level cooks through `solver.mjs` `cookTap`.
 
+## Before You Open card (developer 2026-12-26, one mock-up)
+
+- **Files** `business/RoutineCard.tsx` + `routineCard.css` (`rt-`): the frame, ribbon, hero line and rows; `DeliveryRoutine.tsx`: the Kitchen's sheet (`ServiceGateSheet`), the Inventory's card
+  (`DeliveryRoutineCard`), the words (`gateCopy`) and the helpers. The frame and the gold-rimmed button are the card dress (`toon/cardDress.css`).
+- **Art** `public/toon/gate-{ribbon,clipboard,laurel,crate,close}.webp`, cut out of the mock-up by `scripts/make-gate-card-art.py` (source `Kit Assets/k11-gate-mockup/`); each row and the green button show the
+  game's Mini-games picture (`STEP_ART`). A new step needs its picture there.
+- **Words:** only a waiting delivery step (check, sort, shelves) lets the card speak of a delivery; otherwise "Play this first", "Finish these first" or "One thing first" with the next game's picture. The ad button names the step by its number.
+- **Layout** follows the number of steps (`data-count`): one wide row; two columns from 520 px (an odd last row in the middle); three on a sideways phone, where four games or more also take the picture's place. A card taller than the window scrolls.
+- **Guards** `tools/e2e/gatecard.mjs` (one, two, five and six games and a required one, four windows), `deliveryflow.mjs`, `required-plays.mjs`, `cartoon-kit-qa` G5, `reputation-qa` D6.
+
 ## Card dress (developer 2026-12-25, two mock-ups: Served and Needed)
 
 - **Pictures** `public/toon/dress-*.webp` (ribbons green / orange / gold without words, hat, sprig, laurel, shine, till), cut by `scripts/make-card-dress-art.py`

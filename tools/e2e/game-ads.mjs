@@ -396,6 +396,7 @@ check(
     !(await has('[data-testid="game-ad-van_time"]')) &&
     !(await has('[data-testid="game-ad-van_pass"]')),
 );
+await sleep(700); // (the card takes no tap while it is still coming in: the test read the FIRST loss twice, 2026-12-26)
 await tapText(/^Try again/, 900);
 const out1 = await lost();
 const van1 = {
@@ -414,6 +415,7 @@ check(
   { out1, van1, clock, kept },
 );
 const out2 = await lost();
+await sleep(700);
 const van2 = {
   time: await has('[data-testid="game-ad-van_time"]'),
   pass: await has('[data-testid="game-ad-van_pass"]'),
@@ -454,6 +456,7 @@ const fest = {
   again: await has('[data-testid="fest-again"]'),
 };
 await shot(page, "gameads-7-festival-lost");
+await sleep(700); // (the card takes no tap while it is still coming in)
 await tap('[data-testid="game-ad-festival_pass"]', 2500);
 const festSave = await readSave(page);
 const record = festSave.business.festivals?.record?.burger;

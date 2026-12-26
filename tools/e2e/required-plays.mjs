@@ -116,7 +116,7 @@ const sheet = (page) =>
     const dialog = s.querySelector('[role="dialog"]').getBoundingClientRect();
     return {
       // the first line inside the card; the ribbon above it always says "Before you open" (card redrawn 2026-12-24)
-      title: s.querySelector(".td-body h2")?.textContent.trim(),
+      title: s.querySelector('[data-testid="gate-title"]')?.textContent.trim(),
       steps: [...s.querySelectorAll('[data-testid^="flow-step-"]')].map((e) =>
         e.dataset.testid.replace("flow-step-", ""),
       ),
@@ -235,8 +235,9 @@ await boot(page, saveAt(41, { firstPlays: [], festivals: undefined }));
 await openForService(page);
 const old = await sheet(page);
 check(
-  "R5 a Level 41 save that never played them is asked for nothing",
-  !old || (old.title === "Finish the delivery first" && !old.note && old.mustPlay.length === 0),
+  "R5 a Level 41 save that never played them is asked for none of them (only the day's own steps)",
+  // RULE CHANGE 2026-12-26 (card redrawn): the sauce and the car park are no delivery, so the card does not call them one ("Finish the delivery first" before)
+  !old || (old.title === "Finish these first" && !old.note && old.mustPlay.length === 0),
   old,
 );
 

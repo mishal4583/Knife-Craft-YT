@@ -290,10 +290,13 @@ console.log("D. Ads give it, the Prep Cook does not");
   {
     // The badge is a flex item that takes the whole row: on a step row (not an ad) it squeezed the game's name to zero width (found 2026-12-04).
     const gate = fs.readFileSync("src/components/kc/business/DeliveryRoutine.tsx", "utf8");
-    const stepRow = gate.slice(
-      gate.indexOf("function StepRow"),
-      gate.indexOf("function SkipButton"),
+    // (the row moved to RoutineCard.tsx when the card was redrawn, 2026-12-26)
+    const look = fs.readFileSync("src/components/kc/business/RoutineCard.tsx", "utf8");
+    const stepRow = look.slice(
+      look.indexOf("export function StepRow"),
+      look.indexOf("/** The games in order"),
     );
+    assert(stepRow.includes("flow-step-"), "D6a: the step row is where this check reads it");
     const skip = gate.slice(gate.indexOf("function SkipButton"));
     assert(
       !stepRow.includes("data-ad-rep") && skip.includes("adRep"),

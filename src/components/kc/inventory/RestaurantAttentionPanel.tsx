@@ -68,7 +68,7 @@ export function RestaurantAttentionPanel({
         ) : null}
         {low > 0 ? (
           <span
-            className="rounded-full bg-copper/15 px-2 py-0.5 font-display text-[14.5px] text-caramel"
+            className="rounded-full bg-copper/15 px-2 py-0.5 font-display text-[14.5px] text-walnut-dark"
             title={`${low} running low`}
           >
             🟠 {low}
