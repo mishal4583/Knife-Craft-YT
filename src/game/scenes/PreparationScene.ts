@@ -1,13 +1,7 @@
 import { buzz } from "../haptics";
 import { castHeadArt, faceArt } from "../collection/art";
 import { CAST } from "../collection/cast";
-import {
-  CAST_FACE,
-  castLine,
-  CAST_VOICE_RATE,
-  castTrio,
-  type CastMood,
-} from "../collection/castReactions";
+import { castLine, CAST_VOICE_RATE, castTrio, type CastMood } from "../collection/castReactions";
 import {
   cutJuice,
   CUT_JUICE,
@@ -3358,7 +3352,7 @@ export class PreparationScene extends Phaser.Scene {
       .setDisplaySize(cw, ch)
       .setDepth(37);
     const bubble = this.add
-      .text(x, home - h * 0.008, `${CAST_FACE[mood]} ${line}`, {
+      .text(x, home - h * 0.008, line, {
         fontFamily: "Nunito, sans-serif",
         fontSize: `${Math.round(w * 0.04)}px`,
         fontStyle: "900",

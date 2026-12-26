@@ -1,3 +1,4 @@
+import { DishPic } from "./common/DishPic";
 import { LandscapeBackdrop } from "@/components/kc/game/LandscapeBackdrop";
 import { useEscapeClose } from "./common/useEscapeClose";
 import { useLandscape } from "./game/layoutMode";
@@ -100,7 +101,7 @@ export function DailyOrder({
               style={{ ["--chalk" as string]: toonCssUrl("chalkboard-frame") }}
             >
               <div className="grid h-[76px] w-[76px] shrink-0 place-items-center rounded-full border-[3px] border-[var(--toon-outline)] bg-[radial-gradient(circle_at_50%_30%,#fff4dc,#fdf5df)] text-[46px] leading-none shadow-[0_3px_0_var(--toon-outline)]">
-                {level.emoji}
+                <DishPic recipeId={level.recipeId} emoji={level.emoji} />
               </div>
               <p className="mt-2 text-center font-display text-[24px] leading-none text-[#fff4d6] [text-shadow:0_2px_0_rgb(0_0_0/0.45)]">
                 {level.title}

@@ -127,7 +127,64 @@ export const ICON_FILES: Readonly<Record<string, string>> = {
   ...PAINTED_ICON_FILES,
 };
 
+/**
+ * The game's own richer paintings in place of an icon that looked like an emoji (developer 2026-12-26: "instead of using stupid cartoonish emojis use
+ * proper assets"): icon file name -> a picture under `public/`. A cutting board instead of a log, a little restaurant instead of a house.
+ */
+export const RICHER_PAINTINGS: Readonly<Record<string, string>> = {
+  house: "progress/icons-b/prestige-0",
+  landmark: "progress/icons-b/prestige-3",
+  cityscape: "progress/icons-a/skyline",
+  knife: "progress/icons-a/knife",
+  log: "progress/icons-a/board",
+  "chart-bars": "progress/icons-a/bars",
+  "chart-up": "progress/icons-a/chart-trend",
+  flag: "progress/icons-a/flag",
+  map: "progress/icons-a/map",
+  "money-bag": "progress/icons-a/money-bag",
+  inspector: "progress/icons-b/inspector",
+  soap: "progress/icons-b/soap",
+  "shopping-bags": "progress/icons-b/takeaway-bag",
+  "hammer-wrench": "progress/icons-b/wrench-hammer",
+  hammer: "progress/icons-a/hammer",
+  calendar: "progress/icons-c/calendar",
+  "calendar-spiral": "business/art/icons-b/date-page",
+  team: "progress/icons-c/staff",
+  cart: "business/art/icons-a/cart",
+  chair: "business/art/icons-a/chair",
+  clock: "business/art/icons-a/clock-gold",
+  moon: "business/art/icons-a/moon",
+  "price-tag": "business/art/icons-a/price-tag",
+  "fork-knife": "business/art/icons-b/crossed-cutlery",
+  hourglass: "business/art/icons-b/hourglass",
+  takeout: "business/art/icons-b/takeaway-box",
+  bin: "business/art/icons-b/trash-bin",
+  gamepad: "business/minigames/icon-gamepad",
+  broom: "business/art/icons-b/broom",
+  "ice-cube": "business/art/icons-b/ice-cube",
+  shield: "business/art/icons-b/shield",
+  snowflake: "business/art/icons-b/snowflake",
+  star: "toon/star-gold",
+  salad: "business/art/icons-c/salad",
+  wrench: "progress/icons-b/wrench-hammer",
+  "dusk-city": "progress/icons-a/skyline",
+  sun: "business/art/icons-a/sun",
+  burst: "business/art/icons-a/burst",
+  "raised-hand": "progress/icons-c/hand",
+  // the yellow faces: the guests' painted moods
+  smile: "icons/happy",
+  yum: "icons/happy",
+  relieved: "icons/happy",
+  "heart-eyes": "icons/happy",
+  neutral: "icons/worried",
+  triumph: "icons/frown",
+};
+
 const base = (): string => import.meta.env?.BASE_URL ?? "/";
+
+/** The picture of one icon by its file name: the richer painting when there is one. Every screen that draws an icon by name asks here. */
+export const iconPicture = (name: string): string =>
+  `${base()}${RICHER_PAINTINGS[name] ?? `icons/${name}`}.webp`;
 
 /** The painted picture's URL for an emoji (normalised), or null when it has none yet. */
 export function paintedFor(key: string): string | null {
@@ -137,7 +194,7 @@ export function paintedFor(key: string): string | null {
   const kit = KIT_PAINTINGS[key];
   if (kit) return `${base()}toon/${kit}.webp`;
   const own = ICON_FILES[key];
-  if (own) return `${base()}icons/${own}.webp`;
+  if (own) return iconPicture(own);
   return null;
 }
 

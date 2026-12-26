@@ -149,8 +149,10 @@ async function fresh(n, extra, w = 390, h = 844) {
   }
 }
 async function enter(id, { poster = true } = {}) {
-  await page.waitForSelector(q(`minigame-${id}`), { timeout: 8000 });
-  const upAlready = await page.$(`[data-testid="poster"][data-poster="next-mini-${id}"]`);
+  // on a slow start the game's own poster comes up before the sheet was opened (2026-12-26): then its button is the way in, and there is no card to wait for
+  const own = `[data-testid="poster"][data-poster="next-mini-${id}"]`;
+  await page.waitForSelector(`${q(`minigame-${id}`)}, ${own}`, { timeout: 8000 });
+  const upAlready = await page.$(own);
   if (!(poster && upAlready)) await page.click(q(`minigame-${id}`));
   if (poster) {
     await page.waitForSelector(q("poster-go"), { timeout: 15000 });
@@ -250,8 +252,8 @@ async function sweep(id, testid) {
         path: `${OUT}out/guide-${id}${p > 1 ? "-page2" : ""}-${w}x${h}.png`,
       });
       await page.evaluate(() => document.getAnimations().forEach((a) => a.play()));
-      // a second page is marks or shelf lives; the shelves' one is one more picture (the row that waits)
-      if (!good(g, p === 1 ? 3 : id === "stockroom" ? 1 : 0))
+      // a second page is marks or shelf lives; the shelves' one is one more picture (the row that waits), Dessert Run's is three
+      if (!good(g, p === 1 || id === "dessert-run" ? 3 : id === "stockroom" ? 1 : 0))
         bad.push({ id, p, size: `${w}x${h}`, g });
     }
     await page.setViewport({ width: 390, height: 844, deviceScaleFactor: 1 });

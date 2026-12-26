@@ -14,6 +14,7 @@ import {
   spotCenter,
   type RunState,
 } from "@/game/business/dessertRun";
+import { drawHand, drawLitBlocks, drawMark } from "./dessertRunTeach";
 import { RUN_PALETTE } from "@/game/business/dessertGallery";
 import {
   FEET,
@@ -218,6 +219,7 @@ export function drawRunWide(ctx: CanvasRenderingContext2D, state: RunState, view
   ctx.arc(px, py, WELL_R * SCALE, 0, Math.PI * 2);
   ctx.clip();
   drawMosaic(ctx, state, art, ox, oy, cell);
+  if (view.teach) drawLitBlocks(ctx, view.teach, ox, oy, cell, view.beat);
   const rim = ctx.createRadialGradient(px, py, WELL_R * SCALE - 10, px, py, WELL_R * SCALE);
   rim.addColorStop(0, "rgba(70,35,10,0)");
   rim.addColorStop(1, "rgba(70,35,10,.32)");
@@ -528,7 +530,18 @@ export function drawRunWide(ctx: CanvasRenderingContext2D, state: RunState, view
       }
     }
   }
-  const hintAt = view.hintOn && state.phase === "play" ? hintLane(state) : -1;
+  if (view.teach && state.phase === "play") {
+    view.teach.open.forEach((open, l) => {
+      if (open === null || !state.lanes[l]?.[0]) return;
+      const q = tileRectWide(l, 0, lanes);
+      drawMark(ctx, q.x + 9, q.y + 6, 11, open);
+    });
+    if (view.teach.lane >= 0) {
+      const q = tileRectWide(view.teach.lane, 0, lanes);
+      drawHand(ctx, art?.hand, q.x + q.w * 0.55, q.y + 18 + view.beat * 7, 42);
+    }
+  }
+  const hintAt = !view.teach && view.hintOn && state.phase === "play" ? hintLane(state) : -1;
   if (hintAt >= 0) {
     const q = tileRectWide(hintAt, 0, lanes);
     const b = Math.sin(now / 220) * 3;
@@ -545,14 +558,5 @@ export function drawRunWide(ctx: CanvasRenderingContext2D, state: RunState, view
     ctx.textAlign = "left";
     ctx.strokeText("Tap me", q.x + 30, q.y - 5 + b);
     ctx.fillText("Tap me", q.x + 30, q.y - 5 + b);
-  }
-  if (view.notice) {
-    ctx.fillStyle = "rgba(40,22,10,.88)";
-    rr(ctx, BOX.x + BOX.w / 2 - 130, BOX.y + BOX.h - 40, 260, 30, 15);
-    ctx.fill();
-    ctx.fillStyle = "#fff4d9";
-    ctx.font = `800 15px ${FONT}`;
-    ctx.textAlign = "center";
-    ctx.fillText(view.notice, BOX.x + BOX.w / 2, BOX.y + BOX.h - 19);
   }
 }

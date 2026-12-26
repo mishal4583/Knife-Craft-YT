@@ -15,6 +15,9 @@
 //   D9 a WIDE window (developer 2026-11-20: 1280 x 720, 1917 x 912, a phone on its side 844 x 390) gets the LANDSCAPE board: a 16:9 canvas that fills the window on the Codex
 //      room (no 9:16 stage, no side copies, no "turn your phone" card), 48 px buttons, no sideways scroll; a tap on a waiter's COLUMN sends it and cubes reach the guests;
 //      careless play there still ends in a result card
+//   D12 the instructions on the board (developer 2026-12-26): the line says what to do at the start and changes after a tap, is inside the window, clear of the header and the waiters' tiles, and
+//      12 px or more at every size, upright and wide; the "All 5 spots are busy" words come when every spot is taken
+//   KC_PART=line | play | sizes | wide | picker runs one part (each about a minute); without it everything runs
 // Screenshots: out/dessertrun-*.png. Prints PASS/FAIL per check and exits 1 on any failure.
 import { readFileSync } from "node:fs";
 import {
@@ -97,137 +100,179 @@ async function setSpeed(times) {
     await page.click('[data-testid="dr-speed"]');
 }
 
-// D1
-await open(14);
-const d1 = await page.evaluate(() => {
-  const c = document.querySelector('[data-testid="dr-canvas"]').getBoundingClientRect();
-  return {
-    ratio: Math.round((c.width / c.height) * 1000) / 1000,
-    sw: document.documentElement.scrollWidth,
-    iw: innerWidth,
-    top: Math.round(c.top),
-    bottom: Math.round(c.bottom),
-    ih: innerHeight,
-  };
-});
-const name1 = (await text("dr-name")).replace(/\s+/g, " ").trim();
-check(
-  "D1 Level 14 (RULE CHANGE developer 2026-12-18: Dessert Run opens at 14, was 18): a 9:16 stage inside the phone, the dessert name, nothing served yet, no sideways scroll",
-  Math.abs(d1.ratio - 0.5625) < 0.01 &&
-    d1.sw <= d1.iw &&
-    d1.top >= 0 &&
-    d1.bottom <= d1.ih &&
-    // RULE CHANGE (developer 2026-11-26, the 50-level list from the reference sheets): below the first Dessert Run level the list's first dessert is played.
-    // RULE CHANGE (developer 2026-11-27, the list sorted from the easiest to the toughest): the first dessert is now "Pie" (it was "Biscuit", the first on the reference sheets).
-    /^Pie\s*0\/\d+$/.test(name1) &&
-    (await attr("tier")) === "1",
-  { d1, name1 },
-);
-await shot(page, "dessertrun-start");
-
-// D2
-await laneClick(0);
-await laneClick(1);
-await laneClick(2);
-await sleep(4500);
-const n2 = await served();
-check("D2 a tap on a lane sends a waiter: cubes reach the guests", n2 > 0, { served: n2 });
-await shot(page, "dessertrun-mid");
-
-// D3
-await page.click('[data-testid="dr-pause"]');
-await sleep(300);
-const d3 = {
-  overlay: await page.$('[data-testid="dr-overlay"]').then(Boolean),
-  resume: await page.$('[data-testid="dr-resume"]').then(Boolean),
-  restart: await page.$('[data-testid="dr-restart"]').then(Boolean),
-  leave: await page.$('[data-testid="dr-leave"]').then(Boolean),
+const rowTap = async (lane, lanes = 3) => {
+  const box = await (await page.$('[data-testid="dr-canvas"]')).boundingBox();
+  const w = (400 - 6 * (lanes - 1)) / lanes;
+  const x = 512 + lane * (w + 6) + w / 2;
+  await page.mouse.click(box.x + (x / 960) * box.width, box.y + (305 / 540) * box.height);
 };
-const before = await served();
-await sleep(1500);
-const frozen = (await served()) === before;
-await page.click('[data-testid="dr-resume"]');
-await sleep(300);
-d3.closed = !(await page.$('[data-testid="dr-overlay"]'));
-check(
-  "D3 pause: Resume, Restart and Leave; play stands still, Resume closes the card",
-  d3.overlay && d3.resume && d3.restart && d3.leave && d3.closed && frozen,
-  { ...d3, frozen },
-);
+const PART = process.env.KC_PART || "";
+const part = (name) => !PART || PART === name;
 
-// D4 / D5
-await setSpeed(4);
-let won = false;
-let sawJam = false;
-let tries = 0;
-while (tries < 8 && !won) {
-  tries += 1;
-  const seen = await attr("dessert");
-  const phase = await carelessUntilResult(3);
-  if (phase === "won") {
-    won = true;
-    const d5 = {
-      stars: await page.$('[data-testid="dr-result"]').then(Boolean),
-      next: await page.$('[data-testid="dr-next"]').then(Boolean),
-      leave: await page.$('[data-testid="dr-leave"]').then(Boolean),
-      result: (await text("dr-result")).replace(/\s+/g, " ").trim(),
-    };
-    await shot(page, "dessertrun-win");
-    check(
-      "D5 a winning round shows stars, how many waited, Next dessert and Leave",
-      d5.stars && d5.next && d5.leave && /waiting at once/.test(d5.result),
-      d5,
-    );
-  } else if (phase === "jam") {
-    sawJam = true;
-    await shot(page, "dessertrun-jam");
-    const d4 = {
-      restart: await page.$('[data-testid="dr-restart"]').then(Boolean),
-      leave: await page.$('[data-testid="dr-leave"]').then(Boolean),
-    };
-    // (stale since 2026-12-24: the result card ignores every tap in its first 500 ms, ResultCard TAP_GUARD_MS, so the careless taps cannot press it)
-    await sleep(700);
-    await page.click('[data-testid="dr-restart"]');
-    await sleep(500);
-    const again = {
-      phase: await attr("phase"),
-      served: await served(),
-      dessert: await attr("dessert"),
-    };
-    check(
-      "D4 a jam offers Try again and Leave; Try again is the same plate from the start",
-      d4.restart &&
-        d4.leave &&
-        again.phase === "play" &&
-        again.served === 0 &&
-        again.dessert === seen,
-      { d4, again },
-    );
-    // (2026-11-29: "Try again" is the same plate, so the same careless taps jam it again: eight tries were one try. The next try is another
-    // level's plate; every check is as before.)
-    await open(18 + tries);
-    await setSpeed(4);
-  } else {
-    check("D4 careless play reaches a result", false, { phase });
-    break;
+// D12: what to do next, in words, on the board itself
+if (part("line")) {
+  const seen = [];
+  for (const level of [14, 91]) {
+    await open(level);
+    // one page load a level: each size starts its round again from the pause card, before any tap, so a restart is checked too
+    for (const [w, h] of [
+      [390, 844],
+      [320, 568],
+      [768, 1024],
+      [844, 390],
+      [1520, 760],
+    ]) {
+      await page.setViewport({ width: w, height: h, deviceScaleFactor: 1 });
+      await sleep(400);
+      await page.click('[data-testid="dr-pause"]');
+      await page.waitForSelector('[data-testid="dr-restart"]', { timeout: 4000 });
+      await sleep(200);
+      await page.click('[data-testid="dr-restart"]');
+      await sleep(400);
+      await page.waitForSelector('[data-testid="dr-coach"]', { timeout: 4000 });
+      const at = () =>
+        page.evaluate(() => {
+          const el = document.querySelector('[data-testid="dr-coach"]');
+          const r = el.getBoundingClientRect();
+          const c = document.querySelector('[data-testid="dr-canvas"]').getBoundingClientRect();
+          const wide = c.width > c.height;
+          // the first row of waiters' tiles, and the header
+          const tiles = wide ? c.top + (c.height * 480) / 540 : c.top + (c.height * 770) / 960;
+          const head = document
+            .querySelector('[data-testid="dessert-run-game"] header')
+            .getBoundingClientRect();
+          return {
+            id: el.dataset.line,
+            text: el.textContent.trim(),
+            font: parseFloat(getComputedStyle(el).fontSize),
+            ok:
+              r.left >= 0 &&
+              r.right <= innerWidth &&
+              r.bottom <= innerHeight &&
+              r.top >= head.bottom &&
+              (wide ? r.top >= tiles : r.bottom <= tiles),
+          };
+        });
+      const first = await at();
+      const lanes = level === 91 ? 5 : 3;
+      const tap = (l) => (w > h ? rowTap(l, lanes) : laneClick(l, lanes));
+      await tap(0);
+      await sleep(500);
+      const second = await at();
+      // tap on until every spot is taken (on a busy computer a waiter may be done before the next tap): the line must say so
+      let third = second;
+      for (let i = 1; i < 40 && !["full", "stuck"].includes(third.id); i++) {
+        await tap(i % lanes);
+        if (i >= 4) third = await at();
+      }
+      seen.push({ w, h, level, first, second, third });
+    }
   }
+  const wrong = seen.filter(
+    (s) =>
+      s.first.id !== "start" ||
+      s.second.id === "start" ||
+      !["full", "stuck"].includes(s.third.id) ||
+      [s.first, s.second, s.third].some((x) => !x.ok || x.font < 12),
+  );
+  check(
+    "D12 the line says what to do at the start, after a tap and with every spot taken; readable and clear of the tiles at five sizes, first and last level",
+    !wrong.length,
+    wrong.length ? wrong : seen.slice(0, 1),
+  );
 }
-if (!won) check("D5 some careless round is won", false, { tries });
-if (!sawJam) {
-  // A jam is rare on tier 1; Level 91 (five lanes, the hardest plates) jams often under careless play.
-  await open(91);
+
+if (part("play")) {
+  // D1
+  await open(14);
+  const d1 = await page.evaluate(() => {
+    const c = document.querySelector('[data-testid="dr-canvas"]').getBoundingClientRect();
+    return {
+      ratio: Math.round((c.width / c.height) * 1000) / 1000,
+      sw: document.documentElement.scrollWidth,
+      iw: innerWidth,
+      top: Math.round(c.top),
+      bottom: Math.round(c.bottom),
+      ih: innerHeight,
+    };
+  });
+  const name1 = (await text("dr-name")).replace(/\s+/g, " ").trim();
+  check(
+    "D1 Level 14 (RULE CHANGE developer 2026-12-18: Dessert Run opens at 14, was 18): a 9:16 stage inside the phone, the dessert name, nothing served yet, no sideways scroll",
+    Math.abs(d1.ratio - 0.5625) < 0.01 &&
+      d1.sw <= d1.iw &&
+      d1.top >= 0 &&
+      d1.bottom <= d1.ih &&
+      // RULE CHANGE (developer 2026-11-26, the 50-level list from the reference sheets): below the first Dessert Run level the list's first dessert is played.
+      // RULE CHANGE (developer 2026-11-27, the list sorted from the easiest to the toughest): the first dessert is now "Pie" (it was "Biscuit", the first on the reference sheets).
+      /^Pie\s*0\/\d+$/.test(name1) &&
+      (await attr("tier")) === "1",
+    { d1, name1 },
+  );
+  await shot(page, "dessertrun-start");
+
+  // D2
+  await laneClick(0);
+  await laneClick(1);
+  await laneClick(2);
+  await sleep(4500);
+  const n2 = await served();
+  check("D2 a tap on a lane sends a waiter: cubes reach the guests", n2 > 0, { served: n2 });
+  await shot(page, "dessertrun-mid");
+
+  // D3
+  await page.click('[data-testid="dr-pause"]');
+  await sleep(300);
+  const d3 = {
+    overlay: await page.$('[data-testid="dr-overlay"]').then(Boolean),
+    resume: await page.$('[data-testid="dr-resume"]').then(Boolean),
+    restart: await page.$('[data-testid="dr-restart"]').then(Boolean),
+    leave: await page.$('[data-testid="dr-leave"]').then(Boolean),
+  };
+  const before = await served();
+  await sleep(1500);
+  const frozen = (await served()) === before;
+  await page.click('[data-testid="dr-resume"]');
+  await sleep(300);
+  d3.closed = !(await page.$('[data-testid="dr-overlay"]'));
+  check(
+    "D3 pause: Resume, Restart and Leave; play stands still, Resume closes the card",
+    d3.overlay && d3.resume && d3.restart && d3.leave && d3.closed && frozen,
+    { ...d3, frozen },
+  );
+
+  // D4 / D5
   await setSpeed(4);
-  for (let t = 0; t < 6 && !sawJam; t += 1) {
-    const phase = await carelessUntilResult(5);
-    if (phase === "jam") {
+  let won = false;
+  let sawJam = false;
+  let tries = 0;
+  while (tries < 8 && !won) {
+    tries += 1;
+    const seen = await attr("dessert");
+    const phase = await carelessUntilResult(3);
+    if (phase === "won") {
+      won = true;
+      const d5 = {
+        stars: await page.$('[data-testid="dr-result"]').then(Boolean),
+        next: await page.$('[data-testid="dr-next"]').then(Boolean),
+        leave: await page.$('[data-testid="dr-leave"]').then(Boolean),
+        result: (await text("dr-result")).replace(/\s+/g, " ").trim(),
+      };
+      await shot(page, "dessertrun-win");
+      check(
+        "D5 a winning round shows stars, how many waited, Next dessert and Leave",
+        d5.stars && d5.next && d5.leave && /waiting at once/.test(d5.result),
+        d5,
+      );
+    } else if (phase === "jam") {
       sawJam = true;
       await shot(page, "dessertrun-jam");
       const d4 = {
         restart: await page.$('[data-testid="dr-restart"]').then(Boolean),
         leave: await page.$('[data-testid="dr-leave"]').then(Boolean),
       };
-      // the plate that jammed (a won round before it moves on to the next plate, so the one read at the start may be an older one)
-      const jammedDessert = await attr("dessert");
+      // (stale since 2026-12-24: the result card ignores every tap in its first 500 ms, ResultCard TAP_GUARD_MS, so the careless taps cannot press it)
+      await sleep(700);
       await page.click('[data-testid="dr-restart"]');
       await sleep(500);
       const again = {
@@ -241,236 +286,284 @@ if (!sawJam) {
           d4.leave &&
           again.phase === "play" &&
           again.served === 0 &&
-          again.dessert === jammedDessert,
+          again.dessert === seen,
         { d4, again },
       );
-    } else if (phase === "won") {
-      await page.click('[data-testid="dr-next"]');
-      await sleep(400);
-    } else break;
+      // (2026-11-29: "Try again" is the same plate, so the same careless taps jam it again: eight tries were one try. The next try is another
+      // level's plate; every check is as before.)
+      await open(18 + tries);
+      await setSpeed(4);
+    } else {
+      check("D4 careless play reaches a result", false, { phase });
+      break;
+    }
   }
-  if (!sawJam) check("D4 a careless round at Level 91 jams within six plates", false, {});
+  if (!won) check("D5 some careless round is won", false, { tries });
+  if (!sawJam) {
+    // A jam is rare on tier 1; Level 91 (five lanes, the hardest plates) jams often under careless play.
+    await open(91);
+    await setSpeed(4);
+    for (let t = 0; t < 6 && !sawJam; t += 1) {
+      const phase = await carelessUntilResult(5);
+      if (phase === "jam") {
+        sawJam = true;
+        await shot(page, "dessertrun-jam");
+        const d4 = {
+          restart: await page.$('[data-testid="dr-restart"]').then(Boolean),
+          leave: await page.$('[data-testid="dr-leave"]').then(Boolean),
+        };
+        // the plate that jammed (a won round before it moves on to the next plate, so the one read at the start may be an older one)
+        const jammedDessert = await attr("dessert");
+        await page.click('[data-testid="dr-restart"]');
+        await sleep(500);
+        const again = {
+          phase: await attr("phase"),
+          served: await served(),
+          dessert: await attr("dessert"),
+        };
+        check(
+          "D4 a jam offers Try again and Leave; Try again is the same plate from the start",
+          d4.restart &&
+            d4.leave &&
+            again.phase === "play" &&
+            again.served === 0 &&
+            again.dessert === jammedDessert,
+          { d4, again },
+        );
+      } else if (phase === "won") {
+        await page.click('[data-testid="dr-next"]');
+        await sleep(400);
+      } else break;
+    }
+    if (!sawJam) check("D4 a careless round at Level 91 jams within six plates", false, {});
+  }
 }
 
 // D6
-for (const [w, h] of [
-  [320, 568],
-  [360, 640],
-  [390, 844],
-  [430, 900],
-  [768, 1024],
-]) {
+if (part("sizes"))
   // RULE CHANGE (developer 2026-12-18, Dessert Run opens at 14): the list moved with it. 81 is Mango Mousse, 89 Croquembouche, 72 Grand Dessert, 83 Berry Mousse: the longest names
   // (found cut at 360 and 390 px by a sweep of Levels 14-91; the header now wraps them).
   for (const level of [14, 54, 72, 81, 83, 89, 91]) {
-    await open(level, w, h);
-    const m = await page.evaluate(() => {
-      const c = document.querySelector('[data-testid="dr-canvas"]').getBoundingClientRect();
-      const small = [...document.querySelectorAll('[data-testid="dessert-run-game"] header button')]
-        .map((b) => b.getBoundingClientRect())
-        .filter((r) => r.width < 47.5 || r.height < 47.5).length;
-      const name = document.querySelector('[data-testid="dr-dessert"]');
-      const count = document.querySelector('[data-testid="dr-count"]');
-      const box = name.closest('[data-testid="dr-choose"]').getBoundingClientRect();
-      const cr = count.getBoundingClientRect();
-      return {
-        // the header: the whole name and the count show, in a box no taller than three short lines
-        nameCut: name.scrollWidth > name.clientWidth + 1,
-        countIn: cr.width > 0 && cr.right <= box.right + 0.5 && cr.bottom <= box.bottom + 0.5,
-        boxH: Math.round(box.height),
-        sw: document.documentElement.scrollWidth,
-        iw: innerWidth,
-        small,
-        top: c.top,
-        bottom: c.bottom,
-        left: c.left,
-        right: c.right,
-        ih: innerHeight,
-      };
-    });
-    check(
-      `D6 Level ${level} at ${w} x ${h}: no sideways scroll, 48 px header buttons, the stage inside the screen, the name and count in full`,
-      !m.nameCut &&
-        m.countIn &&
-        m.boxH <= 64 &&
-        m.sw <= m.iw &&
-        m.small === 0 &&
-        m.top >= -1 &&
-        m.bottom <= m.ih + 1 &&
-        m.left >= -1 &&
-        m.right <= m.iw + 1,
-      m,
-    );
-    if (level === 91 && w === 320) await shot(page, "dessertrun-91-320");
+    // one page load a level, then the window takes each size (2026-12-26: 35 loads of the whole game timed out on a busy computer; the 35 checks are the same)
+    await open(level);
+    for (const [w, h] of [
+      [320, 568],
+      [360, 640],
+      [390, 844],
+      [430, 900],
+      [768, 1024],
+    ]) {
+      await page.setViewport({ width: w, height: h, deviceScaleFactor: 1 });
+      await sleep(500);
+      const m = await page.evaluate(() => {
+        const c = document.querySelector('[data-testid="dr-canvas"]').getBoundingClientRect();
+        const small = [
+          ...document.querySelectorAll('[data-testid="dessert-run-game"] header button'),
+        ]
+          .map((b) => b.getBoundingClientRect())
+          .filter((r) => r.width < 47.5 || r.height < 47.5).length;
+        const name = document.querySelector('[data-testid="dr-dessert"]');
+        const count = document.querySelector('[data-testid="dr-count"]');
+        const box = name.closest('[data-testid="dr-choose"]').getBoundingClientRect();
+        const cr = count.getBoundingClientRect();
+        return {
+          // the header: the whole name and the count show, in a box no taller than three short lines
+          nameCut: name.scrollWidth > name.clientWidth + 1,
+          countIn: cr.width > 0 && cr.right <= box.right + 0.5 && cr.bottom <= box.bottom + 0.5,
+          boxH: Math.round(box.height),
+          sw: document.documentElement.scrollWidth,
+          iw: innerWidth,
+          small,
+          top: c.top,
+          bottom: c.bottom,
+          left: c.left,
+          right: c.right,
+          ih: innerHeight,
+        };
+      });
+      check(
+        `D6 Level ${level} at ${w} x ${h}: no sideways scroll, 48 px header buttons, the stage inside the screen, the name and count in full`,
+        !m.nameCut &&
+          m.countIn &&
+          m.boxH <= 64 &&
+          m.sw <= m.iw &&
+          m.small === 0 &&
+          m.top >= -1 &&
+          m.bottom <= m.ih + 1 &&
+          m.left >= -1 &&
+          m.right <= m.iw + 1,
+        m,
+      );
+      if (level === 91 && w === 320) await shot(page, "dessertrun-91-320");
+    }
   }
-}
 
 // D9: the wide windows
 // RULE CHANGE 2026-11-20 (developer's mock-up): on the landscape board a lane is a COLUMN of the cabinet's queue (it was a row): columns start at x 512, 400 wide, 6 apart
-const rowTap = async (lane, lanes = 3) => {
-  const box = await (await page.$('[data-testid="dr-canvas"]')).boundingBox();
-  const w = (400 - 6 * (lanes - 1)) / lanes;
-  const x = 512 + lane * (w + 6) + w / 2;
-  await page.mouse.click(box.x + (x / 960) * box.width, box.y + (305 / 540) * box.height);
-};
-for (const [w, h] of [
-  [1280, 720],
-  [1917, 912],
-  [844, 390],
-]) {
-  await open(20, w, h);
-  const m = await page.evaluate(() => {
-    const c = document.querySelector('[data-testid="dr-canvas"]').getBoundingClientRect();
-    const small = [...document.querySelectorAll('[data-testid="dessert-run-game"] button')]
-      .map((b) => b.getBoundingClientRect())
-      .filter((r) => r.width > 0 && (r.width < 47.5 || r.height < 47.5)).length;
-    const room = document.querySelector('[data-testid="dr-room"]')?.getBoundingClientRect();
-    return {
-      ratio: Math.round((c.width / c.height) * 1000) / 1000,
-      sw: document.documentElement.scrollWidth,
-      iw: innerWidth,
-      small,
-      room: room ? [Math.round(room.width), Math.round(room.height)] : null,
-      sides: !!document.querySelector('[data-testid="stage-sides"]'),
-      card: !!document.querySelector('[data-testid="dr-upright"]'),
-      fills: Math.abs(c.width - innerWidth) < 2 || Math.abs(c.height - innerHeight) < 2,
-    };
-  });
-  check(
-    `D9 Level 20 at ${w} x ${h}: the landscape board (16:9) fills the window on the Codex room, no side copies, no card, 48 px buttons, no sideways scroll`,
-    Math.abs(m.ratio - 1.778) < 0.01 &&
-      m.room?.[0] === w &&
-      m.room?.[1] === h &&
-      !m.sides &&
-      !m.card &&
-      m.fills &&
-      m.small === 0 &&
-      m.sw <= m.iw,
-    m,
-  );
-  if (w === 1917) await shot(page, "dessertrun-wide-1917");
-  await setSpeed(4);
-  for (let l = 0; l < 3; l++) {
-    await rowTap(l);
-    await sleep(150);
+if (part("wide")) {
+  for (const [w, h] of [
+    [1280, 720],
+    [1917, 912],
+    [844, 390],
+  ]) {
+    await open(20, w, h);
+    const m = await page.evaluate(() => {
+      const c = document.querySelector('[data-testid="dr-canvas"]').getBoundingClientRect();
+      const small = [...document.querySelectorAll('[data-testid="dessert-run-game"] button')]
+        .map((b) => b.getBoundingClientRect())
+        .filter((r) => r.width > 0 && (r.width < 47.5 || r.height < 47.5)).length;
+      const room = document.querySelector('[data-testid="dr-room"]')?.getBoundingClientRect();
+      return {
+        ratio: Math.round((c.width / c.height) * 1000) / 1000,
+        sw: document.documentElement.scrollWidth,
+        iw: innerWidth,
+        small,
+        room: room ? [Math.round(room.width), Math.round(room.height)] : null,
+        sides: !!document.querySelector('[data-testid="stage-sides"]'),
+        card: !!document.querySelector('[data-testid="dr-upright"]'),
+        fills: Math.abs(c.width - innerWidth) < 2 || Math.abs(c.height - innerHeight) < 2,
+      };
+    });
+    check(
+      `D9 Level 20 at ${w} x ${h}: the landscape board (16:9) fills the window on the Codex room, no side copies, no card, 48 px buttons, no sideways scroll`,
+      Math.abs(m.ratio - 1.778) < 0.01 &&
+        m.room?.[0] === w &&
+        m.room?.[1] === h &&
+        !m.sides &&
+        !m.card &&
+        m.fills &&
+        m.small === 0 &&
+        m.sw <= m.iw,
+      m,
+    );
+    if (w === 1917) await shot(page, "dessertrun-wide-1917");
+    await setSpeed(4);
+    for (let l = 0; l < 3; l++) {
+      await rowTap(l);
+      await sleep(150);
+    }
+    await sleep(2500);
+    check(
+      `D9 a tap on a waiter's column at ${w} x ${h} sends it: cubes reach the guests`,
+      (await served()) > 0,
+      { served: await served() },
+    );
   }
-  await sleep(2500);
-  check(
-    `D9 a tap on a waiter's column at ${w} x ${h} sends it: cubes reach the guests`,
-    (await served()) > 0,
-    { served: await served() },
-  );
+  await open(20, 1280, 720);
+  await setSpeed(4);
+  const wideStart = Date.now();
+  let widePhase = "play";
+  while (Date.now() - wideStart < 120_000 && widePhase === "play") {
+    for (let l = 0; l < 3; l++) await rowTap(l);
+    await sleep(120);
+    widePhase = await attr("phase");
+  }
+  check("D9 careless play on the landscape board reaches a result card", widePhase !== "play", {
+    widePhase,
+  });
 }
-await open(20, 1280, 720);
-await setSpeed(4);
-const wideStart = Date.now();
-let widePhase = "play";
-while (Date.now() - wideStart < 120_000 && widePhase === "play") {
-  for (let l = 0; l < 3; l++) await rowTap(l);
-  await sleep(120);
-  widePhase = await attr("phase");
-}
-check("D9 careless play on the landscape board reaches a result card", widePhase !== "play", {
-  widePhase,
-});
 
-// D7
-await open(18);
-await page.click('[data-testid="dr-back"]');
-await sleep(800);
-check("D7 Back leaves the game", !(await page.$(GAME)), {});
+if (part("picker")) {
+  // D7
+  await open(18);
+  await page.click('[data-testid="dr-back"]');
+  await sleep(800);
+  check("D7 Back leaves the game", !(await page.$(GAME)), {});
 
-// D11: the dessert picker (developer 2026-11-26). RULE CHANGE (developer 2026-12-18, Dessert Run opens at 14): Level 71 plays dessert 37 (Muffin), 37 open, the rest locked with the level that opens them.
-await open(71);
-await laneClick(0, 5);
-await sleep(600);
-await page.click('[data-testid="dr-choose"]');
-await sleep(500);
-const picker = await page.evaluate(() => {
-  const tiles = [...document.querySelectorAll('[data-testid^="dr-picker-tile-"]')];
-  return {
-    tiles: tiles.length,
-    open: tiles.filter((b) => !b.disabled).length,
-    current: tiles.find((b) => b.getAttribute("aria-current"))?.dataset.testid,
-    locked40: document.querySelector('[data-testid="dr-picker-tile-40"]')?.textContent,
-  };
-});
-const paused0 = await served();
-await sleep(1500);
-const heldStill = (await served()) === paused0;
-await shot(page, "dessertrun-picker");
-await page.click('[data-testid="dr-picker-tile-12"]');
-await sleep(600);
-const chosen = {
-  dessert: await attr("dessert"),
-  served: await served(),
-  phase: await attr("phase"),
-  name: await text("dr-dessert"),
-  closed: !(await page.$('[data-testid="dr-picker"]')),
-};
-await page.click('[data-testid="dr-pause"]');
-await sleep(300);
-await page.click('[data-testid="dr-levels"]');
-await sleep(300);
-const fromCard = !!(await page.$('[data-testid="dr-picker"]'));
-await page.click('[data-testid="dr-picker-close"]');
-await sleep(300);
-check(
-  "D11 the dessert picker: 50 tiles, those up to the player's own open, the round waits; choosing an earlier one plays it; the pause card opens it too",
-  picker.tiles === 50 &&
-    picker.open === 37 &&
-    picker.current === "dr-picker-tile-37" &&
-    /after the next service|in \d+ services/.test(picker.locked40) &&
-    heldStill &&
-    // (dessert 12 of the sorted list)
-    chosen.dessert === "eclair" &&
-    chosen.served === 0 &&
-    chosen.phase === "play" &&
-    chosen.name.trim() === "Eclair" &&
-    chosen.closed &&
-    fromCard &&
-    !(await page.$('[data-testid="dr-picker"]')),
-  { picker, heldStill, chosen, fromCard },
-);
-for (const [w, h] of [
-  [320, 568],
-  [390, 844],
-  [768, 1024],
-  [844, 390],
-  [1280, 720],
-]) {
-  await open(91, w, h);
+  // D11: the dessert picker (developer 2026-11-26). RULE CHANGE (developer 2026-12-18, Dessert Run opens at 14): Level 71 plays dessert 37 (Muffin), 37 open, the rest locked with the level that opens them.
+  await open(71);
+  await laneClick(0, 5);
+  await sleep(600);
   await page.click('[data-testid="dr-choose"]');
   await sleep(500);
-  const fit = await page.evaluate(() => {
-    const panel = document
-      .querySelector('[data-testid="dr-picker"] section')
-      .getBoundingClientRect();
-    const tiles = [...document.querySelectorAll('[data-testid^="dr-picker-tile-"]')].map((b) =>
-      b.getBoundingClientRect(),
-    );
-    const close = document.querySelector('[data-testid="dr-picker-close"]').getBoundingClientRect();
-    const list = document.querySelector('[data-testid="dr-picker"] ul');
+  const picker = await page.evaluate(() => {
+    const tiles = [...document.querySelectorAll('[data-testid^="dr-picker-tile-"]')];
     return {
-      inside:
-        panel.top >= -1 &&
-        panel.bottom <= innerHeight + 1 &&
-        panel.left >= -1 &&
-        panel.right <= innerWidth + 1,
-      smallTiles: tiles.filter((r) => r.width < 47.5 || r.height < 47.5).length,
-      close: Math.round(Math.min(close.width, close.height)),
-      sideways:
-        list.scrollWidth > list.clientWidth + 1 ||
-        document.documentElement.scrollWidth > innerWidth,
-      shown: tiles.filter((r) => r.bottom > panel.top && r.top < panel.bottom).length,
+      tiles: tiles.length,
+      open: tiles.filter((b) => !b.disabled).length,
+      current: tiles.find((b) => b.getAttribute("aria-current"))?.dataset.testid,
+      locked40: document.querySelector('[data-testid="dr-picker-tile-40"]')?.textContent,
     };
   });
+  const paused0 = await served();
+  await sleep(1500);
+  const heldStill = (await served()) === paused0;
+  await shot(page, "dessertrun-picker");
+  await page.click('[data-testid="dr-picker-tile-12"]');
+  await sleep(600);
+  const chosen = {
+    dessert: await attr("dessert"),
+    served: await served(),
+    phase: await attr("phase"),
+    name: await text("dr-dessert"),
+    closed: !(await page.$('[data-testid="dr-picker"]')),
+  };
+  await page.click('[data-testid="dr-pause"]');
+  await sleep(300);
+  await page.click('[data-testid="dr-levels"]');
+  await sleep(300);
+  const fromCard = !!(await page.$('[data-testid="dr-picker"]'));
+  await page.click('[data-testid="dr-picker-close"]');
+  await sleep(300);
   check(
-    `D11 the picker at ${w} x ${h}: inside the screen, 48 px tiles and close, no sideways scroll`,
-    fit.inside && fit.smallTiles === 0 && fit.close >= 47 && !fit.sideways && fit.shown >= 6,
-    fit,
+    "D11 the dessert picker: 50 tiles, those up to the player's own open, the round waits; choosing an earlier one plays it; the pause card opens it too",
+    picker.tiles === 50 &&
+      picker.open === 37 &&
+      picker.current === "dr-picker-tile-37" &&
+      /after the next service|in \d+ services/.test(picker.locked40) &&
+      heldStill &&
+      // (dessert 12 of the sorted list)
+      chosen.dessert === "eclair" &&
+      chosen.served === 0 &&
+      chosen.phase === "play" &&
+      chosen.name.trim() === "Eclair" &&
+      chosen.closed &&
+      fromCard &&
+      !(await page.$('[data-testid="dr-picker"]')),
+    { picker, heldStill, chosen, fromCard },
   );
-  if (w === 844 || w === 320) await shot(page, `dessertrun-picker-${w}`);
+  for (const [w, h] of [
+    [320, 568],
+    [390, 844],
+    [768, 1024],
+    [844, 390],
+    [1280, 720],
+  ]) {
+    await open(91, w, h);
+    await page.click('[data-testid="dr-choose"]');
+    await sleep(500);
+    const fit = await page.evaluate(() => {
+      const panel = document
+        .querySelector('[data-testid="dr-picker"] section')
+        .getBoundingClientRect();
+      const tiles = [...document.querySelectorAll('[data-testid^="dr-picker-tile-"]')].map((b) =>
+        b.getBoundingClientRect(),
+      );
+      const close = document
+        .querySelector('[data-testid="dr-picker-close"]')
+        .getBoundingClientRect();
+      const list = document.querySelector('[data-testid="dr-picker"] ul');
+      return {
+        inside:
+          panel.top >= -1 &&
+          panel.bottom <= innerHeight + 1 &&
+          panel.left >= -1 &&
+          panel.right <= innerWidth + 1,
+        smallTiles: tiles.filter((r) => r.width < 47.5 || r.height < 47.5).length,
+        close: Math.round(Math.min(close.width, close.height)),
+        sideways:
+          list.scrollWidth > list.clientWidth + 1 ||
+          document.documentElement.scrollWidth > innerWidth,
+        shown: tiles.filter((r) => r.bottom > panel.top && r.top < panel.bottom).length,
+      };
+    });
+    check(
+      `D11 the picker at ${w} x ${h}: inside the screen, 48 px tiles and close, no sideways scroll`,
+      fit.inside && fit.smallTiles === 0 && fit.close >= 47 && !fit.sideways && fit.shown >= 6,
+      fit,
+    );
+    if (w === 844 || w === 320) await shot(page, `dessertrun-picker-${w}`);
+  }
 }
 
 // D10: the pictures themselves, as the browser decodes them

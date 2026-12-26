@@ -1,4 +1,6 @@
 import { cn } from "@/lib/utils";
+import { SupplyIcon } from "@/components/kc/common/SupplyIcon";
+import { CheckRow, RestockButton } from "./CheckRow";
 import type { BottleView } from "@/game/restaurant/serviceSupplies";
 
 const NAME: Record<BottleView["id"], string> = {
@@ -23,25 +25,49 @@ export function SupplyBottle({
   compact = false,
 }: {
   bottle: BottleView;
-  /** The Pre-Service Check's card-row look (smaller type, a tinted card). */
+  /** The Pre-Service Check's own row (CheckRow). */
   compact?: boolean;
   /** What one use is: "wash" (dish soap: one wash-up) or "closing" (cleaning liquid). */
   per: string;
   onRestock?: () => void;
 }) {
   const level = Math.round(bottle.openPct);
+  const left = `~${bottle.servicesLeft} ${
+    bottle.servicesLeft === 1 ? per : `${per}${per.endsWith("sh") ? "es" : "s"}`
+  }`;
+  if (compact)
+    return (
+      <CheckRow
+        as="div"
+        status={bottle.status === "ok" ? "ok" : bottle.status === "empty" ? "missing" : "warning"}
+        data-bottle={bottle.id}
+        data-bottle-status={bottle.status}
+        pic={<SupplyIcon id={bottle.id} fallback="🧴" />}
+        name={NAME[bottle.id]}
+        // sealed bottles in store: a full bar that counts them ("0 %" beside a tick read as empty)
+        bar={
+          bottle.spare > 0
+            ? {
+                value: 1,
+                label: `${bottle.spare + (level > 0 ? 1 : 0)} bottle${bottle.spare + (level > 0 ? 1 : 0) === 1 ? "" : "s"}`,
+              }
+            : { value: level / 100, label: `${level}%` }
+        }
+        sub={
+          bottle.status === "empty"
+            ? "⛔ Empty"
+            : `${bottle.status === "low" ? "⚠️ Low · " : ""}${left} left`
+        }
+        action={
+          onRestock && bottle.status !== "ok" ? (
+            <RestockButton onClick={onRestock}>Restock</RestockButton>
+          ) : null
+        }
+      />
+    );
   return (
     <div
-      className={cn(
-        "flex min-h-12 items-center gap-3 py-1.5",
-        compact && "gap-2 rounded-xl border px-2",
-        compact &&
-          (bottle.status === "ok"
-            ? "border-olive/10 bg-ivory/65"
-            : bottle.status === "empty"
-              ? "border-tomato/20 bg-tomato/5"
-              : "border-gold/25 bg-gold/5"),
-      )}
+      className="flex min-h-12 items-center gap-3 py-1.5"
       data-bottle={bottle.id}
       data-bottle-status={bottle.status}
     >
@@ -55,38 +81,27 @@ export function SupplyBottle({
         </div>
       </div>
       <div className="min-w-0 flex-1">
-        <p
-          className={cn(
-            "font-ui text-walnut-dark",
-            compact ? "text-[12.5px] font-extrabold leading-tight" : "text-[14.5px] font-bold",
-          )}
-        >
+        <p className="font-ui text-[14.5px] font-bold text-walnut-dark">
           {NAME[bottle.id]} — {level}%{bottle.spare > 0 ? ` + ${bottle.spare} spare` : ""}
         </p>
         <p
           className={cn(
-            "font-ui",
-            compact ? "text-[10.5px] leading-tight" : "text-[12.5px]",
+            "font-ui text-[12.5px]",
             bottle.status === "ok" ? "text-walnut/90" : "text-brick",
           )}
         >
           {bottle.status === "empty"
             ? `⛔ Empty — buy another bottle`
-            : `${bottle.status === "low" ? "⚠️ Low · " : ""}~${bottle.servicesLeft} ${
-                bottle.servicesLeft === 1 ? per : `${per}${per.endsWith("sh") ? "es" : "s"}`
-              } remaining`}
+            : `${bottle.status === "low" ? "⚠️ Low · " : ""}${left} remaining`}
         </p>
       </div>
       {onRestock && bottle.status !== "ok" ? (
         <button
           type="button"
           onClick={onRestock}
-          className={cn(
-            "press min-h-12 shrink-0 rounded-full border-2 border-[#b9740f] bg-[linear-gradient(180deg,#ffe17a,#f4b02a)] font-ui font-extrabold text-[#4a2610] shadow-[0_3px_0_#b9740f]",
-            compact ? "px-2.5 text-[11px]" : "px-3 text-[13.5px]",
-          )}
+          className="press min-h-12 shrink-0 rounded-full border-2 border-[#b9740f] bg-[linear-gradient(180deg,#ffe17a,#f4b02a)] px-3 font-ui text-[13.5px] font-extrabold text-[#4a2610] shadow-[0_3px_0_#b9740f]"
         >
-          {compact ? "🛒 Restock" : "Restock →"}
+          Restock →
         </button>
       ) : null}
     </div>

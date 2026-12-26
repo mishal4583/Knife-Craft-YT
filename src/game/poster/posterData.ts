@@ -151,7 +151,7 @@ const MINI_GAME_LINES: Record<MiniGameId, string> = {
   stockroom: "Put every supply on its right shelf.",
   "fridge-check": "Spot the fresh food. Clear out what is off.",
   "car-park": "Clear the cars out. Three honks, start over.",
-  "dessert-run": "Tap a lane to serve the guest waiting there.",
+  "dessert-run": "Send waiters to carry the dessert away.",
   "kitchen-dispatch": "Unload the crates before the clock runs out.",
 };
 

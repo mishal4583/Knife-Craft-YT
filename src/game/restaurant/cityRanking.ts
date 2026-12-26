@@ -303,7 +303,7 @@ const RIVAL_LIST: readonly Rival[] = [
     cuisine: "Grand brasserie",
     district: "Old Market",
   },
-  { id: "aurora", name: "Aurora", emoji: "✨", cuisine: "Tasting menu", district: "Hillside" },
+  { id: "aurora", name: "Aurora", emoji: "🌟", cuisine: "Tasting menu", district: "Hillside" },
   {
     id: "the-crown-kitchen",
     name: "The Crown Kitchen",

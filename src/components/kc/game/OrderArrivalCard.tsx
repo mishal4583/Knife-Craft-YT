@@ -1,3 +1,4 @@
+import { DishPic } from "../common/DishPic";
 import type { CSSProperties, ReactNode } from "react";
 import "./orderCard.css";
 
@@ -224,7 +225,13 @@ export function OrderArrivalCard({
         <Corner className="oc-corner--bl" />
         <Corner className="oc-corner--br" />
         <div className="oc-dishrow">
-          <span className="oc-ico">{dish.emoji}</span>
+          <span className="oc-ico">
+            <DishPic
+              recipeId={dish.id ?? ""}
+              emoji={dish.emoji}
+              className="!h-[1.35em] !w-[1.35em]"
+            />
+          </span>
           <h2 className="oc-name" data-testid="order-card-dish">
             {dish.name}
           </h2>

@@ -183,7 +183,7 @@ export function BusinessMenu({
         ) : null}
         {restaurant && !chooses && pool.length > 0 ? (
           <p className="mt-1 font-hand text-[15px] leading-snug text-walnut/90">
-            ✨ New dishes go straight on · 🎛️ you choose {u.when(MENU_CHOICE_LEVEL)}
+            🌟 New dishes go straight on · 🎛️ you choose {u.when(MENU_CHOICE_LEVEL)}
           </p>
         ) : null}
         <div className="mt-1.5 flex flex-wrap items-center gap-1.5">

@@ -63,7 +63,7 @@ export function restaurantNewsAt(levelNumber: number): RestaurantNews {
     ...RESTAURANT_SYSTEMS.filter((s) => soon(s.firstLevel)).map((s) => ({
       level: s.firstLevel,
       text: `${s.title}: ${s.covers}`,
-      short: `✨ ${s.title}`,
+      short: `🌟 ${s.title}`,
     })),
     ...CUISINES.filter((c) => soon(c.firstLevel)).map((c) => ({
       level: c.firstLevel,

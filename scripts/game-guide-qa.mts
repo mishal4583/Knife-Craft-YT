@@ -261,7 +261,14 @@ const festScenes = read(K + "festival/FestivalGuideScenes.tsx");
   for (const m of scenes.matchAll(/<(?:Crate|Door) pic="(\w+)"/g))
     names.add(`business/cratedispatch/ingredient-${m[1]}`);
   for (const m of scenes.matchAll(/<Dated pic="(\w+)"/g)) names.add(`business/ingredients/${m[1]}`);
-  for (const w of ["gold", "red", "cream"]) names.add(`howto/waiter-${w}`);
+  // (2026-12-26: Dessert Run's guide shows the first plate's own waiters now; their names are read from the pictures instead of a fixed list of three)
+  const waiters = [...scenes.matchAll(/<Tile who="(\w+)"/g)].map((m) => m[1]!);
+  for (const w of waiters) names.add(`howto/waiter-${w}`);
+  assert(
+    new Set(waiters).size === 3 && /<Pie [^>]*tiles="lit"/.test(scenes),
+    "U5: Dessert Run's guide shows the first plate itself and three of its waiters",
+    waiters,
+  );
   const lost = [...names].filter((n) => !has(`public/${n}.webp`));
   assert(
     names.size > 45 && !lost.length,

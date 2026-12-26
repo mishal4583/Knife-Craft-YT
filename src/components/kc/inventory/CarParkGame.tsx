@@ -272,18 +272,13 @@ export function CarParkGame({
       className="relative flex h-full min-h-0 w-full flex-col overflow-hidden bg-[#46372c] text-[#442716] land:grid land:grid-cols-[1fr_1.5fr_1fr] land:grid-rows-[auto_auto_1fr]"
       data-testid="car-park-game"
     >
-      {/* The repainted lot (kit sheet S7, 2026-12-23); the earlier painting stays as the fallback. */}
+      {/* The grey street, never a walled lot (developer 2026-12-26: "use the previous background image itself"): cars drive off on every side. */}
       <img
-        src={`${import.meta.env.BASE_URL}toon/scenes/carpark-${wide ? "wide" : "tall"}.webp`}
+        data-testid="carpark-room"
+        src={wide ? landscapeGameArt("car-park") : art("car-park-backdrop")}
         alt=""
         draggable={false}
         className="absolute inset-0 h-full w-full object-cover"
-        onError={(e) => {
-          const el = e.currentTarget;
-          if (el.dataset["fell"]) return;
-          el.dataset["fell"] = "1";
-          el.src = wide ? landscapeGameArt("car-park") : art("car-park-backdrop");
-        }}
       />
       <div className="absolute inset-0 bg-gradient-to-b from-[#2e2113]/25 via-transparent to-[#2e2113]/35" />
       {/* A phone on its side (developer 2026-11-18): the title and the patience on the left, the lot as tall as the screen in the middle, the tow on the right. */}
@@ -423,7 +418,7 @@ export function CarParkGame({
             {hintId && phase === "playing" ? (
               <div className="pointer-events-none absolute inset-x-0 bottom-1 z-20 text-center">
                 <span className="rounded-full bg-[#fff3d9] px-3 py-1 text-xs font-bold shadow">
-                  ✨ Tap the glowing car
+                  🌟 Tap the glowing car
                 </span>
               </div>
             ) : null}
@@ -471,7 +466,7 @@ export function CarParkGame({
             </span>
           </button>
           <span className="rounded-xl border border-[#c49a61]/50 px-3 py-2 text-xs font-bold">
-            {honks === 0 ? "✨ Clean run" : `${honks}/3 honks`}
+            {honks === 0 ? "🌟 Clean run" : `${honks}/3 honks`}
           </span>
         </div>
         <p className="mt-1 text-center text-[11px] font-semibold text-[#68492d]">

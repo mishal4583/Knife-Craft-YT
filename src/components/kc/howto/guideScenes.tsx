@@ -516,15 +516,38 @@ const kitchenDispatch = [
 
 /* ---------- Dessert Run ---------- */
 
-const Plate = ({ x, y, w }: { x: number; y: number; w: number }) => (
+/** The first plate as the board shows it: the pie, and round it the plate's own tiles, which are blocks too. */
+const Pie = ({ x, y, w, tiles }: { x: number; y: number; w: number; tiles?: "lit" | "gone" }) => (
   <>
     <P src={run("plate")} x={x} y={y} w={w} />
-    <P src="howto/tart-inside" x={x} y={y} w={w * 0.68} />
+    {/* the well is 25.93 blocks of the picture's 28 across, and 0.77 of the plate's width */}
+    <P
+      src="howto/pie-tiles"
+      x={x}
+      y={y}
+      w={w * 0.832}
+      {...(tiles === "gone" ? { a: "gone" } : {})}
+    />
+    {tiles === "lit" ? <P src="howto/pie-lit" x={x} y={y} w={w * 0.832} a="glow" /> : null}
+    <P src="howto/pie-blocks" x={x} y={y} w={w * 0.832} />
   </>
 );
-const TILE = { gold: "#e2a02c", red: "#cf3a33", cream: "#d9bd92" } as const;
-const Tile = ({ who, x }: { who: keyof typeof TILE; x: number }) => (
-  <P x={x} y={56.5} w={30} h={20}>
+const TILE = { brown: "#c65502", sand: "#b98a56", yellow: "#ffd953" } as const;
+/** A waiter's tile from the queue, with the number of blocks they take. */
+const Tile = ({
+  who,
+  n,
+  x,
+  y = 56.5,
+  w = 30,
+}: {
+  who: keyof typeof TILE;
+  n: number;
+  x: number;
+  y?: number;
+  w?: number;
+}) => (
+  <P x={x} y={y} w={w} h={w * 0.6}>
     <span
       style={{
         position: "relative",
@@ -534,31 +557,47 @@ const Tile = ({ who, x }: { who: keyof typeof TILE; x: number }) => (
         border: "0.9cqw solid #5a2a08",
         borderRadius: "4cqw",
         boxSizing: "border-box",
-        background: TILE[who],
+        background:
+          who === "sand"
+            ? `repeating-linear-gradient(90deg, transparent 0 2.4cqw, #d9b78c 2.4cqw 2.9cqw), repeating-linear-gradient(transparent 0 2.4cqw, #d9b78c 2.4cqw 2.9cqw), ${TILE.sand}`
+            : TILE[who],
       }}
     >
       <img
         src={pub(`howto/waiter-${who}`)}
         alt=""
         draggable={false}
-        style={{ position: "absolute", left: "-8%", top: "4%", width: "116%" }}
+        style={{ position: "absolute", left: "-16%", top: "2%", width: "92%" }}
       />
+      <b
+        style={{
+          position: "absolute",
+          right: "8%",
+          top: "22%",
+          fontSize: `${w * 0.34}cqw`,
+          fontWeight: 400,
+          lineHeight: 1,
+          color: "#fff",
+          WebkitTextStroke: "0.16em #4a2008",
+          paintOrder: "stroke fill",
+        }}
+      >
+        {n}
+      </b>
     </span>
   </P>
 );
 const dessertRun = [
   <Scene key="1" bg={WARM}>
-    <Plate x={50} y={22} w={44} />
-    <P src="howto/tart-crust" x={50} y={22} w={30} a="glow" />
-    <Tile who="red" x={17} />
-    <Tile who="gold" x={50} />
-    <Tile who="cream" x={83} />
-    <Hand x={57} y={55} />
+    <Pie x={50} y={22} w={43} tiles="lit" />
+    <Tile who="brown" n={4} x={17} />
+    <Tile who="sand" n={13} x={50} />
+    <Tile who="yellow" n={6} x={83} />
+    <Hand x={44} y={57} />
   </Scene>,
   <Scene key="2" bg={WARM}>
-    <Plate x={27} y={33} w={52} />
-    <P src="howto/tart-crust" x={27} y={33} w={35.4} a="gone" />
-    <P src="howto/waiter-run-gold" x={51} y={38} w={34} a="go" dx={14} />
+    <Pie x={29} y={33} w={56} tiles="gone" />
+    <P src="howto/waiter-run-sand" x={54} y={40} w={32} a="go" dx={13} />
     <P src="festival/people/elderly-woman-happy" x={86} y={43} w={33} />
   </Scene>,
   <Scene key="3" bg={WARM}>
@@ -580,6 +619,82 @@ const dessertRun = [
     <Cross x={84} y={17} w={22} a="glow" />
   </Scene>,
 ];
+
+/** One rule of the second page: a small picture of the board, a tick, a cross or a number, and a few words. */
+const RunRule = ({
+  look,
+  title,
+  words,
+  children,
+}: {
+  look: "go" | "no" | "info";
+  title: string;
+  words: string;
+  children: ReactNode;
+}) => (
+  <section
+    className={`grid grid-cols-[42%_1fr] items-center gap-3 rounded-3xl border-[3px] p-[min(10px,1.4cqh)] text-left land:grid-cols-1 land:gap-1.5 land:text-center ${
+      look === "go"
+        ? "border-[#6fb04a] bg-[#f2f8e4]"
+        : look === "no"
+          ? "border-[#e8604a] bg-[#fdf3df]"
+          : "border-[#f1c45a] bg-[#fdf3df]"
+    }`}
+  >
+    <div>{children}</div>
+    <div>
+      <h3
+        className={`text-[clamp(19px,2.9cqh,24px)] leading-tight ${look === "go" ? "text-[#2f6b1f]" : look === "no" ? "text-[#a3281b]" : "text-walnut-dark"}`}
+      >
+        {title}
+      </h3>
+      <p className="mt-0.5 text-[clamp(14px,2.1cqh,18px)] leading-tight text-walnut-dark">
+        {words}
+      </p>
+    </div>
+  </section>
+);
+/** Dessert Run's second page: which waiter to tap, which to leave, and what the number means. */
+export const RunRules = () => (
+  <div
+    className="grid gap-[1.8cqh] land:grid-flow-col land:auto-cols-fr land:gap-[1.6cqw]"
+    data-testid="dr-rules"
+  >
+    <RunRule look="go" title="Tap now" words="Their colour is on the edge">
+      <Scene bg={WARM}>
+        <Pie x={32} y={34} w={56} tiles="lit" />
+        <Tile who="sand" n={13} x={79} y={34} w={36} />
+        <P src="toon/tick" x={90} y={16} w={18} />
+      </Scene>
+    </RunRule>
+    <RunRule look="no" title="Not yet" words="Their colour is still covered">
+      <Scene bg={WARM}>
+        <Pie x={32} y={34} w={56} />
+        <Tile who="yellow" n={6} x={79} y={34} w={36} />
+        <P src="toon/cross" x={90} y={16} w={18} />
+      </Scene>
+    </RunRule>
+    <RunRule look="info" title="The number" words="How many blocks they take">
+      <Scene bg={WARM}>
+        <Tile who="brown" n={4} x={28} y={34} w={44} />
+        {[0, 1, 2, 3].map((i) => (
+          <P key={i} x={65 + (i % 2) * 18} y={25 + (i >> 1) * 18} w={15} h={15}>
+            <span
+              style={{
+                display: "block",
+                height: "100%",
+                boxSizing: "border-box",
+                border: "0.8cqw solid #5a2a08",
+                borderRadius: "1.6cqw",
+                background: "linear-gradient(#e27a2c, #c65502 45%, #9d4302)",
+              }}
+            />
+          </P>
+        ))}
+      </Scene>
+    </RunRule>
+  </div>
+);
 
 /* ---------- Dishwashing ---------- */
 

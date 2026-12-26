@@ -18,6 +18,7 @@ import {
   starsForPeakWaiting,
   stepRun,
   tapLane,
+  hexOf,
   canSendWaitersBack,
   sendWaitersBack,
   type RunState,
@@ -28,6 +29,8 @@ import { fitCard } from "@/components/kc/common/useFitScale";
 import { ToonDlgButton, ToonPause } from "@/components/kc/toon/ToonDialog";
 import { NO_GAME_ADS, PASS_AFTER_TRIES, keepGoingDue, type GameAdsApi } from "@/game/ads/gameAds";
 import { drawRun, laneAt, type DrawView } from "./dessertRunDraw";
+import { coachLine, type CoachLine } from "@/game/business/dessertCoach";
+import { teachView, type TeachView } from "./dessertRunTeach";
 import { RUN_WIDE, drawRunWide, laneAtWide } from "./dessertRunWide";
 import { artUrl, loadRunArt, type RunArt } from "./dessertRunArt";
 import { PortraitOnly } from "@/components/kc/game/PortraitOnly";
@@ -36,6 +39,7 @@ import { landscapeGameArt } from "@/game/landscapeArt";
 import { guideDue } from "@/game/howto/gameGuides";
 import { GameGuide } from "../howto/GameGuide";
 import { HelpDisc } from "../howto/HelpDisc";
+import { RunRules } from "../howto/guideScenes";
 
 /** A round button or the header pill painted by the night cafe's pictures. */
 const skin = (name: string) => ({
@@ -44,7 +48,9 @@ const skin = (name: string) => ({
   backgroundRepeat: "no-repeat",
 });
 const SPEEDS = [1, 2, 4] as const;
-const NOTICE_MS = 1400;
+/** How often the line on the board is worked out, and how long one stays before a calmer one may take its place. */
+const COACH_MS = 120;
+const LINE_HOLD_MS = 1300;
 const SHAKE_S = 0.4;
 
 type Phase = "play" | "won" | "jam";
@@ -134,9 +140,19 @@ export function DessertRunGame({
     pressedLane: null as number | null,
     hintOn: true,
     shake: [] as Array<{ lane: number; t: number }>,
-    notice: "",
-    noticeUntil: 0,
+    /** The first plate's help is on: decided when the round is dealt, so it does not vanish in the middle of one. */
+    teaching: false,
+    teach: null as TeachView | null,
+    /** Waiters sent this round, and the seconds since the last. */
+    sent: 0,
+    idle: 0,
+    /** The line now on the board; emptied with each new round, so a restart always says its first line again. */
+    shown: { key: "", at: -Infinity, sent: -1 },
   });
+  /** What to do next, in one line, at every level (business/dessertCoach.ts). */
+  const [line, setLine] = useState<(CoachLine & { hex: string | null }) | null>(null);
+  const saveRef = useRef(save);
+  saveRef.current = save;
   const artRef = useRef<RunArt | null>(null);
   const speedRef = useRef<number>(speed);
   const pausedRef = useRef(false);
@@ -156,7 +172,12 @@ export function DessertRunGame({
     view.pressedLane = null;
     view.hintOn = true;
     view.shake = [];
-    view.notice = "";
+    view.teaching = guideDue(saveRef.current, "dessert-run");
+    view.teach = null;
+    view.sent = 0;
+    view.idle = 0;
+    view.shown = { key: "", at: -Infinity, sent: -1 };
+    setLine(null);
     setPhase("play");
     setDelivered(0);
     setPaused(false);
@@ -181,6 +202,8 @@ export function DessertRunGame({
     let heard = { cubes: -1, delivered: 0, served: 0 };
     // While paused or when the round is over nothing moves: repaint at about ten frames a second instead of every frame (it keeps the guests' bob).
     let lastDraw = -Infinity;
+    const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    let coachedAt = -Infinity;
     const loop = (now: number) => {
       const dt = Math.min(0.1, (now - last) / 1000);
       last = now;
@@ -197,7 +220,21 @@ export function DessertRunGame({
           for (const s of view.shake) s.t += dt;
           view.shake = view.shake.filter((s) => s.t < SHAKE_S);
         }
-        if (view.notice && now > view.noticeUntil) view.notice = "";
+        if (!pausedRef.current) view.idle += dt;
+        if (now - coachedAt >= COACH_MS && state.phase === "play") {
+          coachedAt = now;
+          view.teach = view.teaching ? teachView(state, view.sent, view.idle) : null;
+          const says = coachLine(state, view.sent, view.teaching);
+          const key = `${says.id}|${says.k ?? ""}|${says.text}`;
+          // a line stays long enough to be read; a tap or a warning may replace it at once
+          if (
+            key !== view.shown.key &&
+            (says.warn || view.sent !== view.shown.sent || now - view.shown.at >= LINE_HOLD_MS)
+          ) {
+            view.shown = { key, at: now, sent: view.sent };
+            setLine({ ...says, hex: says.k === undefined ? null : hexOf(state, says.k) });
+          }
+        }
         if (!pausedRef.current) {
           let cubes = 0;
           for (let i = 0; i < state.grid.length; i++) if (state.grid[i]! >= 0) cubes++;
@@ -236,7 +273,8 @@ export function DessertRunGame({
           hoverLane: view.hoverLane,
           hintOn: view.hintOn,
           shake: view.shake,
-          notice: view.notice,
+          teach: view.teach,
+          beat: still ? 0.5 : 0.5 + 0.5 * Math.sin(now / 260),
           art: artRef.current,
         };
         (wide ? drawRunWide : drawRun)(ctx, state, drawView);
@@ -270,12 +308,6 @@ export function DessertRunGame({
     [stagePoint, wide],
   );
 
-  const say = (text: string) => {
-    const view = viewRef.current;
-    view.notice = text;
-    view.noticeUntil = performance.now() + NOTICE_MS;
-  };
-
   const onDown = (e: React.PointerEvent<HTMLCanvasElement>) => {
     const state = stateRef.current;
     if (!state || state.phase !== "play" || pausedRef.current) return;
@@ -300,11 +332,13 @@ export function DessertRunGame({
       const result = tapLane(state, lane);
       if (result === "sent") {
         view.hintOn = false;
+        view.sent += 1;
+        view.idle = 0;
         AudioManager.playSfx("runSend");
       } else if (result === "full") {
         AudioManager.playSfx("sortWrong");
         view.shake.push({ lane, t: 0 });
-        say("All five spots are busy");
+        // the line under the tables already says that every spot is busy
       }
     }
     view.pressedLane = null;
@@ -451,6 +485,30 @@ export function DessertRunGame({
           </button>
         </header>
 
+        {phase === "play" && line && !guide ? (
+          // between the tables and the spots; on the wide board under the cabinet. It never takes a tap.
+          <p
+            data-testid="dr-coach"
+            data-line={line.id}
+            role="status"
+            className={`pointer-events-none absolute z-10 flex -translate-x-1/2 -translate-y-1/2 items-center gap-1.5 whitespace-nowrap rounded-full border-2 px-3 py-0.5 leading-tight shadow-[0_2px_0_#5a2a08] [font-family:var(--font-display)] ${wide ? "text-[clamp(13px,1.75cqw,22px)]" : "text-[clamp(12.5px,1.95cqh,20px)]"} ${line.warn ? "border-[#c0392b] bg-[#ffe3d6] text-[#8f2015]" : "border-[#b8742e] bg-[#fff6e0] text-[#4a2008]"}`}
+            style={wide ? { left: "72.5%", top: "94.2%" } : { left: "50%", top: "66.8%" }}
+          >
+            {line.text.split("■").map((part, i) => (
+              <span key={i} className="contents">
+                {i > 0 && line.hex ? (
+                  <i
+                    aria-label="this colour"
+                    className="inline-block h-[1.15em] w-[1.15em] shrink-0 rounded-[.25em] border-2 border-[#4a2008]"
+                    style={{ background: line.hex }}
+                  />
+                ) : null}
+                <span>{part.trim()}</span>
+              </span>
+            ))}
+          </p>
+        ) : null}
+
         {phase !== "play" ? (
           <ResultCard
             testId="dr-overlay"
@@ -483,7 +541,7 @@ export function DessertRunGame({
                 ? [
                     passed
                       ? "The ad served the plate. It counts as done, with no stars."
-                      : "Every spot is waiting. Same plate, one tap away.",
+                      : "All 5 waiters got stuck. Tap colours on the edge first.",
                   ]
                 : undefined
             }
@@ -609,7 +667,12 @@ export function DessertRunGame({
         />
       ) : null}
       {guide && !held ? (
-        <GameGuide id="dessert-run" testId="dr-guide" onDone={() => setGuide(false)} />
+        <GameGuide
+          id="dessert-run"
+          testId="dr-guide"
+          more={<RunRules />}
+          onDone={() => setGuide(false)}
+        />
       ) : null}
       {held ? (
         <TurnUprightCard

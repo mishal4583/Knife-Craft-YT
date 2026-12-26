@@ -581,7 +581,7 @@ export function ServiceOrderComplete({
               </p>
               {afterServe.teaser ? (
                 <p data-testid="level-teaser" className="sv-next-tease">
-                  ✨ {afterServe.teaser}
+                  🌟 {afterServe.teaser}
                 </p>
               ) : null}
               {afterServe.chips.length > 0 ? (

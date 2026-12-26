@@ -1,3 +1,4 @@
+import { iconPicture } from "@/lib/paintedIcons";
 import type { AdBonusKind } from "@/game/ads/adBonuses";
 
 /**
@@ -43,4 +44,4 @@ export const KIND_ICON: Record<AdBonusKind | "done", string> = {
   done: "confetti-ball",
 };
 
-export const iconUrl = (name: string): string => `${base()}icons/${name}.webp`;
+export const iconUrl = iconPicture;

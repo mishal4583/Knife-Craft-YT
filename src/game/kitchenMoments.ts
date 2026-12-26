@@ -57,7 +57,7 @@ export type KitchenMoment = {
 
 export const MOMENT_KIND_LABEL: Record<MomentKind, { icon: string; title: string }> = {
   perfect: { icon: "🔪", title: "Perfect Cut" },
-  special: { icon: "✨", title: "Special Dish" },
+  special: { icon: "🌟", title: "Special Dish" },
   best: { icon: "🏆", title: "New Personal Best" },
   customer: { icon: "💬", title: "Customer Moment" },
   title: { icon: "🏅", title: "Chef Title" },

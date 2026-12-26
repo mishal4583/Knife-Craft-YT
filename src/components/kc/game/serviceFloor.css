@@ -172,6 +172,19 @@
   transform: translateX(-50%) rotate(45deg);
 }
 
+/* the order in the bubble is the dish itself (DishPic: its painting, or its icon at the same size) */
+.sf .sf-bubble-dish {
+  width: 42px;
+  height: 34px;
+  font-size: 26px;
+  line-height: 1;
+}
+.sf .sf-bubble-dish--small {
+  width: 28px;
+  height: 22px;
+  font-size: 16px;
+}
+
 .sf .sf-bubble-name {
   font-family: var(--font-ui, inherit);
   font-size: 12px;

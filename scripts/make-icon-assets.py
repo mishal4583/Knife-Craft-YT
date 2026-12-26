@@ -9,6 +9,7 @@ sparkles round a party popper, is joined to it by a small dilation), and every s
 base, a crane hook) is cut whole, and never carries a piece of its neighbour. Each icon is then trimmed to its shape, centred on a square canvas with a 6 % margin, and resized to 128 px.
 
 Output: public/icons/<slug>.webp (128 x 128, transparent) and src/lib/paintedIconFiles.ts (emoji -> slug), read by src/lib/paintedIcons.ts.
+Then run scripts/make-proper-icons.py: 96 of these names were painted again on 2026-12-26.
 Run:  python scripts/make-icon-assets.py   (needs Pillow, numpy, scipy)
 """
 import json

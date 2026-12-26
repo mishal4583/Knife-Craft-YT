@@ -77,8 +77,12 @@ export const GAME_GUIDES: Readonly<Record<GuideId, GuideData>> = {
   },
   "dessert-run": {
     title: "Dessert Run",
-    goal: "Clear the whole plate",
-    steps: ["Tap a colour on the edge", "The waiter carries it away", "5 waiters stuck? You lose!"],
+    goal: "Clear every block off the plate",
+    steps: [
+      "Tap the colour on the edge",
+      "The waiter carries it off",
+      "5 waiters stuck? You lose!",
+    ],
     emblem: "mg-dessert-run",
   },
   festival: {

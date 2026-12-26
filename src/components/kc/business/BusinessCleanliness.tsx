@@ -383,7 +383,7 @@ const SCENE: Record<CleanArea, { position: string; fit: "cover" | "contain"; col
 };
 
 function face(meter: number) {
-  return meter >= 85 ? "😊" : meter >= 60 ? "😐" : "😟";
+  return meter >= 85 ? "✨" : meter >= 60 ? "🧽" : "🧹";
 }
 
 function AreaCard({

@@ -8,9 +8,6 @@ import { CAST } from "./cast";
 
 export type CastMood = "hype" | "wow" | "wince";
 
-/** The face shown beside each line. */
-export const CAST_FACE: Record<CastMood, string> = { hype: "🤩", wow: "😮", wince: "😬" };
-
 export const CAST_REACTIONS: Record<string, Record<CastMood, string>> = {
   "sir-slice": { hype: "Huzzah! Sharp as a lance!", wow: "By my blade!", wince: "Oh, my armor!" },
   toasty: { hype: "Toasty approves!", wow: "Simply golden!", wince: "Crumbs! Oh no!" },

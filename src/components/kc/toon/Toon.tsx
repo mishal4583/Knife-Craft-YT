@@ -87,7 +87,7 @@ export function toonCssUrl(name: string): string {
 }
 
 /** The painted headers and scenes (`public/toon/scenes/<name>-wide|tall.webp`). */
-export type ToonSceneName = "trophy" | "recipe" | "pass" | "supply" | "closing" | "carpark";
+export type ToonSceneName = "trophy" | "recipe" | "pass" | "supply" | "closing";
 
 /**
  * A painted header or scene behind a card's top (Achievements, Recipe Book, Pre-Service Check, Daily Maintenance, Closing Time). The centre 60 % of every picture is
@@ -97,10 +97,13 @@ export type ToonSceneName = "trophy" | "recipe" | "pass" | "supply" | "closing" 
 export function ToonScene({
   name,
   className,
+  wide = false,
   children,
 }: {
   name: ToonSceneName;
   className?: string;
+  /** The wide picture at every window width (a low strip shows it whole; the tall one would be cut). */
+  wide?: boolean;
   children?: ReactNode;
 }) {
   const base = `${import.meta.env.BASE_URL}toon/scenes/${name}`;
@@ -109,7 +112,7 @@ export function ToonScene({
       <picture>
         <source media="(min-width: 700px)" srcSet={`${base}-wide.webp`} />
         <img
-          src={`${base}-tall.webp`}
+          src={`${base}-${wide ? "wide" : "tall"}.webp`}
           alt=""
           aria-hidden="true"
           draggable={false}

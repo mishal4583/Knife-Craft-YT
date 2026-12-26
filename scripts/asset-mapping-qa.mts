@@ -143,9 +143,14 @@ console.log("E. People are shown as people");
     "E3: the Pre-Service Check's staff rows show portraits",
   );
   need(
+    "src/components/kc/restaurant/GuideHero.tsx",
+    /const role = step\.focus[\s\S]*staffPortraitFile\(role\)[\s\S]*<StaffPortrait/,
+    "E4: a hire step on the guide card shows the person (the card's picture is GuideHero.tsx since 2026-12-26)",
+  );
+  need(
     "src/components/kc/restaurant/GuideCard.tsx",
-    /staffPortraitFile\(step\.focus\)/,
-    "E4: a hire step on the guide card shows the person",
+    /<GuideHero step=\{step\}/,
+    "E4b: the guide card draws that picture",
   );
   // RULE CHANGE (developer 2026-11-21, "digitalized"): Daily Maintenance's required team and its blockers are TeamTiles (TeamTiles.tsx draws the portrait).
   need(

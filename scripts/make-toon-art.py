@@ -45,7 +45,7 @@ SCENES = {
     "s4-pass-header": ("pass-wide", (1200, 420), 76), "s4-pass-header-tall": ("pass-tall", (900, 533), 76),
     "s6-supply-header": ("supply-wide", (1200, 420), 76), "s6-supply-header-tall": ("supply-tall", (900, 533), 76),
     "s5-closing-scene": ("closing-tall", (720, 1280), 72), "s5-closing-scene-wide": ("closing-wide", (1600, 900), 72),
-    "s7-carpark-lot": ("carpark-tall", (720, 1280), 74), "s7-carpark-lot-wide": ("carpark-wide", (1600, 900), 74),
+    # s7-carpark-lot is not used: the developer kept the earlier street picture (2026-12-26)
 }
 problems = []
 

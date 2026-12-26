@@ -119,6 +119,7 @@ import { withRequiredPeelSteps } from "@/game/prepStepGuards";
 import type { PreparationStep } from "@/game/levels/levelTypes";
 import kitchenBg from "@/assets/kitchen-bg.jpg";
 import { landscapeKitchenArt } from "@/game/landscapeArt";
+import { CustomerBust } from "@/components/kc/common/CustomerBust";
 import { useLandscape } from "./layoutMode";
 
 /** Inserts any Peel step a must-peel ingredient is missing, so no session can soft-lock (see prepStepGuards.ts). The HUD and the scene both index this same list. */
@@ -1341,7 +1342,7 @@ export function Preparation({
   // own short instruction (§41), data-driven from the recipe — never
   // hardcoded here or in PreparationScene.
   const order = {
-    day: shownCustomer ? `${shownCustomer.avatarEmoji} ${shownCustomer.name}` : "Today",
+    day: shownCustomer ? shownCustomer.name : "Today",
     recipeId: view.recipeId,
     name: view.title,
     emoji: view.emoji,
@@ -1437,7 +1438,11 @@ export function Preparation({
                   }
                   aria-hidden="true"
                 >
-                  {PERSONALITIES[personality.id].avatarEmoji}
+                  <CustomerBust
+                    customerId={shownCustomer?.id ?? ""}
+                    fallback={PERSONALITIES[personality.id].avatarEmoji}
+                    em={1.5}
+                  />
                   <span className="absolute -bottom-1 -right-2 text-[16px]">
                     {PERSONALITIES[personality.id].badge}
                   </span>
@@ -1464,7 +1469,7 @@ export function Preparation({
             ) : null}
             {orderSpecials.variant ? (
               <p className="font-ui text-[13.5px] font-extrabold leading-snug text-gold">
-                ✨ Special: {VARIANTS[orderSpecials.variant].emoji}{" "}
+                🌟 Special: {VARIANTS[orderSpecials.variant].emoji}{" "}
                 {VARIANTS[orderSpecials.variant].name}!
               </p>
             ) : null}
@@ -1736,7 +1741,7 @@ export function Preparation({
               }}
             >
               <span className="grid h-[18px] w-[18px] place-items-center rounded-full bg-walnut-dark">
-                {f.hurried ? "⏱️" : f.kind === "walk-in" ? "🚶" : f.kind === "order" ? "🙂" : "🍽️"}
+                {f.hurried ? "⏱️" : f.kind === "walk-in" ? "🚶" : f.kind === "order" ? "👤" : "🍽️"}
               </span>
             </span>
           ))}
@@ -1747,7 +1752,7 @@ export function Preparation({
           data-testid="walk-out-note"
           className="pointer-events-none absolute right-2 top-11 z-[60] rounded-full bg-tomato/90 px-3 py-1 font-ui text-[12.5px] font-extrabold text-ivory shadow-soft"
         >
-          😤 A guest left — the wait was too long
+          🙁 A guest left — the wait was too long
         </div>
       ) : null}
       {hirePrompt && service?.hire?.prompts[hirePrompt] ? (

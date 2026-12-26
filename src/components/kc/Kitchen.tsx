@@ -12,6 +12,7 @@ import { PaintedPic } from "./ChoreTiles";
 import { ENDLESS_RESTAURANT_NAME } from "@/game/restaurant/endlessRestaurant";
 import { useContext, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { cn } from "@/lib/utils";
+import { DishPic } from "./common/DishPic";
 import {
   SECTION_POINTER,
   grandmaTipFor,
@@ -1382,7 +1383,9 @@ export function OrderBoard({
                       ) : null}
                     </div>
                     <div className="flex shrink-0 items-center gap-2">
-                      <span className="text-[20px]">{canOpen ? level.emoji : "🔒"}</span>
+                      <span className="grid h-11 w-11 place-items-center text-[20px]">
+                        {canOpen ? <DishPic recipeId={level.recipeId} emoji={level.emoji} /> : "🔒"}
+                      </span>
                       <KButton
                         size="sm"
                         variant={completed ? "ghost" : "sage"}

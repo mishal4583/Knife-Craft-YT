@@ -135,7 +135,7 @@ export function MilestoneBanner({
           <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain no-scrollbar [@media(max-height:720px)]:pointer-events-auto">
             {grand ? (
               <p className="text-[30px] leading-none" aria-hidden>
-                ✨🍽️✨
+                🌟🍽️🌟
               </p>
             ) : null}
             <p

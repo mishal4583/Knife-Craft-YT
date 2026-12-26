@@ -22,6 +22,8 @@ this (no game needed). Before this, folders piled up (618 of them once) and slow
 
 **Judge a test by its exit code** (`node <test>.mjs; echo $?`): 0 passes, 1 fails. Do not grep the text for FAIL and conclude "all passed".
 
+**Pictures of the thing, not emoji (2026-12-26):** `guidehero.mjs` (every "Next step" card shows a loaded painting; `LV`, `KC_SIZE`), `precheckcard.mjs` (the Pre-Service Check's rows; `KC_SIZES`, `KC_CASES`).
+
 **Look of every screen (2026-12-25):** `KC_YOUTUBE_STANDIN=1 KC_SIZE=390x844 LV=60 KC_PART=pages node tools/e2e/designaudit.mjs --shots`. Sizes: 1520x760 (LV 60),
 844x390 (26), 390x844 (60), 320x568 (8; games at 15). Parts: `pages`, `games1`, `games2`, `sheet`. `--only=kitchen,market` narrows it. It exits 1 when it finds a pale, cut,
 covered or cramped word, a card out of the window, uneven rows or a broken picture. Two browsers at a time on a 16 GB computer: four ran it out of memory.

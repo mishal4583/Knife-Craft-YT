@@ -275,13 +275,13 @@ export function takeDeparting(now: number, orderId: string): Departing | null {
   return shown;
 }
 
-/** The customer's face after the first bite: the dish's REAL grade (the one its pay came from). */
+/** What pops over the customer after the first bite: the dish's REAL grade (the one its pay came from). Kit paintings, no yellow faces (developer 2026-12-26). */
 export const REACTION_FACE: Readonly<Record<QualityLabel, string>> = {
-  Masterful: "😍",
-  Clean: "😋",
-  Honest: "🙂",
-  Rustic: "🙂",
-  Learning: "😌",
+  Masterful: "❤️",
+  Clean: "⭐",
+  Honest: "👍",
+  Rustic: "👍",
+  Learning: "🍽️",
 };
 
 /** A customer's clothes and hair, fixed by their id (the same customer always looks the same). */

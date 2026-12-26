@@ -34,6 +34,7 @@ import { ambientDiners } from "@/game/restaurant/ambientDiners";
 import { dishArtUrl } from "@/game/dishArt";
 import { OrderArrivalCard } from "./OrderArrivalCard";
 import { CustomerBust } from "@/components/kc/common/CustomerBust";
+import { DishPic } from "@/components/kc/common/DishPic";
 import { TableCash } from "../common/TableCash";
 import { cashSpotBeside } from "@/game/restaurant/tableCash";
 import { AUTO_SERVE_MS } from "@/game/restaurant/prepCookAuto";
@@ -188,7 +189,7 @@ export function ServiceFloor({
     mode === "arrive" && arriving && leaving && !takeaway && !reducedMotion
       ? partySpotsOf(seatsOf[leaving.table], leaving.size, g).map((s, i) => ({
           look: leaving.looks[i]!,
-          face: leaving.served[i]?.face ?? "🙂",
+          face: leaving.served[i]?.face ?? "👍",
           path: [...pathToSpotOf(seatsOf[leaving.table], s, g)].reverse(),
         }))
       : [];
@@ -288,7 +289,7 @@ export function ServiceFloor({
     0,
     inViewOf(mySpot, g).y - Math.min(...spots.map((s) => inViewOf(s, g).y)) - 1.5,
   );
-  const face = quality ? REACTION_FACE[quality] : "🙂";
+  const face = quality ? REACTION_FACE[quality] : "👍";
 
   return (
     <div
@@ -550,7 +551,11 @@ export function ServiceFloor({
                       style={{ top: pct(-bubbleLift) }}
                     >
                       <div className="sf-bubble-body anim-pop">
-                        <span className="text-[26px] leading-none">{dish.emoji}</span>
+                        <DishPic
+                          recipeId={dish.id ?? ""}
+                          emoji={dish.emoji}
+                          className="sf-bubble-dish"
+                        />
                         <span className="sf-bubble-name">
                           {takeaway ? "🥡 " : ""}
                           {dish.name}
@@ -582,7 +587,11 @@ export function ServiceFloor({
                       data-testid="service-floor-waiting"
                     >
                       <div className="sf-bubble-body">
-                        <span className="text-[16px] leading-none">{theirs.emoji}</span>
+                        <DishPic
+                          recipeId={theirs.id ?? ""}
+                          emoji={theirs.emoji}
+                          className="sf-bubble-dish sf-bubble-dish--small"
+                        />
                       </div>
                     </div>
                   ) : null}

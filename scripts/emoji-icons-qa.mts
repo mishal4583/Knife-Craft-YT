@@ -18,6 +18,7 @@ import { isValidElement } from "react";
 import * as Lucide from "lucide-react";
 import { EMOJI_ICONS, iconFor, normalizeEmoji } from "../src/lib/emojiIcons.ts";
 import { PAINTED_ICON_FILES } from "../src/lib/paintedIconFiles.ts";
+import { MACHINE_PICTURES } from "../src/lib/machineArt.ts";
 import { ICON_RIM, iconColorFor, ICON_TABLE_HAS } from "../src/lib/iconColors.ts";
 import { TEXT_SAFE, convertChildren, withIcons } from "../src/lib/emoji-jsx/convert.ts";
 
@@ -158,7 +159,7 @@ console.log("F. The painted icons (developer 2026-11-21: the Codex icon sheets)"
 {
   const dir = path.join(ROOT, "public/icons");
   const files = fs.readdirSync(dir).filter((f) => f.endsWith(".webp"));
-  const mapped = Object.values(PAINTED_ICON_FILES);
+  const mapped = [...Object.values(PAINTED_ICON_FILES), ...Object.values(MACHINE_PICTURES)];
   const missing = mapped.filter((slug) => !files.includes(`${slug}.webp`));
   const orphans = files.filter((f) => !mapped.includes(f.replace(/\.webp$/, "")));
   assert(

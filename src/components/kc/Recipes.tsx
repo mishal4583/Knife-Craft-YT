@@ -5,6 +5,7 @@ import { KButton, Panel, ScreenHeader, Badge, Divider } from "./common/primitive
 import { ToonScene } from "./toon/Toon";
 import { BottomNav } from "./Kitchen";
 import { cn } from "@/lib/utils";
+import { DishPic } from "./common/DishPic";
 import { getRecipeBookEntries, getRecipeBookCategories } from "@/game/levels/recipeBook";
 import { getLevel, isUnlocked, isCompleted } from "@/game/levels/LevelManager";
 import { isLevelPrepared, recipeIdsOfLevel } from "@/game/levels/levelMastery";
@@ -129,7 +130,11 @@ export function RecipeBook({
                 <div key={entry.level.id} className="toon-row" data-tone="dim">
                   {/* a silhouette of the real next dish (hook 26): the shape, never the name */}
                   <span className="toon-pic relative" data-size="lg" aria-hidden>
-                    <span className="opacity-40 brightness-0">{entry.level.emoji}</span>
+                    <DishPic
+                      recipeId={entry.level.recipeId}
+                      emoji={entry.level.emoji}
+                      className="opacity-40 brightness-0"
+                    />
                     <span className="absolute -bottom-1 -right-1 text-[16px]">🔒</span>
                   </span>
                   <span className="min-w-0 flex-1">
@@ -155,7 +160,11 @@ export function RecipeBook({
                   data-size="lg"
                   data-tone={prepared ? "green" : ready ? "orange" : undefined}
                 >
-                  {unlocked ? entry.level.emoji : "🔒"}
+                  {unlocked ? (
+                    <DishPic recipeId={entry.level.recipeId} emoji={entry.level.emoji} />
+                  ) : (
+                    "🔒"
+                  )}
                 </span>
                 <span className="min-w-0 flex-1">
                   <span className="toon-row-title block !text-[18px]">{entry.level.title}</span>
@@ -246,8 +255,7 @@ export function RecipeDetail({
 
         <div className="px-4">
           {/* Phase 4 (A6): the page's illustration — the dish's own picture
-              (the game draws dishes as their emoji; there is no separate dish
-              art) framed by its tier, with the tier's ribbon. A page not
+              framed by its tier, with the tier's ribbon. A page not
               written yet shows the dish faded. */}
           <div
             className={cn(
@@ -274,7 +282,15 @@ export function RecipeDetail({
                 unlocked && !prepared && "opacity-45 grayscale",
               )}
             >
-              {unlocked ? level.emoji : "🔒"}
+              {unlocked ? (
+                <DishPic
+                  recipeId={level.recipeId}
+                  emoji={level.emoji}
+                  className="h-[150px] w-[150px]"
+                />
+              ) : (
+                "🔒"
+              )}
             </span>
             <span className="absolute bottom-3 font-display text-[16px] text-[#8a5a24]">
               {level.subtitle}

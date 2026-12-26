@@ -1,0 +1,507 @@
+/* THE PRE-SERVICE CHECK (PreServiceCheck.tsx, CheckRow.tsx; developer 2026-12-26, their mock-up). Every class is `psc-`: nothing here styles another screen. */
+.psc-card {
+  border: 3px solid #8a4b16;
+  border-radius: 30px;
+  background: linear-gradient(180deg, #fff9ec 0%, #fdf0d8 60%, #fbe6c2 100%);
+  color: var(--toon-ink);
+  box-shadow:
+    inset 0 0 0 3px #fffdf6,
+    0 6px 0 #c98433,
+    0 16px 30px rgb(40 18 4 / 0.45);
+}
+
+/* ── the head: the kitchen, the day's tag, the plank ── */
+.psc-head {
+  position: relative;
+  flex: none;
+  padding: 10px 12px 6px;
+  container-type: inline-size;
+}
+.psc-scene.toon-scene {
+  aspect-ratio: 1200 / 330;
+  max-height: 150px;
+  border-color: #8a4b16;
+  border-radius: 20px;
+}
+.psc-day {
+  position: absolute;
+  left: 18px;
+  bottom: 62px;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  height: 30px;
+  margin: 0;
+  padding: 0 12px 0 34px;
+  border: 2px solid #d9943f;
+  border-radius: 14px;
+  background: linear-gradient(180deg, #fff6e2, #fbdcae);
+  box-shadow: 0 2px 0 #c98433;
+  font-family: var(--font-display);
+  font-size: 15px;
+  line-height: 1;
+}
+.psc-day img {
+  position: absolute;
+  left: -6px;
+  top: 50%;
+  width: 38px;
+  height: 38px;
+  object-fit: contain;
+  transform: translateY(-54%);
+}
+.psc-plank {
+  position: relative;
+  width: min(100%, 372px);
+  margin: 6px auto 0;
+  aspect-ratio: 900 / 127;
+}
+.psc-plank img {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.psc-title {
+  position: absolute;
+  left: 21.5%;
+  right: 11%;
+  top: 13%;
+  bottom: 3%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: clamp(19px, 7.2cqw, 27px);
+  line-height: 1;
+  white-space: nowrap;
+  color: #fff1d2;
+  -webkit-text-stroke: 5px #3d1a05;
+  paint-order: stroke fill;
+  text-shadow: 0 2px 0 #3d1a05;
+}
+/* wide: the tag stands left of the plank, as in the mock-up */
+@container (min-width: 560px) {
+  .psc-day {
+    left: 14px;
+    bottom: 15px;
+    height: 34px;
+    font-size: 17px;
+    padding: 0 14px 0 40px;
+  }
+  .psc-day img {
+    width: 44px;
+    height: 44px;
+    left: -4px;
+  }
+  .psc-plank {
+    margin-top: 8px;
+  }
+}
+/* a short window has no kitchen picture (toon.css): the tag stands over the plank, or beside it when there is room */
+@media (max-height: 700px) {
+  .psc-head {
+    padding-top: 12px;
+  }
+  .psc-plank {
+    margin-top: 0;
+  }
+  @container (max-width: 559.98px) {
+    .psc-day {
+      position: relative;
+      left: auto;
+      bottom: auto;
+      width: max-content;
+      margin: 0 auto 4px;
+    }
+  }
+}
+
+/* ── a section's name on its tag ── */
+.psc-heading {
+  display: flex;
+  justify-content: center;
+  margin: 12px 0 6px;
+}
+.psc-heading-tag {
+  display: inline-flex;
+  max-width: 100%;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 14px 4px 10px;
+  border: 2px solid #dfae6e;
+  border-radius: 13px;
+  background: linear-gradient(180deg, #fff6e4, #fde5bf);
+  font-family: var(--font-display);
+  font-size: 15px;
+  line-height: 1.15;
+  letter-spacing: 0.03em;
+  text-align: center;
+  text-transform: uppercase;
+  color: #6b3310;
+}
+.psc-heading-pic {
+  flex: none;
+  font-size: 18px;
+  line-height: 1;
+}
+.psc-heading-pic > img {
+  width: 24px;
+  height: 24px;
+  object-fit: contain;
+}
+
+/* ── the rows ── */
+.psc-list {
+  display: grid;
+  gap: 7px;
+  container-type: inline-size;
+}
+.psc-row {
+  display: grid;
+  grid-template-columns: 46px minmax(0, 1fr) auto;
+  grid-template-areas:
+    "pic words end"
+    "pic bar end";
+  align-items: center;
+  column-gap: 9px;
+  row-gap: 4px;
+  min-height: 64px;
+  padding: 7px 9px;
+  border: 2px solid #dfb27a;
+  border-radius: 17px;
+  background: linear-gradient(180deg, #fffaf0, #fdecd0);
+  box-shadow: 0 2px 0 #e2bb86;
+}
+.psc-row[data-look="missing"] {
+  border-color: #ec9f35;
+  background: linear-gradient(180deg, #fff6e2, #ffe0b2);
+  box-shadow: 0 2px 0 #dd9440;
+}
+.psc-row[data-look="warning"] {
+  border-color: #e6b54e;
+}
+.psc-pic {
+  grid-area: pic;
+  display: grid;
+  place-items: center;
+  font-size: 40px;
+  line-height: 1;
+  filter: drop-shadow(0 3px 2px rgb(90 45 10 / 0.28));
+}
+.psc-pic img {
+  width: 46px;
+  height: 46px;
+  object-fit: contain;
+}
+.psc-words {
+  grid-area: words;
+  min-width: 0;
+}
+.psc-name {
+  font-family: var(--font-display);
+  font-size: 15.5px;
+  line-height: 1.12;
+  color: #4a1f08;
+}
+.psc-sub {
+  font-family: var(--font-ui);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.2;
+  color: #6b4020;
+}
+.psc-sub:empty {
+  display: none;
+}
+/* on a phone the bar says the number: the small "have / need" is left to screen readers */
+.psc-count {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.psc-row {
+  position: relative;
+}
+.psc-bar {
+  grid-area: bar;
+  position: relative;
+  height: 18px;
+  overflow: hidden;
+  border: 2px solid #b98146;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #cda270, #dcb685);
+}
+.psc-fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  border-radius: 999px;
+  background:
+    linear-gradient(180deg, rgb(255 255 255 / 0.35), transparent 45%),
+    repeating-linear-gradient(115deg, #7cc02c 0 12px, #5da51a 12px 24px);
+}
+.psc-row[data-look="ok"] .psc-bar {
+  border-color: #2f6d12;
+}
+.psc-row:not([data-look="ok"]) .psc-fill {
+  background:
+    linear-gradient(180deg, rgb(255 255 255 / 0.4), transparent 45%),
+    repeating-linear-gradient(115deg, #ffc549 0 12px, #f5a823 12px 24px);
+}
+.psc-bar-text {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-family: var(--font-display);
+  font-size: 13px;
+  line-height: 1;
+  white-space: nowrap;
+  color: #2f1505;
+  -webkit-text-stroke: 3px #fff8e8;
+  paint-order: stroke fill;
+}
+.psc-end {
+  grid-area: end;
+  display: grid;
+  justify-items: end;
+}
+.psc-tick {
+  width: 38px;
+  height: 38px;
+  object-fit: contain;
+}
+.psc-buy {
+  display: inline-flex;
+  width: 106px;
+  min-height: 48px;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 3px 11px 3px 8px;
+  border: 2px solid #a8620c;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #ffe08a 0%, #ffcb45 46%, #f9ae1e 100%);
+  box-shadow:
+    inset 0 2px 0 #fff2c0,
+    0 3px 0 #a8620c;
+  font-family: var(--font-display);
+  font-size: 13.5px;
+  line-height: 1.1;
+  text-align: center;
+  color: #4a1f08;
+  cursor: pointer;
+}
+/* a phone: what it buys, and the price under it */
+.psc-dot {
+  display: none;
+}
+.psc-price {
+  display: block;
+  white-space: nowrap;
+}
+.psc-buy:active {
+  transform: translateY(2px);
+  box-shadow:
+    inset 0 2px 0 #fff2c0,
+    0 1px 0 #a8620c;
+}
+.psc-buy-quiet {
+  background: linear-gradient(180deg, #fffaf0, #fbe0ae);
+  border-color: #b88342;
+  box-shadow:
+    inset 0 2px 0 #fff,
+    0 3px 0 #b88342;
+}
+.psc-buy img {
+  flex: none;
+  width: 25px;
+  height: 23px;
+  object-fit: contain;
+}
+@container (min-width: 520px) {
+  .psc-row {
+    grid-template-columns: 54px minmax(0, 1fr) 146px 178px;
+    grid-template-areas: "pic words bar end";
+    column-gap: 12px;
+    min-height: 62px;
+    padding: 6px 12px;
+  }
+  .psc-pic {
+    font-size: 46px;
+  }
+  .psc-pic img {
+    width: 50px;
+    height: 48px;
+  }
+  .psc-name {
+    font-size: 17px;
+  }
+  .psc-sub {
+    margin-top: 2px;
+    font-size: 13px;
+  }
+  .psc-count {
+    position: static;
+    width: auto;
+    height: auto;
+    overflow: visible;
+    clip-path: none;
+  }
+  .psc-count + .psc-size:not(:empty)::before {
+    content: " · ";
+  }
+  .psc-bar {
+    height: 21px;
+  }
+  .psc-bar-text {
+    font-size: 14.5px;
+  }
+  .psc-tick {
+    width: 42px;
+    height: 42px;
+  }
+  .psc-buy {
+    width: 100%;
+    padding: 3px 10px 3px 8px;
+    font-size: 15px;
+    white-space: nowrap;
+  }
+  .psc-dot,
+  .psc-price {
+    display: inline;
+  }
+  .psc-buy img {
+    width: 29px;
+    height: 27px;
+  }
+}
+/* the narrowest phones */
+@container (max-width: 285px) {
+  .psc-row {
+    grid-template-columns: 38px minmax(0, 1fr) auto;
+    column-gap: 7px;
+    padding: 6px 7px;
+  }
+  .psc-pic {
+    font-size: 34px;
+  }
+  .psc-pic img {
+    width: 38px;
+    height: 38px;
+  }
+  .psc-buy {
+    width: 98px;
+    font-size: 13px;
+  }
+  /* the pack is on the Market's own card: here the row stays short */
+  .psc-pack {
+    display: none;
+  }
+}
+
+/* ── the other cards of the sheet, in the same paper ── */
+.psc-panel {
+  border: 2px solid #dfb27a;
+  border-radius: 17px;
+  background: linear-gradient(180deg, #fffaf0, #fdecd0);
+}
+.psc-panel-short {
+  border-color: #dd6f45;
+  background: linear-gradient(180deg, #fff3ea, #ffd9c4);
+}
+.psc-tickets {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 6px;
+}
+/* the morning's six tiles: on the narrowest phones the picture has its own line, with the tick or the ! beside it, so no word runs under the mark */
+.psc-tiles {
+  container-type: inline-size;
+}
+@container (max-width: 265px) {
+  .psc-tile {
+    padding-right: 6px;
+  }
+  .psc-tile-pic {
+    display: block;
+    font-size: 19px;
+  }
+  .psc-tile-mark {
+    top: 7px;
+    translate: none;
+    transform: none;
+  }
+}
+.psc-ticket .psc-ticket-dish {
+  flex: none;
+  width: 40px;
+  height: 30px;
+  font-size: 24px;
+  line-height: 1;
+}
+.psc-ticket {
+  display: flex;
+  min-height: 40px;
+  align-items: center;
+  gap: 10px;
+  padding: 5px 12px;
+  border: 2px solid #dfb27a;
+  border-radius: 15px;
+  background: linear-gradient(180deg, #fffaf0, #fdecd0);
+  font-family: var(--font-display);
+  font-size: 16px;
+  line-height: 1.12;
+  color: #4a1f08;
+}
+
+/* ── the foot: Back, and the green button with its gold rim ── */
+.psc-foot {
+  display: flex;
+  flex: none;
+  gap: 14px;
+  align-items: center;
+  container-type: inline-size;
+  padding: 12px 16px 18px;
+  border-top: 2px solid rgb(200 140 70 / 0.35);
+}
+.psc-foot .psc-back {
+  flex: none;
+  padding-inline: 16px;
+  border-radius: 999px;
+}
+.psc-foot .psc-go {
+  min-height: 52px;
+  border-radius: 999px;
+  outline: 3px solid #f6bd3a;
+  outline-offset: 0;
+  padding-inline: 10px;
+  box-shadow:
+    0 0 0 4.5px #7a3e0c,
+    0 6px 0 1px #b86a10,
+    inset 0 2px 0 rgb(255 255 255 / 0.28);
+}
+.psc-go-pic {
+  display: inline-block;
+  width: 1.9em;
+  height: 1.7em;
+  margin: -0.4em 0.35em -0.35em 0;
+  object-fit: contain;
+  vertical-align: middle;
+}
+@container (max-width: 285px) {
+  .psc-foot .psc-back {
+    padding-inline: 11px;
+    font-size: 15px;
+  }
+  .psc-foot .psc-go {
+    padding-inline: 4px;
+    font-size: 15.5px;
+  }
+  .psc-go-pic {
+    margin-right: 0.15em;
+  }
+}

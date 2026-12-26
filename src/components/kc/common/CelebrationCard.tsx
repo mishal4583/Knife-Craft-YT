@@ -15,7 +15,14 @@ import { PaigeCutout, PaigeNameplate, PaigePiece } from "../assistant/PaigeArt";
 import { CelebrationFx } from "./CelebrationFx";
 import { DareWonCard } from "./DareWonCard";
 import { FitInBox } from "./FitInBox";
+import { Art } from "../progress/ProgressKit";
 import "../assistant/assistant.css";
+
+/** A card with no portrait shows a painted picture of what was won, never an icon (developer 2026-12-26). Any other kind: the laurel trophy. */
+const CELEBRATION_ART: Readonly<Record<string, string>> = {
+  popularity: "icons-b/guests",
+  spotless: "icons-b/soap",
+};
 
 /**
  * A moment that should feel like an achievement (game/restaurant/celebrations.ts): the city ranking climbed, popularity rose, a spotless
@@ -128,12 +135,15 @@ export function CelebrationCard({
                     />
                   </div>
                 ) : (
-                  <p
-                    className="text-[46px] leading-none drop-shadow-[0_4px_8px_rgba(168,116,47,0.45)]"
-                    aria-hidden
-                  >
-                    {celebration.emoji}
-                  </p>
+                  <div className="flex justify-center" data-testid="celebration-art">
+                    <Art
+                      name={CELEBRATION_ART[celebration.kind] ?? "icons-a/trophy-laurel"}
+                      className="h-[84px] w-auto drop-shadow-[0_4px_8px_rgba(168,116,47,0.45)] [@media(max-height:700px)]:h-[64px]"
+                      fallback={
+                        <span className="text-[46px] leading-none">{celebration.emoji}</span>
+                      }
+                    />
+                  </div>
                 )}
                 <div className="mt-2 flex justify-center">
                   <ToonRibbon tone="green">Congratulations</ToonRibbon>

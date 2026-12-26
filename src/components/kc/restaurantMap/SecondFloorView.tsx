@@ -19,6 +19,7 @@ import { KButton } from "@/components/kc/common/primitives";
 import { GameAdButton } from "@/components/kc/ads/GameAdButton";
 import { NO_GAME_ADS, type GameAdsApi } from "@/game/ads/gameAds";
 import { InfoTip } from "@/components/kc/common/InfoTip";
+import { MachineArt } from "@/components/kc/common/MachineArt";
 import { TableCash } from "@/components/kc/common/TableCash";
 import {
   FLOOR_NEARLY_FULL,
@@ -1253,7 +1254,15 @@ export function SecondFloorView({
           ) : null}
           <div className="card-header">
             <span className="card-icon" aria-hidden="true">
-              {zoneLabel(open).icon}
+              {isStation(open) ? (
+                <MachineArt
+                  id={open}
+                  fallback={zoneLabel(open).icon}
+                  className="h-[34px] w-[34px]"
+                />
+              ) : (
+                zoneLabel(open).icon
+              )}
             </span>
             <div className="card-title-wrap">
               <strong className="card-title">{zoneLabel(open).name}</strong>

@@ -1,10 +1,9 @@
 import { useEscapeClose } from "../common/useEscapeClose";
 import { KButton } from "../common/primitives";
 import type { GuideStep } from "@/game/restaurant/restaurantGuide";
-import { StaffPortrait } from "../business/StaffCard";
-import { staffFallbackEmoji, staffPortraitFile } from "../business/staffPortraits";
 import { PaigeStage } from "../assistant/PaigeStage";
 import { ToonDialog, ToonDlgButton } from "../toon/ToonDialog";
+import { GuideHero } from "./GuideHero";
 
 /**
  * The Restaurant Guide's card (restaurant/restaurantGuide.ts): one "what to do
@@ -43,19 +42,7 @@ export function GuideCard({
               Next step
             </p>
             <p className="paige-title font-display text-walnut-dark">
-              {step.focus && staffPortraitFile(step.focus) ? (
-                <span className="mr-1.5 inline-block h-8 w-8 overflow-hidden rounded-full border-2 border-copper/40 align-middle">
-                  <StaffPortrait
-                    file={staffPortraitFile(step.focus)}
-                    name={step.title}
-                    emoji={staffFallbackEmoji(step.focus)}
-                    className="h-full w-full text-[16px]"
-                  />
-                </span>
-              ) : (
-                <span aria-hidden>{step.icon}</span>
-              )}{" "}
-              {step.title}
+              <GuideHero step={step} small /> {step.title}
             </p>
             <p className="paige-hand">{step.why}</p>
             <div className="paige-actions">
@@ -78,28 +65,7 @@ export function GuideCard({
       className="anim-up absolute inset-0 z-40 flex items-end bg-[rgba(30,20,12,0.55)] px-4 pb-[78px] land:items-center land:justify-center land:pb-4 land:pl-[calc(var(--kc-rail)+16px)]"
     >
       <div role="dialog" aria-label={step.title} className="w-full max-w-[420px]">
-        <ToonDialog
-          inline
-          title="Next step"
-          maxWidth={420}
-          emblem={
-            step.focus && staffPortraitFile(step.focus) ? (
-              // A hire step shows the person themself (the same portrait as their Staff card).
-              <span className="relative block h-[78px] w-[78px] overflow-hidden rounded-full border-[3px] border-[#8a5a1c] bg-[#fff3d6]">
-                <StaffPortrait
-                  file={staffPortraitFile(step.focus)}
-                  name={step.title}
-                  emoji={staffFallbackEmoji(step.focus)}
-                  className="h-full w-full text-[34px]"
-                />
-              </span>
-            ) : (
-              <span className="relative text-[58px] leading-none" aria-hidden>
-                {step.icon}
-              </span>
-            )
-          }
-        >
+        <ToonDialog inline title="Next step" maxWidth={420} emblem={<GuideHero step={step} />}>
           <p className="mt-1 font-display text-[22px] leading-tight text-[#4a2c14]">{step.title}</p>
           <p className="td-note !mt-1 !text-[15px]">{step.why}</p>
           <div className="td-buttons">

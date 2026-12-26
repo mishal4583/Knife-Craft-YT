@@ -4,6 +4,8 @@
  * game never waits on art. The waiters come in magenta; each is turned into the colour of its cubes once.
  */
 
+import pointerHand from "@/assets/ui/pointer-hand.webp";
+
 const NAMES = [
   "backdrop",
   "plate",
@@ -33,6 +35,8 @@ export const artUrl = (name: string) =>
   `${import.meta.env.BASE_URL}business/dessertrun/${name}.webp`;
 
 export type RunArt = {
+  /** The game's tutorial hand (the first plate's help, dessertRunTeach.ts). */
+  hand?: HTMLImageElement;
   images: Partial<Record<ArtName, HTMLImageElement>>;
   /** Recoloured waiter sheets, by sheet name and colour. */
   sheets: Map<string, HTMLCanvasElement>;
@@ -90,6 +94,11 @@ export function loadRunArt(): RunArt {
     };
     img.src = artUrl(name);
   }
+  const hand = new Image();
+  hand.onload = () => {
+    art.hand = hand;
+  };
+  hand.src = pointerHand;
   return art;
 }
 

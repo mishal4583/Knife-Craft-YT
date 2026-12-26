@@ -1,3 +1,4 @@
+import { iconPicture } from "@/lib/paintedIcons";
 import { useState, type ReactNode } from "react";
 import { cn } from "@/lib/utils";
 import { INGREDIENT_EMOJI } from "@/game/knives/knifeDefinitions";
@@ -10,7 +11,7 @@ import { IngredientIcon } from "@/components/kc/common/IngredientIcon";
  * area photographs (`public/cleanliness/`). Every chore of the closing list was the same 🌙; each now has its own picture.
  */
 
-const iconUrl = (name: string) => `${import.meta.env.BASE_URL}icons/${name}.webp`;
+const iconUrl = iconPicture;
 
 /** A painted icon by file name; the emoji shows if it cannot load. */
 export function PaintedPic({

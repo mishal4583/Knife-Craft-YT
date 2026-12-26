@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from "react";
 import { KButton } from "@/components/kc/common/primitives";
-import { ToonScene } from "@/components/kc/toon/Toon";
+import { ToonScene, toonArt } from "@/components/kc/toon/Toon";
 import { PointerHand } from "@/components/kc/common/PointerHand";
 import { cn } from "@/lib/utils";
 import { StaffPortrait } from "../business/StaffCard";
@@ -31,6 +31,7 @@ import type { SupplyId } from "@/game/business/businessSupplies";
 import { getSupplyItem, packsText, supplyPackPrice } from "@/game/business/businessSupplies";
 import type { ToolRow, ToolsCheck } from "@/game/restaurant/kitchenTools";
 import { SupplyBottle } from "./SupplyBottle";
+import { CheckHeading, CheckRow, RestockButton } from "./CheckRow";
 import { CoverActions, type CoverAdOutcome } from "./CoverActions";
 import { FridgeNeedCard } from "./FridgeNeedCard";
 import { RequiredUpgradeCard } from "./RequiredUpgradeCard";
@@ -48,7 +49,9 @@ import type { KitLine } from "@/game/restaurant/restaurantMigration";
 import { opensInText } from "@/game/restaurant/nextService";
 import type { DayStock, GuestStock } from "@/game/restaurant/preServiceCheck";
 import { getSupplyItem as supplyItemOf } from "@/game/business/businessSupplies";
+import { DishPic } from "@/components/kc/common/DishPic";
 import { SupplyIcon } from "@/components/kc/common/SupplyIcon";
+import { SERVICE_ICON } from "@/game/restaurant/dayClock";
 import { IngredientIcon } from "@/components/kc/common/IngredientIcon";
 
 function RoutineStatus({
@@ -73,14 +76,16 @@ function RoutineStatus({
       data-testid={testId}
       data-status={tone}
       className={cn(
-        "press relative min-h-[56px] rounded-2xl border-[3px] px-2.5 py-1.5 pr-9 text-left shadow-[0_3px_0_var(--toon-outline)]",
+        "press psc-tile relative min-h-[56px] rounded-2xl border-[3px] px-2.5 py-1.5 pr-9 text-left shadow-[0_3px_0_var(--toon-outline)]",
         tone === "attention"
           ? "border-[#b8701a] bg-[linear-gradient(180deg,#ffe9ae,#fbd27a)]"
           : "border-[#4a8a3a] bg-[linear-gradient(180deg,#e6f6c2,#c9ea98)]",
       )}
     >
       <span className="block font-display text-[14.5px] leading-tight text-[var(--toon-ink)]">
-        <span aria-hidden>{icon} </span>
+        <span aria-hidden className="psc-tile-pic">
+          {icon}{" "}
+        </span>
         {label}
       </span>
       <span
@@ -94,7 +99,7 @@ function RoutineStatus({
       {/* the verdict in one look: a green tick, or an orange warning (the words stay for the screen reader and the eye that wants them) */}
       <span
         className={cn(
-          "absolute right-2 top-1/2 grid h-6 w-6 -translate-y-1/2 place-items-center rounded-full border-2 font-display text-[14px] leading-none text-white [text-shadow:0_1px_0_rgb(0_0_0/0.35)]",
+          "psc-tile-mark absolute right-2 top-1/2 grid h-6 w-6 -translate-y-1/2 place-items-center rounded-full border-2 font-display text-[14px] leading-none text-white [text-shadow:0_1px_0_rgb(0_0_0/0.35)]",
           tone === "attention" ? "border-[#8a3a0c] bg-[#b8480f]" : "border-[#1d5214] bg-[#3fae3a]",
         )}
         aria-hidden
@@ -314,6 +319,8 @@ export function PreServiceCheck({
   const missingIngredients = stock?.rows.filter((row) => row.missing > 0) ?? [];
   const readyIngredients = stock?.rows.filter((row) => row.missing === 0) ?? [];
   const sup = supplies.applies ? supplies : null;
+  /** What is still to buy stands first (the developer's mock-up), then what only runs low, then what is ready. */
+  const supplyRows = [...(sup?.rows ?? [])].sort((a, b) => supplyRank(a) - supplyRank(b));
   const kit = tools.applies ? tools : null;
   const fridgeShort = !!stock && stock.storageNeeded > stock.storageFree;
   const canStart =
@@ -327,6 +334,12 @@ export function PreServiceCheck({
     !toolEquip &&
     inspector?.status !== "due";
   const staffMissing = staff.filter((r) => !r.met);
+  const restockLabel = (
+    <>
+      <img src={toonArt("psc-cart")} alt="" aria-hidden="true" className="psc-go-pic" />
+      Restock to start
+    </>
+  );
   const urgentIngredientRows = stock?.missingRows.length ?? 0;
   const lowForDayRows = dayStock?.rows.length ?? 0;
   const expiredRows = stock?.rows.filter((r) => r.expired > 0).length ?? 0;
@@ -400,29 +413,26 @@ export function PreServiceCheck({
         onClick={onClose}
         className="absolute inset-0 bg-walnut-dark/45 backdrop-blur-[2px]"
       />
-      <div className="anim-up relative m-3 flex max-h-[calc(100%-24px)] w-[calc(100%-24px)] flex-col rounded-[26px] toon-card land:max-w-[680px]">
-        <div className="px-3 pt-3">
-          <ToonScene name="pass" className="!aspect-[900/240]" />
-        </div>
-        <div className="px-5 pb-2 pt-3.5">
-          <span className="mx-auto mb-2.5 block h-1 w-10 rounded-full bg-walnut/20" />
-          <p className="font-display text-[14px] leading-none text-[#8a5a24]">📆 Day {day}</p>
-          <p className="mt-1 font-display text-[26px] leading-none text-[var(--toon-ink)]">
-            🧾 Pre-Service Check
+      <div
+        className="anim-up psc-card relative m-3 flex max-h-[calc(100%-24px)] w-[calc(100%-24px)] flex-col land:max-w-[700px]"
+        data-testid="psc-card"
+      >
+        {/* The developer's mock-up (2026-12-26): the kitchen, the day on a tag, the name on a wooden plank. */}
+        <div className="psc-head">
+          <ToonScene name="pass" wide className="psc-scene" />
+          <p className="psc-day">
+            <img src={toonArt("calendar")} alt="" aria-hidden="true" draggable={false} />
+            <span>Day {day}</span>
           </p>
+          <h2 className="psc-plank">
+            <img src={toonArt("psc-plank")} alt="" aria-hidden="true" draggable={false} />
+            <span className="psc-title">Pre-Service Check</span>
+          </h2>
         </div>
 
-        <div className="min-h-0 flex-1 overflow-y-auto px-5 pb-3">
+        <div className="psc-scroll min-h-0 flex-1 overflow-y-auto px-3 pb-3 land:px-5">
           {opening ? (
-            <section
-              className={cn(
-                "mb-3 rounded-2xl border p-3",
-                routineNeedsAttention > 0
-                  ? "border-gold/50 bg-gold/10"
-                  : "border-olive/25 bg-sage/10",
-              )}
-              data-testid="psc-daily-routine"
-            >
+            <section className="psc-panel mb-2.5 p-2.5" data-testid="psc-daily-routine">
               <div className="flex items-start gap-2">
                 <span className="text-[22px]" aria-hidden>
                   🌅
@@ -449,115 +459,123 @@ export function PreServiceCheck({
                     : "READY"}
                 </span>
               </div>
-              <div className="mt-2 grid grid-cols-2 gap-1.5">
-                <RoutineStatus
-                  icon="🥕"
-                  label="Ingredients"
-                  detail={
-                    stock
-                      ? urgentIngredientRows > 0
-                        ? `${urgentIngredientRows} urgent${lowForDayRows > 0 ? ` · ${lowForDayRows} short` : ""}`
-                        : lowForDayRows > 0
-                          ? `${lowForDayRows} low today`
-                          : expiredRows > 0
-                            ? `🗑️ ${expiredRows} expired`
-                            : "✓ Ready"
-                      : "— Not needed"
-                  }
-                  tone={
-                    urgentIngredientRows > 0 || lowForDayRows > 0 || expiredRows > 0
-                      ? "attention"
-                      : "ready"
-                  }
-                  onClick={() =>
-                    jumpToRoutineSection(
-                      urgentIngredientRows > 0 || expiredRows > 0
-                        ? "psc-ingredients"
-                        : "psc-day-stock",
-                    )
-                  }
-                  testId="psc-routine-ingredients"
-                />
-                <RoutineStatus
-                  icon="📦"
-                  label="Service supplies"
-                  detail={
-                    sup
-                      ? urgentSupplyRows > 0
-                        ? `${urgentSupplyRows} urgent${lowSupplyRows + lowBottleCount > 0 ? ` · ${lowSupplyRows + lowBottleCount} low` : ""}`
-                        : lowSupplyRows + lowBottleCount > 0
-                          ? `${lowSupplyRows + lowBottleCount} low today`
-                          : "✓ Enough"
-                      : "— Not needed"
-                  }
-                  tone={
-                    urgentSupplyRows > 0 || lowSupplyRows > 0 || lowBottleCount > 0
-                      ? "attention"
-                      : "ready"
-                  }
-                  onClick={() => jumpToRoutineSection("psc-supplies")}
-                  testId="psc-routine-supplies"
-                />
-                <RoutineStatus
-                  icon="🍳"
-                  label="Kitchen tools"
-                  detail={
-                    kit ? (missingTools > 0 ? `${missingTools} to buy` : "✓ Ready") : "— Not needed"
-                  }
-                  tone={missingTools > 0 ? "attention" : "ready"}
-                  onClick={() => jumpToRoutineSection("psc-tools")}
-                  testId="psc-routine-tools"
-                />
-                <RoutineStatus
-                  icon="👥"
-                  label="Team"
-                  detail={
-                    staff.length > 0
-                      ? staffMissing.length > 0
-                        ? `${staffMissing.length} to hire`
-                        : "✓ Ready"
-                      : "— Not needed"
-                  }
-                  tone={staffMissing.length > 0 ? "attention" : "ready"}
-                  onClick={() => jumpToRoutineSection("psc-staff")}
-                  testId="psc-routine-staff"
-                />
-                <RoutineStatus
-                  icon="❄️"
-                  label="Cold storage"
-                  detail={
-                    fridge
-                      ? fridge.status === "full"
-                        ? `Full · ${fridge.used}/${fridge.capacity}`
-                        : fridge.status === "nearly-full"
-                          ? `Nearly full · ${fridge.free} free`
-                          : `✓ ${fridge.free} free`
-                      : "✓ OK"
-                  }
-                  tone={!!fridge && fridge.status !== "ok" ? "attention" : "ready"}
-                  onClick={() => jumpToRoutineSection("psc-fridge")}
-                  testId="psc-routine-fridge"
-                />
-                <RoutineStatus
-                  icon="🧹"
-                  label="Cleaning"
-                  detail={
-                    openCleaningTasks > 0
-                      ? `${openCleaningTasks} task${openCleaningTasks === 1 ? "" : "s"}`
-                      : "✓ Clean"
-                  }
-                  tone={openCleaningTasks > 0 ? "attention" : "ready"}
-                  onClick={() =>
-                    jumpToRoutineSection(openingChores > 0 ? "psc-opening-chores" : "psc-cleaning")
-                  }
-                  testId="psc-routine-cleaning"
-                />
+              <div className="psc-tiles mt-2">
+                <div className="grid grid-cols-2 gap-1.5">
+                  <RoutineStatus
+                    icon="🥕"
+                    label="Ingredients"
+                    detail={
+                      stock
+                        ? urgentIngredientRows > 0
+                          ? `${urgentIngredientRows} urgent${lowForDayRows > 0 ? ` · ${lowForDayRows} short` : ""}`
+                          : lowForDayRows > 0
+                            ? `${lowForDayRows} low today`
+                            : expiredRows > 0
+                              ? `🗑️ ${expiredRows} expired`
+                              : "✓ Ready"
+                        : "— Not needed"
+                    }
+                    tone={
+                      urgentIngredientRows > 0 || lowForDayRows > 0 || expiredRows > 0
+                        ? "attention"
+                        : "ready"
+                    }
+                    onClick={() =>
+                      jumpToRoutineSection(
+                        urgentIngredientRows > 0 || expiredRows > 0
+                          ? "psc-ingredients"
+                          : "psc-day-stock",
+                      )
+                    }
+                    testId="psc-routine-ingredients"
+                  />
+                  <RoutineStatus
+                    icon="📦"
+                    label="Service supplies"
+                    detail={
+                      sup
+                        ? urgentSupplyRows > 0
+                          ? `${urgentSupplyRows} urgent${lowSupplyRows + lowBottleCount > 0 ? ` · ${lowSupplyRows + lowBottleCount} low` : ""}`
+                          : lowSupplyRows + lowBottleCount > 0
+                            ? `${lowSupplyRows + lowBottleCount} low today`
+                            : "✓ Enough"
+                        : "— Not needed"
+                    }
+                    tone={
+                      urgentSupplyRows > 0 || lowSupplyRows > 0 || lowBottleCount > 0
+                        ? "attention"
+                        : "ready"
+                    }
+                    onClick={() => jumpToRoutineSection("psc-supplies")}
+                    testId="psc-routine-supplies"
+                  />
+                  <RoutineStatus
+                    icon="🍳"
+                    label="Kitchen tools"
+                    detail={
+                      kit
+                        ? missingTools > 0
+                          ? `${missingTools} to buy`
+                          : "✓ Ready"
+                        : "— Not needed"
+                    }
+                    tone={missingTools > 0 ? "attention" : "ready"}
+                    onClick={() => jumpToRoutineSection("psc-tools")}
+                    testId="psc-routine-tools"
+                  />
+                  <RoutineStatus
+                    icon="👥"
+                    label="Team"
+                    detail={
+                      staff.length > 0
+                        ? staffMissing.length > 0
+                          ? `${staffMissing.length} to hire`
+                          : "✓ Ready"
+                        : "— Not needed"
+                    }
+                    tone={staffMissing.length > 0 ? "attention" : "ready"}
+                    onClick={() => jumpToRoutineSection("psc-staff")}
+                    testId="psc-routine-staff"
+                  />
+                  <RoutineStatus
+                    icon="❄️"
+                    label="Cold storage"
+                    detail={
+                      fridge
+                        ? fridge.status === "full"
+                          ? `Full · ${fridge.used}/${fridge.capacity}`
+                          : fridge.status === "nearly-full"
+                            ? `Nearly full · ${fridge.free} free`
+                            : `✓ ${fridge.free} free`
+                        : "✓ OK"
+                    }
+                    tone={!!fridge && fridge.status !== "ok" ? "attention" : "ready"}
+                    onClick={() => jumpToRoutineSection("psc-fridge")}
+                    testId="psc-routine-fridge"
+                  />
+                  <RoutineStatus
+                    icon="🧹"
+                    label="Cleaning"
+                    detail={
+                      openCleaningTasks > 0
+                        ? `${openCleaningTasks} task${openCleaningTasks === 1 ? "" : "s"}`
+                        : "✓ Clean"
+                    }
+                    tone={openCleaningTasks > 0 ? "attention" : "ready"}
+                    onClick={() =>
+                      jumpToRoutineSection(
+                        openingChores > 0 ? "psc-opening-chores" : "psc-cleaning",
+                      )
+                    }
+                    testId="psc-routine-cleaning"
+                  />
+                </div>
               </div>
             </section>
           ) : null}
           {owed > 0 ? (
             <p
-              className="mb-2 rounded-2xl border border-copper/30 bg-gold/10 px-3 py-2 font-ui text-[12.5px] font-bold text-walnut-dark"
+              className="mb-2 psc-panel px-3 py-2 font-ui text-[12.5px] font-bold text-walnut-dark"
               data-testid="psc-owed"
             >
               💳 Owed {formatUsd(owed)} · repaid from your next earnings
@@ -585,7 +603,7 @@ export function PreServiceCheck({
             />
           ) : upgradeSoon ? (
             <p
-              className="mb-2 rounded-2xl border border-copper/30 bg-gold/10 px-3 py-2 font-ui text-[12.5px] font-bold text-walnut-dark"
+              className="mb-2 psc-panel px-3 py-2 font-ui text-[12.5px] font-bold text-walnut-dark"
               data-testid="psc-upgrade-soon"
             >
               🔜 {upgradeSoon.name} · {formatUsd(upgradeSoon.price)} ·{" "}
@@ -596,7 +614,7 @@ export function PreServiceCheck({
             <RequiredToolCard key={toolNeed.id} need={toolNeed} onBuy={onBuyRequiredTool} />
           ) : toolSoon ? (
             <p
-              className="mb-2 rounded-2xl border border-copper/30 bg-gold/10 px-3 py-2 font-ui text-[12.5px] font-bold text-walnut-dark"
+              className="mb-2 psc-panel px-3 py-2 font-ui text-[12.5px] font-bold text-walnut-dark"
               data-testid="psc-tool-soon"
             >
               🔜 {toolSoon.name} · {formatUsd(toolSoon.price)} ·{" "}
@@ -626,7 +644,7 @@ export function PreServiceCheck({
           ) : null}
           {cleanerNeeds.length > 0 ? (
             <div
-              className="mb-2 flex items-center gap-2 rounded-2xl border border-tomato/30 bg-tomato/10 p-2"
+              className="mb-2 flex items-center gap-2 psc-panel psc-panel-short p-2"
               data-testid="psc-cleaner-needs"
             >
               <span className="text-[22px]" aria-hidden>
@@ -661,10 +679,7 @@ export function PreServiceCheck({
             />
           ) : null}
           {kit && !kit.ready ? (
-            <div
-              className="mb-2 rounded-2xl border border-tomato/30 bg-tomato/10 p-3"
-              data-testid="psc-tools-needed"
-            >
+            <div className="mb-2 psc-panel psc-panel-short p-3" data-testid="psc-tools-needed">
               <p className="font-display text-[15.5px] text-walnut-dark">
                 🍳 Tools to buy · 🔁 once
               </p>
@@ -684,10 +699,7 @@ export function PreServiceCheck({
             <NewsCard news={news} />
           ) : null}
           {opening ? (
-            <div
-              className="mb-2 rounded-2xl border border-walnut/15 bg-ivory/70 p-3"
-              data-testid="psc-opening"
-            >
+            <div className="mb-2 psc-panel p-3" data-testid="psc-opening">
               <p className="font-display text-[14px] uppercase tracking-wide text-walnut/90">
                 🗓️ Today’s shifts
               </p>
@@ -697,7 +709,9 @@ export function PreServiceCheck({
                     key={s.name}
                     className="flex items-center justify-between gap-2 font-ui text-[13px] font-bold text-walnut-dark"
                   >
-                    <span>🍽️ {s.name}</span>
+                    <span>
+                      {SERVICE_ICON[s.name] ?? "🍽️"} {s.name}
+                    </span>
                   </li>
                 ))}
               </ul>
@@ -706,27 +720,19 @@ export function PreServiceCheck({
               </p>
             </div>
           ) : null}
-          <section className="mt-2.5 rounded-2xl border border-walnut/15 bg-ivory/70 p-2.5">
-            <div className="mb-1.5 flex items-center justify-between gap-2">
-              <p className="font-display text-[13.5px] uppercase tracking-wide text-walnut/90">
-                🍽️ Today’s tickets
-              </p>
-              <span className="rounded-full bg-gold/20 px-2 py-0.5 font-display text-[12.5px] text-caramel">
-                {tickets.length} {tickets.length === 1 ? "order" : "orders"}
-              </span>
-            </div>
-            <ul className="grid gap-1.5" data-testid="psc-orders">
+          <section>
+            <CheckHeading icon="🍽️">
+              Today’s tickets · {tickets.length} {tickets.length === 1 ? "order" : "orders"}
+            </CheckHeading>
+            <ul className="psc-tickets" data-testid="psc-orders">
               {tickets.map((r, i) => (
-                <li
-                  key={`${r.id}-${i}`}
-                  className="flex min-h-10 items-center gap-2 rounded-xl border border-walnut/10 bg-cream/70 px-2.5 py-1.5"
-                >
-                  <span className="grid h-7 w-7 shrink-0 place-items-center rounded-lg bg-gold/20 text-[16px]">
-                    {services[i] === "takeaway" ? "🥡" : "🍽️"}
-                  </span>
-                  <span className="min-w-0 flex-1 font-display text-[15.5px] leading-tight text-walnut-dark">
-                    {r.name}
-                  </span>
+                <li key={`${r.id}-${i}`} className="psc-ticket">
+                  <DishPic
+                    recipeId={r.id}
+                    emoji={services[i] === "takeaway" ? "🥡" : "🍽️"}
+                    className="psc-ticket-dish"
+                  />
+                  <span className="min-w-0 flex-1">{r.name}</span>
                   {services[i] === "takeaway" ? (
                     <span className="rounded-full bg-copper/10 px-1.5 py-0.5 font-display text-[11.5px] text-caramel">
                       TAKEAWAY
@@ -772,30 +778,17 @@ export function PreServiceCheck({
           ) : null}
 
           {stock ? (
-            <section
-              id="psc-ingredients"
-              className="mt-2.5 rounded-2xl border border-walnut/15 bg-cream/60 p-2.5"
-              data-testid="psc-ingredients"
-            >
-              <div className="mb-2 flex items-center justify-between gap-2">
-                <p className="font-display text-[14px] uppercase tracking-wide text-walnut/90">
-                  🥬 Ingredients
-                </p>
-                <div className="flex flex-wrap justify-end gap-1">
-                  {missingIngredients.length > 0 ? (
-                    <span className="rounded-full bg-tomato/10 px-2 py-0.5 font-display text-[12.5px] text-brick">
-                      ⚠️ {missingIngredients.length} to restock
-                    </span>
-                  ) : null}
-                  {readyIngredients.length > 0 ? (
-                    <span className="rounded-full bg-sage/15 px-2 py-0.5 font-display text-[12.5px] text-olive">
-                      ✓ {readyIngredients.length} ready
-                    </span>
-                  ) : null}
-                </div>
-              </div>
+            <section id="psc-ingredients" data-testid="psc-ingredients">
+              <CheckHeading icon="🥬">
+                Ingredients ·{" "}
+                {missingIngredients.length > 0 ? (
+                  <span className="text-brick">{missingIngredients.length} to restock</span>
+                ) : (
+                  <span className="text-moss">{readyIngredients.length} ready</span>
+                )}
+              </CheckHeading>
               {missingIngredients.length > 0 ? (
-                <ul className="grid gap-1.5">
+                <ul className="psc-list">
                   {missingIngredients.map((row) => (
                     <IngredientRow
                       key={row.ingredientId}
@@ -806,8 +799,8 @@ export function PreServiceCheck({
                   ))}
                 </ul>
               ) : (
-                <p className="rounded-xl bg-sage/10 px-2.5 py-2 font-ui text-[12px] font-bold text-olive">
-                  ✨ All covered ·{" "}
+                <p className="psc-panel px-3 py-2 text-center font-display text-[14.5px] text-moss">
+                  ✓ All covered ·{" "}
                   {readyIngredients.map((row) => (
                     <span key={row.ingredientId} className="mr-0.5">
                       <IngredientIcon
@@ -820,11 +813,14 @@ export function PreServiceCheck({
               )}
               {readyIngredients.length > 0 ? (
                 <details className="mt-1.5" data-testid="psc-ready-ingredients">
-                  <summary className="flex min-h-9 cursor-pointer list-none items-center justify-between rounded-xl px-2 font-display text-[13.5px] text-walnut/90 hover:bg-ivory/70">
-                    <span>📦 View stock amounts</span>
+                  <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between rounded-xl px-2 font-display text-[14px] text-walnut/90 hover:bg-ivory/70">
+                    <span>
+                      📦 View stock amounts
+                      {missingIngredients.length > 0 ? ` · ✓ ${readyIngredients.length} ready` : ""}
+                    </span>
                     <span aria-hidden>⌄</span>
                   </summary>
-                  <ul className="mt-1 grid gap-1.5">
+                  <ul className="psc-list mt-1">
                     {readyIngredients.map((row) => (
                       <IngredientRow
                         key={row.ingredientId}
@@ -841,9 +837,7 @@ export function PreServiceCheck({
 
           {staff.length > 0 ? (
             <>
-              <p className="mt-3 font-display text-[14.5px] uppercase tracking-wide text-walnut/90">
-                Staff for this service
-              </p>
+              <CheckHeading icon="👥">Staff for this service</CheckHeading>
               {/* Two portrait tiles a row when the sheet is wide enough (its own width, not the window's). */}
               <div className="@container">
                 <ul
@@ -855,8 +849,8 @@ export function PreServiceCheck({
                     <li
                       key={r.id}
                       className={cn(
-                        "flex min-h-12 min-w-0 items-center gap-2 rounded-xl border px-1.5 py-1.5",
-                        r.met ? "border-olive/15 bg-ivory/65" : "border-tomato/25 bg-tomato/5",
+                        "psc-panel flex min-h-12 min-w-0 items-center gap-2 px-2 py-1.5",
+                        !r.met && "psc-panel-short",
                       )}
                       data-psc-staff={r.id}
                       data-psc-status={r.met ? "ok" : "missing"}
@@ -909,7 +903,7 @@ export function PreServiceCheck({
 
           {fridge && fridge.status !== "ok" ? (
             <div
-              className="mt-3 rounded-2xl border border-tomato/30 bg-tomato/10 p-3"
+              className="mt-3 psc-panel psc-panel-short p-3"
               id="psc-fridge"
               data-testid="psc-fridge"
               data-fridge-status={fridge.status}
@@ -971,10 +965,8 @@ export function PreServiceCheck({
 
           {kit && kit.rows.length > 0 ? (
             <div id="psc-tools" data-testid="psc-tools">
-              <p className="mt-3 font-display text-[14px] uppercase tracking-wide text-walnut/90">
-                🔪 Culinary tools
-              </p>
-              <ul className="mt-1 grid gap-1.5">
+              <CheckHeading icon="🔪">Culinary tools</CheckHeading>
+              <ul className="psc-list">
                 {kit.rows
                   .filter((row) => row.missing > 0)
                   .map((row) => (
@@ -984,7 +976,7 @@ export function PreServiceCheck({
               {kit.rows.some((r) => r.missing === 0) ? (
                 // A count, the names one tap away (developer 2026-10-23: no long lists).
                 <details className="mt-1" data-testid="psc-tools-ready">
-                  <summary className="flex min-h-12 cursor-pointer list-none items-center font-display text-[14.5px] text-moss">
+                  <summary className="flex min-h-12 cursor-pointer list-none items-center justify-center font-display text-[14.5px] text-moss">
                     ✓ {kit.rows.filter((r) => r.missing === 0).length} tools ready ▸
                   </summary>
                   <NameChips
@@ -995,10 +987,7 @@ export function PreServiceCheck({
                 </details>
               ) : null}
               {!kit.ready ? (
-                <div
-                  className="mt-2 rounded-2xl border border-walnut/15 bg-ivory/70 p-3"
-                  data-testid="psc-tools-summary"
-                >
+                <div className="mt-2 psc-panel p-3" data-testid="psc-tools-summary">
                   <p className="font-ui text-[13.5px] font-bold text-walnut-dark">
                     ⛔ Needed to cook · {formatUsd(kit.missingCost)}
                   </p>
@@ -1024,9 +1013,7 @@ export function PreServiceCheck({
           ) : null}
           {!firstShoppingList && !foodDay && toolsSoon.length > 0 ? (
             <div className="mt-2" data-testid="psc-tools-soon">
-              <p className="font-display text-[14px] uppercase tracking-wide text-walnut/90">
-                🔜 Coming up
-              </p>
+              <CheckHeading icon="🔜">Coming up</CheckHeading>
               <NameChips
                 names={toolsSoon.map(
                   (t) =>
@@ -1039,12 +1026,14 @@ export function PreServiceCheck({
 
           {sup ? (
             <>
-              <p className="mt-3 font-display text-[14px] uppercase tracking-wide text-walnut/90">
-                🧻 Service supplies · {sup.dineIn} dine-in
+              <CheckHeading
+                icon={<img src={toonArt("psc-box")} alt="" aria-hidden="true" draggable={false} />}
+              >
+                Service supplies · {sup.dineIn} dine-in
                 {sup.takeaway > 0 ? ` · ${sup.takeaway} takeaway` : ""}
-              </p>
-              <ul id="psc-supplies" className="mt-1 grid gap-1.5" data-testid="psc-supplies">
-                {sup.rows.map((row) => (
+              </CheckHeading>
+              <ul id="psc-supplies" className="psc-list" data-testid="psc-supplies">
+                {supplyRows.map((row) => (
                   <SupplyRow
                     key={`${row.id}${row.guest ? "-guest" : ""}`}
                     row={row}
@@ -1052,7 +1041,7 @@ export function PreServiceCheck({
                   />
                 ))}
               </ul>
-              <div className="mt-1.5 grid gap-1.5" data-testid="psc-bottles">
+              <div className="psc-list mt-1.5" data-testid="psc-bottles">
                 <SupplyBottle
                   compact
                   bottle={sup.soap}
@@ -1067,10 +1056,7 @@ export function PreServiceCheck({
                 />
               </div>
               {!sup.ready ? (
-                <div
-                  className="mt-2 rounded-2xl border border-walnut/15 bg-ivory/70 p-3"
-                  data-testid="psc-supplies-summary"
-                >
+                <div className="mt-2 psc-panel p-3" data-testid="psc-supplies-summary">
                   <p className="font-ui text-[13.5px] font-bold text-walnut-dark">
                     ⛔ Needed to start · {formatUsd(sup.missingCost)}
                   </p>
@@ -1096,10 +1082,7 @@ export function PreServiceCheck({
           ) : null}
 
           {stock && guests && guests.dishes.length > 0 ? (
-            <section
-              className="mt-2.5 rounded-2xl border border-walnut/15 bg-ivory/60 p-2.5"
-              data-testid="psc-guests"
-            >
+            <section className="mt-2.5 psc-panel p-2.5" data-testid="psc-guests">
               {/* The ⓘ sits beside the toggle, never inside it (a button can't hold a button). */}
               <div className="flex items-center gap-1">
                 <button
@@ -1173,11 +1156,7 @@ export function PreServiceCheck({
           ) : null}
 
           {stock && dayStock && dayStock.rows.length > 0 ? (
-            <div
-              className="mt-3 rounded-2xl border border-walnut/15 bg-ivory/70 p-3"
-              id="psc-day-stock"
-              data-testid="psc-day-stock"
-            >
+            <div className="mt-3 psc-panel p-3" id="psc-day-stock" data-testid="psc-day-stock">
               <p className="flex items-center gap-1.5 font-display text-[14px] uppercase tracking-wide text-walnut/90">
                 📅 Whole-day stock · optional
                 <InfoTip label="About stocking the whole day">
@@ -1250,7 +1229,7 @@ export function PreServiceCheck({
           ) : null}
 
           {stock?.hasExpired ? (
-            <div className="mt-3 rounded-2xl border border-tomato/30 bg-tomato/10 p-3">
+            <div className="mt-3 psc-panel psc-panel-short p-3">
               <p className="font-ui text-[13.5px] font-bold text-walnut-dark">
                 🗑️ Expired stock can't be served
               </p>
@@ -1266,10 +1245,7 @@ export function PreServiceCheck({
           ) : null}
 
           {stock && !stock.ready ? (
-            <div
-              className="mt-3 rounded-2xl border border-walnut/15 bg-ivory/70 p-3"
-              data-testid="psc-summary"
-            >
+            <div className="mt-3 psc-panel p-3" data-testid="psc-summary">
               <p className="font-ui text-[13.5px] font-bold text-walnut-dark">
                 Missing: {stock.missingRows.length}{" "}
                 {stock.missingRows.length === 1 ? "item" : "items"}
@@ -1296,9 +1272,10 @@ export function PreServiceCheck({
                   className="mt-2 h-auto min-h-12 py-2 leading-tight"
                   onClick={onBuyAllInMarket}
                 >
+                  <img src={toonArt("psc-cart")} alt="" aria-hidden="true" className="psc-go-pic" />
                   {stockUp
-                    ? `🛒 Stock up for ${STOCK_UP_DAYS} days →`
-                    : "🛒 Buy everything in the Market →"}
+                    ? `Stock up for ${STOCK_UP_DAYS} days →`
+                    : "Buy everything in the Market →"}
                 </KButton>
               ) : null}
               {canBuy && quickRestock && quickRestock.affordable ? (
@@ -1391,8 +1368,8 @@ export function PreServiceCheck({
           ) : null}
         </div>
 
-        <div className="flex gap-2 border-t border-walnut/10 px-5 py-3">
-          <KButton variant="ghost" className="min-h-12" onClick={onClose}>
+        <div className="psc-foot">
+          <KButton variant="ghost" className="psc-back min-h-12" onClick={onClose}>
             ← Back
           </KButton>
           {!canStart && !stockOrSuppliesShort && staffMissing.length > 0 ? (
@@ -1400,7 +1377,7 @@ export function PreServiceCheck({
             <KButton
               full
               variant="copper"
-              className="h-auto min-h-12 py-2 leading-tight"
+              className="psc-go h-auto min-h-12 py-2 leading-tight"
               onClick={onHireStaff}
             >
               {/* Two names at most on the button; more is a count (developer 2026-10-23). */}
@@ -1421,7 +1398,8 @@ export function PreServiceCheck({
               ) : null}
               <KButton
                 full
-                className="min-h-12"
+                variant="green"
+                className="psc-go min-h-12"
                 data-testid="psc-start"
                 aria-disabled={!canStart}
                 disabled={!canStart && !blockedAction}
@@ -1446,7 +1424,7 @@ export function PreServiceCheck({
                           ? "🔪 Equip the knife to start"
                           : "🪵 Equip the board to start"
                         : stockOrSuppliesShort
-                          ? "🛒 Restock to start"
+                          ? restockLabel
                           : staffMissing.length > 0
                             ? "👥 Hire staff to start"
                             : fridgeNeed?.required
@@ -1472,61 +1450,38 @@ function IngredientRow({
 }) {
   const ok = row.missing === 0;
   const count = itemCountText(row.ingredientId, row.needed);
+  const have = formatStockAmount(row.ingredientId, row.usable, measure);
+  const need = formatStockAmount(row.ingredientId, row.needed, measure);
+  const expired =
+    row.expired > 0 ? `🗑️ ${formatStockAmount(row.ingredientId, row.expired, measure)}` : "";
   return (
-    <li
-      className={cn(
-        "flex min-h-12 items-center gap-2 rounded-xl border px-2 py-1.5",
-        ok ? "border-olive/10 bg-ivory/65" : "border-tomato/20 bg-tomato/5",
-      )}
+    <CheckRow
+      status={ok ? "ok" : "missing"}
       data-psc-ingredient={row.ingredientId}
       data-psc-status={ok ? "ok" : "missing"}
-    >
-      <span
-        className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-gold/15 text-[19px]"
-        aria-hidden
-      >
-        <IngredientIcon id={row.ingredientId} fallback={INGREDIENT_EMOJI[row.ingredientId]} />
-      </span>
-      <div className="min-w-0 flex-1">
-        <p className="font-display text-[14.5px] leading-tight text-walnut-dark">
-          {INGREDIENTS[row.ingredientId].name}
-        </p>
-        <p
-          className={cn(
-            "font-ui text-[10.5px] leading-tight",
-            ok ? "text-walnut/90" : "text-brick",
-          )}
-        >
-          📦 {formatStockAmount(row.ingredientId, row.usable, measure)} /{" "}
-          {formatStockAmount(row.ingredientId, row.needed, measure)}
-          {count ? ` · ${count}` : ""}
-          {row.expired > 0
-            ? ` · 🗑️ ${formatStockAmount(row.ingredientId, row.expired, measure)}`
-            : ""}
-        </p>
-      </div>
-      {ok ? (
-        <span className="shrink-0 rounded-full bg-sage/15 px-2 py-1 font-display text-[12.5px] text-olive">
-          ✓
-        </span>
-      ) : !onRestock ? (
-        <span className="shrink-0 rounded-full bg-tomato/10 px-2 py-1 font-display text-[12.5px] text-brick">
-          ✕
-        </span>
-      ) : (
-        <KButton
-          size="sm"
-          variant="copper"
-          className="min-h-12 max-w-[52%] shrink-0 whitespace-normal px-2 py-1 text-[10.5px] leading-tight"
-          onClick={() => onRestock(row.ingredientId)}
-        >
-          {/* "Restock" for screen readers (and the tests); the cart says it on screen. */}
-          🛒 <span className="sr-only">Restock </span>
-          {row.buyUnits} {marketUnitLabel(row.ingredientId, measure, row.buyUnits)} ·{" "}
-          {formatUsd(row.quote?.totalCost ?? 0)}
-        </KButton>
-      )}
-    </li>
+      pic={<IngredientIcon id={row.ingredientId} fallback={INGREDIENT_EMOJI[row.ingredientId]} />}
+      name={INGREDIENTS[row.ingredientId].name}
+      // "0 lb / 1.2 lb" is long for a bar: the unit is said once
+      bar={{ value: row.usable / row.needed, label: `${have.split(" ")[0]} / ${need}` }}
+      count={`📦 ${have} / ${need}`}
+      sub={[count, expired].filter(Boolean).join(" · ")}
+      action={
+        ok ? null : !onRestock ? (
+          <span className="shrink-0 rounded-full bg-tomato/10 px-2 py-1 font-display text-[12.5px] text-brick">
+            ✕
+          </span>
+        ) : (
+          <RestockButton
+            onClick={() => onRestock(row.ingredientId)}
+            price={formatUsd(row.quote?.totalCost ?? 0)}
+          >
+            {/* "Restock" for screen readers (and the tests); the cart says it on screen. */}
+            <span className="sr-only">Restock </span>
+            {row.buyUnits} {marketUnitLabel(row.ingredientId, measure, row.buyUnits)}
+          </RestockButton>
+        )
+      }
+    />
   );
 }
 
@@ -1536,10 +1491,7 @@ function WelcomeCrate({ kit }: { kit: readonly KitLine[] }) {
     .filter((k) => k.kind === "supply")
     .map((k) => `${k.units.toLocaleString("en-US")} × ${supplyItemOf(k.id)?.name ?? k.id}`);
   return (
-    <div
-      className="mb-2 rounded-2xl border border-olive/40 bg-[linear-gradient(170deg,var(--color-ivory),rgba(120,140,60,0.12))] p-3"
-      data-testid="psc-welcome"
-    >
+    <div className="psc-panel mb-2 p-3" data-testid="psc-welcome">
       <p className="font-display text-[14.5px] uppercase tracking-wide text-olive">
         🎁 Welcome to your restaurant
       </p>
@@ -1562,17 +1514,14 @@ function NewsCard({ news }: { news: RestaurantNews }) {
     news.cuisines.length > 0 ||
     news.minigame !== null;
   return (
-    <div
-      className="mb-2 rounded-2xl border border-copper/30 bg-[linear-gradient(170deg,var(--color-ivory),rgba(214,160,90,0.12))] p-3"
-      data-testid="psc-news"
-    >
+    <div className="psc-panel mb-2 p-3" data-testid="psc-news">
       <p className="font-display text-[14.5px] uppercase tracking-wide text-caramel">
-        ✨ {fresh ? "New this level" : "Coming up"}
+        🌟 {fresh ? "New this level" : "Coming up"}
       </p>
       {news.systems.map((s) => (
         <div key={s.id} className="mt-1 flex items-center gap-1.5" data-news-system={s.id}>
           <span className="grid h-7 w-7 shrink-0 place-items-center rounded-lg bg-copper/10 text-[16px]">
-            ✨
+            🌟
           </span>
           <p className="min-w-0 flex-1 font-display text-[15px] text-walnut-dark">{s.title}</p>
           <InfoTip label={`About ${s.title}`}>{s.intro}</InfoTip>
@@ -1685,57 +1634,33 @@ function ToolRowItem({
   // "Fine mesh skimmers · 5 in" → name + size, so the name doesn't break word by word.
   const [name, size] = row.label.split(" · ");
   return (
-    <li
-      className={cn(
-        "flex min-h-12 items-center gap-2 rounded-xl border px-2 py-1.5",
-        ok ? "border-olive/10 bg-ivory/65" : "border-tomato/20 bg-tomato/5",
-      )}
+    <CheckRow
+      status={ok ? "ok" : "missing"}
       data-psc-tool={row.id}
       data-psc-status={ok ? "ok" : "missing"}
-    >
-      <span
-        className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-gold/15 text-[18px]"
-        aria-hidden
-      >
-        <SupplyIcon id={row.id} fallback={row.icon} />
-      </span>
-      <div className="min-w-0 flex-1">
-        <p className="flex items-start gap-1 font-display text-[14.5px] leading-tight text-walnut-dark">
-          <span className="min-w-0">
-            {name}
-            {row.need > 1 ? ` × ${row.need}` : ""}
-          </span>
+      pic={<SupplyIcon id={row.id} fallback={row.icon} />}
+      name={
+        <>
+          {name}
+          {row.need > 1 ? ` × ${row.need}` : ""}{" "}
           <InfoTip label={`Why the ${row.label}`}>{row.why}</InfoTip>
-        </p>
-        <p
-          className={cn(
-            "font-ui text-[10.5px] leading-tight",
-            ok ? "text-walnut/90" : "text-brick",
-          )}
-        >
-          📦 {row.have} / {row.need}
-          {size ? ` · 📏 ${size}` : ""}
-        </p>
-      </div>
-      {ok ? (
-        <span className="shrink-0 rounded-full bg-sage/15 px-2 py-1 font-display text-[12.5px] text-olive">
-          ✓
-        </span>
-      ) : (
-        <KButton
-          size="sm"
-          variant="copper"
-          className="min-h-12 shrink-0 px-2.5 py-1 leading-tight"
-          onClick={() => onBuy(row.id, row.packs)}
-          aria-label={`Buy ${item ? packsText(item, row.packs) : row.packs} of ${row.label} for ${formatUsd(row.cost)}`}
-        >
-          <span className="block text-[12px]">Buy · {formatUsd(row.cost)}</span>
-          <span className="block text-[10.5px] font-bold opacity-85">
-            {item ? packsText(item, row.packs) : row.packs}
-          </span>
-        </KButton>
-      )}
-    </li>
+        </>
+      }
+      bar={{ value: row.have / row.need, label: `${row.have} / ${row.need}` }}
+      count={`📦 ${row.have} / ${row.need}`}
+      sub={<SizeAndPack size={size ?? ""} pack={!ok && item ? packsText(item, row.packs) : ""} />}
+      action={
+        ok ? null : (
+          <RestockButton
+            onClick={() => onBuy(row.id, row.packs)}
+            price={formatUsd(row.cost)}
+            label={`Buy ${item ? packsText(item, row.packs) : row.packs} of ${row.label} for ${formatUsd(row.cost)}`}
+          >
+            Buy
+          </RestockButton>
+        )
+      }
+    />
   );
 }
 
@@ -1764,10 +1689,7 @@ function FirstShoppingList({
     return t + (item ? supplyPackPrice(item) : 0);
   }, 0);
   return (
-    <div
-      className="mt-2 rounded-2xl border border-copper/30 bg-gold/10 p-3"
-      data-testid="psc-shopping-list"
-    >
+    <div className="mt-2 psc-panel p-3" data-testid="psc-shopping-list">
       <p className="font-display text-[14.5px] uppercase tracking-wide text-caramel">
         👵 Your first shopping list
       </p>
@@ -1838,63 +1760,62 @@ function SupplyRow({ row, onRestock }: { row: SupplyCheckRow; onRestock: (id: Su
   const [name, ...rest] = row.label.split(" · ");
   const size = rest.join(" · ");
   return (
-    <li
-      className={cn(
-        "flex min-h-12 items-center gap-2 rounded-xl border px-2 py-1.5",
-        ok
-          ? "border-olive/10 bg-ivory/65"
-          : row.blocking
-            ? "border-tomato/20 bg-tomato/5"
-            : "border-gold/25 bg-gold/5",
-      )}
+    <CheckRow
+      status={ok ? "ok" : row.blocking ? "missing" : "warning"}
       data-psc-supply={row.id}
       data-psc-guest={row.guest ? "" : undefined}
       data-psc-status={ok ? "ok" : row.blocking ? "missing" : "warning"}
-    >
-      <span
-        className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-gold/15 text-[18px]"
-        aria-hidden
-      >
-        <SupplyIcon id={row.id} fallback={item?.icon} />
-      </span>
-      <div className="min-w-0 flex-1">
-        <p className="font-display text-[14.5px] leading-tight text-walnut-dark">{name}</p>
-        <p
-          className={cn(
-            "font-ui text-[10.5px] leading-tight",
-            ok ? "text-walnut/90" : row.blocking ? "text-brick" : "text-caramel",
-          )}
-        >
-          📦 {row.have} / {row.need}
-          {size ? ` · ${size}` : ""}
-          {row.dirty > 0 ? ` · 🫧 ${row.dirty} dirty` : ""}
-          {!ok && item ? ` · ${packsText(item, row.packs)}` : ""}
+      pic={<SupplyIcon id={row.id} fallback={item?.icon} />}
+      name={name}
+      bar={{ value: row.have / row.need, label: `${row.have} / ${row.need}` }}
+      count={`📦 ${row.have} / ${row.need}`}
+      sub={
+        <>
+          <SizeAndPack
+            size={[size, row.dirty > 0 ? `🫧 ${row.dirty} dirty` : ""].filter(Boolean).join(" · ")}
+            pack={!ok && item ? packsText(item, row.packs) : ""}
+          />
           {!ok && !row.blocking ? (
-            <>
-              {" · "}
-              <span title={row.guest ? "Some guests can't be seated" : "Some guests go without"}>
-                ⚠️ {row.guest ? "🪑" : "short"}
-              </span>
-            </>
+            <span title={row.guest ? "Some guests can't be seated" : "Some guests go without"}>
+              {" "}
+              ⚠️ {row.guest ? "🪑" : "short"}
+            </span>
           ) : null}
-        </p>
-      </div>
-      {ok ? (
-        <span className="shrink-0 rounded-full bg-sage/15 px-2 py-1 font-display text-[12.5px] text-olive">
-          ✓
-        </span>
-      ) : (
-        <KButton
-          size="sm"
-          variant={row.blocking ? "copper" : "ghost"}
-          className="min-h-12 shrink-0 px-2 text-[10.5px]"
-          onClick={() => onRestock(row.id)}
-        >
-          🛒 Restock · {formatUsd(row.cost)}
-        </KButton>
-      )}
-    </li>
+        </>
+      }
+      action={
+        ok ? null : (
+          <RestockButton
+            onClick={() => onRestock(row.id)}
+            quiet={!row.blocking}
+            price={formatUsd(row.cost)}
+          >
+            Restock
+          </RestockButton>
+        )
+      }
+    />
   );
+}
+
+/** "16 oz · 1 pack of 12"; the narrowest phones leave the pack out (preServiceCheck.css). */
+function SizeAndPack({ size, pack }: { size: string; pack: string }) {
+  return (
+    <>
+      {size}
+      {pack ? (
+        <span className="psc-pack">
+          {size ? " · " : ""}
+          {pack}
+        </span>
+      ) : null}
+    </>
+  );
+}
+
+/** Missing and needed to start, then missing but only a warning, then ready. */
+function supplyRank(row: SupplyCheckRow): number {
+  return row.missing === 0 ? 2 : row.blocking ? 0 : 1;
 }
 
 /** A list of names as small chips (who to hire, which tools), instead of a long sentence. */

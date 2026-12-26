@@ -92,6 +92,7 @@ import {
   restaurantProgress,
 } from "@/game/progression/restaurantProgress";
 import { landscapeSectionArt } from "@/game/landscapeArt";
+import { CustomerBust } from "@/components/kc/common/CustomerBust";
 import { useLandscape } from "@/components/kc/game/layoutMode";
 
 /** The Business hero's picture: the 16:9 restaurant painting in landscape (the 1080 x 608 overview picture is blurred and soft when stretched over a wide card). */
@@ -1062,8 +1063,11 @@ function BusinessDayCard({
           return (
             <div className="mt-2 rounded-[14px] bg-cream/70 p-3">
               <p className="font-hand text-[16px] leading-snug text-walnut-dark">
-                {order.customer.avatarEmoji} {order.customer.name} · <b>{dish.name}</b> · 💵{" "}
-                {formatUsd(payment.customerPays)}
+                <CustomerBust
+                  customerId={order.customer.id}
+                  fallback={order.customer.avatarEmoji}
+                />{" "}
+                {order.customer.name} · <b>{dish.name}</b> · 💵 {formatUsd(payment.customerPays)}
               </p>
               <p
                 className={cn(

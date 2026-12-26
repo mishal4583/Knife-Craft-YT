@@ -157,7 +157,7 @@ export function HealthInspectorCard({
             >
               {v.grade === "A"
                 ? v.hype > 0
-                  ? `✨ +${v.hype} Hype`
+                  ? `🌟 +${v.hype} Hype`
                   : "✨ Spotless"
                 : v.grade === "B"
                   ? "⚠ A warning · no fine"
@@ -194,7 +194,7 @@ export function HealthInspectorCard({
           <p className="font-ui text-[12.5px] text-walnut/90" data-testid="psc-inspector-preview">
             Now: Grade {view.grade}
             {view.grade === "A"
-              ? ` · ✨ +${view.hype} Hype`
+              ? ` · 🌟 +${view.hype} Hype`
               : view.grade === "C" && view.fine > 0
                 ? ` · 💸 fine ${formatUsd(view.fine)}`
                 : ""}

@@ -1,6 +1,7 @@
 import { firstMachineNeeded } from "@/game/restaurant/floorGuide";
 import { Badge, KButton, Panel } from "./common/primitives";
 import { useUnlockText } from "./navLevel";
+import { MachineArt } from "./common/MachineArt";
 import { ShopItemArt, StockPill } from "./common/ShopItemArt";
 import { BuyButton, PricePill, ShopCard, ShopLine } from "./market/ShopCard";
 import { ShortfallOffer } from "./ads/ShortfallOffer";
@@ -141,7 +142,10 @@ export function MarketSecondFloor({
                 ring={o ? "owned" : null}
                 title={d.name}
                 art={
-                  <ShopItemArt icon={d.icon} className={cn(locked && "opacity-60 grayscale-[0.3]")}>
+                  <ShopItemArt
+                    icon={<MachineArt id={d.id} fallback={d.icon} />}
+                    className={cn(locked && "opacity-60 grayscale-[0.3]")}
+                  >
                     <span className="flex items-center gap-1">
                       {o ? <StockPill amount={`Lv ${lvl}`} label="owned" /> : null}
                       <InfoTip label={`About the ${d.name}`}>{d.blurb}</InfoTip>

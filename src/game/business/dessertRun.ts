@@ -263,6 +263,20 @@ export function reachableCells(state: RunState, k: number): number[] {
   return out;
 }
 
+/** The blocks a waiter of colour k with the number n would take if nobody else moved, in order: what the first plate's help lights (business/dessertCoach.ts). Reads only. */
+export function blocksFor(state: RunState, k: number, n: number): number[] {
+  const grid = state.grid.slice();
+  const ext = state.ext.slice();
+  const out: number[] = [];
+  while (out.length < n) {
+    const i = pickNearest(grid, ext, k, state.reserved);
+    if (i < 0) break;
+    out.push(i);
+    removeCell(grid, ext, i);
+  }
+  return out;
+}
+
 export function cellCenter(i: number) {
   return {
     x: ORIGIN.x + (i % GRID) * CELL + CELL / 2,

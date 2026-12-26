@@ -22,6 +22,7 @@ What it does to a supply atlas cell:
   3. deletes any leftover island smaller than 2 % of the biggest blob (stray specks);
   4. crops to the item, scales it to fit a 148 px box (never bigger than the cell), centres it on a 160 x 160 canvas;
   5. writes lossy WebP with alpha.
+The 62 supplies were painted again on 2026-12-26: run scripts/make-proper-icons.py after this one.
 The cell order is the order of SUPPLY_CATALOG (art-source/market-supplies/ASSET-MANIFEST.md). market-art-qa.mts checks that every
 supply id has a file and that the files stay inside the size budget.
 """

@@ -28,6 +28,7 @@ const SAND_HEXES = new Set([
 ]);
 /** True for the colour of a board waiter (one of the four sand shades). */
 export const isSandHex = (hex: string): boolean => SAND_HEXES.has(hex as never);
+import { drawHand, drawLitBlocks, drawMark, type TeachView } from "./dessertRunTeach";
 import { FRAME, dessertPicture, waiterSheet, type RunArt } from "./dessertRunArt";
 
 /**
@@ -42,7 +43,10 @@ export type DrawView = {
   hoverLane: number | null;
   hintOn: boolean;
   shake: Array<{ lane: number; t: number }>;
-  notice: string;
+  /** The first plate's help, or null once a plate has been won. */
+  teach: TeachView | null;
+  /** 0 to 1 and back, for what pulses; still under Reduced motion. */
+  beat: number;
   art: RunArt | null;
 };
 
@@ -745,6 +749,7 @@ export function drawRun(ctx: CanvasRenderingContext2D, state: RunState, view: Dr
   ctx.arc(PLATE.x, PLATE.y, WELL_R, 0, Math.PI * 2);
   ctx.clip();
   drawMosaic(ctx, state, art, ORIGIN.x, ORIGIN.y, CELL);
+  if (view.teach) drawLitBlocks(ctx, view.teach, ORIGIN.x, ORIGIN.y, CELL, view.beat);
   ctx.globalAlpha = 1;
   // a soft shade just inside the rim, so the mosaic sits down in the dish
   const rim = ctx.createRadialGradient(PLATE.x, PLATE.y, WELL_R - 10, PLATE.x, PLATE.y, WELL_R);
@@ -976,7 +981,18 @@ export function drawRun(ctx: CanvasRenderingContext2D, state: RunState, view: Dr
       }
     }
   }
-  const hintAt = view.hintOn && state.phase === "play" ? hintLane(state) : -1;
+  if (view.teach && state.phase === "play") {
+    view.teach.open.forEach((open, l) => {
+      if (open === null || !state.lanes[l]?.[0]) return;
+      const q = tileRect(l, 0, lanes);
+      drawMark(ctx, q.x + 12, q.y + 9, 13, open);
+    });
+    if (view.teach.lane >= 0) {
+      const q = tileRect(view.teach.lane, 0, lanes);
+      drawHand(ctx, art?.hand, q.x + q.w * 0.55, q.y + 24 + view.beat * 9, 54);
+    }
+  }
+  const hintAt = !view.teach && view.hintOn && state.phase === "play" ? hintLane(state) : -1;
   if (hintAt >= 0) {
     const q = tileRect(hintAt, 0, lanes);
     const b = Math.sin(now / 220) * 5;
@@ -993,14 +1009,5 @@ export function drawRun(ctx: CanvasRenderingContext2D, state: RunState, view: Dr
     ctx.textAlign = "left";
     ctx.strokeText("Tap me", q.x + 94, q.y - 10 + b);
     ctx.fillText("Tap me", q.x + 94, q.y - 10 + b);
-  }
-  if (view.notice) {
-    ctx.fillStyle = "rgba(40,22,10,.85)";
-    rr(ctx, STAGE.w / 2 - 130, 648, 260, 30, 15);
-    ctx.fill();
-    ctx.fillStyle = "#fff4d9";
-    ctx.font = `800 15px ${FONT}`;
-    ctx.textAlign = "center";
-    ctx.fillText(view.notice, STAGE.w / 2, 669);
   }
 }

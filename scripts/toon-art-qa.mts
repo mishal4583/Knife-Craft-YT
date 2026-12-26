@@ -8,7 +8,10 @@
  */
 import fs from "node:fs";
 import path from "node:path";
-import { KIT_PAINTINGS } from "../src/lib/paintedIcons.ts";
+import { KIT_PAINTINGS, RICHER_PAINTINGS } from "../src/lib/paintedIcons.ts";
+import { guideArt } from "../src/components/kc/restaurant/guideArt.ts";
+import { KNIFE_CATALOG } from "../src/game/knives/knifeDefinitions.ts";
+import { BOARD_CATALOG } from "../src/game/boards/boardDefinitions.ts";
 
 const ROOT = path.resolve(import.meta.dirname, "..");
 const TOON = path.join(ROOT, "public", "toon");
@@ -56,9 +59,16 @@ ok(
   badKit.length === 0,
   badKit.map(([e, n]) => `${e}=${n}`).join(", "),
 );
+ok("A3 the scene `closing` pair exists", scenes.has("closing-tall") && scenes.has("closing-wide"));
+// RULE CHANGE (developer 2026-12-26, "use the previous background image itself"): the Car Park keeps its grey street; the kit's repainted lot is gone
+const carPark = fs.readFileSync("src/components/kc/inventory/CarParkGame.tsx", "utf8");
 ok(
-  "A3 the scene `closing`/`carpark` pair exists",
-  scenes.has("closing-tall") && scenes.has("carpark-wide"),
+  "A4 the Car Park shows its own street pictures, never the kit's walled lot",
+  ![...scenes].some((s) => s.startsWith("carpark")) &&
+    !carPark.includes("toon/scenes") &&
+    carPark.includes('src={wide ? landscapeGameArt("car-park") : art("car-park-backdrop")}') &&
+    fs.existsSync("public/landscape-art/true/game-car-park.webp") &&
+    fs.existsSync("public/business/carpark/car-park-backdrop.webp"),
 );
 
 // B
@@ -121,6 +131,42 @@ ok(
     /aria-hidden="true"[\s\S]{0,80}data-testid="guest-reaction"|data-testid="guest-reaction"/.test(
       served,
     ),
+);
+
+// F: proper assets, not emoji (developer 2026-12-26): the thing itself where the game has its picture
+const pub = (f: string) => fs.existsSync(path.join(ROOT, "public", `${f}.webp`));
+const noFile = Object.entries(RICHER_PAINTINGS).filter(([, f]) => !pub(f));
+ok(
+  `F1 the ${Object.keys(RICHER_PAINTINGS).length} richer paintings that replace an emoji-like icon all exist`,
+  noFile.length === 0,
+  noFile.join(" "),
+);
+const artFile = (n: string) =>
+  n.startsWith("biz:") ? `business/art/${n.slice(4)}` : `progress/${n}`;
+const steps = [
+  ...["achievements", "achievements-intro", "floor-machine", "floor-machine2", "blacksmith"],
+  ...["staff-first", "supplier", "rank:climb", "fridge:basic-refrigerator"],
+  "fridge:commercial-refrigerator",
+  ...KNIFE_CATALOG.map((k) => `knife:${k.id}`),
+  ...BOARD_CATALOG.map((b) => `board:${b.id}`),
+];
+const noArt = steps.filter((s) => !pub(artFile(guideArt(s))));
+ok(
+  `F2 every "Next step" card has a painted picture of its subject (${steps.length} steps)`,
+  noArt.length === 0,
+  noArt.join(" "),
+);
+const listsWithEmoji = ["Kitchen.tsx", "Recipes.tsx", "Journal.tsx"].filter((f) =>
+  /[{(:]\s*(entry\.)?level\.emoji\s*[:})]/.test(
+    fs
+      .readFileSync(path.join(ROOT, "src/components/kc", f), "utf8")
+      .replace(/emoji=\{(entry\.)?level\.emoji\}/g, ""),
+  ),
+);
+ok(
+  "F3 a dish in a list is its own painting (common/DishPic.tsx), never its emoji",
+  listsWithEmoji.length === 0,
+  listsWithEmoji.join(" "),
 );
 
 console.log(fails ? `\n${fails} FAILED` : "\nALL PASS");
