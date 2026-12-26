@@ -10,7 +10,6 @@ import {
 import { cn } from "@/lib/utils";
 import { AudioManager } from "@/game/AudioManager";
 import { PauseManager } from "@/game/PauseManager";
-import { InfoTip } from "@/components/kc/common/InfoTip";
 import { resultHero } from "../common/resultHeroes";
 import type { SaveData } from "@/game/SaveManager";
 import {
@@ -91,10 +90,10 @@ import {
 } from "./SauceParts";
 import { useLandscape } from "@/components/kc/game/layoutMode";
 import { landscapeGameArt } from "@/game/landscapeArt";
-import { tourDue } from "@/game/poster/tourData";
-import { useGameTour } from "../poster/tourBus";
+import { GameGuide } from "../howto/GameGuide";
+import { HelpDisc } from "../howto/HelpDisc";
 import { fitCard } from "../common/useFitScale";
-import { ToonDialog, ToonDlgButton, ToonGuide, ToonPause, ToonPill } from "../toon/ToonDialog";
+import { ToonDialog, ToonDlgButton, ToonPause, ToonPill } from "../toon/ToonDialog";
 import { ResultCard } from "../common/ResultCard";
 
 /**
@@ -260,7 +259,8 @@ function Round({
   const [tab, setTab] = useState<ShelfTab>("all");
   const [pausedFrom, setPausedFrom] = useState<"mix" | "bottle">("mix");
   const [guide, setGuide] = useState(!howtoSeen(save));
-  useGameTour("sauce", phase === "mix" && !guide, tourDue(save, "sauce"));
+  const guideRef = useRef(guide);
+  guideRef.current = guide;
   const [scoops, setScoops] = useState<Scoops>({});
   const [log, setLog] = useState<string[]>([]);
   const [blend, setBlend] = useState(0);
@@ -373,7 +373,8 @@ function Round({
   useEffect(() => {
     const t = window.setInterval(() => {
       // the platform's pause too (an ad, the player switching away): Playgama asks gameplay and timers to stop (deep check 2026-11-27)
-      if (PauseManager.isPaused()) return;
+      // the guide can be opened in the middle of a round: the clock waits behind it
+      if (PauseManager.isPaused() || guideRef.current) return;
       const ph = phaseRef.current;
       if (ph === "mix") {
         msRef.current = Math.max(0, msRef.current - TICK_MS);
@@ -905,6 +906,16 @@ function Round({
           <Art name="hud-round" className="absolute inset-0 h-full w-full object-fill" />
           <span className="relative">{phase === "ready" ? "←" : "⏸"}</span>
         </button>
+        {/* in the top bar, so it is there at every size and in every step (the tip row below steps aside on a short phone) */}
+        <button
+          type="button"
+          data-testid="sauce-howto"
+          aria-label="How to play"
+          onClick={() => setGuide(true)}
+          className="press -mx-1.5 grid h-12 w-12 shrink-0 place-items-center"
+        >
+          <HelpDisc />
+        </button>
         <Plaque
           testId="sauce-timer"
           className={cn(
@@ -918,7 +929,10 @@ function Round({
             </>
           ) : (
             <>
-              <span aria-hidden>⏱</span> {clock(msLeft)}
+              <span aria-hidden className="group-data-[tiny=true]/sauce:hidden">
+                ⏱
+              </span>{" "}
+              {clock(msLeft)}
             </>
           )}
         </Plaque>
@@ -984,7 +998,10 @@ function Round({
                           : "bg-white/75 text-walnut-dark",
                     )}
                   >
-                    <span aria-hidden>{x.icon}</span>
+                    {/* (the smallest phone: the whole name matters more than its little picture) */}
+                    <span aria-hidden className="group-data-[tiny=true]/sauce:hidden">
+                      {x.icon}
+                    </span>
                     <span className="max-w-[52px] truncate group-data-[tiny=true]/sauce:min-w-0 group-data-[tiny=true]/sauce:max-w-none">
                       {x.name}
                     </span>
@@ -1035,13 +1052,6 @@ function Round({
                     {sauce.emulsify ? "Oil: 1 scoop, whisk, next" : "Stir it smooth"}
                   </span>
                 )}
-                <InfoTip tone="copper" label="How to mix">
-                  Tap the pantry to add. Match the colour swatch and keep the thickness in the green
-                  band. Circle the {toolName} in the green zone to blend.
-                  {sauce.emulsify
-                    ? ` Oil: add one scoop, ${toolName} a little, then the next (or wait 2 seconds). Poured faster, it splits. Once the blend bar is past half, pour freely.`
-                    : ""}
-                </InfoTip>
               </div>
             </div>
             <ThicknessGauge
@@ -1175,7 +1185,7 @@ function Round({
                 <div className="min-w-0 flex-1">
                   <EmulsionMeter blend={blend} className="w-full" />
                   <p
-                    className="text-center font-display text-[13px] text-ivory [text-shadow:0_1px_2px_rgba(0,0,0,.7)]"
+                    className="mx-auto mt-0.5 w-fit rounded-[10px] bg-[#2a170c]/80 px-2 text-center font-display text-[13px] leading-tight text-ivory"
                     data-testid="sauce-speed"
                   >
                     {splitFlag
@@ -1298,7 +1308,7 @@ function Round({
             <p
               data-testid="sauce-step"
               data-step={step.n}
-              className="order-3 mx-3 mt-1 flex items-center gap-2 rounded-full bg-[#2f2118]/80 px-2 py-0.5 land:mx-2 font-display text-[14.5px] text-ivory"
+              className="order-3 mx-3 mt-1 flex items-center gap-2 rounded-[14px] bg-[#2f2118]/80 px-2 py-0.5 land:mx-2 font-display text-[14.5px] leading-tight text-ivory group-data-[tiny=true]/sauce:text-[12.5px]"
             >
               <span
                 aria-hidden
@@ -1306,7 +1316,7 @@ function Round({
               >
                 {step.n}
               </span>
-              <span className="min-w-0 flex-1 truncate">{step.text}</span>
+              <span className="min-w-0 flex-1">{step.text}</span>
             </p>
           ) : (
             <div className="order-3 h-[22px] land:h-1" />
@@ -1479,8 +1489,9 @@ function Round({
       ) : null}
 
       {guide ? (
-        <HowTo
-          tool={toolName}
+        <GameGuide
+          id="sauce"
+          testId="sauce-guide"
           onDone={() => {
             setGuide(false);
             if (!howtoSeen(save)) onAction({ kind: "howto" });
@@ -2331,55 +2342,6 @@ function RoundsAdButton({
         </p>
       ) : null}
     </>
-  );
-}
-
-function HowTo({ tool, onDone }: { tool: string; onDone: () => void }) {
-  return (
-    <div
-      className="absolute inset-0 z-50 flex items-center justify-center overflow-hidden bg-black/75 p-4"
-      data-testid="sauce-guide"
-    >
-      <ToonGuide
-        title="Sauce Station"
-        emblem="stir"
-        fitRef={fitCard}
-        gestures={[
-          { g: "tap", word: "Pour" },
-          { g: "stir", word: "Blend" },
-          { g: "hold", word: "Bottle" },
-        ]}
-        rows={[
-          {
-            pic: "🫙",
-            text: (
-              <>
-                <b>Pour</b> Tap the pantry to add. Match the colour swatch.
-              </>
-            ),
-          },
-          {
-            pic: "🥣",
-            text: (
-              <>
-                <b>Blend</b> Circle the {tool} in the green zone. Dressings: 1 oil, {tool}, repeat.
-              </>
-            ),
-          },
-          {
-            pic: "🍾",
-            text: (
-              <>
-                <b>Bottle</b> Hold to pour, let go at the dashed line.
-              </>
-            ),
-          },
-        ]}
-        note="Can't drag? Tap Auto to blend for you."
-        okTestId="sauce-guide-ok"
-        onOk={onDone}
-      />
-    </div>
   );
 }
 

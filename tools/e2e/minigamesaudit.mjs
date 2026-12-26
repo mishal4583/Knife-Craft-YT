@@ -193,11 +193,17 @@ const GAMES = {
       await sleep(900);
       await page.evaluate(() => document.querySelector('[data-nav="kitchen"]')?.click());
       await sleep(700);
-      await page.evaluate(() => document.querySelector('[data-testid="minigames-shortcut"]')?.click());
+      await page.evaluate(() =>
+        document.querySelector('[data-testid="minigames-shortcut"]')?.click(),
+      );
       await sleep(500);
-      await page.evaluate(() => document.querySelector('[data-testid="minigames-tab-cleaning"]')?.click());
-  await new Promise((r) => setTimeout(r, 300));
-  await page.evaluate(() => document.querySelector('[data-testid="minigame-cleaning"]')?.click());
+      await page.evaluate(() =>
+        document.querySelector('[data-testid="minigames-tab-cleaning"]')?.click(),
+      );
+      await new Promise((r) => setTimeout(r, 300));
+      await page.evaluate(() =>
+        document.querySelector('[data-testid="minigame-cleaning"]')?.click(),
+      );
       await sleep(900);
       await page.evaluate(() => {
         const open = [...document.querySelectorAll("button")].find((b) =>
@@ -210,7 +216,7 @@ const GAMES = {
         document.querySelector('[data-task="spoiled-out"] button')?.click(),
       );
       await sleep(900);
-      await click(page, '[data-testid="fc-guide-skip"]');
+      await click(page, "[data-game-guide] .kc-gg-tap");
     },
     root: "fridge-check",
   },
@@ -246,11 +252,17 @@ const GAMES = {
       await sleep(900);
       await page.evaluate(() => document.querySelector('[data-nav="kitchen"]')?.click());
       await sleep(700);
-      await page.evaluate(() => document.querySelector('[data-testid="minigames-shortcut"]')?.click());
+      await page.evaluate(() =>
+        document.querySelector('[data-testid="minigames-shortcut"]')?.click(),
+      );
       await sleep(500);
-      await page.evaluate(() => document.querySelector('[data-testid="minigames-tab-cleaning"]')?.click());
-  await new Promise((r) => setTimeout(r, 300));
-  await page.evaluate(() => document.querySelector('[data-testid="minigame-cleaning"]')?.click());
+      await page.evaluate(() =>
+        document.querySelector('[data-testid="minigames-tab-cleaning"]')?.click(),
+      );
+      await new Promise((r) => setTimeout(r, 300));
+      await page.evaluate(() =>
+        document.querySelector('[data-testid="minigame-cleaning"]')?.click(),
+      );
       await sleep(900);
       await page.evaluate(() =>
         [

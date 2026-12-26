@@ -118,7 +118,7 @@ check("1a a day tab rebuilds the scroller", a?.repairs >= 2 && a.overflow === ""
 check("1b the Market still scrolls after it", a?.moved && a.room > 0, a);
 const clear = await page.evaluate(() => {
   const b = [...document.querySelectorAll('[data-testid="market-plan"] button')].find((x) =>
-    /^Buy all/.test(x.textContent),
+    /Buy all/.test(x.textContent),
   );
   if (!b) return null;
   const r = b.getBoundingClientRect();
@@ -132,7 +132,7 @@ await tab("3 days");
 await sleep(400);
 await page.evaluate(() =>
   [...document.querySelectorAll('[data-testid="market-plan"] button')]
-    .find((x) => /^Buy all/.test(x.textContent))
+    .find((x) => /Buy all/.test(x.textContent))
     ?.click(),
 );
 await sleep(700);

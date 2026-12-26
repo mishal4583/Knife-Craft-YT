@@ -710,28 +710,48 @@ console.log(
     path.join(ROOT, "src/components/kc/restaurant/FridgeCheckGame.tsx"),
     "utf8",
   );
-  const tour = fs.readFileSync(
-    path.join(ROOT, "src/components/kc/restaurant/FridgeCheckHowTo.tsx"),
+  // RULE CHANGE (developer 2026-12-26, "not just essays": the picture guides, kc/howto/GameGuide.tsx): the four-page tour is three pictures and a page of shelf lives
+  const life = fs.readFileSync(
+    path.join(ROOT, "src/components/kc/restaurant/FridgeCheckShelfLife.tsx"),
+    "utf8",
+  );
+  const scenes = fs.readFileSync(
+    path.join(ROOT, "src/components/kc/howto/guideScenes.tsx"),
     "utf8",
   );
   assert(
     /useState\(!howtoSeen\(save, stage\)\)/.test(game) &&
-      /<FridgeCheckHowTo/.test(game) &&
+      /id=\{isSort \? "fridge-check" : "fridge-wrap"\}/.test(game) &&
+      /testId="fc-guide"/.test(game) &&
       /onGuideSeen/.test(game) &&
-      /fc-guide-ok/.test(tour) &&
-      /fc-guide-skip/.test(tour),
-    "L7: the tour shows by itself the first time (practice too), is saved on close, and can be skipped",
+      /data-testid="fc-help"/.test(game),
+    "L7: the guide shows by itself the first time (practice too; Sort and Wrap have their own), is saved on close, and the ? button brings it back",
   );
   assert(
-    /FRESH/.test(tour) &&
-      /NEAR_EXPIRY/.test(tour) &&
-      /EXPIRED/.test(tour) &&
-      /InspectionCard/.test(tour) &&
-      /SHELF_LIFE_GUIDE/.test(tour) &&
-      /6 \+ 1 = 7/.test(tour) &&
-      /ingredients-spoiled/.test(tour),
-    "L8: the tour shows a fresh, a going-off and a spoiled card (the game's own pieces), the days rule and the shelf lives; the spoiled picture is preloaded",
+    /ingredients-spoiled\/tomato/.test(scenes) &&
+      /USE NEXT/.test(scenes) &&
+      /KEEP/.test(scenes) &&
+      /BIN/.test(scenes) &&
+      /shelfLifeForIngredient\(id\)/.test(life) &&
+      ["steak", "salmon", "basil", "cheddar", "bread", "apple", "carrot", "garlic"].every((id) =>
+        life.includes(`id: "${id}"`),
+      ),
+    "L8: the guide shows a spoiled, a going-off and a fresh card with their piles, and how long each kind of food lasts, read from the shelf-life rule itself",
   );
+  assert(
+    /Last day today\? Then it goes in the bin/.test(life),
+    "L8b: the days rule is said: food on its last day goes in the bin",
+  );
+  {
+    // the words are true: a card whose days run out today is judged Bin (closing judges for tomorrow)
+    const cards = checkCards(stocked(NIGHT), FULL);
+    const lastDay = cards.filter((c) => c.age + 1 >= c.shelfLife);
+    assert(
+      lastDay.length > 0 && lastDay.every((c) => c.verdict === "bin"),
+      "L8c: every card on its last day is a Bin",
+      lastDay.length,
+    );
+  }
   const cleanSrc = fs.readFileSync(
     path.join(ROOT, "src/components/kc/restaurant/CleaningGame.tsx"),
     "utf8",

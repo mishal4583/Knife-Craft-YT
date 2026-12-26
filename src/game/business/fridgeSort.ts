@@ -12,6 +12,7 @@
  * on Vegetables". The game splits it into four game-only BINS (decision D1 of the plan); the fridge screen and `fridgeZoneFor` do not change.
  */
 import { rampOf } from "./difficultyRamp";
+import { playDayOf } from "./playDay";
 import type { SaveData } from "../SaveManager";
 import { INGREDIENTS, type IngredientId } from "../definitions";
 import { addHype } from "../restaurant/secondFloor";
@@ -130,7 +131,7 @@ export function zoneExamples(
 export type Difficulty = {
   /** From this level. */
   from: number;
-  /** The most PIECES one basket holds (a longer shopping list queues as the next basket). */
+  /** The most PIECES one basket holds (what is over one basket the driver carries in). */
   maxTokens: number;
   /** At least this many targets are on screen (the crate's own targets always are; the rest are decoys in fridge order). */
   minTargets: number;
@@ -145,7 +146,7 @@ export type Difficulty = {
 /**
  * More to sort (developer 2026-11-12, player reviews: "the mini-games are too easy, increase the count of ingredients"): the basket holds 12 pieces
  * at the first level (was 8) and 22 at the top (was 16), more shelves are on screen, and the clock is tighter. The restaurant now buys several times
- * more (restaurant/prepBatch.ts), so there is the food to fill them; a longer delivery still queues as the next basket.
+ * more (restaurant/prepBatch.ts), so there is the food to fill them; what is over one basket the driver carries in.
  */
 export const DIFFICULTY: readonly Difficulty[] = [
   { from: 3, maxTokens: 12, minTargets: 4, hint: "always", timeFactor: 1.5, expiryBonus: false },
@@ -192,18 +193,24 @@ export type FridgeSortState = {
   perfect?: number;
   /** Rewarded rounds finished. */
   rounds?: number;
-  /** Baskets of the CURRENT delivery already put away with at least one star (0 = none; a 0-star basket starts it over). */
-  chain?: number;
+  /** The play day (playDay.ts) the last delivery came: that day is the food day, the supplies wait for the next one (restaurant/stockDays.ts). */
+  day?: number;
+  /** No new delivery to sort before this play day: smaller purchases go straight into the fridge. */
+  restUntil?: number;
+  /** How many days of food the waiting delivery is (1-3): a bigger stock-up gives more Hype. */
+  days?: number;
 };
 
 export const MAX_CRATE_QUEUE = 24;
 /**
- * The most baskets ONE waiting delivery makes (deep check 2026-11-12). Since the prep batch a two-day "Buy all" was 60-300 loose pieces: up to 15
- * baskets, each to be checked AND unpacked before the restaurant may open (about half an hour at Level 50). The baskets are full size (that is
- * the harder game the players asked for); what is over three of them the delivery driver carries to the fridge (the food itself is in the
- * fridge from the moment it is bought: the basket is only the game).
+ * ONE SESSION A DELIVERY (RULE CHANGE, developer 2026-12-26: "instead of multiple fridge sort sessions, let the players buy at least 3 days of ingredients and stock it
+ * together in a single session, and don't let it come again in 2-3 days"; it was up to three baskets, each checked and unpacked). A delivery is one basket of the level's
+ * size; what is over it the delivery driver carries to the fridge (the food itself is in the fridge from the moment it is bought: the basket is only the game). Every
+ * ingredient bought keeps at least one piece while the basket has room.
  */
-export const MAX_BASKETS_WAITING = 3;
+export const MAX_BASKETS_WAITING = 1;
+/** The longest the sorting games rest after a delivery, in play days: the days of food a stock-up buys (restaurant/stockDays.ts). */
+export const MAX_REST_DAYS = 3;
 /** The most pieces of ONE ingredient that go in the basket at the start (a 10 lb sack of potatoes is not 30 pieces to sort); `piecesCapAt` raises it with the level. */
 export const MAX_PIECES_PER_INGREDIENT = 5;
 /** The cap by level (developer 2026-11-12: the restaurant buys a batch now, so one ingredient can be more pieces): 6 at the first level, 12 at Level 44. */
@@ -253,7 +260,9 @@ export function fridgeSortOf(save: SaveData): FridgeSortState {
     stars: whole(raw?.stars),
     perfect: whole(raw?.perfect),
     rounds: whole(raw?.rounds),
-    ...(whole(raw?.chain, 50) > 0 ? { chain: whole(raw?.chain, 50) } : {}),
+    ...(whole(raw?.day) > 0 ? { day: whole(raw?.day) } : {}),
+    ...(whole(raw?.restUntil) > 0 ? { restUntil: whole(raw?.restUntil) } : {}),
+    ...(crate.length > 0 && whole(raw?.days) > 0 ? { days: whole(raw?.days, MAX_REST_DAYS) } : {}),
   };
 }
 
@@ -297,17 +306,20 @@ export const piecesWaiting = (save: SaveData): number => {
 /**
  * Puts what was just bought in the basket (the ONE place that fills it is the ingredient purchase commit and the morning delivery).
  * `stock` = how much of each ingredient arrived (lb, or pieces): the basket holds that many loose pieces. Only from the game's level;
- * an ingredient already waiting gets more pieces (up to the cap); more than a basket waits as the next baskets, up to
- * MAX_BASKETS_WAITING of them (the driver carries the rest in).
+ * an ingredient already waiting gets more pieces (up to the cap); what is over one basket the driver carries in.
+ * `delivery` (App gives it, restaurant/stockDays.ts): after this delivery the game rests `rest` play days, and a purchase made while it rests is not a new delivery.
+ * Without it (after the last level, where the days stand still) every purchase is a delivery.
  */
 export function addToCrate(
   save: SaveData,
   bought: readonly string[],
   reachedLevel: number,
   stock?: Readonly<Record<string, number>>,
+  delivery?: DeliveryDays,
 ): SaveData {
   if (!isCrateOpen(reachedLevel)) return save;
   const state = fridgeSortOf(save);
+  if (delivery && !state.crate && isResting(state, playDayOf(save))) return save;
   let crate = [...(state.crate ?? [])];
   const counts = { ...(state.counts ?? {}) };
   const had = crate.length;
@@ -326,14 +338,42 @@ export function addToCrate(
     counts[id] = add;
   }
   crate = trimToBaskets(crate, counts, difficultyAt(reachedLevel).maxTokens);
-  if (crateKey(crate, counts) === before) return save;
+  // (a full basket takes nothing more, but the delivery may have become a bigger stock-up)
+  if (crateKey(crate, counts) === before && (!delivery || had === 0)) return save;
   // A new basket (the old one was empty) gets a new seed, so its order is new and never repeats by accident.
   return withState(save, {
     ...state,
     crate,
     counts,
     seed: had === 0 ? state.seed! + 1 : state.seed!,
+    ...(delivery ? deliveryDays(state, playDayOf(save), delivery) : {}),
   });
+}
+
+/** What App says about a purchase: the play days the game rests after it, and the days of stock the player now has (what the Hype counts). */
+export type DeliveryDays = { rest: number; days: number };
+
+/** Whether a sorting game still rests on play day `today` (a date too far ahead is a damaged save and never holds the game). */
+export const isResting = (s: { restUntil?: number }, today: number): boolean =>
+  s.restUntil !== undefined && today < s.restUntil && s.restUntil - today <= MAX_REST_DAYS;
+
+/**
+ * The day, rest and size of a delivery after a purchase. The first purchase of a delivery, and any later one on the same day, sets them; a small purchase that only joins a
+ * delivery waiting from an earlier day leaves them alone. Shared with Stock the shelves.
+ */
+export function deliveryDays(
+  s: { crate?: readonly unknown[]; day?: number; restUntil?: number; days?: number },
+  today: number,
+  delivery: DeliveryDays,
+): { day?: number; restUntil?: number; days?: number } {
+  const clamp = (n: number) => Math.min(MAX_REST_DAYS, Math.max(1, Math.floor(n) || 1));
+  const sameDay = s.day === today;
+  if (s.crate && !sameDay && isResting(s, today)) return {};
+  return {
+    day: today,
+    restUntil: Math.max(sameDay ? (s.restUntil ?? 0) : 0, today + clamp(delivery.rest)),
+    days: Math.max(s.crate ? (s.days ?? 0) : 0, clamp(delivery.days)),
+  };
 }
 
 const crateKey = (
@@ -427,11 +467,11 @@ function packBasket(
   return { ingredients, pieces };
 }
 
-/** How many baskets the waiting crate makes at this level (0 = nothing waits, or the game is not open). */
+/** The baskets the waiting crate makes: one, however much was bought (0 = nothing waits, or the game is not open). */
 export function basketsLeft(save: SaveData, reachedLevel: number): number {
   if (!isCrateOpen(reachedLevel)) return 0;
   const state = fridgeSortOf(save);
-  return basketsOf(state, state.crate ?? [], difficultyAt(reachedLevel).maxTokens);
+  return state.crate ? 1 : 0;
 }
 
 /** The baskets `crate` makes when each holds at most `max` pieces (the same packing the rounds use). */
@@ -444,13 +484,6 @@ function basketsOf(state: FridgeSortState, crate: readonly IngredientId[], max: 
     n++;
   }
   return n;
-}
-
-/** About how many baskets `extraPieces` more loose pieces would add to what already waits (the Market plan's hint). */
-export function basketsFor(save: SaveData, reachedLevel: number, extraPieces: number): number {
-  if (!isFridgeSortOpen(reachedLevel)) return 0;
-  const total = piecesWaiting(save) + Math.max(0, Math.floor(extraPieces));
-  return Math.min(MAX_BASKETS_WAITING, Math.ceil(total / difficultyAt(reachedLevel).maxTokens));
 }
 
 /** The round the crate offers now, or null when nothing waits or the game is not open yet. */
@@ -596,15 +629,13 @@ export const FRESH_DAYS_BY_STARS: readonly [number, number, number, number] = [0
 export const MAX_FRESH_DAYS_AHEAD = 2;
 
 /**
- * A "big delivery" (developer 2026-11-05: buy for several days, sort it all): when the LAST basket of a delivery of two or more baskets
- * is put away and every basket earned a star, the Second Floor's Hype gets +10 for each basket after the first, at most +20.
- * It was +5 a basket (the +20 needed five baskets); a delivery is at most three baskets since 2026-11-12, so the full bonus is reached with
- * three (developer 2026-11-13, "do whatever is best for the game": the biggest delivery keeps its biggest reward).
+ * A "big delivery" (developer 2026-11-05: buy for several days, sort it all): food for two or three days, sorted with at least one star, tops up the Second Floor's Hype by
+ * +10 for each day after the first, at most +20. RULE CHANGE (developer 2026-12-26): counted in DAYS bought together; it was counted in baskets while a delivery had several.
  */
-export const BIG_DELIVERY_HYPE_PER_BASKET = 10;
+export const BIG_DELIVERY_HYPE_PER_DAY = 10;
 export const BIG_DELIVERY_HYPE_MAX = 20;
-export const bigDeliveryHype = (baskets: number): number =>
-  baskets >= 2 ? Math.min(BIG_DELIVERY_HYPE_MAX, BIG_DELIVERY_HYPE_PER_BASKET * (baskets - 1)) : 0;
+export const bigDeliveryHype = (days: number): number =>
+  Math.min(BIG_DELIVERY_HYPE_MAX, Math.max(0, Math.floor(days) - 1) * BIG_DELIVERY_HYPE_PER_DAY);
 
 export function freshenStock(
   save: SaveData,
@@ -645,9 +676,9 @@ export type RoundEffects = {
   /** The ingredients that now keep fresh longer, and by how many days (0 = none). */
   freshened?: readonly IngredientId[];
   freshDays?: number;
-  /** The big-delivery Hype on top of `hype` (0 = none), and how many baskets the delivery had. */
+  /** The big-delivery Hype on top of `hype` (0 = none), and how many days of food the delivery was. */
   bigHype?: number;
-  baskets?: number;
+  days?: number;
 };
 
 /**
@@ -661,7 +692,6 @@ export function finishRound(
   if (o.practice) return { save, effects: { hype: 0, magnet: false, newBest: false } };
   const state = fridgeSortOf(save);
   const taken = new Set(o.tokens);
-  const left = (state.crate ?? []).filter((id) => !taken.has(id));
   const tier = fridgeTierOf(save);
   const best = state.best ?? {};
   const newBest = o.score > (best[tier] ?? 0);
@@ -669,25 +699,19 @@ export function finishRound(
   const magnet =
     Math.min(MAX_MAGNETS, Math.floor(perfect / PERFECTS_PER_MAGNET)) >
     Math.min(MAX_MAGNETS, Math.floor(state.perfect! / PERFECTS_PER_MAGNET));
-  const counts = { ...(state.counts ?? {}) };
-  for (const id of taken) delete counts[id];
-  // A delivery is a run of baskets: each needs a star to keep the run; a 0-star basket starts it over.
-  const chain = o.stars > 0 ? (state.chain ?? 0) + 1 : 0;
-  const bigHype = left.length === 0 ? bigDeliveryHype(chain) : 0;
+  // One round puts the whole delivery away; a stock-up for several days, sorted with a star, pays the big-delivery Hype.
+  const days = state.days ?? 1;
+  const bigHype = o.stars > 0 ? bigDeliveryHype(days) : 0;
   const next: FridgeSortState = {
     ...state,
-    ...(left.length > 0 ? { crate: left, counts } : {}),
     best: newBest ? { ...best, [tier]: o.score } : best,
     stars: state.stars! + o.stars,
     perfect,
     rounds: state.rounds! + 1,
   };
-  if (left.length === 0) {
-    delete next.crate;
-    delete next.counts;
-    delete next.chain;
-  } else if (chain > 0) next.chain = chain;
-  else delete next.chain;
+  delete next.crate;
+  delete next.counts;
+  delete next.days;
   const hype = HYPE_BY_STARS[o.stars];
   let out = withState(save, next);
   if (hype + bigHype > 0) out = addHype(out, hype + bigHype);
@@ -702,7 +726,7 @@ export function finishRound(
       freshened: fresh.freshened,
       freshDays: fresh.freshened.length > 0 ? FRESH_DAYS_BY_STARS[o.stars] : 0,
       bigHype,
-      baskets: chain,
+      days,
     },
   };
 }
@@ -714,7 +738,7 @@ export function autoPutAway(save: SaveData): SaveData {
   const next = { ...state };
   delete next.crate;
   delete next.counts;
-  delete next.chain;
+  delete next.days;
   return withState(save, next);
 }
 

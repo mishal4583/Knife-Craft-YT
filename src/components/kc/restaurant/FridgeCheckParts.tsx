@@ -9,9 +9,6 @@ import { checkTierAt, type CheckCard } from "@/game/restaurant/fridgeCheck";
  * (fresh, going off, spoiled) and the paper inspection card. One source, so the tour shows exactly what the game shows.
  */
 
-export const SHELF_LIFE_GUIDE =
-  "Shelf life: meat, fish and herbs 3 days · dairy 4 · bread 5 · fruit 6 · vegetables 7 · garlic and ginger 12.";
-
 export const fcUrl = (name: string) =>
   `${import.meta.env.BASE_URL}business/fridge-check/${name}.webp`;
 

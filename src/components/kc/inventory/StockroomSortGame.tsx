@@ -4,13 +4,11 @@ import { AudioManager } from "@/game/AudioManager";
 import { PointerHand } from "@/components/kc/common/PointerHand";
 import type { SaveData } from "@/game/SaveManager";
 import { getSupplyItem } from "@/game/business/businessSupplies";
-import { bigDeliveryHype } from "@/game/business/fridgeSort";
 import { isStockroomOpen } from "@/game/business/stockroomSort";
 import {
   STAR_AT,
   applyMove,
   badgesOf,
-  boardsLeft,
   wideColumnChoices,
   comboMultiplier,
   freeSlotOf,
@@ -37,15 +35,14 @@ import { useLandscape } from "@/components/kc/game/layoutMode";
 import { usePaused } from "@/components/kc/story/usePausableTimeout";
 import { useWindowSize } from "@/components/kc/game/useWindowSize";
 import { landscapeGameArt } from "@/game/landscapeArt";
-import { tourDue } from "@/game/poster/tourData";
-import { useGameTour } from "../poster/tourBus";
+import { GameGuide } from "../howto/GameGuide";
+import { NextRow } from "../howto/guideScenes";
 import { fitCard } from "../common/useFitScale";
-import { ToonDlgButton, ToonDlgPic, ToonGuide, ToonPause } from "../toon/ToonDialog";
+import { ToonDlgButton, ToonPause } from "../toon/ToonDialog";
 import { ResultCard } from "../common/ResultCard";
 import { TimeUpCard } from "@/components/kc/ads/TimeUpCard";
 import { NO_GAME_ADS, SORT_EXTRA_SECONDS, type GameAdsApi } from "@/game/ads/gameAds";
 import { resultHero } from "../common/resultHeroes";
-import { GestureRow } from "@/components/kc/toon/Toon";
 
 /**
  * THE CABINET STANDS ON THE FLOOR (developer 2026-12-09, their picture of a wooden "Restaurant Inventory" cabinet). Where its feet go in each
@@ -213,7 +210,6 @@ export function StockroomSortGame({
   const [revealed, setRevealed] = useState<ReadonlySet<number>>(new Set());
   /** The how-to card: shown by itself the first time (no finished board yet), and from the "?" button any time. */
   const [guide, setGuide] = useState<boolean>(() => (stockroomSortOf(save).rounds ?? 0) === 0);
-  useGameTour("stockroom", !guide, tourDue(save, "stockroom"));
   const [note, setNote] = useState<{ text: string; tone: "good" | "bad" } | null>(null);
   const noteTimer = useRef<number | null>(null);
   const [hint, setHint] = useState<Move | null>(null);
@@ -652,7 +648,6 @@ export function StockroomSortGame({
     : wide
       ? `calc(max(100cqw * 0.5625, 100cqh) * ${FLOOR_WIDE})`
       : `calc(max(100cqw * ${(16 / 9).toFixed(4)}, 100cqh) * ${FLOOR_TALL})`;
-  const boards = boardsLeft(save, playerLevel);
   void tick;
   void setTick;
 
@@ -953,17 +948,6 @@ export function StockroomSortGame({
                       : "Extra round · no reward"
                     : `${sets - stockedN} set${sets - stockedN === 1 ? "" : "s"} left to stock`}
           </p>
-          {/* More boards of this delivery wait (the delivery slip that listed the products was removed, developer 2026-11-13: the shelves
-              show them, and the room goes to the shelves). */}
-          {boards > 1 ? (
-            <span
-              className="shrink-0 rounded-full bg-[#3b2a1d]/80 px-2 py-1 font-display text-[13px] text-ivory/90"
-              data-testid="stock-more-boards"
-              title="Finish them all for a bonus"
-            >
-              🗄️ +{boards - 1} more shelf{boards - 1 === 1 ? "" : "ves"} ⚡
-            </span>
-          ) : null}
           <span data-testid="stock-combo" className="text-[12px] font-bold text-ivory/80">
             {streak >= 2
               ? `🔥 ×${comboMultiplier(streak)
@@ -1091,50 +1075,13 @@ export function StockroomSortGame({
 
       {/* how to play: shown by itself the first time, and from the ? button */}
       {guide ? (
-        <div
-          className="absolute inset-0 z-[60] flex items-center justify-center overflow-hidden bg-black/75 p-5"
-          data-testid="stock-guide"
-        >
-          <ToonGuide
-            fitRef={fitCard}
-            title="Stock the shelves"
-            emblem="t-ingredients"
-            gestures={[
-              { g: "tap", word: "Tap" },
-              { g: "drag", word: "Drag" },
-            ]}
-            rows={[
-              {
-                pic: <span aria-hidden>🛒</span>,
-                text: "What you bought comes in sets of 3, mixed up on the shelves.",
-              },
-              {
-                pic: <ToonDlgPic art="tap" />,
-                text: "Tap a product, then tap a cubby with a free slot (or drag it).",
-              },
-              {
-                pic: <span aria-hidden>✨</span>,
-                text: "3 alike in one cubby are stocked. Stock them all!",
-              },
-              // what the shadows are (a hidden row is never a surprise rule, developer 2026-11-17): shown only on a board that has one
-              ...(board.cubbies.some((cb) => cb.back.length > 0)
-                ? [
-                    {
-                      pic: <span aria-hidden>⬆️</span>,
-                      text: "Goods in the dark behind a cubby slide forward when it is empty.",
-                    },
-                  ]
-                : []),
-              {
-                pic: <ToonDlgPic art="star-gold" />,
-                text: "Beat the clock for stars: they add Hype and shelf badges.",
-              },
-            ]}
-            note="The clock starts at your first move. Undo is free."
-            okTestId="stock-guide-ok"
-            onOk={() => setGuide(false)}
-          />
-        </div>
+        <GameGuide
+          id="stockroom"
+          testId="stock-guide"
+          // what the shadows are (a hidden row is never a surprise, developer 2026-11-17): only on a board that has one
+          more={board.cubbies.some((cb) => cb.back.length > 0) ? <NextRow /> : undefined}
+          onDone={() => setGuide(false)}
+        />
       ) : null}
 
       {/* pause */}
@@ -1219,15 +1166,7 @@ export function StockroomSortGame({
             ) : null,
             !practice && (result.effects.bigHype ?? 0) > 0 ? (
               <span key="b" data-testid="stock-big-delivery">
-                Whole delivery stocked ({result.effects.boards} shelves): +{result.effects.bigHype}{" "}
-                Hype
-              </span>
-            ) : null,
-            !practice && roundFor(save, playerLevel) && (result.effects.boards ?? 0) > 0 ? (
-              <span key="c" data-testid="stock-chain">
-                {boardsLeft(save, playerLevel)} more shelf
-                {boardsLeft(save, playerLevel) === 1 ? "" : "ves"}: finish them all for +
-                {bigDeliveryHype((result.effects.boards ?? 0) + boardsLeft(save, playerLevel))} Hype
+                {result.effects.days} days of supplies stocked: +{result.effects.bigHype} Hype
               </span>
             ) : null,
           ].filter(Boolean)}
@@ -1241,7 +1180,8 @@ export function StockroomSortGame({
           }
           primary={
             !practice && roundFor(save, playerLevel)
-              ? { label: "Next shelf", onClick: nextBoard, testId: "stock-next", icon: "play" }
+              ? // (one board stocks a delivery; it still waits only when nothing at all was stocked)
+                { label: "Try again", onClick: nextBoard, testId: "stock-next", icon: "retry" }
               : { label: "Done", onClick: onExit, testId: "stock-done", icon: "check" }
           }
           row={[
@@ -1257,7 +1197,7 @@ export function StockroomSortGame({
               onClick: again,
               testId: "stock-again",
               icon: "retry",
-              hidden: practice,
+              hidden: practice || !!roundFor(save, playerLevel),
             },
           ]}
         />

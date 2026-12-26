@@ -21,10 +21,10 @@ import type { SaveData } from "@/game/SaveManager";
 import { isRequiredNow } from "@/game/business/requiredPlays";
 import { useLandscape } from "@/components/kc/game/layoutMode";
 import { landscapeGameArt } from "@/game/landscapeArt";
-import { tourDue } from "@/game/poster/tourData";
-import { useGameTour } from "../poster/tourBus";
+import { GameGuide } from "../howto/GameGuide";
+import { HelpDisc } from "../howto/HelpDisc";
 import { fitCard } from "../common/useFitScale";
-import { ToonDlgButton, ToonDlgPic, ToonGuide, ToonPause } from "../toon/ToonDialog";
+import { ToonDlgButton, ToonPause } from "../toon/ToonDialog";
 import { ResultCard } from "../common/ResultCard";
 import { resultHero } from "../common/resultHeroes";
 
@@ -132,7 +132,6 @@ export function CarParkGame({
   const [hintId, setHintId] = useState<string | null>(null);
   const [bumpId, setBumpId] = useState<string | null>(null);
   const [showHowto, setShowHowto] = useState(!carParkStateOf(save).howto);
-  useGameTour("car-park", !showHowto, tourDue(save, "car-park"));
   const [showWhy, setShowWhy] = useState(false);
   /** Vehicles that are driving off the lot right now (they are already gone from the lot itself). */
   const [leaving, setLeaving] = useState<CarParkVehicle[]>([]);
@@ -295,6 +294,16 @@ export function CarParkGame({
           </div>
           <div className="text-sm font-extrabold">Keep the neighbour smiling</div>
         </div>
+        <button
+          type="button"
+          data-testid="carpark-help"
+          onClick={() => setShowHowto(true)}
+          disabled={phase !== "playing"}
+          aria-label="How to play"
+          className="ml-auto grid h-12 w-12 shrink-0 place-items-center"
+        >
+          <HelpDisc size={44} />
+        </button>
         <button
           onClick={() => setPhase(phase === "paused" ? "playing" : "paused")}
           disabled={phase !== "playing" && phase !== "paused"}
@@ -482,21 +491,12 @@ export function CarParkGame({
       </footer>
 
       {showHowto ? (
-        <Veil>
-          <ToonGuide
-            title="Clear the car park"
-            emblem="honk"
-            fitRef={fitCard}
-            rows={[
-              { pic: "🚗", text: "Cars drive out along their arrow. A blocked car honks." },
-              { pic: <ToonDlgPic art="honk" />, text: "Three honks and you start over." },
-              { pic: <ToonDlgPic art="star-gold" />, text: "A tow costs a star." },
-            ]}
-            okLabel="Let’s go!"
-            okTestId="carpark-howto-ok"
-            onOk={closeHowto}
-          />
-        </Veil>
+        <GameGuide
+          id="car-park"
+          testId="carpark-howto"
+          okTestId="carpark-howto-ok"
+          onDone={closeHowto}
+        />
       ) : null}
       {phase === "paused" ? (
         <Veil>

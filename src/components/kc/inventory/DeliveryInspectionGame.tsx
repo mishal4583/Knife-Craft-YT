@@ -4,7 +4,6 @@ import { AudioManager } from "@/game/AudioManager";
 import { INGREDIENTS } from "@/game/definitions";
 import { PointerHand } from "@/components/kc/common/PointerHand";
 import { IngredientIcon } from "@/components/kc/common/IngredientIcon";
-import { InfoTip } from "@/components/kc/common/InfoTip";
 import type { SaveData } from "@/game/SaveManager";
 import { unpackOffered } from "@/game/business/deliveryFlow";
 import { loadMask, pickItem } from "./inspectionHit";
@@ -51,20 +50,12 @@ import { inspUrl, useArt, useMarkers } from "./inspection/inspectionArt";
 import { useLandscape } from "@/components/kc/game/layoutMode";
 import { usePaused } from "@/components/kc/story/usePausableTimeout";
 import { landscapeGameArt } from "@/game/landscapeArt";
-import { tourDue } from "@/game/poster/tourData";
-import { useGameTour } from "../poster/tourBus";
+import { GameGuide } from "../howto/GameGuide";
 import { fitCard } from "../common/useFitScale";
 import { ResultCard } from "../common/ResultCard";
 import { resultHero } from "../common/resultHeroes";
-import { GestureRow } from "@/components/kc/toon/Toon";
-import {
-  ToonDialog,
-  ToonDlgButton,
-  ToonDlgPic,
-  ToonDlgRow,
-  ToonPause,
-  ToonPill,
-} from "@/components/kc/toon/ToonDialog";
+import { toonArt } from "@/components/kc/toon/Toon";
+import { ToonDialog, ToonDlgButton, ToonPause, ToonPill } from "@/components/kc/toon/ToonDialog";
 
 /**
  * DELIVERY INSPECTION — the screen (rules: business/deliveryInspection.ts, plan: docs/planning/DELIVERY-INSPECTION-MINIGAME-PLAN-2026-11-08.md).
@@ -196,7 +187,6 @@ function Round({
   const [note, setNote] = useState<Note | null>(null);
   const [phase, setPhase] = useState<Phase>("ready");
   const [guide, setGuide] = useState(howtoDue(save, crate.tier));
-  useGameTour("inspection", phase === "playing" && !guide, tourDue(save, "inspection"));
   const [msLeft, setMsLeft] = useState(crate.timeMs);
   const [wrongs, setWrongs] = useState(0);
   const [live, setLive] = useState(0);
@@ -634,9 +624,10 @@ function Round({
         >
           <span aria-hidden>⏱</span> {clock(msLeft)}
         </Plaque>
+        {/* on its side the left column has room for the clock only, so the score stands at the top of the right one */}
         <Plaque
           testId="insp-score"
-          className="h-12 min-w-[104px] px-2 font-display text-[17px] tabular-nums text-ivory"
+          className="h-12 min-w-[104px] px-2 font-display text-[17px] tabular-nums text-ivory land:absolute land:right-5 land:top-5"
         >
           <span aria-hidden className="text-gold">
             ★
@@ -660,9 +651,6 @@ function Round({
               "All found!"
             )}
           </p>
-          <InfoTip tone="light" label="How to inspect">
-            Tap what looks bad. Drag things aside to look behind them. A little dirt is fine.
-          </InfoTip>
           <button
             type="button"
             data-testid="insp-help"
@@ -694,10 +682,14 @@ function Round({
             ))}
           </p>
           <p
-            className="rounded-full bg-[#2a170c]/80 px-2.5 py-1 font-display text-[14px] text-ivory"
+            className="shrink-0 whitespace-nowrap rounded-full bg-[#2a170c]/80 px-2.5 py-1 font-display text-[14px] text-ivory"
             data-testid="insp-tag"
           >
-            📦 Deliveries {roundNo}/{Math.max(1, tag.total)}
+            📦{" "}
+            <span className="max-[439px]:hidden [@media(max-height:500px)]:hidden">
+              Deliveries{" "}
+            </span>
+            {roundNo}/{Math.max(1, tag.total)}
           </p>
         </div>
       </div>
@@ -893,15 +885,6 @@ function Round({
             {practice ? (
               <p className="td-note">{isFirst ? "Your first round" : "Extra round"}</p>
             ) : null}
-            <ul className="td-rows land:grid-cols-3">
-              <ToonDlgRow pic={<ToonDlgPic art="tap" />}>Tap the bad ones</ToonDlgRow>
-              <ToonDlgRow pic={<ToonDlgPic art="drag" />}>
-                Drag fresh food aside to look behind it
-              </ToonDlgRow>
-              <ToonDlgRow pic={<span aria-hidden>🔎</span>}>
-                Magnifier: slide over the pile to zoom in
-              </ToonDlgRow>
-            </ul>
             <div className="td-buttons land:auto-cols-fr land:grid-flow-col">
               <ToonDlgButton look="green" play onClick={start} testId="insp-start">
                 Start
@@ -928,8 +911,10 @@ function Round({
 
       {/* how to play */}
       {guide ? (
-        <HowTo
-          tierNumber={crate.tier}
+        <GameGuide
+          id="inspection"
+          testId="insp-guide"
+          more={<Marks tierNumber={crate.tier} />}
           onDone={() => {
             setGuide(false);
             if (howtoDue(save, crate.tier)) onAction({ kind: "howto", tier: crate.tier });
@@ -1106,7 +1091,7 @@ function GuideChip({
       className="flex min-w-0 flex-col items-center gap-0.5"
       data-testid={`insp-guide-${mark.type}-${mark.kind}`}
     >
-      <span className="relative h-11 w-11 shrink-0">
+      <span className="relative h-[min(56px,8cqh)] w-[min(56px,8cqh)] shrink-0 land:h-[min(56px,15cqh)] land:w-[min(56px,15cqh)]">
         <IngredientIcon
           id={ing}
           fallback={<span>🥬</span>}
@@ -1119,7 +1104,7 @@ function GuideChip({
       </span>
       <span
         className={cn(
-          "text-center font-display text-[13px] leading-[1.1]",
+          "text-center font-display text-[14px] leading-[1.1]",
           good ? "text-[#2f6b1f]" : "text-[#a3281b]",
         )}
       >
@@ -1130,90 +1115,47 @@ function GuideChip({
 }
 
 /**
- * The how-to card (developer 2026-11-16: "can't identify which is dirt and which is fungus"): a chart of every kind of NOT FRESH this tier can show,
- * and, from the third tier, every harmless mark next to it. They are the real marks, drawn the way the crate draws them.
+ * The guide's second page (developer 2026-11-16: "can't identify which is dirt and which is fungus"): every kind of NOT FRESH this tier can show and, from the
+ * third tier, every harmless mark. They are the real marks, drawn the way the crate draws them.
  */
-function HowTo({ tierNumber, onDone }: { tierNumber: number; onDone: () => void }) {
+function Marks({ tierNumber }: { tierNumber: number }) {
   const tier = INSPECTION_TIERS[Math.max(0, Math.min(INSPECTION_TIERS.length, tierNumber) - 1)]!;
-  const bad = tier.kinds;
   const decoys = tier.decoys > 0 ? GUIDE_DECOYS : [];
-  const cols = bad.length >= 4 ? "grid-cols-4" : "grid-cols-3";
   return (
-    <div
-      className="absolute inset-0 z-50 flex items-center justify-center bg-black/75 p-3"
-      data-testid="insp-guide"
-    >
-      <ToonDialog
-        inline
-        title="Inspection Guide"
-        emblem="t-checklist"
-        maxWidth={340}
-        className="max-h-full overflow-y-auto"
-      >
-        <GestureRow
-          size={48}
-          steps={[
-            { g: "tap", word: "Tap" },
-            { g: "drag", word: "Drag" },
-          ]}
-        />
-        <p className="mt-0.5 text-center font-ui text-[13px] font-bold text-walnut/90">
-          Find what is <b className="text-brick">NOT FRESH</b> before time runs out.
-        </p>
-        <div className="mt-2 rounded-2xl bg-white/60 p-2">
-          <p className="font-display text-[14px] uppercase tracking-wide text-[#a3281b]">
-            ✕ Not fresh · tap it
-          </p>
-          <ul className={cn("mt-1 grid gap-1", cols)}>
-            {bad.map((k) => (
+    <div className="grid justify-items-stretch gap-[1.6cqh] land:grid-flow-col land:auto-cols-fr">
+      <section className="rounded-3xl border-[3px] border-[#e8604a] bg-[#fdf3df] px-3 py-[min(12px,1.4cqh)]">
+        <h3 className="flex items-center justify-center gap-2 text-[22px] text-[#a3281b]">
+          <img src={toonArt("cross")} alt="" className="h-8 w-8" /> Bad: tap it
+        </h3>
+        <ul className="mt-2 grid grid-cols-4 gap-1.5">
+          {tier.kinds.map((k) => (
+            <GuideChip
+              key={k}
+              ing={GUIDE_ON[k]}
+              mark={{ type: "defect", kind: k, variant: 0, size: "big", dx: 0, dy: 0 }}
+              label={DEFECT_LABEL[k]}
+            />
+          ))}
+        </ul>
+      </section>
+      {decoys.length > 0 ? (
+        <section className="rounded-3xl border-[3px] border-[#6fb04a] bg-[#f2f8e4] px-3 py-[min(12px,1.4cqh)]">
+          <h3 className="flex items-center justify-center gap-2 text-[22px] text-[#2f6b1f]">
+            <img src={toonArt("tick")} alt="" className="h-8 w-8" /> Fine: leave it
+          </h3>
+          <ul className="mt-2 grid grid-cols-3 gap-1.5">
+            {decoys.map((k) => (
               <GuideChip
                 key={k}
+                good
                 ing={GUIDE_ON[k]}
-                mark={{ type: "defect", kind: k, variant: 0, size: "big", dx: 0, dy: 0 }}
-                label={DEFECT_LABEL[k]}
+                mark={{ type: "decoy", kind: k, variant: 0, size: "big", dx: 0, dy: 0 }}
+                label={DECOY_LABEL[k]}
               />
             ))}
           </ul>
-        </div>
-        {decoys.length > 0 ? (
-          <div className="mt-1.5 rounded-2xl bg-[#e4f1d6]/80 p-2">
-            <p className="font-display text-[14px] uppercase tracking-wide text-[#2f6b1f]">
-              ✓ Fine · leave it
-            </p>
-            <ul className="mt-1 grid grid-cols-3 gap-1">
-              {decoys.map((k) => (
-                <GuideChip
-                  key={k}
-                  good
-                  ing={GUIDE_ON[k]}
-                  mark={{ type: "decoy", kind: k, variant: 0, size: "big", dx: 0, dy: 0 }}
-                  label={DECOY_LABEL[k]}
-                />
-              ))}
-            </ul>
-            <p className="mt-1 font-ui text-[12px] font-bold text-walnut-dark">
-              Fuzzy, wet or dark means bad. Dry crumbs are just dirt.
-            </p>
-          </div>
-        ) : null}
-        <div className="relative mt-1.5 flex items-center gap-3 rounded-2xl bg-white/60 p-2 font-ui text-[12.5px] font-bold text-walnut-dark">
-          <span className="pr-7">
-            <b>Tap</b> bad food. <b>Drag</b> fresh food aside to look behind. 🔎 magnifies.
-          </span>
-          <span className="pointer-events-none absolute -right-1 top-1">
-            <PointerHand size={34} />
-          </span>
-        </div>
-        {/* Pinned to the bottom of the card, so a small phone (320 x 568) never has to scroll to reach it. */}
-        <div className="sticky bottom-0 -mx-3.5 -mb-3.5 mt-1 rounded-b-[28px] bg-[#f7edd7] px-3.5 pb-3.5 pt-1.5">
-          <p className="mb-1 text-center font-ui text-[12px] font-bold text-walnut/90">
-            A wrong tap costs 4 seconds.
-          </p>
-          <ToonDlgButton look="green" onClick={onDone} testId="insp-guide-ok">
-            Got it
-          </ToonDlgButton>
-        </div>
-      </ToonDialog>
+        </section>
+      ) : null}
     </div>
   );
 }

@@ -64,6 +64,8 @@ const games = [
   "restaurant/FridgeCheckGame.tsx",
   "sauce/SauceStationGame.tsx",
 ];
+// RULE CHANGE (developer 2026-12-26, "not just essays": the picture guides, kc/howto/GameGuide.tsx): the van's only card of this kind was its how-to, now the shared guide
+games.splice(games.indexOf("inventory/KitchenDispatchGame.tsx"), 1);
 for (const f of games) {
   const t = read(K + f);
   const old = t
@@ -79,11 +81,13 @@ for (const f of games) {
     `F ${f}: its overlay cards fit (fitCard), none left as a scrolling host`,
   );
 }
-const fc = read(K + "restaurant/FridgeCheckHowTo.tsx");
+// RULE CHANGE (developer 2026-12-26, "not just essays": the picture guides, kc/howto/GameGuide.tsx): the guide is not a card any more, it fills the window with sizes taken from the window (cqw / cqh), so nothing can scroll or be cut
+const gg = read(K + "howto/howto.css");
 assert(
-  // (2026-12-23: the tour is a ToonDialog standing in the overlay, scaled by `fitCard` like every card; same intent)
-  /kc-fit m-auto/.test(fc) && /ref=\{fitCard\}/.test(fc) && !/max-h-\[92%\]/.test(fc),
-  "F FridgeCheckHowTo: the card fits and only its body scrolls in the floor mode",
+  /\.kc-gg \{[^}]*inset: 0;[^}]*container-type: size;[^}]*overflow: hidden;/.test(gg) &&
+    /--sw: min\(58cqw, 26\.5cqh\)/.test(gg) &&
+    !/overflow-y|overflow: auto/.test(gg),
+  "F the picture guide fills the window and sizes itself from it, with nothing that scrolls",
 );
 const served = read(K + "game/servedCard.css");
 const wrap = served.slice(served.indexOf('[data-orient="landscape"] .sv-wrap {'));

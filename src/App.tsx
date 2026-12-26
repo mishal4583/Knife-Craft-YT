@@ -85,7 +85,6 @@ import { levelNumber } from "@/game/levels/levelMastery";
 import { CHAOS } from "@/game/kitchenChaos";
 import { RestorationReveal } from "@/components/kc/RestorationReveal";
 import { PosterHost } from "@/components/kc/poster/PosterHost";
-import { TourHost } from "@/components/kc/poster/TourHost";
 import { usePosterOpen } from "@/components/kc/poster/posterBus";
 import { unlockPoster } from "@/game/poster/posterData";
 import { nextUpPoster } from "@/game/poster/upNext";
@@ -306,6 +305,8 @@ import { mapDishIds } from "@/game/restaurant/mapDishes";
 import { preloadRestaurantScreens } from "@/components/kc/restaurantChunk";
 import { settleMementos } from "@/game/collection/mementos";
 import { marketPlanFor } from "@/game/restaurant/marketPlan";
+import { foodDelivery, supplyDelivery } from "@/game/restaurant/stockDays";
+import { isSoldToday } from "@/game/restaurant/supplyDay";
 import {
   cleanlinessRoomImageUrl,
   kitchenMapArtStage,
@@ -1706,7 +1707,7 @@ export function App() {
         stars: action.outcome.stars,
         ...seen,
       });
-    // The baskets that left the crate are no longer "checked" (the next basket has to be checked itself).
+    // The baskets that left the crate are no longer "checked" (the next delivery has to be checked itself).
     persist(shiftInspected(current, out.save, level));
     notePraise("fridge-sort", action.outcome.stars);
     sendAnalyticsEvent("fridge_sort_finished", {
@@ -2891,6 +2892,8 @@ export function App() {
           if (l.stock !== undefined) sum[l.ingredientId] = (sum[l.ingredientId] ?? 0) + l.stock;
           return sum;
         }, {}),
+        // One delivery, sorted once; then the game rests for the days the food was bought for (restaurant/stockDays.ts).
+        foodDelivery(recorded),
       ),
     );
   }
@@ -3186,6 +3189,9 @@ export function App() {
     const current = saveRef.current ?? save;
     if (!current) return { ok: false as const, reason: "unknownSupply" as const };
     const item = getSupplyItem(supplyId);
+    // The day food is delivered the supplies wait for the next day, except what the game asks for now (restaurant/supplyDay.ts).
+    if (RESTAURANT_MODE && !isSoldToday(current, supplyId, serviceCheckRef.current))
+      return { ok: false as const, reason: "foodDay" as const };
     const result = purchaseSupplyFromCatalog(
       current,
       supplyId,
@@ -3213,6 +3219,7 @@ export function App() {
           RESTAURANT_MODE ? cleanerRound(booked).save : booked,
           [{ id: result.item.id, packs }],
           restaurantLevelOf(booked.levelProgress),
+          supplyDelivery(booked),
         ),
       );
     }
@@ -6325,6 +6332,7 @@ export function App() {
                       ]),
                     ),
                   ),
+                  foodDelivery(night.save),
                 ),
               );
               // Congratulations: the night's popularity rose.
@@ -6697,7 +6705,6 @@ export function App() {
         unlock={unlockData}
         onUnlockGo={(target) => go((target ?? "festival") as ScreenId)}
       />
-      <TourHost />
     </GameShell>
   );
 }

@@ -147,7 +147,7 @@ const strip = (s) => {
   return JSON.stringify(c);
 };
 
-const { browser, page, logs } = await launch();
+const { browser, page, logs } = await launch({ guides: true });
 try {
   // ---- T1: closed below Level 6 (rule 2026-11-08, was 10), open from it ----
   // RULE CHANGE (developer 2026-11-28): the game opens at Level 2 (was 6).
@@ -605,10 +605,9 @@ try {
     { big390, big320 },
   );
 
-  // ---- T14: a delivery longer than a run is 2 runs, with a bonus for finishing both ----
-  // RULE CHANGE (developer 2026-12-15, a bigger shelf): a run at Level 20 now holds 16 sets (it was 12), so 17 sets make the second run (the first four lines are 2 sets each)
-  // RULE CHANGE (developer 2026-12-10, "let the sorted items bring the unsorted items from behind"): a run holds up to 12 sets at Level 20 (every filled cubby hides one row
-  // behind its front one), so it takes 13 sets to make a second run (it was 9 sets and two boards of 6)
+  // ---- T14: a delivery bigger than the shelf ----
+  // RULE CHANGE (developer 2026-12-26, "stock it together in a single session"): one board stocks the whole delivery; the sets over the cabinet's 16 go on the shelf by themselves
+  // (it was a second run). The bonus is for the days the supplies were bought for.
   const SEVEN = [
     "tongs",
     "ladles",
@@ -624,36 +623,30 @@ try {
     "hand-soap",
     "bin-liners",
   ].map((id, i) => ({ id, sets: i < 4 ? 2 : 1 }));
-  await boot(page, saveAt(20, {}, { stockroomSort: { crate: SEVEN, seed: 5, rounds: 1 } }));
+  await boot(
+    page,
+    saveAt(
+      20,
+      {},
+      { stockroomSort: { crate: SEVEN, seed: 5, rounds: 1, day: 1, restUntil: 4, days: 3 } },
+    ),
+  );
   await openSupplies(page);
   await openGame(page);
-  const more = await page.evaluate(
-    () => document.querySelector('[data-testid="stock-more-boards"]')?.textContent?.trim() ?? null,
-  );
   await playByHints(page);
   await sleep(400);
-  const mid = await page.evaluate(() => ({
-    chain: document.querySelector('[data-testid="stock-chain"]')?.textContent?.trim() ?? null,
+  const fin = await page.evaluate(() => ({
+    bonus: document.querySelector('[data-testid="stock-big-delivery"]')?.textContent?.trim() ?? "",
     next: !!document.querySelector('[data-testid="stock-next"]'),
   }));
-  await tap(page, '[data-testid="stock-next"]');
-  await sleep(500);
-  const hype1 = (await readSave(page)).business.secondFloor?.hype ?? 0;
-  await playByHints(page);
-  await sleep(400);
-  const fin = await page.evaluate(
-    () => document.querySelector('[data-testid="stock-big-delivery"]')?.textContent?.trim() ?? null,
-  );
   const done = await readSave(page);
   check(
-    "T14 17 sets at Level 20 are 2 runs (16 + 1): the run is shown, and finishing both adds the big-delivery Hype",
-    /\+1 more shelf/.test(more ?? "") &&
-      !!mid.chain &&
-      mid.next &&
-      /Whole delivery stocked/.test(fin ?? "") &&
-      done.business.secondFloor?.hype > hype1 &&
-      done.business.stockroomSort?.crate === undefined,
-    { more, mid, fin, hype1, hype: done.business.secondFloor?.hype },
+    "T14 17 sets at Level 20 are ONE board: '3 days of supplies stocked' +20 Hype, no other shelf, the delivery is gone",
+    /3 days of supplies stocked: \+20 Hype/.test(fin.bonus) &&
+      !fin.next &&
+      done.business.stockroomSort?.crate === undefined &&
+      done.business.stockroomSort?.restUntil === 4,
+    { fin },
   );
 
   // ---- T14b: 12 sets at Level 20 are ONE run; the sets that do not fit the shelf wait behind it and come forward ----
@@ -664,7 +657,6 @@ try {
   await openSupplies(page);
   await openGame(page);
   const t15start = await page.evaluate(() => ({
-    more: document.querySelector('[data-testid="stock-more-boards"]') !== null,
     cubbies: document.querySelectorAll("[data-cubby]").length,
     hidden: document.querySelectorAll("[data-hidden-piece]").length,
     sets: document.querySelector('[data-testid="stockroom-sort"]')?.getAttribute("data-sets"),
@@ -680,8 +672,7 @@ try {
   const t15save = await readSave(page);
   check(
     "T14b 12 sets at Level 20 are ONE run: 12 hidden goods behind 10 cubbies, no second shelf, every hidden good comes forward, the crate empties",
-    !t15start.more &&
-      t15start.cubbies === 10 &&
+    t15start.cubbies === 10 &&
       t15start.sets === "12" &&
       t15start.hidden === 12 &&
       t15end.phase === "done" &&

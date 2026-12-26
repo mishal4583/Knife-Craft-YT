@@ -35,7 +35,6 @@ console.log("A. Overlays that fit a short screen");
     "src/components/kc/inventory/StockroomSortGame.tsx",
     "src/components/kc/inventory/CarParkGame.tsx",
     "src/components/kc/restaurant/FridgeCheckGame.tsx",
-    "src/components/kc/restaurant/FridgeCheckHowTo.tsx",
     "src/components/kc/sauce/SauceStationGame.tsx",
   ];
   const bad: string[] = [];
@@ -56,9 +55,9 @@ console.log("A. Overlays that fit a short screen");
   // RULE CHANGE (developer 2026-12-19, the shared result card): the five games' RESULT cards are no longer drawn here; they end through `ResultCard`, which fits itself
   // whole into its room with `FitInBox` (never scrolls). `result-card-qa` guards that every game uses it; the guides and pause cards below stay as they were.
   const plain = [
-    ["src/components/kc/inventory/FridgeSortGame.tsx", ["sort-guide", "sort-paused"]],
-    ["src/components/kc/inventory/StockroomSortGame.tsx", ["stock-guide", "stock-paused"]],
-    ["src/components/kc/sauce/SauceStationGame.tsx", ["sauce-guide", "sauce-paused"]],
+    ["src/components/kc/inventory/FridgeSortGame.tsx", ["sort-paused"]],
+    ["src/components/kc/inventory/StockroomSortGame.tsx", ["stock-paused"]],
+    ["src/components/kc/sauce/SauceStationGame.tsx", ["sauce-paused"]],
     ["src/components/kc/inventory/DeliveryInspectionGame.tsx", ["insp-paused"]],
     ["src/components/kc/restaurant/FridgeCheckGame.tsx", ["fc-paused"]],
   ] as const;
@@ -72,7 +71,7 @@ console.log("A. Overlays that fit a short screen");
       // card sat at the top and ran off a short window): the overlay centres and clips, and the card shrinks to its room (`kc-fit`, `ref={fitCard}`; card-fit-qa F guards it).
       // RULE CHANGE (developer 2026-12-23, the cartoon card pass): the guides and pause cards are drawn by the shared `ToonGuide` / `ToonPause` (toon/ToonDialog.tsx), which take the
       // `fitCard` ref as `fitRef` and carry `kc-fit m-auto` themselves (checked below).
-      const shared = /fitRef=\{fitCard\}/.test(win) && /<Toon(Guide|Pause)/.test(win);
+      const shared = /fitRef=\{fitCard\}/.test(win) && /<ToonPause/.test(win);
       if (
         !/flex items-center justify-center overflow-hidden/.test(win) ||
         !(shared || (/ref=\{fitCard\}/.test(win) && /kc-fit/.test(win) && /\bm-auto\b/.test(win)))
@@ -82,8 +81,8 @@ console.log("A. Overlays that fit a short screen");
   }
   const dlg = read("src/components/kc/toon/ToonDialog.tsx");
   assert(
-    (dlg.match(/className="kc-fit m-auto/g) ?? []).length === 2 && /ref=\{fitRef\}/.test(dlg),
-    "A2b: ToonGuide and ToonPause carry the fit ref and kc-fit m-auto",
+    (dlg.match(/className="kc-fit m-auto/g) ?? []).length === 1 && /ref=\{fitRef\}/.test(dlg),
+    "A2b: ToonPause carries the fit ref and kc-fit m-auto",
   );
   assert(
     notScrolling.length === 0,
@@ -91,29 +90,13 @@ console.log("A. Overlays that fit a short screen");
     notScrolling,
   );
 
-  const selfScrolling = [
-    ["src/components/kc/inventory/DeliveryInspectionGame.tsx", "insp-guide"],
-    ["src/components/kc/restaurant/FridgeCheckHowTo.tsx", "fc-guide"],
-  ] as const;
-  const flexless = selfScrolling.filter(([f, id]) => {
-    const s = read(f);
-    const at = s.indexOf(`data-testid="${id}"`);
-    return !/flex items-center justify-center/.test(s.slice(Math.max(0, at - 200), at + 40));
-  });
+  // RULE CHANGE (developer 2026-12-26, "not just essays": the picture guides, kc/howto/GameGuide.tsx): the guides are no cards; A3 and A4 (a card that caps its own height, how-to lines in columns) are the guide's own layout now: a zig-zag upright, one row on its side
+  const guide = read("src/components/kc/howto/howto.css");
   assert(
-    flexless.length === 0,
-    "A3: the cards that cap their own height (Inspection, Fridge Check how-to) sit in a flex centre",
-    flexless,
-  );
-
-  const lists = ["FridgeSortGame", "StockroomSortGame"].map((n) =>
-    read(`src/components/kc/inventory/${n}.tsx`),
-  );
-  assert(
-    lists.every((s) => /land:grid-cols-2/.test(s) || /<ToonGuide/.test(s)) &&
-      /land:grid-cols-2/.test(read("src/components/kc/toon/ToonDialog.tsx")) &&
-      /<ToonGuide/.test(read("src/components/kc/sauce/SauceStationGame.tsx")), // (the Sauce how-to moved onto the shared ToonGuide, 2026-12-23: its rows are two columns on a phone on its side; same intent)
-    "A4: on a phone on its side the how-to steps lay out in columns (the card was taller than the screen)",
+    /@container \(min-aspect-ratio: 13\/10\)[\s\S]*?\.kc-gg-steps \{\s*flex-direction: row;/.test(
+      guide,
+    ),
+    "A4: on a phone on its side the guide's three pictures stand in one row",
   );
 }
 
@@ -169,12 +152,11 @@ console.log("C. Touch targets");
     "C2: the map's zoom buttons are 48 px at every width",
   );
   assert(
-    // (the Car Park how-to moved onto the shared ToonGuide, 2026-12-23: its button is a `.td-btn`, min-height 52 px; same intent)
-    /okLabel="Let’s go!"/.test(read("src/components/kc/inventory/CarParkGame.tsx")) &&
-      /\.td-btn \{[^}]*min-height: 52px/.test(
-        read("src/components/kc/toon/toonDialog.css").replace(/\n/g, " "),
-      ),
-    "C3: the Car Park's \"Let's go!\" is 48 px",
+    // RULE CHANGE (developer 2026-12-26, "not just essays": the picture guides, kc/howto/GameGuide.tsx): the whole guide is the button
+    /\.kc-gg-tap \{[^}]*inset: 0;[^}]*width: 100%;[^}]*height: 100%;/.test(
+      read("src/components/kc/howto/howto.css").replace(/\n/g, " "),
+    ),
+    "C3: the guide's button is the whole window",
   );
 }
 

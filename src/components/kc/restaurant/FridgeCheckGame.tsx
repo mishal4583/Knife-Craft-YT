@@ -4,7 +4,6 @@ import { AudioManager } from "@/game/AudioManager";
 import { sendAnalyticsEvent } from "@/game/PlayablesSDK";
 import { PointerHand } from "@/components/kc/common/PointerHand";
 import { IngredientIcon } from "@/components/kc/common/IngredientIcon";
-import { InfoTip } from "@/components/kc/common/InfoTip";
 import type { SaveData } from "@/game/SaveManager";
 import { cleanlinessOf, type CleanlinessActionResult } from "@/game/restaurant/cleanliness";
 import { formatStockAmount, measureOf } from "@/game/business/measure";
@@ -35,14 +34,13 @@ import {
 import { firstRoundLine, type PlayedRound } from "@/game/business/firstPlayReward";
 import { isSystemLive } from "@/game/restaurant/restaurantProgression";
 import { Art, Plaque, StarBar } from "../inventory/sort/SortParts";
-import { FcArt, FoodPicture, InspectionCard, SHELF_LIFE_GUIDE, fcUrl } from "./FridgeCheckParts";
-import { FridgeCheckHowTo } from "./FridgeCheckHowTo";
+import { FcArt, FoodPicture, InspectionCard, fcUrl } from "./FridgeCheckParts";
+import { ShelfLife } from "./FridgeCheckShelfLife";
 import { clock, fsUrl } from "../inventory/sort/sortUtils";
 import { useLandscape } from "@/components/kc/game/layoutMode";
 import { usePaused } from "@/components/kc/story/usePausableTimeout";
 import { landscapeGameArt } from "@/game/landscapeArt";
-import { tourDue } from "@/game/poster/tourData";
-import { useGameTour } from "../poster/tourBus";
+import { GameGuide } from "../howto/GameGuide";
 import { fitCard } from "../common/useFitScale";
 import { ToonDlgButton, ToonPause } from "../toon/ToonDialog";
 import { ResultCard } from "../common/ResultCard";
@@ -170,7 +168,6 @@ function Round({
   const [phase, setPhase] = useState<Phase>("ready");
   // The tour shows by itself the first time for EVERY player (practice included), whatever they played before; the ? button brings it back.
   const [guide, setGuide] = useState(!howtoSeen(save, stage));
-  useGameTour("fridge-check", !guide, tourDue(save, "fridge-check"));
   const [msLeft, setMsLeft] = useState(timeMs);
   const [note, setNote] = useState<Note | null>(null);
   // sort
@@ -622,9 +619,6 @@ function Round({
               🔥 {streakRef.current}
             </span>
           ) : null}
-          <InfoTip tone="light" label="Shelf life">
-            {SHELF_LIFE_GUIDE}
-          </InfoTip>
           <button
             type="button"
             data-testid="fc-help"
@@ -846,11 +840,10 @@ function Round({
 
       {/* how to play: the illustrated tour, shown by itself once per stage (saved as seen) and from the ? button */}
       {guide ? (
-        <FridgeCheckHowTo
-          early={!isSystemLive("fridge-freshness", level)}
-          stage={stage}
-          tier={tier}
-          measure={measure}
+        <GameGuide
+          id={isSort ? "fridge-check" : "fridge-wrap"}
+          testId="fc-guide"
+          more={<ShelfLife sort={isSort} />}
           onDone={() => {
             setGuide(false);
             if (!howtoSeen(save, stage)) onGuideSeen();

@@ -400,7 +400,10 @@ console.log("G. Every clock waits for the platform's pause (deep check 2026-11-2
     ],
     [
       "sauce/SauceStationGame.tsx",
-      [/if \(PauseManager\.isPaused\(\)\) return;\s+const ph = phaseRef\.current;/],
+      // (2026-12-26: and while its picture guide is open)
+      [
+        /if \(PauseManager\.isPaused\(\) \|\| guideRef\.current\) return;\s+const ph = phaseRef\.current;/,
+      ],
     ],
     [
       "inventory/KitchenDispatchGame.tsx",
@@ -410,7 +413,8 @@ console.log("G. Every clock waits for the platform's pause (deep check 2026-11-2
     ],
     [
       "inventory/DessertRunGame.tsx",
-      [/pausedRef\.current = paused \|\| held \|\| picking \|\| away;/],
+      // RULE CHANGE (developer 2026-12-26, "not just essays": the picture guides, kc/howto/GameGuide.tsx): the guide (`guide`) stops the waiters too
+      [/pausedRef\.current = paused \|\| held \|\| picking \|\| away \|\| guide;/],
     ],
     ["game/OvenStep.tsx", [/if \(!away\) baked \+= /, /const d = donenessAt\(baked\);/]],
   ];

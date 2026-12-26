@@ -184,7 +184,7 @@ await openIngredients(page);
 const before = await readSave(page);
 const bought = await page.evaluate(() => {
   const b = [...document.querySelectorAll("button")].find(
-    (x) => /^Buy all/.test((x.textContent ?? "").trim()) && !x.disabled,
+    (x) => /Buy all/.test((x.textContent ?? "").trim()) && !x.disabled,
   );
   if (b) b.click();
   return !!b;
@@ -211,7 +211,7 @@ check(
 await openIngredients(page);
 const again = await page.evaluate(() => {
   const b = [...document.querySelectorAll("button")].find(
-    (x) => /^Buy all/.test((x.textContent ?? "").trim()) && !x.disabled,
+    (x) => /Buy all/.test((x.textContent ?? "").trim()) && !x.disabled,
   );
   return b ? (b.textContent ?? "").trim() : null;
 });

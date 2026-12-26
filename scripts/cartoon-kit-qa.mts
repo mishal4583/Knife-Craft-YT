@@ -320,7 +320,8 @@ assert(
 );
 
 assert(
-  /data-testid="insp-ready"[\s\S]{0,700}maxWidth=\{wide \? 660 : 340\}[\s\S]{0,700}td-rows land:grid-cols-3/.test(
+  // RULE CHANGE (developer 2026-12-26, "not just essays": the picture guides, kc/howto/GameGuide.tsx): the card's three hint lines are the guide's pictures now, so it is the goal and its buttons, side by side in landscape
+  /data-testid="insp-ready"[\s\S]{0,700}maxWidth=\{wide \? 660 : 340\}[\s\S]{0,900}td-buttons land:auto-cols-fr land:grid-flow-col/.test(
     read("src/components/kc/inventory/DeliveryInspectionGame.tsx"),
   ),
   "G7 Check the delivery's start card is wide in landscape, so its Start button is inside a sideways phone",

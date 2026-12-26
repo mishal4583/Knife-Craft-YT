@@ -1,5 +1,7 @@
 # First-play tours inside the mini-games and the festival round (2026-12-15)
 
+> **Replaced (developer 2026-12-26):** the tours and the text how-to cards are now one picture guide a game; see REFERENCE "Picture guides".
+
 Developer, 2026-12-15, with a screenshot of another game's tutorial (the screen dimmed, a few real things left bright, a short white label and a curved
 gold arrow for each, "Tap to Continue"): "did we add proper game play instructions for minigames and festivals? If not plan for it properly and add them;
 if assets are needed give codex prompt."

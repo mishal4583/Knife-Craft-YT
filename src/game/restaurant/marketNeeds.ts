@@ -13,6 +13,11 @@
  * (`taskNeeds`). Amounts are what the Market sells: Market units for
  * ingredients (lb / kg / pieces), packs for supplies.
  */
+import { STOCK_UP_DAYS, stocksUp, stockUpSupplies } from "./stockDays";
+import { marketPlanFor } from "./marketPlan";
+import { fridgeSortOf } from "../business/fridgeSort";
+import { playDayOf } from "../business/playDay";
+import { eventForDay, maxPurchaseQuantityFor } from "../business/businessSupplierEvents";
 import type { SaveData } from "../SaveManager";
 import type { IngredientId } from "../definitions";
 import { getLevel, isCompleted } from "../levels/LevelManager";
@@ -88,6 +93,18 @@ export function marketNeeds(save: SaveData, levelId?: string | null): MarketNeed
   if (!plan) return EMPTY;
   const out: MarketNeeds = { levelNumber: plan.levelNumber, ingredients: {}, supplies: {} };
 
+  // With money to spare the amounts are three days of food (stockDays.ts): what is short is bought once, not again tomorrow.
+  const short =
+    (plan.check.applies && plan.check.missingRows.length > 0) || plan.guests.rows.length > 0;
+  const stockUp = new Map(
+    short && stocksUp(save)
+      ? marketPlanFor(save, STOCK_UP_DAYS).rows.map((r) => [r.ingredientId, r.buyUnits])
+      : [],
+  );
+  const cap = maxPurchaseQuantityFor(eventForDay(save.business.calendar.businessDay)) ?? Infinity;
+  const amount = (id: IngredientId, units: number) =>
+    Math.max(units, Math.min(cap, stockUp.get(id) ?? 0));
+
   // Ingredients: the service's orders, then the menu guests.
   if (plan.check.applies) {
     for (const row of plan.check.missingRows) {
@@ -97,7 +114,7 @@ export function marketNeeds(save: SaveData, levelId?: string | null): MarketNeed
         why: "today's orders",
         need: row.needed,
         have: row.usable,
-        buy: row.buyUnits,
+        buy: amount(row.ingredientId, row.buyUnits),
       });
     }
   }
@@ -108,7 +125,7 @@ export function marketNeeds(save: SaveData, levelId?: string | null): MarketNeed
       why: "today's menu guests",
       need: row.buyUnits,
       have: 0,
-      buy: row.buyUnits,
+      buy: amount(row.ingredientId, row.buyUnits),
     });
   }
 
@@ -166,6 +183,20 @@ export function marketNeeds(save: SaveData, levelId?: string | null): MarketNeed
       buy: 1,
     });
   }
+
+  // …and with money to spare, everything used day by day that would run out before the next stock-up: one delivery for three days (stockDays.ts). Never on the food day,
+  // when the counters are closed (supplyDay.ts).
+  if (stocksUp(save) && fridgeSortOf(save).day !== playDayOf(save))
+    for (const d of stockUpSupplies(plan.levelNumber)) {
+      if (daysOfStock(save, d.id) >= STOCK_UP_DAYS) continue;
+      put(out.supplies, d.id, {
+        when: "soon",
+        why: `for the next ${STOCK_UP_DAYS} days`,
+        need: getSupplyItem(d.id)!.packSize,
+        have: supplyUnits(save.business.supplies, d.id),
+        buy: 1,
+      });
+    }
 
   // Tonight's closing (tissues, deli wrap) and the open cleaning jobs.
   for (const line of closingSuppliesFor(save, plan.levelNumber)) {

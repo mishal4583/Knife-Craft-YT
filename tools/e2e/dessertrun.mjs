@@ -185,6 +185,8 @@ while (tries < 8 && !won) {
       restart: await page.$('[data-testid="dr-restart"]').then(Boolean),
       leave: await page.$('[data-testid="dr-leave"]').then(Boolean),
     };
+    // (stale since 2026-12-24: the result card ignores every tap in its first 500 ms, ResultCard TAP_GUARD_MS, so the careless taps cannot press it)
+    await sleep(700);
     await page.click('[data-testid="dr-restart"]');
     await sleep(500);
     const again = {

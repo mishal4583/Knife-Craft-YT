@@ -2,7 +2,7 @@ import type { ReactNode, Ref } from "react";
 import { AudioManager } from "@/game/AudioManager";
 import { cn } from "@/lib/utils";
 import { posterUrl } from "../poster/posterArt";
-import { GestureRow, toonArt, type ToonGesture } from "./Toon";
+import { toonArt } from "./Toon";
 import "./toonDialog.css";
 
 /**
@@ -152,60 +152,6 @@ export function ToonDlgButton({
       <span>{children}</span>
       {play ? <span className="td-play" aria-hidden="true" /> : null}
     </button>
-  );
-}
-
-/**
- * The "how to play" card of a mini-game: a picture on the ribbon, the hand pictures (GestureRow), one picture row per rule, a small note and one
- * green button. The sentences are the game's own (instructions are never a difficulty, CLAUDE.md section 10).
- */
-export function ToonGuide({
-  title,
-  emblem,
-  gestures,
-  rows,
-  note,
-  okLabel = "Got it",
-  okTestId,
-  onOk,
-  maxWidth = 340,
-  fitRef,
-}: {
-  title: string;
-  emblem: string;
-  gestures?: ReadonlyArray<{ g: ToonGesture; word: string }>;
-  rows: ReadonlyArray<{ pic: ReactNode; text: ReactNode }>;
-  note?: ReactNode;
-  okLabel?: string;
-  okTestId: string;
-  onOk: () => void;
-  maxWidth?: number;
-  fitRef?: Ref<HTMLElement>;
-}) {
-  return (
-    <ToonDialog
-      ref={fitRef}
-      inline
-      title={title}
-      emblem={emblem}
-      maxWidth={maxWidth}
-      className="kc-fit m-auto land:!max-w-[640px]"
-    >
-      {gestures ? <GestureRow steps={gestures} /> : null}
-      <ul className="td-rows land:grid-cols-2">
-        {rows.map((r, i) => (
-          <ToonDlgRow key={i} pic={r.pic}>
-            {r.text}
-          </ToonDlgRow>
-        ))}
-      </ul>
-      {note ? <p className="td-note">{note}</p> : null}
-      <div className="td-buttons">
-        <ToonDlgButton look="green" onClick={onOk} testId={okTestId}>
-          {okLabel}
-        </ToonDlgButton>
-      </div>
-    </ToonDialog>
   );
 }
 

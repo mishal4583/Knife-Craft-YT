@@ -247,7 +247,7 @@ export async function driveService(
     ) {
       await page.evaluate(() => {
         const q = (id) => document.querySelector(`[data-testid="${id}"]`);
-        if (q("fc-guide-skip")) q("fc-guide-skip").click();
+        document.querySelector("[data-game-guide] .kc-gg-tap")?.click();
       });
       await sleep(500);
       await page.evaluate(() => document.querySelector('[data-testid="fc-pause"]')?.click());

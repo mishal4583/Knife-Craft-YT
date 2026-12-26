@@ -1,0 +1,638 @@
+/*
+ * THE PICTURE GUIDE (GameGuide.tsx). Every class is `kc-gg-*` (css-scope-qa). A dark window, the game's emblem and name, three big pictures joined by gold
+ * arrows (a zig-zag upright, a row in a wide window), a short caption under each and "Tap to play". Sizes come from the window (cqw / cqh), a scene's own pieces
+ * from the scene (cqw inside it). Motion is transform / opacity only and stops under prefers-reduced-motion.
+ */
+.kc-gg {
+  position: fixed;
+  inset: 0;
+  z-index: 125;
+  container-type: size;
+  overflow: hidden;
+  background: radial-gradient(120% 90% at 50% 45%, rgb(38 20 48 / 0.93), rgb(8 3 16 / 0.96));
+  color: #fffcea;
+  font-family: var(--font-display);
+  font-weight: 400;
+  text-align: center;
+  user-select: none;
+  animation: kc-gg-in 220ms ease-out both;
+}
+/* the first moment belongs to the tap that opened the game: it must not close the guide unseen */
+.kc-gg[data-fresh] .kc-gg-tap {
+  pointer-events: none;
+}
+.kc-gg-tap {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+.kc-gg-in {
+  --sw: min(58cqw, 26.5cqh);
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+  height: 100%;
+  padding: max(1.4cqh, env(safe-area-inset-top)) 3cqw max(1.6cqh, env(safe-area-inset-bottom));
+}
+.kc-gg-head {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2.4cqw;
+  height: 12.5cqh;
+  flex: none;
+}
+.kc-gg-emblem {
+  height: 12cqh;
+  width: auto;
+  max-width: 26cqw;
+  object-fit: contain;
+}
+.kc-gg-title {
+  margin: 0;
+  font-size: min(9.2cqw, 4.6cqh);
+  font-weight: 400;
+  line-height: 1;
+  color: #ffd648;
+  -webkit-text-stroke: 0.14em #4a2008;
+  paint-order: stroke fill;
+}
+.kc-gg-goal {
+  margin: 0.7cqh 0 0;
+  font-size: min(4.6cqw, 2.35cqh);
+  line-height: 1.1;
+}
+.kc-gg-steps {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-evenly;
+  flex: 1;
+  min-height: 0;
+  width: min(94cqw, calc(var(--sw) * 1.72));
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.kc-gg-step {
+  position: relative;
+  /* an arrow lies over the picture it leads to */
+  z-index: 3;
+  width: var(--sw);
+  animation: kc-gg-step 340ms cubic-bezier(0.3, 1.5, 0.5, 1) both;
+}
+.kc-gg-step:nth-child(2) {
+  z-index: 2;
+  align-self: flex-end;
+  animation-delay: 160ms;
+}
+.kc-gg-step:nth-child(3) {
+  z-index: 1;
+  animation-delay: 320ms;
+}
+.kc-gg-num {
+  position: absolute;
+  left: calc(var(--sw) * -0.045);
+  top: calc(var(--sw) * -0.045);
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: calc(var(--sw) * 0.17);
+  height: calc(var(--sw) * 0.17);
+  border: calc(var(--sw) * 0.013) solid #fff3cf;
+  border-radius: 50%;
+  background: linear-gradient(#ffcf3d, #ee8a12);
+  box-shadow: 0 0 0 calc(var(--sw) * 0.011) #5a2a08;
+  font-size: calc(var(--sw) * 0.105);
+  line-height: 1;
+  color: #4a2008;
+}
+.kc-gg-cap {
+  margin: 0.6cqh -4% 0;
+  font-size: min(5.2cqw, 2.55cqh);
+  line-height: 1.08;
+  text-wrap: balance;
+  text-shadow: 0 2px 0 rgb(0 0 0 / 0.75);
+}
+.kc-gg-arrow {
+  position: absolute;
+  z-index: 1;
+  width: calc(var(--sw) * 0.5);
+  height: calc(var(--sw) * 0.62);
+  left: calc(100% + var(--sw) * 0.05);
+  top: calc(var(--sw) * 0.2);
+  overflow: visible;
+}
+.kc-gg-step:nth-child(2) .kc-gg-arrow {
+  left: auto;
+  right: calc(100% + var(--sw) * 0.05);
+  transform: scaleX(-1);
+}
+.kc-gg-continue {
+  flex: none;
+  margin: 0;
+  font-size: min(8.4cqw, 4.1cqh);
+  line-height: 1.1;
+  color: #fff;
+  -webkit-text-stroke: 0.13em #1c0b22;
+  paint-order: stroke fill;
+  animation: kc-gg-pulse 1.5s ease-in-out infinite;
+}
+
+/* a wide window: one row */
+@container (min-aspect-ratio: 13/10) {
+  .kc-gg-in {
+    --sw: min(27cqw, 74cqh);
+  }
+  .kc-gg-head {
+    height: 19cqh;
+    gap: 1.6cqw;
+  }
+  .kc-gg-emblem {
+    height: 18cqh;
+  }
+  .kc-gg-title {
+    font-size: 8.4cqh;
+  }
+  .kc-gg-goal {
+    margin-top: 1cqh;
+    font-size: 4.9cqh;
+  }
+  .kc-gg-steps {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    width: min(94cqw, calc(var(--sw) * 3.62));
+  }
+  .kc-gg-step:nth-child(2) {
+    align-self: center;
+  }
+  .kc-gg-cap {
+    margin: 1.2cqh -9% 0;
+    font-size: min(5.4cqh, 2.15cqw);
+    min-height: 2.16em;
+  }
+  .kc-gg-arrow,
+  .kc-gg-step:nth-child(2) .kc-gg-arrow {
+    left: calc(100% - var(--sw) * 0.055);
+    right: auto;
+    top: calc(var(--sw) * 0.17);
+    width: calc(var(--sw) * 0.42);
+    height: calc(var(--sw) * 0.34);
+    transform: none;
+  }
+  .kc-gg-continue {
+    font-size: 7.6cqh;
+  }
+}
+.kc-gg-down,
+.kc-gg-side {
+  display: none;
+}
+@container (min-aspect-ratio: 13/10) {
+  .kc-gg-side {
+    display: block;
+  }
+}
+@container (max-aspect-ratio: 13/10) {
+  .kc-gg-down {
+    display: block;
+  }
+}
+
+/* the second page: small pictures to know by heart (bad marks, how long food lasts) */
+.kc-gg-more {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  flex: 1;
+  min-height: 0;
+  width: min(94cqw, 62cqh);
+}
+@container (min-aspect-ratio: 13/10) {
+  .kc-gg-more {
+    width: min(90cqw, 170cqh);
+  }
+}
+
+.kc-gg-one {
+  width: calc(var(--sw) * 1.5);
+  margin: 0 auto;
+}
+@container (min-aspect-ratio: 13/10) {
+  .kc-gg-one {
+    width: min(48cqw, 68cqh);
+  }
+}
+
+/* ---- a scene: a little piece of the real board, 100 wide and 68 high ---- */
+.kc-gg-scene {
+  position: relative;
+  container-type: inline-size;
+  aspect-ratio: 100 / 68;
+  width: 100%;
+  overflow: hidden;
+  border: calc(var(--sw) * 0.017) solid #f1c45a;
+  border-radius: calc(var(--sw) * 0.085);
+  background-color: #7a4a22;
+  background-size: cover;
+  background-position: center;
+  box-shadow:
+    0 0 0 calc(var(--sw) * 0.011) #5a2a08,
+    0 calc(var(--sw) * 0.03) 0 #5a2a08;
+}
+.kc-gg-p {
+  position: absolute;
+  display: block;
+  pointer-events: none;
+}
+.kc-gg-p i {
+  position: relative;
+  display: block;
+  width: 100%;
+  font-style: normal;
+}
+.kc-gg-p img {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-width: none;
+}
+
+.kc-gg-fill {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+/* one clock for every piece of a scene, so the hand and what it moves stay together */
+.kc-gg-p i[data-a] {
+  animation: 3.6s ease-in-out infinite both;
+}
+.kc-gg-p i[data-a="go"] {
+  animation-name: kc-gg-go;
+}
+.kc-gg-p i[data-a="leave"] {
+  animation-name: kc-gg-leave;
+}
+.kc-gg-p i[data-a="late"] {
+  animation-name: kc-gg-late;
+}
+.kc-gg-p i[data-a="drag"] {
+  animation-name: kc-gg-drag;
+}
+.kc-gg-p i[data-a="tap"] {
+  animation-name: kc-gg-tapping;
+}
+.kc-gg-p i[data-a="ring"] {
+  animation-name: kc-gg-ring;
+}
+.kc-gg-p i[data-a="pop"] {
+  animation-name: kc-gg-pop;
+}
+.kc-gg-p i[data-a="soon"] {
+  animation-name: kc-gg-soon;
+}
+.kc-gg-p i[data-a="gone"] {
+  animation-name: kc-gg-gone;
+}
+.kc-gg-p i[data-a="lift"] {
+  animation-name: kc-gg-lift;
+}
+.kc-gg-p i[data-a="shake"] {
+  animation-name: kc-gg-shake;
+}
+.kc-gg-p i[data-a="glow"] {
+  animation-name: kc-gg-glow;
+  animation-duration: 1.2s;
+}
+.kc-gg-p i[data-a="circle"] {
+  animation: kc-gg-circle 1.8s linear infinite;
+}
+.kc-gg-p i[data-a="scrub"] {
+  animation: kc-gg-scrub 1.8s ease-in-out infinite;
+}
+.kc-gg-p i[data-a="fade"] {
+  animation-name: kc-gg-fade;
+}
+.kc-gg-p i[data-a="fill"] {
+  animation-name: kc-gg-fill;
+}
+.kc-gg-p i[data-a="drain"] {
+  transform-origin: left;
+  animation-name: kc-gg-drain;
+}
+.kc-gg-ripple {
+  aspect-ratio: 1;
+  border: 1.2cqw solid #fff;
+  border-radius: 50%;
+}
+@keyframes kc-gg-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes kc-gg-step {
+  from {
+    opacity: 0;
+    transform: scale(0.8);
+  }
+}
+@keyframes kc-gg-pulse {
+  50% {
+    transform: scale(0.95);
+    opacity: 0.75;
+  }
+}
+@keyframes kc-gg-go {
+  0% {
+    opacity: 0;
+    transform: none;
+  }
+  6%,
+  30% {
+    opacity: 1;
+    transform: none;
+  }
+  56%,
+  92% {
+    opacity: 1;
+    transform: translate(calc(var(--dx) * 1cqw), calc(var(--dy) * 1cqw));
+  }
+  100% {
+    opacity: 0;
+    transform: translate(calc(var(--dx) * 1cqw), calc(var(--dy) * 1cqw));
+  }
+}
+@keyframes kc-gg-leave {
+  0% {
+    opacity: 0;
+    transform: none;
+  }
+  6%,
+  30% {
+    opacity: 1;
+    transform: none;
+  }
+  56% {
+    opacity: 1;
+    transform: translate(calc(var(--dx) * 1cqw), calc(var(--dy) * 1cqw));
+  }
+  62%,
+  100% {
+    opacity: 0;
+    transform: translate(calc(var(--dx) * 1cqw), calc(var(--dy) * 1cqw));
+  }
+}
+/* what follows once the way is open */
+@keyframes kc-gg-late {
+  0% {
+    opacity: 0;
+    transform: none;
+  }
+  6%,
+  60% {
+    opacity: 1;
+    transform: none;
+  }
+  82% {
+    opacity: 1;
+    transform: translate(calc(var(--dx) * 1cqw), calc(var(--dy) * 1cqw));
+  }
+  88%,
+  100% {
+    opacity: 0;
+    transform: translate(calc(var(--dx) * 1cqw), calc(var(--dy) * 1cqw));
+  }
+}
+@keyframes kc-gg-drag {
+  0% {
+    opacity: 0;
+    transform: translate(12cqw, 14cqw);
+  }
+  16% {
+    opacity: 1;
+    transform: none;
+  }
+  24%,
+  30% {
+    opacity: 1;
+    transform: scale(0.9);
+  }
+  56% {
+    opacity: 1;
+    transform: translate(calc(var(--dx) * 1cqw), calc(var(--dy) * 1cqw)) scale(0.9);
+  }
+  64% {
+    opacity: 1;
+    transform: translate(calc(var(--dx) * 1cqw), calc(var(--dy) * 1cqw));
+  }
+  72%,
+  100% {
+    opacity: 0;
+    transform: translate(calc(var(--dx) * 1cqw), calc(var(--dy) * 1cqw));
+  }
+}
+@keyframes kc-gg-tapping {
+  0% {
+    opacity: 0;
+    transform: translate(10cqw, 12cqw);
+  }
+  15% {
+    opacity: 1;
+    transform: none;
+  }
+  23% {
+    opacity: 1;
+    transform: scale(0.84);
+  }
+  30%,
+  72% {
+    opacity: 1;
+    transform: none;
+  }
+  82%,
+  100% {
+    opacity: 0;
+    transform: translate(6cqw, 8cqw);
+  }
+}
+@keyframes kc-gg-ring {
+  0%,
+  20% {
+    opacity: 0;
+    transform: scale(0.3);
+  }
+  26% {
+    opacity: 1;
+  }
+  42%,
+  100% {
+    opacity: 0;
+    transform: scale(1.5);
+  }
+}
+@keyframes kc-gg-pop {
+  0%,
+  57% {
+    opacity: 0;
+    transform: scale(0.3);
+  }
+  65% {
+    opacity: 1;
+    transform: scale(1.18);
+  }
+  70%,
+  93% {
+    opacity: 1;
+    transform: none;
+  }
+  100% {
+    opacity: 0;
+    transform: none;
+  }
+}
+@keyframes kc-gg-soon {
+  0%,
+  25% {
+    opacity: 0;
+    transform: scale(0.3);
+  }
+  32% {
+    opacity: 1;
+    transform: scale(1.18);
+  }
+  37%,
+  93% {
+    opacity: 1;
+    transform: none;
+  }
+  100% {
+    opacity: 0;
+    transform: none;
+  }
+}
+@keyframes kc-gg-gone {
+  0% {
+    opacity: 0;
+  }
+  6%,
+  30% {
+    opacity: 1;
+    transform: none;
+  }
+  46%,
+  100% {
+    opacity: 0;
+    transform: none;
+  }
+}
+@keyframes kc-gg-lift {
+  0%,
+  24% {
+    transform: none;
+  }
+  32%,
+  92% {
+    transform: translateY(-5cqw) scale(1.16);
+  }
+  100% {
+    transform: none;
+  }
+}
+@keyframes kc-gg-shake {
+  0%,
+  25%,
+  52%,
+  100% {
+    transform: none;
+  }
+  29%,
+  37%,
+  45% {
+    transform: translate(2.6cqw, 0) rotate(1.5deg);
+  }
+  33%,
+  41%,
+  49% {
+    transform: translate(-1.6cqw, 0) rotate(-1.5deg);
+  }
+}
+@keyframes kc-gg-glow {
+  50% {
+    opacity: 0.35;
+  }
+}
+@keyframes kc-gg-circle {
+  0%,
+  100% {
+    transform: translate(9cqw, 0);
+  }
+  25% {
+    transform: translate(0, 4cqw);
+  }
+  50% {
+    transform: translate(-9cqw, 0);
+  }
+  75% {
+    transform: translate(0, -4cqw);
+  }
+}
+@keyframes kc-gg-scrub {
+  0%,
+  100% {
+    transform: translate(-10cqw, 4cqw) rotate(-6deg);
+  }
+  50% {
+    transform: translate(10cqw, -5cqw) rotate(6deg);
+  }
+}
+@keyframes kc-gg-fade {
+  0%,
+  8% {
+    opacity: 1;
+  }
+  80%,
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes kc-gg-fill {
+  0%,
+  8% {
+    clip-path: inset(100% 0 0 0);
+  }
+  68%,
+  100% {
+    clip-path: inset(var(--top, 26%) 0 0 0);
+  }
+}
+@keyframes kc-gg-drain {
+  0% {
+    transform: none;
+  }
+  100% {
+    transform: scaleX(0.25);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .kc-gg,
+  .kc-gg-step,
+  .kc-gg-continue,
+  .kc-gg-p i[data-a] {
+    animation: none;
+  }
+  .kc-gg-p i[data-a="ring"] {
+    opacity: 0.8;
+  }
+  .kc-gg-p i[data-a="fill"] {
+    clip-path: inset(var(--top, 26%) 0 0 0);
+  }
+}

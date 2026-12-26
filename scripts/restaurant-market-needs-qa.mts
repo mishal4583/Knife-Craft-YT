@@ -37,6 +37,7 @@ import {
   planningLevelId,
   type MarketNeed,
 } from "../src/game/restaurant/marketNeeds.ts";
+import { marketPlanFor } from "../src/game/restaurant/marketPlan.ts";
 
 let failures = 0;
 function assert(cond: unknown, msg: string, detail?: unknown) {
@@ -75,10 +76,20 @@ console.log("N. Needs come from the game's own checks");
     const save = atLevel(n);
     const plan = servicePlanFor(save, LEVELS[n - 1]!)!;
     const needs = marketNeeds(save);
+    // RULE CHANGE (developer 2026-12-26, stockDays.ts): with plenty of money a card asks for three days of food, never less than the service's own; with little money it is
+    // still exactly the check's Restock amount.
+    const modest = marketNeeds({ ...save, credits: 0 });
+    const plan3 = new Map(marketPlanFor(save, 3).rows.map((r) => [r.ingredientId, r.buyUnits]));
     if (plan.check.applies)
       for (const row of plan.check.missingRows) {
         const need = needs.ingredients[row.ingredientId];
-        if (!need || need.when !== "today" || need.buy !== row.buyUnits)
+        const three = Math.max(row.buyUnits, plan3.get(row.ingredientId) ?? 0);
+        if (
+          !need ||
+          need.when !== "today" ||
+          need.buy !== three ||
+          modest.ingredients[row.ingredientId]?.buy !== row.buyUnits
+        )
           problems.push(
             `L${n} ${row.ingredientId}: ${JSON.stringify(need)} vs buy ${row.buyUnits}`,
           );
@@ -96,7 +107,7 @@ console.log("N. Needs come from the game's own checks");
   }
   assert(
     problems.length === 0,
-    "N1: every missing ingredient (buy = its Restock amount), supply, tool, closing supply and upcoming tool is listed",
+    "N1: every missing ingredient (buy = its Restock amount, or three days of it with plenty of money), supply, tool, closing supply and upcoming tool is listed",
     problems.slice(0, 6),
   );
   // RULE CHANGE (developer 2026-11-29, dailySupplies.ts): tissues are a daily essential. With none they are needed TODAY (they block the

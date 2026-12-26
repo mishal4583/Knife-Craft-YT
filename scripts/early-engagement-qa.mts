@@ -284,12 +284,13 @@ console.log("D. The first round's Hype");
     /Hype/.test(firstRoundLine(3)) && !/\+0/.test(firstRoundLine(0)),
     "D5: the card says what was won (and never '+0')",
   );
-  const tour = read("src/components/kc/restaurant/FridgeCheckHowTo.tsx");
-  const game = read("src/components/kc/restaurant/FridgeCheckGame.tsx");
+  // RULE CHANGE (developer 2026-12-26, "not just essays": the picture guides, kc/howto/GameGuide.tsx): the guide says how to play and nothing about Closing Time, so it is true before food spoils too
+  const guide =
+    read("src/game/howto/gameGuides.ts") +
+    read("src/components/kc/restaurant/FridgeCheckShelfLife.tsx");
   assert(
-    /early\s*\?\s*"Soon food will start to spoil/.test(tour) &&
-      /early=\{!isSystemLive\("fridge-freshness", level\)\}/.test(game),
-    "D6: before food spoils (Level 9) the tour does not speak of spoiled food being thrown out",
+    !/Closing|throws? out|thrown out/i.test(guide),
+    "D6: before food spoils (Level 9) the guide does not speak of spoiled food being thrown out",
   );
 }
 

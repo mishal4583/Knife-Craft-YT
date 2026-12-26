@@ -81,35 +81,6 @@ export function ToonGestureIcon({
   );
 }
 
-/**
- * The how-to cards' first line: two or three painted hands, each with ONE word ("Tap", "Drag", "Hold"), so a player knows the moves before reading a sentence.
- * The sentences below stay as they were; this only adds the pictures (instructions are never a difficulty, CLAUDE.md section 10).
- */
-export function GestureRow({
-  steps,
-  size = 56,
-  className,
-}: {
-  steps: ReadonlyArray<{ g: ToonGesture; word: string }>;
-  size?: number;
-  className?: string;
-}) {
-  return (
-    <div
-      className={cn("toon-gesture-row", className)}
-      data-testid="gesture-row"
-      style={{ ["--gr-size" as string]: `${size}px` }}
-    >
-      {steps.map((s) => (
-        <span key={s.g + s.word} className="toon-gesture" data-gesture={s.g}>
-          <ToonGestureIcon g={s.g} size={size} />
-          <span>{s.word}</span>
-        </span>
-      ))}
-    </div>
-  );
-}
-
 /** `url(...)` for a CSS custom property: a variable's url() resolves against the STYLESHEET, not the page, so a relative base (`./`) needs the full address. */
 export function toonCssUrl(name: string): string {
   return `url("${new URL(toonArt(name), document.baseURI).href}")`;

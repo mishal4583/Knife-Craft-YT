@@ -17,7 +17,17 @@ import type { SaveData } from "../SaveManager";
 import { STOCKROOM_FROM_LEVEL } from "../config/earlyLevels";
 import { addHype } from "../restaurant/secondFloor";
 import { getSupplyItem } from "./businessSupplies";
-import { HYPE_BY_STARS, bigDeliveryHype } from "./fridgeSort";
+import { isEndlessUnlocked } from "../daily/EndlessServiceManager";
+import { playDayOf } from "./playDay";
+import {
+  HYPE_BY_STARS,
+  MAX_REST_DAYS,
+  bigDeliveryHype,
+  deliveryDays,
+  fridgeSortOf,
+  isResting,
+  type DeliveryDays,
+} from "./fridgeSort";
 
 // ── When it opens ────────────────────────────────────────────────────────────
 
@@ -198,8 +208,10 @@ export type StockroomSortState = {
   perfect?: number;
   /** Rewarded boards finished. */
   rounds?: number;
-  /** Boards of the CURRENT delivery already stocked with at least one star (0 = none; a 0-star board starts it over). */
-  chain?: number;
+  /** The play day the last delivery of supplies came, the day the game may come again, and how many days the waiting delivery is for (as in fridgeSort.ts). */
+  day?: number;
+  restUntil?: number;
+  days?: number;
 };
 
 export const MAX_CRATE_LINES = 30;
@@ -235,7 +247,9 @@ export function stockroomSortOf(save: SaveData): StockroomSortState {
     stars: whole(raw?.stars),
     perfect: whole(raw?.perfect),
     rounds: whole(raw?.rounds),
-    ...(whole(raw?.chain, 50) > 0 ? { chain: whole(raw?.chain, 50) } : {}),
+    ...(whole(raw?.day) > 0 ? { day: whole(raw?.day) } : {}),
+    ...(whole(raw?.restUntil) > 0 ? { restUntil: whole(raw?.restUntil) } : {}),
+    ...(crate.length > 0 && whole(raw?.days) > 0 ? { days: whole(raw?.days, MAX_REST_DAYS) } : {}),
   };
 }
 
@@ -255,15 +269,18 @@ export const setsWaiting = (save: SaveData): number =>
 
 /**
  * Puts what was just bought on the crate (the ONE place that fills it is the supply purchase commit). `lines` = what was bought and how many
- * packs. Only from the game's level; a supply already waiting gets more sets (up to the cap); nothing is lost if more than a board waits.
+ * packs. Only from the game's level; a supply already waiting gets more sets (up to the cap).
+ * `delivery`: as in fridgeSort.addToCrate (developer 2026-12-26): after this delivery the game rests that many play days, and small purchases go straight on the shelf.
  */
 export function addToSupplyCrate(
   save: SaveData,
   lines: ReadonlyArray<{ id: string; packs: number }>,
   reachedLevel: number,
+  delivery?: DeliveryDays,
 ): SaveData {
   if (!isStockroomOpen(reachedLevel)) return save;
   const state = stockroomSortOf(save);
+  if (delivery && !state.crate && isResting(state, playDayOf(save))) return save;
   const crate = (state.crate ?? []).map((l) => ({ ...l }));
   const had = crate.length;
   let changed = false;
@@ -285,8 +302,23 @@ export function addToSupplyCrate(
   }
   if (!changed) return save;
   // A new delivery (the old crate was empty) gets a new seed, so its boards are new and never repeat by accident.
-  return withState(save, { ...state, crate, seed: had === 0 ? state.seed! + 1 : state.seed! });
+  return withState(save, {
+    ...state,
+    crate,
+    seed: had === 0 ? state.seed! + 1 : state.seed!,
+    ...(delivery ? deliveryDays(state, playDayOf(save), delivery) : {}),
+  });
 }
+
+/**
+ * On the day food was delivered the supplies wait (developer 2026-12-26: "if one day kitchen ingredient is purchased, check and sort it that day, and only at next day" the
+ * supplies): a delivery of urgent supplies is on the shelf at once, and its sorting comes the next day. Never holds a player's very first board, nor
+ * any board after the last level (the days stand still there).
+ */
+export const shelvesWaitForTomorrow = (save: SaveData): boolean =>
+  stockroomSortOf(save).rounds! > 0 &&
+  fridgeSortOf(save).day === playDayOf(save) &&
+  !isEndlessUnlocked(save.levelProgress);
 
 /**
  * A practice shelf for a first play with nothing waiting (business/requiredPlays.ts): everyday kitchen supplies. It is built on a copy of the save
@@ -390,49 +422,9 @@ export function fillShelf(
 const capFor = (state: StockroomSortState, tier: Tier, plain = false): number =>
   plain || (state.rounds ?? 0) === 0 ? tier.maxSets : tier.runSets;
 
-/** How many runs the waiting crate makes at this level (0 = nothing waits, or the game is not open). */
-export function boardsLeft(save: SaveData, reachedLevel: number): number {
-  if (!isStockroomOpen(reachedLevel)) return 0;
-  const state = stockroomSortOf(save);
-  let rest: CrateLine[] = state.crate ?? [];
-  const max = capFor(state, tierAt(reachedLevel));
-  let n = 0;
-  while (rest.length > 0) {
-    const out = packSets(rest, max);
-    if (out.take.length === 0) break;
-    rest = out.rest;
-    n++;
-  }
-  return n;
-}
-
-/** About how many boards `extraLines` more purchases would make with what already waits (the Market's hint). */
-export function boardsFor(
-  save: SaveData,
-  reachedLevel: number,
-  extraLines: ReadonlyArray<{ id: string; packs: number }>,
-): number {
-  if (!isStockroomOpen(reachedLevel)) return 0;
-  const state = stockroomSortOf(save);
-  const crate = (state.crate ?? []).map((l) => ({ ...l }));
-  for (const b of extraLines) {
-    if (!getSupplyItem(b.id) || !(b.packs > 0)) continue;
-    const line = crate.find((l) => l.id === b.id);
-    const add = setsFor(Math.floor(b.packs));
-    if (line) line.sets = Math.min(MAX_SETS_PER_LINE, line.sets + add);
-    else crate.push({ id: b.id, sets: add });
-  }
-  let rest: CrateLine[] = crate;
-  const max = capFor(state, tierAt(reachedLevel));
-  let n = 0;
-  while (rest.length > 0) {
-    const out = packSets(rest, max);
-    if (out.take.length === 0) break;
-    rest = out.rest;
-    n++;
-  }
-  return n;
-}
+/** The boards the waiting crate makes: one, however much was bought (0 = nothing waits, or the game is not open). */
+export const boardsLeft = (save: SaveData, reachedLevel: number): number =>
+  isStockroomOpen(reachedLevel) && stockroomSortOf(save).crate ? 1 : 0;
 
 // ── The board ────────────────────────────────────────────────────────────────
 
@@ -932,7 +924,7 @@ export function roundFor(save: SaveData, reachedLevel: number, plain = false): R
   if (!isStockroomOpen(reachedLevel)) return null;
   const state = stockroomSortOf(save);
   const crate = state.crate ?? [];
-  if (crate.length === 0) return null;
+  if (crate.length === 0 || shelvesWaitForTomorrow(save)) return null;
   const tier = tierAt(reachedLevel);
   const { take, rest } = packSets(crate, capFor(state, tier, plain));
   if (take.length === 0) return null;
@@ -955,7 +947,7 @@ export function roundFor(save: SaveData, reachedLevel: number, plain = false): R
 export type RoundOutcome = {
   stars: 0 | 1 | 2 | 3;
   score: number;
-  /** The supply of each set that was stocked (those leave the crate; the rest wait for the next board). */
+  /** The supply of each set that was stocked (at least one, or the board is not finished and the delivery waits). */
   stocked: readonly string[];
   /** "Again" boards score and show stars but give nothing and keep nothing. */
   practice?: boolean;
@@ -967,13 +959,14 @@ export type RoundEffects = {
   hype: number;
   badge: boolean;
   newBest: boolean;
-  /** The big-delivery Hype on top of `hype` (0 = none), and how many boards the delivery had. */
+  /** The big-delivery Hype on top of `hype` (0 = none), and how many days of supplies the delivery was. */
   bigHype?: number;
-  boards?: number;
+  days?: number;
 };
 
 /**
- * Applies a finished board: the stocked sets leave the crate, the best score, stars and perfect count are kept, and Hype is added.
+ * Applies a finished board: ONE board stocks the whole delivery (RULE CHANGE, developer 2026-12-26: a single session; the sets that were not on it go on the shelf by
+ * themselves; they used to wait for a next board), the best score, stars and perfect count are kept, and Hype is added.
  * A practice board (or one with nothing stocked) changes nothing. NEVER touches credits, supplies or the ledger.
  */
 export function finishRound(
@@ -983,37 +976,26 @@ export function finishRound(
   const none: RoundEffects = { hype: 0, badge: false, newBest: false };
   if (o.practice || o.stocked.length === 0) return { save, effects: none };
   const state = stockroomSortOf(save);
-  const crate = (state.crate ?? []).map((l) => ({ ...l }));
-  for (const id of o.stocked) {
-    const line = crate.find((l) => l.id === id);
-    if (line) line.sets -= 1;
-  }
-  const left = crate.filter((l) => l.sets > 0);
   const newBest = o.score > (state.best ?? 0);
   const perfect = state.perfect! + (o.stars === 3 ? 1 : 0);
   const badge =
     Math.min(MAX_BADGES, Math.floor(perfect / PERFECTS_PER_BADGE)) >
     Math.min(MAX_BADGES, Math.floor(state.perfect! / PERFECTS_PER_BADGE));
-  // A delivery is a run of boards: each needs a star to keep the run; a 0-star board starts it over.
-  const chain = o.stars > 0 ? (state.chain ?? 0) + 1 : 0;
-  const bigHype = left.length === 0 ? bigDeliveryHype(chain) : 0;
+  const days = state.days ?? 1;
+  const bigHype = o.stars > 0 ? bigDeliveryHype(days) : 0;
   const next: StockroomSortState = {
     ...state,
-    ...(left.length > 0 ? { crate: left } : {}),
     best: newBest ? o.score : state.best!,
     stars: state.stars! + o.stars,
     perfect,
     rounds: state.rounds! + 1,
   };
-  if (left.length === 0) {
-    delete next.crate;
-    delete next.chain;
-  } else if (chain > 0) next.chain = chain;
-  else delete next.chain;
+  delete next.crate;
+  delete next.days;
   const hype = HYPE_BY_STARS[o.stars];
   let out = withState(save, next);
   if (hype + bigHype > 0) out = addHype(out, hype + bigHype);
-  return { save: out, effects: { hype, badge, newBest, bigHype, boards: chain } };
+  return { save: out, effects: { hype, badge, newBest, bigHype, days } };
 }
 
 /** The Prep Cook stocks the crate on its own: no stars, no reward, no Hype. */
@@ -1022,7 +1004,7 @@ export function autoStock(save: SaveData): SaveData {
   if (!state.crate || state.crate.length === 0) return save;
   const next = { ...state };
   delete next.crate;
-  delete next.chain;
+  delete next.days;
   return withState(save, next);
 }
 

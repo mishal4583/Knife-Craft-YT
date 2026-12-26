@@ -311,8 +311,12 @@ console.log("B. The crate");
         /Just \$\{DECOY_LABEL\[it\.mark\.kind\]\.toLowerCase\(\)\}/.test(game) &&
         /DEFECT_LABEL\[it\.mark\.kind\]\.toUpperCase\(\)/.test(game) &&
         /insp-guide-\$\{mark\.type\}-\$\{mark\.kind\}/.test(game) &&
-        /Not fresh · tap it/.test(game) &&
-        /Fine · leave it/.test(game),
+        // RULE CHANGE (developer 2026-12-26, "not just essays": the picture guides, kc/howto/GameGuide.tsx): the chart is the guide's second page
+        /more=\{<Marks tierNumber=\{crate\.tier\} \/>\}/.test(game) &&
+        /tier\.kinds\.map/.test(game) &&
+        /decoys\.map/.test(game) &&
+        /Bad: tap it/.test(game) &&
+        /Fine: leave it/.test(game),
       "B11: a wrong tap names the harmless mark, a right tap names the spoiled kind, and the guide is a chart of both",
     );
     assert(

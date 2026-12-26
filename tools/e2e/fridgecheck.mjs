@@ -29,6 +29,7 @@ import {
   readSave,
   shot,
   openShortcut,
+  passGuide,
 } from "./harness.mjs";
 
 const results = [];
@@ -99,7 +100,7 @@ const saveAt = (n, { lines = NIGHT, reducedMotion = false, staff, paige = false 
     settings: { sound: false, music: false, reducedMotion, restaurantName: "Test Kitchen" },
   });
 
-const { browser, page, logs } = await launch();
+const { browser, page, logs } = await launch({ guides: true });
 
 const q = (sel) => page.evaluate((s) => !!document.querySelector(s), sel);
 const click = async (sel, wait = 260) => {
@@ -185,7 +186,7 @@ try {
   const total = Number(await attr('[data-testid="fridge-check"]', "data-total"));
   const guide = await q('[data-testid="fc-guide"]');
   await shot(page, "fridgecheck-guide");
-  await click('[data-testid="fc-guide-skip"]');
+  await passGuide(page, "fc-guide");
   const clock0 = await text('[data-testid="fc-timer"]');
   await sleep(1300);
   const clock1 = await text('[data-testid="fc-timer"]');
@@ -230,7 +231,7 @@ try {
       exp: Number(b.getAttribute("data-expires")),
     })),
   );
-  await click('[data-testid="fc-guide-skip"]');
+  await passGuide(page, "fc-guide");
   const ordered = [...items].sort((a, b) => a.exp - b.exp);
   const wrongOne = ordered.at(-1);
   await click(`[data-testid="fc-item-${wrongOne.id}"]`);
@@ -261,7 +262,7 @@ try {
   await boot(page, saveAt(40));
   await openCleanliness();
   await tapChore("spoiled-out");
-  await click('[data-testid="fc-guide-skip"]');
+  await passGuide(page, "fc-guide");
   const verdict = await attr('[data-testid="fc-card"]', "data-verdict");
   const c = await page.evaluate(() => {
     const r = document.querySelector('[data-testid="fc-swipe"]')?.getBoundingClientRect();
@@ -326,7 +327,7 @@ try {
   await boot(page, saveAt(20));
   await openCleanliness();
   await tapChore("spoiled-out");
-  await click('[data-testid="fc-guide-skip"]');
+  await passGuide(page, "fc-guide");
   const piles1 = await page.evaluate(() => ({
     first: !!document.querySelector('[data-testid="fc-first"]'),
     bin: !!document.querySelector('[data-testid="fc-bin"]'),
@@ -336,7 +337,7 @@ try {
   await boot(page, saveAt(40));
   await openCleanliness();
   await tapChore("spoiled-out");
-  await click('[data-testid="fc-guide-skip"]');
+  await passGuide(page, "fc-guide");
   const piles3 = await page.evaluate(() => ({
     first: !!document.querySelector('[data-testid="fc-first"]'),
     tier: document.querySelector('[data-testid="fridge-check"]')?.getAttribute("data-tier"),
@@ -404,7 +405,7 @@ try {
   await boot(page, saveAt(40, { reducedMotion: true }));
   await openCleanliness();
   await tapChore("spoiled-out");
-  await click('[data-testid="fc-guide-skip"]');
+  await passGuide(page, "fc-guide");
   const idBefore = await attr('[data-testid="fc-card"]', "data-id");
   const v0 = await attr('[data-testid="fc-card"]', "data-verdict");
   await click(`[data-testid="fc-${v0 === "use-first" ? "first" : v0}"]`, 120);
@@ -419,7 +420,7 @@ try {
   await boot(page, saveAt(40));
   await openCleanliness();
   await tapChore("spoiled-out");
-  await click('[data-testid="fc-guide-skip"]');
+  await passGuide(page, "fc-guide");
   await sleep(600);
   const art = await page.evaluate(() =>
     [...document.querySelectorAll("img[data-fc-art]")].map((i) => ({
@@ -440,7 +441,7 @@ try {
   await boot(page, saveAt(40));
   await openCleanliness();
   await tapChore("spoiled-out");
-  await click('[data-testid="fc-guide-skip"]');
+  await passGuide(page, "fc-guide");
   let twin = null;
   for (let i = 0; i < 14; i++) {
     const id = await attr('[data-testid="fc-card"]', "data-id");
@@ -467,7 +468,7 @@ try {
   await click('[data-testid="fridge-check-chip"]', 600);
   const prOpen = await q('[data-testid="fridge-check"]');
   const prFlag = await attr('[data-testid="fridge-check"]', "data-practice");
-  await click('[data-testid="fc-guide-skip"]').catch(() => null);
+  await passGuide(page, "fc-guide");
   await answerAll();
   await sleep(400);
   const prDone = await q('[data-testid="fc-result"]');
@@ -515,7 +516,7 @@ try {
     pins,
   );
 
-  // ---- T16: the how-to tour ----
+  // ---- T16: the picture guide (RULE CHANGE, developer 2026-12-26: three pictures and a page of shelf lives instead of the four-page text tour) ----
   await boot(page, saveAt(40));
   await openCleanliness();
   await tapChore("spoiled-out");
@@ -523,64 +524,40 @@ try {
     page.evaluate(() => {
       const g = document.querySelector('[data-testid="fc-guide"]');
       if (!g) return null;
-      const cards = [...g.querySelectorAll('[data-testid="fc-card"]')].map((c) =>
-        c.getAttribute("data-state"),
-      );
-      const twin = g.querySelector("img[data-fc-twin]");
       return {
+        id: g.getAttribute("data-game-guide"),
         page: Number(g.getAttribute("data-page")),
         pages: Number(g.getAttribute("data-pages")),
-        cards,
-        twin: !!twin && twin.complete && twin.naturalWidth > 0,
+        steps: g.querySelectorAll('[data-testid="guide-step"]').length,
         text: g.textContent.replace(/\s+/g, " "),
       };
     });
   const p1 = await tour();
   await shot(page, "fridgecheck-tour-1");
   await click('[data-testid="fc-guide-next"]', 400);
-  // the spoiled example must show its painted picture (wait for it, as a player would)
-  await page
-    .waitForFunction(
-      () => {
-        const t = document.querySelector('[data-testid="fc-guide"] img[data-fc-twin]');
-        return !!t && t.complete && t.naturalWidth > 0;
-      },
-      { timeout: 4000 },
-    )
-    .catch(() => null);
   const p2 = await tour();
   await shot(page, "fridgecheck-tour-2");
-  await click('[data-testid="fc-guide-next"]', 400);
-  const p3 = await tour();
-  await shot(page, "fridgecheck-tour-3");
-  await click('[data-testid="fc-guide-next"]', 400);
-  const p4 = await tour();
-  await shot(page, "fridgecheck-tour-4");
-  const hasOk = await q('[data-testid="fc-guide-ok"]');
   await click('[data-testid="fc-guide-ok"]', 500);
   const gone = !(await q('[data-testid="fc-guide"]'));
   const seen = (await readSave(page)).business.fridgeCheck?.howto;
   await click('[data-testid="fc-help"]', 400);
   const again = (await tour())?.page;
   check(
-    "T16 the tour: 4 pages; page 2 shows a fresh, a going-off and a spoiled card with the spoiled twin; page 3 counts the days; Got it saves it; ? brings it back",
-    p1?.pages === 4 &&
-      p1.page === 1 &&
-      /Fresh or spoiled/.test(p1.text) &&
-      p2?.cards.join() === "FRESH,NEAR_EXPIRY,EXPIRED" &&
-      p2.twin &&
-      /Spoiled/.test(p2.text) &&
-      /6 \+ 1 = 7/.test(p3?.text ?? "") &&
-      /Shelf life/.test(p3?.text ?? "") &&
-      /Swipe/.test(p4?.text ?? "") &&
-      hasOk &&
+    "T16 the guide: three pictures (Bin, Use next, Keep), then how long food lasts; the last tap saves it; ? brings it back",
+    p1?.pages === 2 &&
+      p1.steps === 3 &&
+      /Bin/.test(p1.text) &&
+      /Use next/.test(p1.text) &&
+      /Keep/.test(p1.text) &&
+      /Vegetables ?7 days/.test(p2?.text ?? "") &&
+      /Last day today/.test(p2?.text ?? "") &&
       gone &&
       seen === 1 &&
       again === 1,
-    { p1, p2, p3: p3?.text.slice(0, 160), p4: p4?.text.slice(0, 100), gone, seen, again },
+    { p1, p2, gone, seen, again },
   );
 
-  // ---- T17: seen once = not shown again; Wrap has its own tour ----
+  // ---- T17: seen once = not shown again; Wrap has its own guide ----
   const seenSave = saveAt(40);
   seenSave.business.fridgeCheck = { howto: 1 };
   await boot(page, seenSave);
@@ -592,21 +569,12 @@ try {
   await click('[data-testid="fc-next"]', 600);
   const w1 = await tour();
   await shot(page, "fridgecheck-tour-wrap");
-  await click('[data-testid="fc-guide-next"]', 400);
-  const w2 = await tour();
-  await click('[data-testid="fc-guide-next"]', 400);
-  const w3 = await tour();
-  await click('[data-testid="fc-guide-ok"]', 500);
+  await passGuide(page, "fc-guide");
   const seenWrap = (await readSave(page)).business.fridgeCheck?.howto;
   check(
-    "T17 after the sort tour was seen none shows for Sort; Wrap has its own 3-page tour that is saved as seen too",
-    noTour &&
-      w1?.pages === 3 &&
-      /Wrap and label/.test(w1.text) &&
-      /fewest days/.test(w2?.text ?? "") &&
-      /Stars and Hype/.test(w3?.text ?? "") &&
-      seenWrap === 3,
-    { noTour, w1: w1?.text.slice(0, 80), w2: w2?.text.slice(0, 120), seenWrap },
+    "T17 after the sort guide was seen none shows for Sort; Wrap has its own that is saved as seen too",
+    noTour && w1?.id === "fridge-wrap" && /goes off first/.test(w1.text) && seenWrap === 3,
+    { noTour, w1, seenWrap },
   );
 
   // ---- T18: the days are hidden from tier 4 ----
@@ -614,11 +582,10 @@ try {
   await openCleanliness();
   await tapChore("spoiled-out");
   await click('[data-testid="fc-guide-next"]', 400);
-  await click('[data-testid="fc-guide-next"]', 400);
   const hid = await tour();
   check(
-    "T18 at Level 50 the days are hidden on the cards, so the tour says to trust the picture and lists the shelf lives",
-    /Later nights hide the days/.test(hid?.text ?? "") && /vegetables 7/.test(hid?.text ?? ""),
+    "T18 at Level 50 the days are hidden on the cards, and the guide lists the shelf lives",
+    /Vegetables ?7 days/.test(hid?.text ?? "") && /Garlic ?12 days/.test(hid?.text ?? ""),
     hid?.text.slice(0, 220),
   );
 
@@ -626,7 +593,7 @@ try {
   await boot(page, saveAt(40, { paige: true }));
   await openCleanliness();
   await tapChore("spoiled-out");
-  await click('[data-testid="fc-guide-skip"]');
+  await passGuide(page, "fc-guide");
   await answerAll();
   await sleep(500);
   const praiseStars = Number(await attr('[data-testid="fc-result"]', "data-stars"));

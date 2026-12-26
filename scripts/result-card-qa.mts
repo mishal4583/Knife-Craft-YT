@@ -109,7 +109,6 @@ const games: { file: string; ids: string[] }[] = [
       "sort-final-score",
       "sort-reward",
       "sort-big-delivery",
-      "sort-chain",
       "sort-fresh",
     ],
   },
@@ -154,7 +153,6 @@ const games: { file: string; ids: string[] }[] = [
       "stock-final-score",
       "stock-reward",
       "stock-big-delivery",
-      "stock-chain",
     ],
   },
   {

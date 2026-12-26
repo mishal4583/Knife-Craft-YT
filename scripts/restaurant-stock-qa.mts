@@ -411,10 +411,11 @@ console.log("W. Wiring");
     "W1: every restaurant path in App is behind RESTAURANT_MODE (serve, batch serve, tickets, check)",
   );
   assert(
-    /onRestock=\{\(id\) =>\s*openMarketIngredients\(\s*go,\s*id,\s*check\.applies\s*\?\s*check\.missingRows\.find\(\(r\) => r\.ingredientId === id\)\?\.buyUnits\s*:\s*undefined,?\s*\)/.test(
+    /onRestock=\{\(id\) =>\s*stockUp\s*\?\s*openMarketPlan\(go\)\s*:\s*openMarketIngredients\(\s*go,\s*id,\s*check\.applies\s*\?\s*check\.missingRows\.find\(\(r\) => r\.ingredientId === id\)\?\.buyUnits\s*:\s*undefined,?\s*\)/.test(
       layer,
     ),
-    "C/W2: Restock opens the Market on that exact ingredient, preset to the missing whole units",
+    // RULE CHANGE (developer 2026-12-26, stockDays.ts): a player with plenty of money is sent to the three-day list instead.
+    "C/W2: Restock opens the Market on that exact ingredient, preset to the missing whole units (with plenty of money: on the three-day list)",
   );
   const files = [
     "src/game/restaurant/campaignStock.ts",

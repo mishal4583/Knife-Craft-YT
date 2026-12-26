@@ -12,6 +12,7 @@ import {
 import { BULK_MAX_PACKS, bulkDiscountFor } from "@/game/restaurant/bulkBuying";
 import { BulkPresets } from "./BulkPresets";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { suppliesSoldToday } from "@/game/restaurant/supplyDay";
 import { marketNeeds, needLabel, needsFirst, type MarketNeed } from "@/game/restaurant/marketNeeds";
 import { Badge, KButton, Panel } from "./common/primitives";
 import { cn } from "@/lib/utils";
@@ -85,13 +86,21 @@ export function MarketSupplies({
   // With needed items in this section the Market opens on All, so none is hidden in another
   // group (developer 2026-10-17); otherwise on the tapped item's group.
   const sectionNeeds = SUPPLY_CATALOG.filter((i) => i.section === section && needs[i.id]);
+  // The day food was delivered these counters open again tomorrow; what the game asks for now is still sold (restaurant/supplyDay.ts).
+  const sold = useMemo(
+    () => (RESTAURANT_MODE ? suppliesSoldToday(save, planLevelId) : null),
+    [save, planLevelId],
+  );
+  const soldToday = (id: SupplyId) => !sold || sold.has(id);
   const [group, setGroup] = useState<string>(
     sectionNeeds.length > 0 ? "All" : (focusItem?.group ?? "All"),
   );
   /** How many items of a group (or All) are needed — a badge on its chip. */
   const needCountOf = (g: string) =>
     sectionNeeds.filter((i) => g === "All" || i.group === g).length;
-  const soonCount = sectionNeeds.filter((i) => needs[i.id]?.when === "soon").length;
+  const soonCount = sectionNeeds.filter(
+    (i) => needs[i.id]?.when === "soon" && soldToday(i.id),
+  ).length;
   const focusRef = useRef<HTMLElement | null>(null);
   useEffect(() => {
     focusRef.current?.scrollIntoView({ block: "center" });
@@ -119,7 +128,8 @@ export function MarketSupplies({
 
   /** The ones the cards mark "needed soon": listed with the important ones, bought by their own button (developer 2026-11-11: "buy everything left some behind"). */
   const neededSoon = SUPPLY_CATALOG.filter(
-    (item) => item.section === section && needs[item.id]?.when === "soon",
+    (item) =>
+      item.section === section && needs[item.id]?.when === "soon" && (!sold || sold.has(item.id)),
   );
   const quoteOf = (list: typeof neededNow) =>
     list.reduce((t, item) => {
@@ -170,7 +180,9 @@ export function MarketSupplies({
         [id]:
           result.reason === "insufficientFunds"
             ? notEnoughMoneyText(quote.totalCost, save.credits)
-            : "That purchase couldn't be made.",
+            : result.reason === "foodDay"
+              ? "🚚 Open again tomorrow"
+              : "That purchase couldn't be made.",
       }));
       return;
     }
@@ -233,6 +245,21 @@ export function MarketSupplies({
           </StatChip>
         </div>
       </Panel>
+
+      {sold ? (
+        <Panel className="border-gold/60 p-3" data-testid={`market-food-day-${section}`}>
+          <p className="flex items-center gap-1.5 font-display text-[15px] text-walnut-dark">
+            🚚 Open again tomorrow
+            <InfoTip label="Why tomorrow">
+              Food came today: check it and sort it first. Kitchen supplies are sold from the next
+              day. Anything you need today is still on sale.
+            </InfoTip>
+          </p>
+          <p className="mt-0.5 font-ui text-[12px] leading-snug text-walnut/90">
+            🧊 Today is food day
+          </p>
+        </Panel>
+      ) : null}
 
       {neededNow.length > 0 ? (
         <Panel className="border-copper/50 p-3" data-testid={`market-needed-${section}`}>
@@ -368,15 +395,18 @@ export function MarketSupplies({
               <ShopLine hand>
                 {item.group} · retail {formatUsd(item.retailPackCents)}
               </ShopLine>
-              <WoodStepper
-                value={n}
-                sub={`pack${n === 1 ? "" : "s"}`}
-                onMinus={() => step(item.id, -1)}
-                onPlus={() => step(item.id, 1)}
-                minusLabel={`Fewer packs of ${item.name}`}
-                plusLabel={`More packs of ${item.name}`}
-              />
-              {wholesale(item) ? (
+              {/* (closed until tomorrow: no amount to pick and no "money after" line) */}
+              {!soldToday(item.id) ? null : (
+                <WoodStepper
+                  value={n}
+                  sub={`pack${n === 1 ? "" : "s"}`}
+                  onMinus={() => step(item.id, -1)}
+                  onPlus={() => step(item.id, 1)}
+                  minusLabel={`Fewer packs of ${item.name}`}
+                  plusLabel={`More packs of ${item.name}`}
+                />
+              )}
+              {wholesale(item) && soldToday(item.id) ? (
                 <BulkPresets
                   value={n}
                   label="packs"
@@ -398,19 +428,30 @@ export function MarketSupplies({
                 </p>
               ) : null}
               <div className="mt-auto pt-2">
-                <BuyButton
-                  tone={quote.verdict === "ok" ? "go" : "short"}
-                  onClick={() => handleBuy(item.id)}
-                >
-                  Buy · {formatUsd(quote.totalCost)}
-                </BuyButton>
+                {soldToday(item.id) ? (
+                  <BuyButton
+                    tone={quote.verdict === "ok" ? "go" : "short"}
+                    onClick={() => handleBuy(item.id)}
+                  >
+                    Buy · {formatUsd(quote.totalCost)}
+                  </BuyButton>
+                ) : (
+                  <p
+                    className="grid min-h-12 place-items-center rounded-2xl border-2 border-dashed border-caramel/60 px-2 text-center font-display text-[14px] text-caramel"
+                    data-testid="supply-tomorrow"
+                  >
+                    🚚 Tomorrow
+                  </p>
+                )}
               </div>
-              <WalletLine warn={quote.verdict !== "ok"}>
-                {quote.verdict === "insufficientFunds"
-                  ? notEnoughMoneyText(quote.totalCost, save.credits)
-                  : `${balanceText(save.credits)} → ${balanceText(quote.remainingCredits)}`}
-              </WalletLine>
-              {quote.verdict === "insufficientFunds" ? (
+              {!soldToday(item.id) ? null : (
+                <WalletLine warn={quote.verdict !== "ok"}>
+                  {quote.verdict === "insufficientFunds"
+                    ? notEnoughMoneyText(quote.totalCost, save.credits)
+                    : `${balanceText(save.credits)} → ${balanceText(quote.remainingCredits)}`}
+                </WalletLine>
+              )}
+              {quote.verdict === "insufficientFunds" && soldToday(item.id) ? (
                 <ShortfallOffer price={quote.totalCost} />
               ) : null}
             </ShopCard>

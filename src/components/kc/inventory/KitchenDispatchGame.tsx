@@ -20,7 +20,6 @@ import type { SaveData } from "@/game/SaveManager";
 import { AudioManager } from "@/game/AudioManager";
 import { PauseManager } from "@/game/PauseManager";
 import { usePaused } from "@/components/kc/story/usePausableTimeout";
-import { InfoTip } from "@/components/kc/common/InfoTip";
 import { StageSides } from "@/components/kc/common/StageSides";
 import { TurnUprightCard } from "@/components/kc/common/TurnUprightCard";
 import { useTurnUpright } from "@/components/kc/common/useTurnUpright";
@@ -64,11 +63,10 @@ import { kdUrl, loadKdArt, type KdArt } from "./kitchenDispatchArt";
 import { PortraitOnly } from "@/components/kc/game/PortraitOnly";
 import { useLandscape } from "@/components/kc/game/layoutMode";
 import { landscapeGameArt } from "@/game/landscapeArt";
-import { tourDue } from "@/game/poster/tourData";
-import { useGameTour } from "../poster/tourBus";
+import { guideDue } from "@/game/howto/gameGuides";
+import { GameGuide } from "../howto/GameGuide";
+import { HelpDisc } from "../howto/HelpDisc";
 import { fitCard } from "../common/useFitScale";
-import { ToonDlgPic, ToonGuide } from "../toon/ToonDialog";
-import { GestureRow } from "@/components/kc/toon/Toon";
 
 type Phase = "play" | "won" | "lost";
 /** A quiet spell (ms) after which one crate that can leave right now glows, with its door. */
@@ -171,12 +169,8 @@ export function KitchenDispatchGame({
   // rewarded offers (ads/gameAds.ts): one "+45 seconds" a board; a pass only after two time-outs while the van must be emptied
   const [extended, setExtended] = useState(false);
   const [passed, setPassed] = useState(false);
-  /**
-   * The first-time how-to card, shown while the van is still a required play (bug report 2026-12-03: a player did not know how it works and played the same
-   * level over and over). The clock waits while it is open. The (i) beside the slip keeps the same words.
-   */
-  const [guide, setGuide] = useState(required);
-  useGameTour("kitchen-dispatch", !guide, tourDue(save, "kitchen-dispatch"));
+  /** The picture guide: by itself until the van has been emptied once (and always while it is still required), then from the ? button. The clock waits. */
+  const [guide, setGuide] = useState(required || guideDue(save, "kitchen-dispatch"));
   /** This win was the one the restaurant was waiting for: the card says what comes next. */
   const [firstWin, setFirstWin] = useState(false);
   /** The idle hint: after a quiet spell one crate that can leave right now glows with its door. Free, and never a wrong move: every board is built so. */
@@ -334,10 +328,13 @@ export function KitchenDispatchGame({
     heldRef.current = held;
     pausedRef.current = paused || held || picking || slipOpen || away || guide || blocked;
   }, [paused, held, picking, slipOpen, away, guide, blocked]);
-  // the hint's quiet spell starts when the how-to card is put away
+  // the hint's quiet spell starts when the guide is put away; a player who has never emptied a van sees at once which crate can go
+  const newHere = guideDue(save, "kitchen-dispatch");
   useEffect(() => {
-    lastActRef.current = performance.now();
-  }, [guide]);
+    // (not on a trapped board: its own line, move the blocked crates first, is what the player needs to read)
+    const atOnce = newHere && !(roundRef.current.board.trapped ?? 0);
+    lastActRef.current = performance.now() - (atOnce ? HINT_IDLE_MS : 0);
+  }, [guide, newHere]);
 
   // the draw loop and the clock
   useEffect(() => {
@@ -846,17 +843,15 @@ export function KitchenDispatchGame({
           <span className="absolute left-1/2 top-[-6%] h-[13%] w-[17%] -translate-x-1/2 rounded-full bg-[#d6402a] shadow-[0_2px_3px_rgba(0,0,0,.4)]" />
         </button>
         <span className="grid place-items-center" style={box(...ui.tip)}>
-          <InfoTip label="How to play">
-            The delivery van has dropped its crates on the loading bay. Drag a crate across it; it
-            cannot pass through other crates or the dark blocks. Push it against the door that shows
-            the same picture, with its width inside the door, and it goes out: a mushroom crate only
-            leaves by the mushroom door, a crate of forks only by the fork door, and so on. From
-            Level 23 some crates are blocked in: slide the crate in their way aside first (you can
-            move it again later). Unload every crate before the timer ends. Freeze stops the clock
-            for 10 seconds, Rocket sends one crate out, Hammer smashes one dark block and Undo takes
-            back your last move. More time left earns more stars. The Slip card lists what is on
-            this van; tap the level badge to replay an earlier level.
-          </InfoTip>
+          <button
+            type="button"
+            data-testid="kd-help"
+            aria-label="How to play"
+            onClick={() => setGuide(true)}
+            className="press pointer-events-auto grid h-12 w-12 place-items-center"
+          >
+            <HelpDisc />
+          </button>
         </span>
 
         {/* the timer, the crates and the stars */}
@@ -1193,40 +1188,7 @@ export function KitchenDispatchGame({
         ) : null}
       </div>
       {guide ? (
-        <div
-          className="absolute inset-0 z-[60] flex items-center justify-center overflow-hidden bg-black/75 p-5"
-          data-testid="kd-guide"
-        >
-          <ToonGuide
-            fitRef={fitCard}
-            title="Unload the van"
-            emblem="van"
-            gestures={[
-              { g: "drag", word: "Drag" },
-              { g: "aim", word: "Door" },
-              { g: "timer", word: "Clock" },
-            ]}
-            rows={[
-              { pic: <span aria-hidden>📦</span>, text: "The van's crates sit on the counter." },
-              {
-                pic: <ToonDlgPic art="drag" />,
-                text: "Drag a crate. Other crates and dark blocks stop it.",
-              },
-              {
-                pic: <span aria-hidden>🚪</span>,
-                text: "Push it to the door with the same picture.",
-              },
-              { pic: <ToonDlgPic art="timer" />, text: "Empty the van before the clock ends." },
-              {
-                pic: <span aria-hidden>💡</span>,
-                text: "Stuck? Undo is free, and a crate that can leave glows.",
-              },
-            ]}
-            note="The clock starts after Got it."
-            okTestId="kd-guide-ok"
-            onOk={() => setGuide(false)}
-          />
-        </div>
+        <GameGuide id="kitchen-dispatch" testId="kd-guide" onDone={() => setGuide(false)} />
       ) : null}
       {slipOpen ? (
         <DeliverySlip

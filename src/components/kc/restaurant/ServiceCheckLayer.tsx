@@ -38,6 +38,8 @@ import {
   quickRestockPlan,
   type QuickRestockLine,
 } from "@/game/restaurant/quickRestock";
+import { stocksUp } from "@/game/restaurant/stockDays";
+import { isFoodDay, suppliesSoldToday } from "@/game/restaurant/supplyDay";
 
 /**
  * Where the open Pre-Service Check shows (Unified Restaurant, behind
@@ -129,6 +131,7 @@ export function ServiceCheckLayer({
   if (screen !== "board" && screen !== "kitchen") return null;
 
   const canBuy = n >= FIRST_INGREDIENT_PURCHASE_LEVEL;
+  const stockUp = stocksUp(save);
   return (
     <PreServiceCheck
       levelNumber={n}
@@ -143,13 +146,15 @@ export function ServiceCheckLayer({
       onStart={() => onStart(!!plan.opening)}
       guideHand={firstRunHand(save, "sheet")?.step === "start"}
       onRestock={(id) =>
-        openMarketIngredients(
-          go,
-          id,
-          check.applies
-            ? check.missingRows.find((r) => r.ingredientId === id)?.buyUnits
-            : undefined,
-        )
+        stockUp
+          ? openMarketPlan(go)
+          : openMarketIngredients(
+              go,
+              id,
+              check.applies
+                ? check.missingRows.find((r) => r.ingredientId === id)?.buyUnits
+                : undefined,
+            )
       }
       onThrowOutExpired={onThrowOutExpired}
       cover={{
@@ -159,6 +164,8 @@ export function ServiceCheckLayer({
       }}
       tools={plan.tools}
       toolsSoon={plan.toolsSoon}
+      foodDay={isFoodDay(save)}
+      soldToday={plan.firstShoppingList ? suppliesSoldToday(save, levelId) : null}
       firstShoppingList={plan.firstShoppingList}
       onBuyTool={(id, packs) => openMarketSupplies(go, "culinary", id, packs)}
       cleaningOpen={
@@ -231,7 +238,9 @@ export function ServiceCheckLayer({
       welcome={plan.welcome}
       guests={plan.guests}
       onRestockGuest={(id, units) => openMarketIngredients(go, id, units)}
-      dayStock={dayStockFor(save, plan.level)}
+      // with money to spare the Market's three-day list is the one way to shop (stockDays.ts): no list for today only, no dearer top-up
+      stockUp={stockUp}
+      dayStock={stockUp ? null : dayStockFor(save, plan.level)}
       onRestockDay={(id, units) => openMarketIngredients(go, id, units)}
       staff={plan.staff}
       onHireStaff={() => {
@@ -251,7 +260,7 @@ export function ServiceCheckLayer({
       onBuyAllInMarket={() => openMarketPlan(go)}
       firstRestock={plan.firstStockService && !save.business.firstStockCheckSeen}
       onDismissFirstRestock={onDismissFirstRestock}
-      quickRestock={quickRestockPlan(save, check)}
+      quickRestock={stockUp ? null : quickRestockPlan(save, check)}
       onQuickRestock={() => {
         const r = quickRestock(save, check);
         if (r.ok) onQuickRestock(r.save, r.lines);

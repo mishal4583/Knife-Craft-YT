@@ -20,6 +20,7 @@ import {
   openShortcut,
   plant,
   setPlatformPause,
+  passGuide,
 } from "./harness.mjs";
 
 const results = [];
@@ -56,7 +57,7 @@ const saveAt = (n, business = {}) =>
     story: { introDone: true, milestoneMask: 0xffff, finaleSeen: true },
   });
 
-const { browser, page, logs } = await launch();
+const { browser, page, logs } = await launch({ guides: true });
 await page.evaluateOnNewDocument(() => {
   window.__rewarded = [];
   let real;
@@ -157,7 +158,7 @@ const GAMES = [
       );
       await sleep(900);
       await sheet("fridge-sort");
-      await tap('[data-testid="sort-guide-ok"]');
+      await passGuide(page, "sort-guide");
       await tap('[data-testid^="sort-token-"]');
       await tap("[data-target-id]");
     },
@@ -181,7 +182,7 @@ const GAMES = [
       );
       await sleep(900);
       await sheet("stockroom");
-      await tap('[data-testid="stock-guide-ok"]');
+      await passGuide(page, "stock-guide");
       await tap('[data-testid="stock-hint"]');
     },
   },
@@ -198,7 +199,7 @@ const GAMES = [
       );
       await sleep(900);
       await sheet("inspection");
-      await tap('[data-testid="insp-guide-ok"]');
+      await passGuide(page, "insp-guide");
       await tap('[data-testid="insp-start"]');
     },
   },
@@ -209,7 +210,7 @@ const GAMES = [
       await boot(page, saveAt(30));
       await sleep(900);
       await sheet("fridge-check");
-      await tap('[data-testid="fc-guide-skip"]');
+      await passGuide(page, "fc-guide");
       await tap('[data-testid="fc-keep"]');
     },
   },
@@ -220,7 +221,7 @@ const GAMES = [
       await boot(page, saveAt(30));
       await sleep(900);
       await sheet("sauce");
-      await tap('[data-testid="sauce-guide-ok"]');
+      await passGuide(page, "sauce-guide");
       await tap('[data-testid="sauce-start"]');
     },
   },
@@ -229,6 +230,8 @@ const GAMES = [
     timer: "kd-time",
     open: async () => {
       await byQuery("kitchenDispatch=30", saveAt(30));
+      // (2026-12-26: the van opens with its picture guide until it was emptied once)
+      await passGuide(page, "kd-guide");
       await tap('[data-testid="kd-slip-close"]');
     },
   },

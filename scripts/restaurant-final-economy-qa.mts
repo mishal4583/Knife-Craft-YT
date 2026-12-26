@@ -301,7 +301,8 @@ console.log("W. Wiring");
     !/markEmergencyService|grandmasSpares/.test(layer) &&
       /coverFor\(plan, "stock"\)/.test(layer) &&
       /coverFor\(plan, "supplies"\)/.test(layer) &&
-      /dayStock=\{dayStockFor\(save, plan\.level\)\}/.test(layer),
+      // RULE CHANGE (developer 2026-12-26, stockDays.ts): with plenty of money the three-day list takes the place of whole-day stocking.
+      /dayStock=\{stockUp \? null : dayStockFor\(save, plan\.level\)\}/.test(layer),
     "W2: the Pre-Service Check offers an ad / supplier credit (never Grandma's spares or Emergency Service) and whole-day stocking",
   );
   assert(

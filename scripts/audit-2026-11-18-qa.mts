@@ -113,7 +113,7 @@ console.log("C. Copy and touch targets");
       "src/components/kc/DailyMaintenance.tsx",
       /press min-h-10 shrink-0 rounded-full bg-walnut px-3/,
     ],
-    ["src/components/kc/restaurant/FridgeCheckHowTo.tsx", /mt-1\.5 min-h-10 px-3/],
+    // RULE CHANGE (developer 2026-12-26, "not just essays": the picture guides, kc/howto/GameGuide.tsx): the Fridge Check tour with its small Skip button is gone; the whole guide is one button
   ];
   const still = small.filter(([f, re]) => re.test(read(f))).map(([f]) => f);
   assert(

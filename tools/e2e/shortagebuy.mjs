@@ -59,10 +59,11 @@ const readPlan = (page) =>
       text: (r.textContent ?? "").replace(/\s+/g, " ").trim(),
     }));
     const all = [...plan.querySelectorAll("button")].find((b) =>
-      /^Buy all/.test((b.textContent ?? "").trim()),
+      /Buy all/.test((b.textContent ?? "").trim()),
     );
     return { rows, buyAll: (all?.textContent ?? "").trim() };
   });
+// (the button has a basket picture before its words since the Plan ahead redesign of 2026-12-25)
 const cents = (text) =>
   Math.round(Number((text.match(/\$([\d,]+\.\d\d)/)?.[1] ?? "0").replace(/,/g, "")) * 100);
 const lbOf = (text) => Number(text.match(/Buy ([\d.]+) lb/)?.[1] ?? 0);
@@ -84,7 +85,7 @@ const shown = cents(before.buyAll);
 await page.evaluate(() => {
   const plan = document.querySelector('[data-testid="market-plan"]');
   [...plan.querySelectorAll("button")]
-    .find((b) => /^Buy all/.test((b.textContent ?? "").trim()))
+    .find((b) => /Buy all/.test((b.textContent ?? "").trim()))
     ?.click();
 });
 await sleep(700);
@@ -110,8 +111,9 @@ check(
 const crate = s1.business.fridgeSort ?? {};
 const pieces = (crate.crate ?? []).reduce((t, id) => t + (crate.counts?.[id] ?? 1), 0);
 check(
-  "B4 the delivery waits as at most 3 baskets (63 pieces at Level 55)",
-  pieces > 21 && pieces <= 63,
+  // RULE CHANGE (developer 2026-12-26: one session a delivery): one basket (21 pieces at Level 55); it was at most three.
+  "B4 the delivery waits as one basket (21 pieces at Level 55)",
+  pieces > 14 && pieces <= 21,
   {
     ingredients: (crate.crate ?? []).length,
     pieces,

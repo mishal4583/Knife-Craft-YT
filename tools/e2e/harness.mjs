@@ -79,11 +79,13 @@ export const SAVE_KEY = "knifecraft_save";
  * held back for the whole test (the gate's quiet start is made very long, `window.__KC_POSTER_QUIET_MS`), so the tests about other things never meet a poster they did not ask for
  * (the harness presses a poster's button as soon as it shows). A poster the player's own tap asks for is never held back.
  * `coach: true` leaves the Mini-games sheet's tutorial overlay (2026-12-14, CoachMarks) on screen for the test (posters.mjs C); otherwise a tap on it is made as soon as it shows.
+ * `guides: true` leaves the games' picture guides (2026-12-26, GameGuide) on screen; otherwise each is tapped away as soon as it shows. `passGuide` taps one away.
  */
 export async function launch({
   nameCard = false,
   poster = false,
   coach = false,
+  guides = false,
   pushPosters = false,
 } = {}) {
   const profileDir = `${OUT}profile-${Date.now()}-${process.pid}-${++launchCount}`;
@@ -146,6 +148,11 @@ export async function launch({
     await page.evaluateOnNewDocument(() => {
       const next = () => document.querySelector('[data-testid="coach-next"]')?.click();
       new MutationObserver(next).observe(document, { childList: true, subtree: true });
+    });
+  if (!guides)
+    await page.evaluateOnNewDocument(() => {
+      const past = () => document.querySelector("[data-game-guide] .kc-gg-tap")?.click();
+      new MutationObserver(past).observe(document, { childList: true, subtree: true });
     });
   // Offline runs (2026-11-07: the Playgama CDN was unreachable and every test timed out waiting for the Bridge): with KC_OFFLINE_BRIDGE=1 the
   // CDN script is answered by a small local stand-in (storage in localStorage, no ads), so the game boots without the network.
@@ -863,4 +870,20 @@ export async function startFirstLevel(page) {
     () => /·\s*(?:\d+\/\d+\s+[a-z-]+|\d+% peeled)/i.test(document.body.innerText),
     { timeout: 30000 },
   );
+}
+
+/** Taps a picture guide away (every page of it). Returns whether it was up. */
+export async function passGuide(page, testid) {
+  let up = false;
+  for (let i = 0; i < 4; i++) {
+    const tapped = await page.evaluate((t) => {
+      const b = document.querySelector(`[data-testid="${t}"] .kc-gg-tap`);
+      b?.click();
+      return !!b;
+    }, testid);
+    if (!tapped) break;
+    up = true;
+    await sleep(260);
+  }
+  return up;
 }

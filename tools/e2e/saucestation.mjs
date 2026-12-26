@@ -146,7 +146,7 @@ const pourRecipe = async (page, recipe) => {
   await sleep(4200);
 };
 
-const { browser, page, logs } = await launch();
+const { browser, page, logs } = await launch({ guides: true });
 
 // Rewarded ads stubbed from inside initialize() (as tools/e2e/adbonuses.mjs does): showRewarded -> opened -> rewarded -> closed, or opened -> closed when __adSkip.
 await page.evaluateOnNewDocument(() => {

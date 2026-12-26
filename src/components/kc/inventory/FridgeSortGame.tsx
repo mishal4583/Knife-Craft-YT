@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { cn } from "@/lib/utils";
-import { InfoTip } from "@/components/kc/common/InfoTip";
 import { IngredientIcon } from "@/components/kc/common/IngredientIcon";
 import { AudioManager } from "@/game/AudioManager";
 import { INGREDIENTS, type IngredientId } from "@/game/definitions";
@@ -29,8 +28,6 @@ import {
   starsFor,
   targetOf,
   zoneExamples,
-  basketsLeft,
-  bigDeliveryHype,
   type FridgeSortAction,
   type FridgeSortResult,
   type Round,
@@ -40,14 +37,12 @@ import {
 import { useLandscape } from "@/components/kc/game/layoutMode";
 import { usePaused } from "@/components/kc/story/usePausableTimeout";
 import { landscapeGameArt } from "@/game/landscapeArt";
-import { tourDue } from "@/game/poster/tourData";
-import { useGameTour } from "../poster/tourBus";
+import { GameGuide } from "../howto/GameGuide";
 import { fitCard } from "../common/useFitScale";
-import { ToonDlgButton, ToonDlgPic, ToonGuide, ToonPause } from "../toon/ToonDialog";
+import { ToonDlgButton, ToonPause } from "../toon/ToonDialog";
 import { TimeUpCard } from "@/components/kc/ads/TimeUpCard";
 import { NO_GAME_ADS, SORT_EXTRA_SECONDS, type GameAdsApi } from "@/game/ads/gameAds";
 import { resultHero } from "../common/resultHeroes";
-import { GestureRow } from "@/components/kc/toon/Toon";
 
 /**
  * FRIDGE SORT — the screen of the "Fridge Sort" mini-game (rules: business/fridgeSort.ts, plan: docs/planning/FRIDGE-SORT-MINIGAME-PLAN-2026-11-03.md).
@@ -212,7 +207,6 @@ export function FridgeSortGame({
   const [wrongId, setWrongId] = useState<number | null>(null);
   /** The how-to card: shown by itself the first time (no finished crate yet), and from the "?" button any time. */
   const [guide, setGuide] = useState<boolean>(() => (fridgeSortOf(save).rounds ?? 0) === 0);
-  useGameTour("fridge-sort", !guide, tourDue(save, "fridge-sort"));
   /** The line under the star bar: what to do now, what the held piece is, and how the last drop went. */
   const [note, setNote] = useState<{ text: string; tone: "good" | "bad" } | null>(null);
   const noteTimer = useRef<number | null>(null);
@@ -981,15 +975,6 @@ export function FridgeSortGame({
                 ×{tokens.filter((t) => t === id).length}
               </span>
             ))}
-            {basketsLeft(save, playerLevel) > 1 ? (
-              <span
-                className="shrink-0 font-ui text-[11px] font-bold text-ivory/80"
-                data-testid="sort-more-baskets"
-              >
-                🧺 +{basketsLeft(save, playerLevel) - 1} more basket
-                {basketsLeft(save, playerLevel) - 1 === 1 ? "" : "s"} · ⚡ bonus for all
-              </span>
-            ) : null}
           </div>
 
           {/* the basket: every piece of the delivery lies mixed on the cloth. Its stool is cropped off and it sits low on the screen. */}
@@ -1145,41 +1130,7 @@ export function FridgeSortGame({
 
       {/* how to play: shown by itself the first time, and from the ? button */}
       {guide ? (
-        <div
-          className="absolute inset-0 z-[60] flex items-center justify-center overflow-hidden bg-black/75 p-5"
-          data-testid="sort-guide"
-        >
-          <ToonGuide
-            fitRef={fitCard}
-            title="Fridge Sort"
-            emblem="t-fridge"
-            gestures={[
-              { g: "tap", word: "Tap" },
-              { g: "drag", word: "Drag" },
-            ]}
-            rows={[
-              {
-                pic: <span aria-hidden>🧺</span>,
-                text: "Your order arrived, all mixed in the basket. 1 lb of tomatoes is about 3 tomatoes.",
-              },
-              {
-                pic: <ToonDlgPic art="tap" />,
-                text: "Pick a piece (its name shows), then drag it or tap its shelf.",
-              },
-              {
-                pic: <span aria-hidden>❄️</span>,
-                text: "Shelves show what lives there. Right = points. A miss lights the right shelf.",
-              },
-              {
-                pic: <ToonDlgPic art="star-gold" />,
-                text: "Two or three stars keep your food fresh longer, and add Hype.",
-              },
-            ]}
-            note="The clock starts at your first move. Mistakes are free."
-            okTestId="sort-guide-ok"
-            onOk={() => setGuide(false)}
-          />
-        </div>
+        <GameGuide id="fridge-sort" testId="sort-guide" onDone={() => setGuide(false)} />
       ) : null}
 
       {/* pause */}
@@ -1263,16 +1214,7 @@ export function FridgeSortGame({
             ) : null,
             !practice && (result.effects.bigHype ?? 0) > 0 ? (
               <span key="b" data-testid="sort-big-delivery">
-                Whole delivery unpacked ({result.effects.baskets} baskets): +
-                {result.effects.bigHype} Hype
-              </span>
-            ) : null,
-            !practice && roundFor(save, playerLevel) && (result.effects.baskets ?? 0) > 0 ? (
-              <span key="c" data-testid="sort-chain">
-                {basketsLeft(save, playerLevel)} more basket
-                {basketsLeft(save, playerLevel) === 1 ? "" : "s"}: finish them all for +
-                {bigDeliveryHype((result.effects.baskets ?? 0) + basketsLeft(save, playerLevel))}{" "}
-                Hype
+                {result.effects.days} days of food sorted: +{result.effects.bigHype} Hype
               </span>
             ) : null,
             !practice && (result.effects.freshened?.length ?? 0) > 0 ? (

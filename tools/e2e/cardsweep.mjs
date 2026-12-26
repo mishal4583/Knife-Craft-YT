@@ -197,7 +197,7 @@ for (const [w, h] of SIZES) {
         }
         await record(id, w, h, `${step++}-card`);
         await page.evaluate(() => {
-          const skip = document.querySelector('[data-testid="fc-guide-skip"]');
+          const skip = document.querySelector("[data-game-guide] .kc-gg-tap");
           const next = [...document.querySelectorAll("button")].find((x) =>
             /^(Next|Got it|Let.s go!?|Let.s play!?|Start|Okay|OK)$/i.test(
               (x.textContent ?? "").trim(),

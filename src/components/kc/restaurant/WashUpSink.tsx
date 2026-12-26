@@ -39,11 +39,12 @@ import {
   type DishShape,
 } from "@/game/restaurant/dishDirt";
 import { KButton } from "../common/primitives";
-import { InfoTip } from "../common/InfoTip";
 import { Art, Plaque } from "../inventory/sort/SortParts";
 import { SinkQueueSheet, SinkQueueStrip } from "./wash/SinkQueue";
 import { SinkAmbient } from "./wash/SinkAmbient";
 import { SinkRack } from "./wash/SinkRack";
+import { GameGuide } from "../howto/GameGuide";
+import { HelpDisc } from "../howto/HelpDisc";
 import { SinkSoap } from "./wash/SinkSoap";
 import { SinkCleanBurst } from "./wash/SinkCleanBurst";
 import { useWashArt, washUrl } from "./wash/washArt";
@@ -235,6 +236,10 @@ function cheerFor(shape: DishShape): string {
 export type SinkLine = { id: SupplyId; n: number };
 export type WashResult = { ok: boolean; noSoap?: boolean };
 
+/** The sink guide opens by itself until this many pieces have been washed, once a visit (session memory, nothing saved). */
+const GUIDE_UNTIL = 40;
+let guideShown = false;
+
 /**
  * THE SINK (developer 2026-10-23: "cleaning and washing in a satisfying manner
  * produces more dopamine … make the dirt in the utensils more realistic").
@@ -275,6 +280,11 @@ export function WashUpSink({
    */
   soapEmpty?: boolean;
 }) {
+  /** The picture guide: by itself the first time this visit while few dishes have been washed, and from the ? button. Nothing runs on a clock here. */
+  const [guide, setGuide] = useState(() => seed < GUIDE_UNTIL && !guideShown);
+  useEffect(() => {
+    guideShown = true;
+  }, []);
   const [items] = useState(() =>
     [...lines]
       .map((l) => {
@@ -975,10 +985,15 @@ export function WashUpSink({
               className="h-12 min-w-0 flex-1 font-display text-[20px] font-black text-ivory"
             >
               <span aria-hidden>🫧</span> Dishwashing
-              <InfoTip tone="light" label="About dishwashing">
-                By hand: nothing breaks and no money moves. Each finished piece uses a little dish
-                soap.
-              </InfoTip>
+              <button
+                type="button"
+                data-testid="wash-help"
+                aria-label="How to play"
+                onClick={() => setGuide(true)}
+                className="press -my-1 ml-1 grid h-12 w-12 shrink-0 place-items-center"
+              >
+                <HelpDisc size={30} />
+              </button>
             </Plaque>
             <Plaque
               testId="wash-up-left"
@@ -2025,6 +2040,9 @@ export function WashUpSink({
             )}
           </div>
         </div>
+        {guide ? (
+          <GameGuide id="dishwashing" testId="wash-guide" onDone={() => setGuide(false)} />
+        ) : null}
         {sheetOpen ? <SinkQueueSheet views={views} onClose={() => setSheetOpen(false)} /> : null}
       </section>
       <style>{`

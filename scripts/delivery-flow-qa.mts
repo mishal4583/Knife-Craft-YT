@@ -13,6 +13,7 @@ import path from "node:path";
 import { DEFAULT_SAVE, type SaveData } from "../src/game/SaveManager.ts";
 import { INGREDIENTS } from "../src/game/definitions.ts";
 import {
+  addToCrate,
   basketsLeft,
   fridgeSortOf,
   roundFor as sortRound,
@@ -178,21 +179,24 @@ console.log("A. The steps");
 
 console.log("B. The check is mandatory");
 {
-  const baskets = basketsLeft(MANY, SORT);
+  // RULE CHANGE (developer 2026-12-26): a delivery is one basket and one check (it was up to three), so the daily limit is reached by several deliveries.
   assert(
-    baskets > MAX_ROUNDS_PER_DAY,
-    `B1: a big delivery has more baskets (${baskets}) than today's ${MAX_ROUNDS_PER_DAY} rewarded rounds`,
+    basketsLeft(MANY, SORT) === 1 && pendingInspections(MANY, SORT) === 1,
+    "B1: the biggest delivery is one basket and asks for one check",
   );
+  const again = (sv: SaveData) => addToCrate(autoPutAway(sv), PRODUCE.slice(0, 4), SORT);
   let s = MANY;
   let rewarded = 0;
   while (roundsLeft(s, SORT) > 0 && rewarded < 20) {
     s = finishInspection(s, { stars: 2, score: 500, found: 2, total: 2 }).save;
+    s = shiftInspected(s, autoPutAway(s), SORT);
+    s = again(s);
     rewarded++;
   }
   const rest = pendingInspections(s, SORT);
   assert(
-    roundsLeft(s, SORT) === 0 && rest > 0,
-    "B2: after the rewarded rounds some baskets still wait for their check",
+    rewarded === MAX_ROUNDS_PER_DAY && roundsLeft(s, SORT) === 0 && rest === 1,
+    "B2: after the day's rewarded rounds one more delivery still waits for its check",
     { rewarded, rest },
   );
   const rewardsBefore = JSON.stringify([
@@ -226,33 +230,16 @@ console.log("B. The check is mandatory");
     idle.save === s && pendingInspections(idle.save, SORT) === rest,
     "B4: a plain practice round (no 'counts') changes nothing",
   );
-  // Unpacking a basket must not make the NEXT basket look checked.
-  let u = autoInspect(autoInspect(deliverySave(PRODUCE.slice(0, 24))));
-  const before = u;
-  const need = pendingInspections(u, SORT);
-  // One basket leaves the crate (what Fridge Sort does when its round is finished); autoPutAway would empty the whole delivery.
-  const firstBasket = sortRound(before, SORT)!.ingredients;
-  const unpacked = structuredClone(before);
-  unpacked.business.fridgeSort = {
-    ...unpacked.business.fridgeSort,
-    crate: (before.business.fridgeSort!.crate ?? []).filter(
-      (id) => !firstBasket.includes(id as never),
-    ),
-  } as never;
-  const shifted = shiftInspected(before, unpacked, SORT);
-  const gone = basketsLeft(before, SORT) - basketsLeft(unpacked, SORT);
+  // Unpacking a delivery must not make the NEXT delivery look checked.
+  let u = autoInspect(deliverySave(PRODUCE.slice(0, 24)));
+  const unpacked = shiftInspected(u, autoPutAway(u), SORT);
+  const next = again(unpacked);
   assert(
-    gone === 1 &&
-      pendingInspections(unpacked, SORT) === basketsLeft(unpacked, SORT) - 2 &&
-      pendingInspections(shifted, SORT) === basketsLeft(unpacked, SORT) - 1,
-    "B5: after a basket is unpacked the checked count drops with it (2 checked, 1 unpacked: 1 checked is left, so the next basket is NOT counted as checked)",
-    {
-      need,
-      gone,
-      pendingNoShift: pendingInspections(unpacked, SORT),
-      pendingShift: pendingInspections(shifted, SORT),
-      left: basketsLeft(unpacked, SORT),
-    },
+    pendingInspections(u, SORT) === 0 &&
+      pendingInspections(unpacked, SORT) === 0 &&
+      pendingInspections(next, SORT) === 1,
+    "B5: after a checked delivery is unpacked, the next one is NOT counted as checked",
+    { pending: pendingInspections(next, SORT) },
   );
   void u;
   u = deliverySave(["tomato", "carrot"]);

@@ -1,8 +1,8 @@
 // THE VAN'S FIRST PLAY (developer 2026-12-03, a Playgama player report: "I don't know how Unload the Van works, I played more than 20 rounds of level 15 and nothing
 // is changing"). Restaurant build, real browser, Level 14 (was 15 until 2026-12-18) with the van still a required play:
 //   V1 the van opens with a how-to card (plain words), and the clock does NOT run behind it
-//   V2 "Got it" starts the clock; the hint stays away while the player is busy
-//   V3 after a quiet spell a crate that can leave glows, and the line says so; a move puts it away
+//   V2 a tap starts the clock; the hint stays away while the player is busy
+//   V3 (2026-12-26) a crate that can leave glows as soon as a new player closes the guide, and the line says so; a move puts it away
 //   V4 the first win says what comes next (Level 14 is ready, leave the van, Open for service); the save has the van as played; "Done" leaves
 //   V5 a SECOND win (practice) does not repeat that, and says the level is finished (two clears a level)
 //   V6 no console errors
@@ -34,7 +34,8 @@ const saveAt = (n) =>
       assistant: PAIGE_QUIET,
       // RULE CHANGE (developer 2026-12-18): the Burger Festival and the Sauce Station are played before Level 15 too
       ...REQUIRED_PLAYS_DONE,
-      firstPlays: [...REQUIRED_PLAYS_DONE.firstPlays, "sauce"],
+      // the shared list has every required game since 2026-12-18: this test is the van's FIRST play, so the van is taken out of it
+      firstPlays: REQUIRED_PLAYS_DONE.firstPlays.filter((id) => id !== "kitchen-dispatch"),
     },
     levelProgress: {
       currentLevelId: `level-${n}`,
@@ -45,7 +46,7 @@ const saveAt = (n) =>
     story: { introDone: true, milestoneMask: 0xffff, finaleSeen: true },
   });
 
-const { browser, page, logs } = await launch();
+const { browser, page, logs } = await launch({ guides: true });
 const GAME = '[data-testid="kitchen-dispatch-game"]';
 
 async function open(level, w = 390, h = 844, save = saveAt(level)) {
@@ -228,32 +229,48 @@ await sleep(2500);
 const t2 = await seconds();
 check(
   "V1 the van opens with a how-to card in plain words, and the clock waits behind it",
-  guideUp && /Drag a crate/.test(guideText) && /same picture/.test(guideText) && t1 === t2,
+  guideUp &&
+    /Drag a crate to a door/.test(guideText) &&
+    /pictures must match/.test(guideText) &&
+    t1 === t2,
   { guideUp, t1, t2 },
 );
 await shot(page, "vanfirst-1-guide");
+// RULE CHANGE (developer 2026-12-26, players did not understand the van): a player who has never emptied one is told at once, not after a quiet spell, so
+// the line is watched for from the tap on
+await page.evaluate((sel) => {
+  window.__vanSaid = [];
+  const read = () => {
+    const t = document.querySelector(sel)?.textContent ?? "";
+    if (/can go out right now/.test(t) && !window.__vanSaid.length)
+      window.__vanSaid.push(performance.now());
+  };
+  new MutationObserver(read).observe(document.body, {
+    childList: true,
+    subtree: true,
+    characterData: true,
+  });
+  window.__vanTap = performance.now();
+}, GAME);
 await page.click('[data-testid="kd-guide-ok"]');
 await sleep(1500);
 const t3 = await seconds();
 await sleep(2200);
 const t4 = await seconds();
-check("V2 'Got it' starts the clock", !(await page.$('[data-testid="kd-guide"]')) && t4 < t3, {
+check("V2 a tap starts the clock", !(await page.$('[data-testid="kd-guide"]')) && t4 < t3, {
   t3,
   t4,
 });
 
-// V3: a quiet spell
-let notice = false;
-for (let i = 0; i < 40 && !notice; i++) {
-  await sleep(400);
-  notice = /can go out right now/.test(
-    await page.$eval(GAME, (e) => e.textContent ?? "").catch(() => ""),
-  );
-}
+// V3: the first hint
+const saidAfter = await page.evaluate(() =>
+  window.__vanSaid.length ? Math.round(window.__vanSaid[0] - window.__vanTap) : null,
+);
+const notice = saidAfter !== null && saidAfter < 2000;
 await shot(page, "vanfirst-2-hint");
 await dragOneOut();
 await sleep(400);
-check("V3 after a quiet spell the van says a crate can go out right now", notice, { notice });
+check("V3 a new player is told at once that a crate can go out right now", notice, { saidAfter });
 
 // V4: win the board
 for (let guard = 0; guard < 40 && (await crates()) > 0; guard++) {

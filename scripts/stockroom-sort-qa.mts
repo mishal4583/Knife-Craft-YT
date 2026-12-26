@@ -33,7 +33,6 @@ import {
   applyMove,
   autoStock,
   badgesOf,
-  boardsFor,
   boardsLeft,
   comboMultiplier,
   dealBoard,
@@ -270,58 +269,19 @@ console.log("B. The crate");
       ].map((id) => [id, packs] as [string, number]),
       level,
     );
-  // RULE CHANGE (developer 2026-11-29: "sort them together in a single level, and only if it exceeds the rows add multiple sections"); since 2026-12-10 the
-  // cabinet is as big as the tier says (4 / 6 / 9 / 12 sets), so the same delivery is more boards early and fewer late
-  // (a fresh save is on its FIRST board ever, which is a plain shelf of `maxSets`; the refill runs below are for a player who has played one)
-  // RULE CHANGE (developer 2026-12-15, a bigger shelf): Level 20's cabinet holds 9 sets, not 6, so 7 sets are one board there (were 2), 13 sets two (were 3), 26 sets three (were 5)
-  assert(
-    boardsLeft(six, 20) === 1 &&
-      boardsLeft(six, 80) === 1 &&
-      boardsLeft(bigDelivery(1, 20), 20) === 2 &&
-      boardsLeft(bigDelivery(1, 20), 80) === 2 &&
-      boardsLeft(bigDelivery(2, 20), 20) === 3 &&
-      boardsLeft(bigDelivery(2, 20), 80) === 3 &&
-      boardsLeft(fresh(), 20) === 0 &&
-      boardsLeft(six, 1) === 0,
-    "B10: a delivery that fits the cabinet is one board (7 sets: 1 at Level 20, whose cabinet holds 9, and 1 at Level 80, whose holds 12); 13 sets: 2 and 2; 26 sets: 3 and 3",
-    [boardsLeft(six, 20), boardsLeft(bigDelivery(1, 20), 20), boardsLeft(bigDelivery(2, 20), 20)],
-  );
-  // RULE CHANGE (developer 2026-12-10: "instead of completing multiple shelves when more ingredients are purchased let the sorted items bring the unsorted
-  // items from behind"): after the first board a delivery is ONE run of up to `runSets` sets (the rest stands hidden behind the cubbies), not one board a shelf
+  // RULE CHANGE (developer 2026-12-26: "stock it together in a single session"): a delivery is ONE board, however big (it was 1 to 3 boards, then runs, by the cabinet's size).
+  // The board itself keeps its size (K1-K3); what does not fit on it goes on the shelf by itself.
   const played = (sv: SaveData): SaveData => ({
     ...sv,
     business: { ...sv.business, stockroomSort: { ...stockroomSortOf(sv), rounds: 3 } },
   });
-  // RULE CHANGE (developer 2026-12-15): a run at Level 20 now holds 16 sets (was 12), so 13 sets are one run there (were 2) and 26 sets two (were 3)
   assert(
-    boardsLeft(played(six), 20) === 1 &&
-      boardsLeft(played(six), 80) === 1 &&
-      boardsLeft(played(bigDelivery(1, 20)), 20) === 1 &&
-      boardsLeft(played(bigDelivery(1, 20)), 80) === 1 &&
-      boardsLeft(played(bigDelivery(2, 20)), 20) === 2 &&
-      boardsLeft(played(bigDelivery(2, 20)), 80) === 2 &&
-      boardsFor(played(six), 20, [{ id: "mixing-bowls", packs: 1 }]) === 1 &&
-      boardsFor(played(bigDelivery(1, 20)), 20, [{ id: "toilet-paper", packs: 2 }]) === 1,
-    "B10b: after the first board a delivery is one RUN of up to 16 / 20 sets (Level 20 / 80): 7 and 13 sets are 1 run, 26 sets are 2 runs (Level 20 was 12 sets a run: 1 / 2 / 3 runs)",
-    [
-      boardsLeft(played(six), 20),
-      boardsLeft(played(bigDelivery(1, 20)), 20),
-      boardsLeft(played(bigDelivery(2, 20)), 20),
-    ],
-  );
-  assert(
-    boardsFor(fresh(), 20, [{ id: "tongs", packs: 1 }]) === 1 &&
-      boardsFor(six, 20, [
-        { id: "mixing-bowls", packs: 1 },
-        { id: "tamper-labels", packs: 1 },
-      ]) === 1 &&
-      boardsFor(six, 80, [
-        { id: "mixing-bowls", packs: 1 },
-        { id: "tamper-labels", packs: 1 },
-      ]) === 1 &&
-      boardsFor(bigDelivery(1, 20), 20, [{ id: "toilet-paper", packs: 2 }]) === 2 &&
-      boardsFor(fresh(), 1, [{ id: "tongs", packs: 1 }]) === 0,
-    "B11: boardsFor counts what a purchase would add: 9 sets are 1 board at Level 20 (cabinet of 9 sets, was 2 boards of 6) and 1 at Level 80 (12 sets), 15 sets are 2 (was 3)",
+    [six, bigDelivery(1, 20), bigDelivery(2, 20)].every((sv) =>
+      [20, 80].every((lvl) => boardsLeft(sv, lvl) === 1 && boardsLeft(played(sv), lvl) === 1),
+    ) &&
+      boardsLeft(fresh(), 20) === 0 &&
+      boardsLeft(six, 1) === 0,
+    "B10: 7, 13 and 26 sets are one board each, on the first play and after it (0 when nothing waits or the game is closed)",
   );
   const r = roundFor(s, 20)!;
   const waiting = stockroomSortOf(s).crate!.flatMap((l) => Array(l.sets).fill(l.id) as string[]);
@@ -655,12 +615,8 @@ console.log("F. Finishing a board");
   );
   const part = finishRound(s0, { stars: 1, score: 200, stocked: ["tongs", "whisks"] });
   assert(
-    JSON.stringify(stockroomSortOf(part.save).crate) ===
-      JSON.stringify([
-        { id: "ladles", sets: 1 },
-        { id: "whisks", sets: 1 },
-      ]) && stockroomSortOf(part.save).chain === 1,
-    "F3: unstocked sets stay for the next board, and the delivery's run is 1",
+    stockroomSortOf(part.save).crate === undefined && roundFor(part.save, 6) === null,
+    "F3: one board stocks the whole delivery: sets that were not finished do not come back as another board (rule change 2026-12-26)",
     stockroomSortOf(part.save),
   );
   const prac = finishRound(s0, { stars: 3, score: 9999, stocked: ["tongs"], practice: true });
@@ -671,12 +627,8 @@ console.log("F. Finishing a board");
   const none = finishRound(s0, { stars: 0, score: 0, stocked: [] });
   assert(none.save === s0, "F5: a board with nothing stocked changes nothing");
   const zero = finishRound(s0, { stars: 0, score: 100, stocked: ["tongs"] });
-  assert(
-    zero.effects.hype === 0 && stockroomSortOf(zero.save).chain === undefined,
-    "F6: 0 stars give no Hype and start the run over",
-  );
-  // a big delivery: 3 boards (Level 6: 3 sets a board, 9 sets), every one with a star, the last one empties the crate
-  // RULE CHANGE (developer 2026-11-29): a board holds 10 sets at Level 6, so a three-board delivery is 26 sets (13 goods, two of each)
+  assert(zero.effects.hype === 0 && (zero.effects.bigHype ?? 0) === 0, "F6: 0 stars give no Hype");
+  // RULE CHANGE (developer 2026-12-26): a big delivery (26 sets, 13 goods, two of each) is one board; the bonus is for the days it was bought for
   const sB = buy(
     fresh(),
     [
@@ -696,35 +648,34 @@ console.log("F. Finishing a board");
     ].map((id) => [id, 2] as [string, number]),
     6,
   );
-  let cur = sB;
-  let last = { hype: 0, bigHype: 0, boards: 0 } as {
-    hype: number;
-    bigHype?: number;
-    boards?: number;
-  };
-  let n = 0;
-  while (roundFor(cur, 6)) {
-    const r = roundFor(cur, 6)!;
-    const out = finishRound(cur, { stars: 2, score: 500, stocked: r.sets });
-    cur = out.save;
-    last = out.effects;
-    n++;
-  }
-  // RULE CHANGE (developer 2026-12-10, goods slide forward from behind): the first board is the plain shelf, then runs; RULE CHANGE (developer 2026-12-15, a bigger shelf):
-  // the shelf is 6 sets and a run 12, so 6 + 12 + 8 = 26 sets, 3 runs (4 + 8 + 8 + 6 = 4 runs until then)
-  assert(
-    n === 3 &&
-      last.bigHype === 20 &&
-      last.boards === 3 &&
-      stockroomSortOf(cur).crate === undefined &&
-      stockroomSortOf(cur).chain === undefined,
-    "F7: a 3-run delivery (26 sets at Level 6: the plain first shelf of 6, then runs of 12; it was 4 runs until 2026-12-15 and 7 boards of 4 until 2026-12-10) with a star each pays the big-delivery bonus (+20 Hype) when the last board empties the crate",
-    [n, last],
+  const forThree = addToSupplyCrate(
+    fresh(),
+    stockroomSortOf(sB).crate!.map((l) => ({ id: l.id, packs: l.sets })),
+    6,
+    {
+      rest: 3,
+      days: 3,
+    },
   );
-  const broke = finishRound(sB, { stars: 0, score: 50, stocked: roundFor(sB, 19)!.sets });
+  const big = finishRound(forThree, { stars: 2, score: 500, stocked: roundFor(forThree, 6)!.sets });
+  const plain = finishRound(sB, { stars: 2, score: 500, stocked: roundFor(sB, 6)!.sets });
   assert(
-    stockroomSortOf(broke.save).chain === undefined,
-    "F8: a 0-star board in the middle starts the delivery's run over",
+    big.effects.bigHype === 20 &&
+      big.effects.days === 3 &&
+      roundFor(big.save, 6) === null &&
+      (plain.effects.bigHype ?? 0) === 0 &&
+      roundFor(plain.save, 6) === null,
+    "F7: a 26-set delivery is done in one board (it was 3 runs); three days of supplies with a star pay the +20 Hype, one day pays none",
+    [big.effects, plain.effects],
+  );
+  const broke = finishRound(forThree, {
+    stars: 0,
+    score: 50,
+    stocked: roundFor(forThree, 6)!.sets,
+  });
+  assert(
+    (broke.effects.bigHype ?? 0) === 0 && stockroomSortOf(broke.save).crate === undefined,
+    "F8: without a star there is no bonus, and the delivery is still stocked",
   );
   let pf = buy(fresh(), [["tongs", 1]]);
   let gotBadge = false;
@@ -805,6 +756,8 @@ console.log("H. Saves");
     perfect: NaN,
     rounds: 2,
     chain: 999,
+    restUntil: -2,
+    days: 99,
   };
   const g = stockroomSortOf(junk);
   assert(
@@ -818,8 +771,10 @@ console.log("H. Saves");
       g.stars === 1 &&
       g.perfect === 0 &&
       g.rounds === 2 &&
-      g.chain === 50,
-    "H2: garbage is dropped (unknown or repeated supplies, bad numbers), sets are 1-4, the run is capped",
+      !("chain" in g) &&
+      g.restUntil === undefined &&
+      g.days === 3,
+    "H2: garbage is dropped (unknown or repeated supplies, bad numbers, the old run of boards), sets are 1-4, a delivery is for 3 days at most",
     g,
   );
   const s = buy(fresh(), [["tongs", 1]]);
@@ -868,17 +823,12 @@ console.log("J. Wiring");
   );
   assert(
     !game.includes("stock-slip") &&
-      [
-        "stock-guide",
-        "stock-help",
-        "stock-big-delivery",
-        "stock-chain",
-        "stock-more-boards",
-        "stock-undo",
-        "stock-hint",
-      ].every((t) => game.includes(t)),
+      !/stock-chain|stock-more-boards|Next shelf/.test(game) &&
+      ["stock-guide", "stock-help", "stock-big-delivery", "stock-undo", "stock-hint"].every((t) =>
+        game.includes(t),
+      ),
     // Changed 2026-11-13 (developer: "remove the unnecessary things that take space"): the delivery slip is gone, the shelves have its room.
-    "J3: the screen has the how-to card, the ? button, Undo, Hint, and the run and bonus lines (no delivery slip)",
+    "J3: the screen has the how-to card, the ? button, Undo, Hint, and the bonus line (no delivery slip; no next shelf since 2026-12-26: a delivery is one board)",
   );
   const art = path.join(ROOT, "public/business/stockroom");
   const need = [
@@ -985,8 +935,8 @@ console.log("K. The shelf refills from behind");
     assert(
       over.sets.length === t.runSets &&
         over.queued === 3 &&
-        boardsLeft(crateOf(t.runSets + 3, lvl), lvl) === 2,
-      `K2: Level ${lvl}: more than ${t.runSets} sets: the run takes ${t.runSets} and the other 3 wait for the next run`,
+        boardsLeft(crateOf(t.runSets + 3, lvl), lvl) === 1,
+      `K2: Level ${lvl}: more than ${t.runSets} sets: the run takes ${t.runSets} and the other 3 go on the shelf by themselves (rule change 2026-12-26)`,
       [over.sets.length, over.queued],
     );
     const first = roundFor(crateOf(t.runSets, lvl, true), lvl)!;
@@ -1111,7 +1061,8 @@ console.log("K. The shelf refills from behind");
     /@keyframes sortRise/.test(css) &&
       /sortRise 0\.45s/.test(game) &&
       /events\.slid/.test(game) &&
-      /slide forward when it is empty/.test(game),
+      // RULE CHANGE (developer 2026-12-26, "not just essays": the picture guides, kc/howto/GameGuide.tsx): the shadows have a picture page of their own, on a board that has them
+      /cubbies\.some\(\(cb\) => cb\.back\.length > 0\) \? <NextRow \/> : undefined/.test(game),
     "K9: the screen shows the refill (the new row rises into place) and the how-to card says what the shadows are on a board that has them",
   );
 }

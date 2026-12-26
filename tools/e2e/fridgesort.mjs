@@ -162,7 +162,7 @@ const quantities = (s) =>
     ),
   );
 
-const { browser, page, logs } = await launch();
+const { browser, page, logs } = await launch({ guides: true });
 try {
   // ---- S1: closed below Level 3, open from it ----
   await boot(page, saveAt(2));
@@ -601,47 +601,43 @@ try {
     { beforeDays, after: afterSave.business.inventory.tomato.purchaseDay, today },
   );
 
-  // ---- S20: a big delivery (42 pieces = 3 baskets of 14 at Level 20, where a basket holds 16): the run, then the bonus ----
-  const five = Object.fromEntries(CRATE.map((id) => [id, 7]));
+  // ---- S20: a big delivery ----
+  // RULE CHANGE (developer 2026-12-26, "stock it together in a single session"): a delivery is one basket (it was 3 here), and the bonus is for the days of food bought.
+  const four = Object.fromEntries(CRATE.map((id) => [id, 2]));
   await boot(
     page,
-    saveAt(20, {}, { fridgeSort: { crate: CRATE, counts: five, seed: 1, rounds: 1 } }),
+    saveAt(
+      20,
+      {},
+      {
+        fridgeSort: {
+          crate: CRATE,
+          counts: four,
+          seed: 1,
+          rounds: 1,
+          day: 1,
+          restUntil: 4,
+          days: 3,
+        },
+      },
+    ),
   );
   await openInventory(page);
-  const chipBig = await page.evaluate(
-    () => document.querySelector('[data-testid="fridge-sort-chip"]')?.textContent ?? "",
-  );
   await openGame(page);
-  const slipMore = await page.evaluate(
-    () => document.querySelector('[data-testid="sort-more-baskets"]')?.textContent ?? "",
-  );
   await sortAll(page);
   await sleep(500);
-  const chain1 = await page.evaluate(
-    () => document.querySelector('[data-testid="sort-chain"]')?.textContent ?? "",
-  );
-  await tap(page, '[data-testid="sort-next"]');
-  await sleep(400);
-  await sortAll(page);
-  await sleep(500);
-  await tap(page, '[data-testid="sort-next"]');
-  await sleep(400);
-  await sortAll(page);
-  await sleep(500);
-  const bigText = await page.evaluate(
-    () => document.querySelector('[data-testid="sort-big-delivery"]')?.textContent ?? "",
-  );
+  const big = await page.evaluate(() => ({
+    bonus: document.querySelector('[data-testid="sort-big-delivery"]')?.textContent ?? "",
+    next: !!document.querySelector('[data-testid="sort-next"]'),
+  }));
   const bigSave = await readSave(page);
   check(
-    "S20 42 pieces = 3 baskets: the chip counts 42, the first basket says 2 more + the bonus, the last shows 'Whole delivery unpacked' +20 Hype (rule changed 2026-11-13: +10 a basket, it was +5)",
-    /Fridge Sort · 42/.test(chipBig) &&
-      /\+2 more baskets/.test(slipMore) &&
-      /2 more baskets/.test(chain1) &&
-      /\+20 Hype/.test(chain1) &&
-      /Whole delivery unpacked \(3 baskets\)/.test(bigText) &&
+    "S20 three days of food are ONE round: the end card says '3 days of food sorted' +20 Hype, there is no next crate, and the game rests until the saved day",
+    /3 days of food sorted: \+20 Hype/.test(big.bonus) &&
+      !big.next &&
       !bigSave.business.fridgeSort?.crate?.length &&
-      !bigSave.business.fridgeSort?.chain,
-    { chipBig, slipMore, chain1, bigText },
+      bigSave.business.fridgeSort?.restUntil === 4,
+    big,
   );
 
   // ---- S21-S26: the 2026-11-07 fixes (player reviews), at a normal phone size ----

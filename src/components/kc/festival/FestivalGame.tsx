@@ -20,7 +20,6 @@ import {
 } from "react";
 import { AudioManager } from "@/game/AudioManager";
 import { PauseManager } from "@/game/PauseManager";
-import { InfoTip } from "@/components/kc/common/InfoTip";
 import { useBoxSize } from "@/components/kc/restaurantMap/restaurantMapWide";
 import { useLandscape } from "@/components/kc/game/layoutMode";
 import { rivalPortraitPath } from "@/game/chefArt";
@@ -70,6 +69,7 @@ import type {
 } from "@/game/festival/types";
 import { foodAt, placeOf, sortParts } from "@/game/festival/menu";
 import { menuOf, type FestivalMenu } from "@/game/festival/menus";
+import { FESTIVAL_BAKE_STEPS } from "@/game/howto/gameGuides";
 import { festivalProgress, onFestivalProgress, warmFestival } from "./festivalPreload";
 import {
   Basket,
@@ -107,7 +107,9 @@ import {
 } from "./festivalLayout";
 import { StallBack, StallCounter, StallSides } from "./FestivalStall";
 import "./festival.css";
-import { useGameTour, useTourOpen } from "../poster/tourBus";
+import { GameGuide } from "../howto/GameGuide";
+import { HelpDisc } from "../howto/HelpDisc";
+import { festivalGuideScenes } from "./FestivalGuideScenes";
 
 type Phase = "intro" | "play" | "result";
 /** A customer who has just left, drawn for a moment: happily served, or walking off. */
@@ -325,9 +327,39 @@ export function FestivalGame({
   const margin = scale > 0 ? Math.max(0, (box.w / scale - layout.w) / 2) : 0;
 
   const [phase, setPhase] = useState<Phase>("intro");
-  // the first-play tour (tourBus.ts): over the live board when the very first festival stage starts; the round is held by PauseManager meanwhile
-  useGameTour("festival", phase === "play", coach);
-  const tourOn = useTourOpen();
+  /**
+   * The picture guide: over the board when the very first festival round starts, and from the ? button (the intro and the pause card). A round that is running is
+   * held by PauseManager meanwhile, and only a hold the guide took is lifted by it.
+   */
+  const [guide, setGuide] = useState(false);
+  const guideHeld = useRef(false);
+  const openGuide = () => {
+    if (phaseRef.current === "play" && !PauseManager.isPaused()) {
+      guideHeld.current = true;
+      PauseManager.pause();
+    }
+    setGuide(true);
+  };
+  const closeGuide = () => {
+    setGuide(false);
+    if (guideHeld.current) PauseManager.resume();
+    guideHeld.current = false;
+  };
+  const openGuideRef = useRef(openGuide);
+  openGuideRef.current = openGuide;
+  const guideAsked = useRef(false);
+  useEffect(() => {
+    if (phase !== "play" || !coach || guideAsked.current) return;
+    guideAsked.current = true;
+    openGuideRef.current();
+  }, [phase, coach]);
+  useEffect(
+    () => () => {
+      if (guideHeld.current) PauseManager.resume();
+      guideHeld.current = false;
+    },
+    [],
+  );
   const [view, setView] = useState<RoundState>(() => startState(round));
   const [paused, setPaused] = useState(false);
   const [held, setHeld] = useState(() => PauseManager.isPaused());
@@ -1415,13 +1447,15 @@ export function FestivalGame({
               </ul>
               <p className="fest-line">
                 👥 {round.orders.length} customers
-                <InfoTip label="How to play">
-                  Tap the bun, then the raw patty. When the bell shows, tap the patty onto the bun,
-                  add what the customer's bubble shows, and tap the burger to serve it. Fries go in
-                  the fryer and each drink has its own machine; tap them when they are ready. Food
-                  left too long burns: tap it to throw it away. The bin empties the chosen plate.
-                  Each power-up works once a round.
-                </InfoTip>
+                <button
+                  type="button"
+                  data-testid="fest-help"
+                  aria-label="How to play"
+                  onClick={ui(openGuide)}
+                  className="press -my-3 ml-1 inline-grid h-12 w-12 place-items-center align-middle"
+                >
+                  <HelpDisc size={30} />
+                </button>
               </p>
               <p className="fest-line" data-testid="fest-any-order">
                 {round.kitchen.words.base} first, then any order
@@ -1465,7 +1499,19 @@ export function FestivalGame({
         </div>
       ) : null}
 
-      {rescue && phase === "play" && !tourOn ? (
+      {guide ? (
+        <GameGuide
+          id="festival"
+          testId="fest-guide"
+          title={event.name}
+          emblem={`fest-${event.id}`}
+          scenes={festivalGuideScenes(menu, COOKWARE[menu.hot])}
+          {...(menu.bake ? { steps: FESTIVAL_BAKE_STEPS } : {})}
+          onDone={closeGuide}
+        />
+      ) : null}
+
+      {rescue && phase === "play" && !guide ? (
         <StarSaver
           rescue={rescue}
           ads={ads}
@@ -1478,7 +1524,7 @@ export function FestivalGame({
         />
       ) : null}
 
-      {stopped && !rescue && !tourOn && phase === "play" ? (
+      {stopped && !rescue && !guide && phase === "play" ? (
         <div className="fest-veil" data-testid="fest-paused">
           <section className="fest-card">
             <h2 className="fest-title">
@@ -1495,6 +1541,14 @@ export function FestivalGame({
               data-testid="fest-resume"
             >
               Resume
+            </button>
+            <button
+              type="button"
+              className="fest-secondary"
+              onClick={ui(openGuide)}
+              data-testid="fest-pause-help"
+            >
+              How to play
             </button>
             <button
               type="button"

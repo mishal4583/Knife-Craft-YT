@@ -17,6 +17,7 @@ import {
   marketUnitLabel,
   type Measure,
 } from "@/game/business/measure";
+import { STOCK_UP_DAYS } from "@/game/restaurant/stockDays";
 import { QUICK_RESTOCK_FEE, type QuickRestockPlan } from "@/game/restaurant/quickRestock";
 import { formatUsd } from "@/game/money";
 import type { ServiceStockCheck, StockRow } from "@/game/restaurant/campaignStock";
@@ -176,6 +177,9 @@ export function PreServiceCheck({
   welcome = null,
   guests = null,
   onRestockGuest = () => {},
+  stockUp = false,
+  foodDay = false,
+  soldToday = null,
   dayStock = null,
   onRestockDay = () => {},
   measure = "lb",
@@ -260,6 +264,12 @@ export function PreServiceCheck({
   /** Today's menu guests and their optional stock (never blocks START). */
   guests?: GuestStock | null;
   onRestockGuest?: (ingredientId: IngredientId, units: number) => void;
+  /** The player has money to spare: the Market's three-day list (stockDays.ts) is where the food is bought. */
+  stockUp?: boolean;
+  /** Food came today: the tools for later levels are sold again tomorrow (supplyDay.ts). */
+  foodDay?: boolean;
+  /** The supplies the Market sells today (null = all): what is on the first shopping list but not here says "Tomorrow". */
+  soldToday?: ReadonlySet<SupplyId> | null;
   /** Final economy pass: the whole day's stock (optional — never blocks START). */
   dayStock?: DayStock | null;
   onRestockDay?: (ingredientId: IngredientId, units: number) => void;
@@ -954,6 +964,7 @@ export function PreServiceCheck({
               soon={toolsSoon}
               reached={levelNumber}
               credits={credits}
+              sold={soldToday}
               onBuy={onBuyTool}
             />
           ) : null}
@@ -1011,7 +1022,7 @@ export function PreServiceCheck({
               ) : null}
             </div>
           ) : null}
-          {!firstShoppingList && toolsSoon.length > 0 ? (
+          {!firstShoppingList && !foodDay && toolsSoon.length > 0 ? (
             <div className="mt-2" data-testid="psc-tools-soon">
               <p className="font-display text-[14px] uppercase tracking-wide text-walnut/90">
                 🔜 Coming up
@@ -1285,7 +1296,9 @@ export function PreServiceCheck({
                   className="mt-2 h-auto min-h-12 py-2 leading-tight"
                   onClick={onBuyAllInMarket}
                 >
-                  🛒 Buy everything in the Market →
+                  {stockUp
+                    ? `🛒 Stock up for ${STOCK_UP_DAYS} days →`
+                    : "🛒 Buy everything in the Market →"}
                 </KButton>
               ) : null}
               {canBuy && quickRestock && quickRestock.affordable ? (
@@ -1735,12 +1748,15 @@ function FirstShoppingList({
   soon,
   reached,
   credits,
+  sold,
   onBuy,
 }: {
   soon: readonly { id: SupplyId; level: number; why: string }[];
   /** The service being prepared: "needed …" counts the services from it. */
   reached: number;
   credits: number;
+  /** Food came today: what is not in this set can be read now and bought tomorrow (null = everything is sold). */
+  sold: ReadonlySet<SupplyId> | null;
   onBuy: (id: SupplyId, packs: number) => void;
 }) {
   const total = soon.reduce((t, x) => {
@@ -1784,14 +1800,23 @@ function FirstShoppingList({
                     Needed {opensInText(x.level, reached)}
                   </p>
                 </div>
-                <KButton
-                  size="sm"
-                  variant="ghost"
-                  className="min-h-12"
-                  onClick={() => onBuy(x.id, 1)}
-                >
-                  Buy · {item ? formatUsd(supplyPackPrice(item)) : ""}
-                </KButton>
+                {sold && !sold.has(x.id) ? (
+                  <span
+                    className="shrink-0 font-display text-[14px] text-caramel"
+                    data-testid="shopping-tool-tomorrow"
+                  >
+                    🚚 Tomorrow
+                  </span>
+                ) : (
+                  <KButton
+                    size="sm"
+                    variant="ghost"
+                    className="min-h-12"
+                    onClick={() => onBuy(x.id, 1)}
+                  >
+                    Buy · {item ? formatUsd(supplyPackPrice(item)) : ""}
+                  </KButton>
+                )}
               </li>
             );
           })}

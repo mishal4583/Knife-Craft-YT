@@ -563,36 +563,3 @@ html.kc-reduced-motion button.toon-tile {
   padding: 13% 14% 16%;
   background: var(--chalk) center / 100% 100% no-repeat;
 }
-
-/* ── Gesture row: painted hands with one word each, at the top of a how-to card ── */
-.toon-gesture-row {
-  display: flex;
-  justify-content: center;
-  gap: 10px;
-  margin: 8px 0 4px;
-}
-.toon-gesture {
-  display: inline-flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 2px;
-  min-width: 64px;
-  padding: 4px 8px 5px;
-  font-family: var(--font-display);
-  font-size: 15px;
-  line-height: 1;
-  color: var(--toon-ink, #4a2610);
-  background: #fcf4dd;
-  border: 3px solid var(--toon-outline, #4a2610);
-  border-radius: 16px;
-  box-shadow: 0 3px 0 var(--toon-outline, #4a2610);
-}
-@media (max-height: 640px) {
-  .toon-gesture-row {
-    margin: 4px 0 2px;
-  }
-  .toon-gesture img {
-    width: 40px !important;
-    height: 40px !important;
-  }
-}

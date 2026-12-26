@@ -18,8 +18,7 @@ import {
 } from "@/game/business/measure";
 import { MARKET_PLAN_DAYS, marketPlanFor, type MarketPlanRow } from "@/game/restaurant/marketPlan";
 import { purchaseParts } from "@/game/restaurant/purchaseParts";
-import { basketsFor, piecesCapAt, piecesFor } from "@/game/business/fridgeSort";
-import { restaurantLevelOf } from "@/game/restaurant/restaurantMenu";
+import { STOCK_UP_DAYS, stocksUp } from "@/game/restaurant/stockDays";
 import type { PurchaseIngredientResult } from "@/game/business/BusinessInventoryManager";
 import { IngredientIcon } from "@/components/kc/common/IngredientIcon";
 import { repairScroller } from "./common/scrollRepair";
@@ -60,7 +59,9 @@ export function MarketPlanPanel({
     RESTAURANT_MODE && (save.levelProgress.completedLevelIds.length === 0 || isSecondRun(save));
   // The first-run hand (restaurant/firstRunGuide.ts): on the first Buy button while the food is still to buy.
   const handStep = RESTAURANT_MODE ? (firstRunHand(save, "market")?.step ?? null) : null;
-  const [days, setDays] = useState<number>(focused || firstRun ? 1 : 2);
+  const [picked, setDays] = useState<number>(focused || firstRun ? 1 : 2);
+  const stockUp = useMemo(() => RESTAURANT_MODE && stocksUp(save), [save]);
+  const days = stockUp ? STOCK_UP_DAYS : picked;
   const ref = useRef<HTMLDivElement | null>(null);
   useEffect(() => {
     if (focused) ref.current?.scrollIntoView({ block: "start" });
@@ -79,14 +80,6 @@ export function MarketPlanPanel({
     return () => cancelAnimationFrame(frame);
   }, [listShape]);
   const affordable = save.credits >= plan.totalCost;
-  // Fridge Sort: this plan's food is loose pieces to put away; a bigger plan = more baskets (a bonus for finishing them all).
-  const planLevel = restaurantLevelOf(save.levelProgress);
-  const baskets = basketsFor(
-    save,
-    planLevel,
-    plan.rows.reduce((n, r) => n + piecesFor(r.ingredientId, r.stock, piecesCapAt(planLevel)), 0),
-  );
-
   function buy(row: MarketPlanRow) {
     const name = INGREDIENTS[row.ingredientId].name;
     // A Temporary Shortage day sells 10 units a purchase: a bigger row is bought as several purchases (restaurant/purchaseParts.ts).
@@ -140,12 +133,13 @@ export function MarketPlanPanel({
           <StatChip icon="❄️" tone="sage">
             {formatQuantity(plan.storageFree)} free
           </StatChip>
-          {baskets >= 2 ? (
-            <span data-testid="market-plan-baskets" className="inline-flex items-center gap-1">
-              <StatChip icon="🧺">{baskets} baskets</StatChip>
-              <InfoTip label="About the baskets">
-                Your order arrives as baskets. Check them, then sort every basket into the fridge
-                for bonus Hype. Buy for 2–3 days to get more baskets.
+          {stockUp ? (
+            <span data-testid="market-plan-stock-up" className="inline-flex items-center gap-1">
+              <StatChip icon="🧺">{STOCK_UP_DAYS} days in one go</StatChip>
+              <InfoTip label="About stocking up">
+                Buy {STOCK_UP_DAYS} days of food together: you check it and sort it once, for bonus
+                Hype. Then no sorting for {STOCK_UP_DAYS} days. Kitchen supplies are sold again
+                tomorrow.
               </InfoTip>
             </span>
           ) : null}
@@ -158,23 +152,30 @@ export function MarketPlanPanel({
             👉 Tap Buy all, then ↩ Back to the Pre-Service Check.
           </p>
         ) : null}
-        <div className="mt-2 grid grid-cols-3 gap-2" role="radiogroup" aria-label="Plan ahead for">
-          {MARKET_PLAN_DAYS.map((d) => (
-            <button
-              key={d}
-              type="button"
-              role="radio"
-              aria-checked={days === d}
-              onClick={() => {
-                setDays(d);
-                setShowAll(false);
-              }}
-              className="press toon-seg"
-            >
-              {d === 1 ? "Today" : `${d} days`}
-            </button>
-          ))}
-        </div>
+        {/* money to spare: one trip for three days, no smaller choice (restaurant/stockDays.ts) */}
+        {stockUp ? null : (
+          <div
+            className="mt-2 grid grid-cols-3 gap-2"
+            role="radiogroup"
+            aria-label="Plan ahead for"
+          >
+            {MARKET_PLAN_DAYS.map((d) => (
+              <button
+                key={d}
+                type="button"
+                role="radio"
+                aria-checked={days === d}
+                onClick={() => {
+                  setDays(d);
+                  setShowAll(false);
+                }}
+                className="press toon-seg"
+              >
+                {d === 1 ? "Today" : `${d} days`}
+              </button>
+            ))}
+          </div>
+        )}
 
         {plan.rows.length === 0 ? (
           <p

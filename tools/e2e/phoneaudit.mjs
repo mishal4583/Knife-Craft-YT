@@ -293,7 +293,7 @@ function dismissGuides() {
   let any = false;
   for (let i = 0; i < 8; i++) {
     const b =
-      document.querySelector('[data-testid="fc-guide-skip"]') ||
+      document.querySelector("[data-game-guide] .kc-gg-tap") ||
       document.querySelector('[data-testid$="guide-ok"]') ||
       [...document.querySelectorAll("button")].find((x) =>
         /^(Got it|Let.s go!?|Skip|OK)$/i.test((x.textContent || "").trim()),

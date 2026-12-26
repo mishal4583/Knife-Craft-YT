@@ -78,7 +78,11 @@ export type PurchaseSupplyResult =
       totalCost: number;
       retailCost: number;
     }
-  | { ok: false; reason: "unknownSupply" | "invalidQuantity" | "insufficientFunds" };
+  // ("foodDay": App's own answer, restaurant/supplyDay.ts)
+  | {
+      ok: false;
+      reason: "unknownSupply" | "invalidQuantity" | "insufficientFunds" | "foodDay";
+    };
 
 export function purchaseSupply(
   save: SaveData,

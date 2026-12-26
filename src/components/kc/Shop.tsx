@@ -42,6 +42,7 @@ import { formatUsd, formatUsdChange } from "@/game/money";
 import type { PurchaseIngredientResult } from "@/game/business/BusinessInventoryManager";
 import { MarketIngredients } from "./MarketIngredients";
 import { MarketSupplies } from "./MarketSupplies";
+import { isFoodDay } from "@/game/restaurant/supplyDay";
 import type { PurchaseSupplyResult } from "@/game/business/BusinessSuppliesManager";
 import {
   SUPPLY_SECTIONS,
@@ -355,7 +356,8 @@ export function Shop({
       const section = getSupplyItem(id as SupplyId)?.section;
       if (!n || !section) continue;
       if (n.when !== "soon") counts[section] = (counts[section] ?? 0) + 1;
-      else soon[section] = (soon[section] ?? 0) + 1;
+      // (on the food day the counters open tomorrow: nothing "soon" calls the player to them, supplyDay.ts)
+      else if (!isFoodDay(save)) soon[section] = (soon[section] ?? 0) + 1;
     }
     return [counts, soon];
   }, [save, planLevelId]);

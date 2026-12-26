@@ -23,6 +23,7 @@ import {
   readSave,
   openShortcut,
   shot,
+  passGuide,
 } from "./harness.mjs";
 
 const results = [];
@@ -168,7 +169,7 @@ const openGame = async (page) => {
   await tap(page, '[data-testid="delivery-inspection-chip"]');
   await sleep(900);
   const guide = await page.evaluate(() => !!document.querySelector('[data-testid="insp-guide"]'));
-  if (guide) await tap(page, '[data-testid="insp-guide-ok"]');
+  if (guide) await passGuide(page, "insp-guide");
   await sleep(200);
   return guide;
 };
@@ -184,7 +185,7 @@ const snapshot = (page) =>
       : null;
   });
 
-const { browser, page, logs } = await launch();
+const { browser, page, logs } = await launch({ guides: true });
 
 // I1: the chip
 await boot(page, saveAt(2));
@@ -437,7 +438,7 @@ await sleep(600);
 await page.setViewport({ width: 320, height: 568, deviceScaleFactor: 1 });
 await openGame(page);
 const guide320 = await page.evaluate(() => !!document.querySelector('[data-testid="insp-guide"]'));
-if (guide320) await tap(page, '[data-testid="insp-guide-ok"]');
+if (guide320) await passGuide(page, "insp-guide");
 await start(page);
 const small = await page.evaluate(() => ({
   overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
@@ -637,6 +638,9 @@ await boot(page, saveAt(30));
 await openInventory(page);
 await tap(page, '[data-testid="delivery-inspection-chip"]');
 await sleep(900);
+// (2026-12-26: the chart is the second page of the picture guide)
+await page.click('[data-testid="insp-guide-next"]');
+await sleep(400);
 const chart = await page.evaluate(() => ({
   bad: [...document.querySelectorAll('[data-testid^="insp-guide-defect-"]')].map((e) =>
     e.dataset.testid.replace("insp-guide-defect-", ""),
@@ -655,7 +659,7 @@ check(
     /Moldy/.test(chart.text),
   chart,
 );
-await tap(page, '[data-testid="insp-guide-ok"]');
+await passGuide(page, "insp-guide");
 
 check(
   "I12 no console errors",

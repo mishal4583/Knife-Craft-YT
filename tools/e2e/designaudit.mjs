@@ -556,7 +556,7 @@ const play = () =>
     let any = false;
     for (let i = 0; i < 8; i++) {
       const b =
-        document.querySelector('[data-testid$="guide-skip"], [data-testid$="guide-ok"]') ??
+        document.querySelector("[data-game-guide] .kc-gg-tap") ??
         [...document.querySelectorAll("button")].find((x) =>
           /^(Got it|Let.s go!?|Skip|OK|Start.*|Play)$/i.test(x.textContent.trim()),
         );

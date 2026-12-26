@@ -42,7 +42,6 @@ import {
   addToCrate,
   autoPutAway,
   MAX_EXPIRING_TOKENS,
-  basketsFor,
   basketsLeft,
   bestPossible,
   bigDeliveryHype,
@@ -200,8 +199,10 @@ console.log("C. The crate");
   );
   const many = addToCrate(fresh(), all, 20);
   assert(
-    fridgeSortOf(many).crate!.length === MAX_CRATE_QUEUE,
-    "C5: the queue is capped (24), nothing breaks when the whole shop is bought",
+    fridgeSortOf(many).crate!.length === difficultyAt(20).maxTokens &&
+      difficultyAt(20).maxTokens <= MAX_CRATE_QUEUE,
+    // RULE CHANGE (developer 2026-12-26): a delivery is one basket, so what is over its size never waits (the queue was capped at 24 ingredients).
+    "C5: the whole shop bought at once is one full basket of different ingredients, nothing breaks",
     fridgeSortOf(many).crate!.length,
   );
   const sizes = DIFFICULTY.map(
@@ -220,10 +221,10 @@ console.log("C. The crate");
     "C6: a basket holds up to 12, 15, 18, 20 and 22 pieces by level (3, 14, 27, 44, 74; it was 8 / 10 / 12 / 14 / 16 until 2026-11-12), filled with whole ingredients",
     sizes,
   );
-  const r1 = roundFor(many, 14)!;
+  const r1 = roundFor(many, 20)!;
   assert(
-    r1.queued === MAX_CRATE_QUEUE - r1.ingredients.length && r1.queued > 0,
-    "C7: the ingredients that do not fit wait for the next round",
+    r1.queued === 0 && r1.ingredients.length === difficultyAt(20).maxTokens,
+    "C7: nothing is left for a next round (rule change 2026-12-26; the ingredients that did not fit used to wait)",
     r1.queued,
   );
   const a = roundFor(s1, 14)!;
@@ -359,13 +360,12 @@ console.log("E. Finishing a round");
   const rp = roundFor(part, 20)!;
   const afterPart = finishRound(part, { stars: 1, score: 500, tokens: rp.tokens }).save;
   assert(
-    fridgeSortOf(afterPart).crate!.length === 10 - rp.ingredients.length &&
-      rp.queued === 10 - rp.ingredients.length &&
-      all
-        .slice(0, 10)
-        .slice(rp.ingredients.length)
-        .every((id) => fridgeSortOf(afterPart).counts![id]),
-    "E2: the ingredients that did not fit stay for the next round, with their pieces",
+    rp.ingredients.length === 10 &&
+      rp.queued === 0 &&
+      fridgeSortOf(afterPart).crate === undefined &&
+      fridgeSortOf(afterPart).counts === undefined,
+    // RULE CHANGE (developer 2026-12-26: one session a delivery): ten ingredients used to be two rounds; now each is in the one basket with fewer pieces.
+    "E2: a delivery of ten ingredients is one round with all ten in it, and nothing stays for another",
   );
   assert(
     done.effects.hype === 15 &&
@@ -574,10 +574,13 @@ console.log("H. Simulated players");
     "H3: flawless but slow (2.6 s a token) = two stars, never three",
     slowFlawless.d,
   );
+  // RULE CHANGE (developer 2026-12-26, one basket a delivery): the basket is now always FULL (15-22 pieces here; whole ingredients used to be left for the next one), and at
+  // 2.2 s a piece a flawless round earns three stars only from 13-18 pieces up. So careful rounds that happen to be flawless (0.95 ^ 15 = 46 %, 0.95 ^ 22 = 32 %) now earn it:
+  // 39 % measured, it was 22 %. The scoring rules did not change, and H4b still proves that one mistake always costs the third star.
   const careful = profile(2200, 0.05);
   assert(
-    careful.atLeast(1) >= 0.995 && careful.atLeast(2) >= 0.72 && careful.d[3] / careful.n <= 0.25,
-    "H4: a careful player (2.2 s, 5 % wrong drops): a star at least 99.5 % of rounds, two or more at least 18 times in 25; the rounds with three stars are the FLAWLESS ones (H4b: a mistake always costs it). Since 2026-11-12 a basket holds 12-22 pieces (was 8-16), a flawless careful round is rarer to miss by luck and a lucky one earns three: at most 25 % of careful rounds (22 % measured; it was 6 % with the small baskets), and 1 round in 480 of unlucky wrong drops can end with no star (before: none in 480)",
+    careful.atLeast(1) >= 0.995 && careful.atLeast(2) >= 0.72 && careful.d[3] / careful.n <= 0.42,
+    "H4: a careful player (2.2 s, 5 % wrong drops): a star at least 99.5 % of rounds, two or more at least 18 times in 25; the rounds with three stars are the FLAWLESS ones (H4b: a mistake always costs it). Since 2026-11-12 a basket holds 12-22 pieces (was 8-16), a flawless careful round is rarer to miss by luck and a lucky one earns three: at most 42 % of careful rounds (39 % measured; 22 % until 2026-12-26, 6 % with the small baskets), and 1 round in 480 of unlucky wrong drops can end with no star (before: none in 480)",
     careful.d,
   );
   // H4b: the rule itself, not a percentage: at every size and level one wrong drop in the middle never earns three stars, and a careful pace with two
@@ -865,128 +868,134 @@ console.log("L. The basket: pieces, the freshness reward, the pictures on the sh
     "utf8",
   );
   assert(
-    /data-testid="sort-guide"/.test(game) &&
+    // RULE CHANGE (developer 2026-12-26, "not just essays": the picture guides, kc/howto/GameGuide.tsx)
+    /<GameGuide id="fridge-sort" testId="sort-guide"/.test(game) &&
       /fridgeSortOf\(save\)\.rounds \?\? 0\) === 0/.test(game) &&
       /data-testid="sort-help"/.test(game) &&
       // changed 2026-11-07 (developer: "you can add emojis or ingredient assets to show which goes to which box"): each shelf's name chip
       // now carries its emoji next to the painted piece and the ingredient pictures
       /data-shelf-icon/.test(game) &&
       /\{t\.icon\}/.test(game),
-    "L8: the screen opens with a how-to card the first time and from the ? button, and each shelf's name chip carries its emoji",
+    "L8: the screen opens with its picture guide the first time and from the ? button, and each shelf's name chip carries its emoji",
   );
 }
 
-console.log("M. Big deliveries: several baskets, a bonus for putting them all away");
+// RULE CHANGE (developer 2026-12-26: "instead of multiple fridge sort sessions, buy at least 3 days of ingredients and stock it together in a single session, and don't let it
+// come again in 2-3 days"): a delivery is ONE basket (it was up to three, each checked and unpacked, with a run of baskets for the bonus). The bonus is for the DAYS of food
+// bought together, same amounts (+10 / +20). The rest between deliveries is checked in `stock-days-qa`.
+console.log("M. Big deliveries: one basket, one session, a bonus for the days of food");
 {
   assert(
     bigDeliveryHype(1) === 0 &&
       bigDeliveryHype(2) === 10 &&
       bigDeliveryHype(3) === BIG_DELIVERY_HYPE_MAX &&
-      bigDeliveryHype(5) === BIG_DELIVERY_HYPE_MAX &&
       bigDeliveryHype(9) === BIG_DELIVERY_HYPE_MAX,
-    // Changed 2026-11-13 (developer: "do whatever is best for the game"): +10 a basket, was +5; a delivery is at most three baskets now.
-    "M1: +10 Hype for each basket after the first, never more than +20 (the full bonus with three baskets)",
+    "M1: +10 Hype for each day of food after the first, never more than +20 (the full bonus with three days)",
   );
-  // 5 ingredients of 8 pieces (the cap at Level 14) = 40 pieces; at Level 14 a basket holds 15 pieces, which was 5 baskets (one ingredient each).
-  // Changed 2026-11-12 (deep check): one waiting delivery is at most MAX_BASKETS_WAITING = 3 baskets (a two-day "Buy all" had become up to 15
-  // baskets to check and unpack before opening); the biggest ingredients lose a piece until it fits: 8, 8, 7, 7, 7 = 37 pieces = [8] [8, 7] [7, 7].
   const ids = all.slice(0, 5);
-  let s = addToCrate(fresh(), ids, 14, Object.fromEntries(ids.map((id) => [id, 100])));
+  const hundred = (list: readonly string[]) => Object.fromEntries(list.map((id) => [id, 100]));
+  const s = addToCrate(fresh(), ids, 14, hundred(ids));
   const total = basketsLeft(s, 14);
   assert(
-    total === MAX_BASKETS_WAITING &&
-      MAX_BASKETS_WAITING === 3 &&
-      piecesWaiting(s) === 37 &&
+    total === 1 &&
+      MAX_BASKETS_WAITING === 1 &&
+      piecesWaiting(s) === 15 &&
       fridgeSortOf(s).crate!.length === 5 &&
       basketsLeft(fresh(), 14) === 0 &&
       basketsLeft(s, 2) === 0,
-    "M2: a big delivery waits as 3 baskets at Level 14 (was 5), every ingredient still in it (0 when nothing waits or the game is closed)",
+    "M2: a big delivery is one basket of 15 pieces at Level 14 (was 3 baskets), every ingredient still in it (0 when nothing waits or the game is closed)",
     { total, pieces: piecesWaiting(s) },
   );
   {
-    // Every level, the biggest shopping there is (24 different ingredients, far more than a basket of each): never more than three baskets,
-    // each within the level's size; a delivery that fits is not touched.
-    let worst = 0;
-    let over: unknown = null;
+    // Every level, the biggest shopping there is (24 different ingredients, bought twice): one basket within the level's size, and it is full.
+    let bad: unknown = null;
     for (let level = FRIDGE_SORT_FIRST_LEVEL; level <= 91; level++) {
       const many = all.slice(0, 24);
-      let big = addToCrate(fresh(), many, level, Object.fromEntries(many.map((id) => [id, 100])));
-      // ...and bought again on top (a second trip before unpacking)
-      big = addToCrate(big, many, level, Object.fromEntries(many.map((id) => [id, 100])));
-      const n = basketsLeft(big, level);
-      worst = Math.max(worst, n);
+      let big = addToCrate(fresh(), many, level, hundred(many));
+      big = addToCrate(big, many, level, hundred(many));
       const round = roundFor(big, level)!;
-      if (!over && (n > MAX_BASKETS_WAITING || round.tokens.length > round.difficulty.maxTokens))
-        over = { level, n, tokens: round.tokens.length };
+      if (
+        !bad &&
+        (basketsLeft(big, level) !== 1 ||
+          round.queued !== 0 ||
+          round.tokens.length !== round.difficulty.maxTokens)
+      )
+        bad = { level, queued: round.queued, tokens: round.tokens.length };
     }
     const small = addToCrate(fresh(), ["tomato", "onion"], 14, { tomato: 1, onion: 1 });
     assert(
-      over === null &&
-        worst === MAX_BASKETS_WAITING &&
-        piecesWaiting(small) === piecesFor("tomato", 1, 8) + piecesFor("onion", 1, 8),
-      "M2b: at every level the biggest shopping (bought twice) waits as at most 3 baskets of the level's size; a small delivery is untouched",
-      { over, worst },
+      bad === null && piecesWaiting(small) === piecesFor("tomato", 1, 8) + piecesFor("onion", 1, 8),
+      "M2b: at every level the biggest shopping (bought twice) is one full basket of the level's size, nothing left for a second one; a small delivery is untouched",
+      bad,
     );
   }
+  const done = finishRound(s, { stars: 2, score: 900, tokens: roundFor(s, 14)!.tokens });
   assert(
-    basketsFor(fresh(), 14, 0) === 0 &&
-      basketsFor(fresh(), 14, 15) === 1 &&
-      basketsFor(fresh(), 14, 16) === 2 &&
-      basketsFor(s, 14, 14) === 3 &&
-      basketsFor(fresh(), 14, 400) === 3,
-    "M3: the Market plan's hint rounds the pieces up to baskets of 15 at Level 14, counting what already waits, never more than the 3 that can wait",
+    fridgeSortOf(done.save).crate === undefined &&
+      basketsLeft(done.save, 14) === 0 &&
+      roundFor(done.save, 14) === null &&
+      (done.effects.bigHype ?? 0) === 0 &&
+      secondFloorOf(done.save).hype === 10,
+    "M3: one round puts the whole delivery away; a delivery for one day has no bonus",
   );
-  // put every basket away with a star: the chain grows, the last one adds the bonus
-  const bonuses: number[] = [];
-  const chains: (number | undefined)[] = [];
-  for (let i = 0; i < total; i++) {
-    const r = roundFor(s, 14)!;
-    const out = finishRound(s, { stars: 2, score: 900, tokens: r.tokens });
-    bonuses.push(out.effects.bigHype ?? 0);
-    chains.push(fridgeSortOf(out.save).chain);
-    s = out.save;
-  }
+  const threeDays = addToCrate(fresh(), ids, 14, hundred(ids), { rest: 3, days: 3 });
+  const starred = finishRound(threeDays, {
+    stars: 2,
+    score: 900,
+    tokens: roundFor(threeDays, 14)!.tokens,
+  });
+  const noStar = finishRound(threeDays, {
+    stars: 0,
+    score: 10,
+    tokens: roundFor(threeDays, 14)!.tokens,
+  });
   assert(
-    bonuses.join() === "0,0,20" &&
-      chains.join() === "1,2," &&
-      fridgeSortOf(s).crate === undefined &&
-      secondFloorOf(s).hype === 3 * 10 + 20,
-    "M4: three baskets with a star each: the chain counts up, the last basket adds the full +20 Hype (3 x 10 from the stars, + 20; rule changed 2026-11-13, it was +10)",
-    { bonuses, chains, hype: secondFloorOf(s).hype },
+    starred.effects.bigHype === 20 &&
+      starred.effects.days === 3 &&
+      secondFloorOf(starred.save).hype === 10 + 20 &&
+      (noStar.effects.bigHype ?? 0) === 0 &&
+      fridgeSortOf(noStar.save).crate === undefined,
+    "M4: three days of food sorted with a star pay the full +20 Hype on top; without a star no bonus, and the delivery is still put away",
   );
-  // a basket with no star starts the delivery over
-  let t = addToCrate(fresh(), ids, 20, Object.fromEntries(ids.map((id) => [id, 100])));
-  const first = roundFor(t, 14)!;
-  t = finishRound(t, { stars: 3, score: 1500, tokens: first.tokens }).save;
-  const second = roundFor(t, 14)!;
-  t = finishRound(t, { stars: 0, score: 10, tokens: second.tokens }).save;
+  // an old save with several baskets waiting (as they were stored until 2026-12-26)
+  const old = fresh();
+  old.business = {
+    ...old.business,
+    fridgeSort: {
+      crate: ids,
+      counts: Object.fromEntries(ids.map((id) => [id, 8])),
+      chain: 2,
+    } as never,
+  };
+  const oldDone = finishRound(old, { stars: 3, score: 900, tokens: roundFor(old, 14)!.tokens });
   assert(
-    fridgeSortOf(t).chain === undefined,
-    "M5: a basket without a star starts the delivery over (no chain)",
-  );
-  // a single basket gets no bonus, a practice round and the Prep Cook change nothing about the chain
-  const one = addToCrate(fresh(), ["tomato"], 14);
-  const oneOut = finishRound(one, { stars: 3, score: 900, tokens: roundFor(one, 14)!.tokens });
-  const mid = addToCrate(fresh(), ids, 20, Object.fromEntries(ids.map((id) => [id, 100])));
-  const midRound = roundFor(mid, 14)!;
-  const midDone = finishRound(mid, { stars: 1, score: 400, tokens: midRound.tokens }).save;
-  assert(
-    (oneOut.effects.bigHype ?? 0) === 0 &&
-      finishRound(midDone, {
-        stars: 3,
-        score: 1500,
-        tokens: roundFor(midDone, 14)!.tokens,
-        practice: true,
-      }).save === midDone &&
-      fridgeSortOf(autoPutAway(midDone)).chain === undefined,
-    "M6: one basket = no bonus; practice changes nothing; the Prep Cook clears the chain",
+    basketsLeft(old, 14) === 1 &&
+      fridgeSortOf(oldDone.save).crate === undefined &&
+      !("chain" in fridgeSortOf(old)),
+    "M5: an old save with three baskets waiting has one session left, and its run of baskets is forgotten",
   );
   assert(
-    fridgeSortOf({
-      ...fresh(),
-      business: { ...fresh().business, fridgeSort: { chain: -4 as never } },
-    }).chain === undefined,
-    "M7: a bad saved chain reads as none",
+    finishRound(threeDays, {
+      stars: 3,
+      score: 1500,
+      tokens: roundFor(threeDays, 14)!.tokens,
+      practice: true,
+    }).save === threeDays &&
+      fridgeSortOf(autoPutAway(threeDays)).days === undefined &&
+      fridgeSortOf(autoPutAway(threeDays)).crate === undefined,
+    "M6: practice changes nothing; the Prep Cook puts the whole delivery away",
+  );
+  const junk = fridgeSortOf({
+    ...fresh(),
+    business: {
+      ...fresh().business,
+      fridgeSort: { crate: ["tomato"], day: -4, restUntil: "x", days: 99 } as never,
+    },
+  });
+  assert(
+    junk.day === undefined && junk.restUntil === undefined && junk.days === 3,
+    "M7: bad saved days read as none, and a delivery is never for more than three days",
+    junk,
   );
   const panel = fs.readFileSync(path.join(ROOT, "src/components/kc/MarketPlanPanel.tsx"), "utf8");
   const gameSrc = fs.readFileSync(
@@ -994,12 +1003,10 @@ console.log("M. Big deliveries: several baskets, a bonus for putting them all aw
     "utf8",
   );
   assert(
-    /basketsFor\(/.test(panel) &&
-      /market-plan-baskets/.test(panel) &&
+    /market-plan-stock-up/.test(panel) &&
       /sort-big-delivery/.test(gameSrc) &&
-      /sort-chain/.test(gameSrc) &&
-      /sort-more-baskets/.test(gameSrc),
-    "M8: the Market plan shows the baskets, and the game shows the run and the bonus",
+      !/sort-chain|sort-more-baskets/.test(gameSrc),
+    "M8: the Market plan says the food is for three days in one go, and the game shows the bonus and never another basket",
   );
 }
 

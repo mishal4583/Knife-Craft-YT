@@ -2,7 +2,6 @@ import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from "r
 import type { SaveData } from "@/game/SaveManager";
 import { AudioManager } from "@/game/AudioManager";
 import { usePaused } from "@/components/kc/story/usePausableTimeout";
-import { InfoTip } from "@/components/kc/common/InfoTip";
 import { StageSides } from "@/components/kc/common/StageSides";
 import { TurnUprightCard } from "@/components/kc/common/TurnUprightCard";
 import { useTurnUpright } from "@/components/kc/common/useTurnUpright";
@@ -34,8 +33,9 @@ import { artUrl, loadRunArt, type RunArt } from "./dessertRunArt";
 import { PortraitOnly } from "@/components/kc/game/PortraitOnly";
 import { useLandscape } from "@/components/kc/game/layoutMode";
 import { landscapeGameArt } from "@/game/landscapeArt";
-import { tourDue } from "@/game/poster/tourData";
-import { useGameTour } from "../poster/tourBus";
+import { guideDue } from "@/game/howto/gameGuides";
+import { GameGuide } from "../howto/GameGuide";
+import { HelpDisc } from "../howto/HelpDisc";
 
 /** A round button or the header pill painted by the night cafe's pictures. */
 const skin = (name: string) => ({
@@ -85,7 +85,6 @@ export function DessertRunGame({
   const jamsRef = useRef(0);
   const helpedRef = useRef(false);
   const day = save.business.calendar.businessDay;
-  useGameTour("dessert-run", true, tourDue(save, "dessert-run"));
   // Opens on the first dessert not yet won (developer 2026-12-19: a restart used to bring back the dessert already finished, with the next one locked)
   const [round, setRound] = useState(() => dessertFrontier(save, level) - ladderLevelFor(level));
   const pick = useMemo(() => dessertRunFor(level, day, round), [level, day, round]);
@@ -111,6 +110,8 @@ export function DessertRunGame({
   const [attempt, setAttempt] = useState(0);
   const [speed, setSpeed] = useState<(typeof SPEEDS)[number]>(2);
   const [paused, setPaused] = useState(false);
+  /** The picture guide: by itself until a plate has been won, and from the ? button. The kitchen waits behind it. */
+  const [guide, setGuide] = useState(() => guideDue(save, "dessert-run"));
   /**
    * A wide window (a desktop, a tablet, a phone on its side) gets the LANDSCAPE board (developer 2026-11-20: `dessertRunWide.ts`, the same rules and levels, drawn
    * 960 x 540 with the Codex wide room behind it). Only an upright window keeps the 9:16 stage.
@@ -143,8 +144,8 @@ export function DessertRunGame({
   const away = usePaused();
   useEffect(() => {
     speedRef.current = speed;
-    pausedRef.current = paused || held || picking || away;
-  }, [speed, paused, held, picking, away]);
+    pausedRef.current = paused || held || picking || away || guide;
+  }, [speed, paused, held, picking, away, guide]);
 
   useEffect(() => {
     const state = makeRun(pick.dessertId, pick.seed, pick.tier);
@@ -429,16 +430,15 @@ export function DessertRunGame({
           >
             ×{speed}
           </button>
-          <span className="pointer-events-auto shrink-0">
-            <InfoTip label="How to play">
-              Tap a waiter at the front of a lane. It goes to a free standby spot and fetches the
-              cubes of its colour from the outside of the dessert, one at a time. A runner takes
-              each one to a guest. A waiter with nothing it can reach waits, and goes on by itself
-              when you open the way. Tap the dessert's name to choose another. When all five spots
-              wait, the kitchen is jammed. Hold a waiter to see the cubes it can reach. Fewer
-              waiters waiting at once earns more stars.
-            </InfoTip>
-          </span>
+          <button
+            type="button"
+            data-testid="dr-help"
+            aria-label="How to play"
+            onClick={() => setGuide(true)}
+            className="press pointer-events-auto -mx-[11px] grid h-12 w-12 shrink-0 place-items-center"
+          >
+            <HelpDisc />
+          </button>
           <button
             type="button"
             onClick={() => setPaused((p) => !p)}
@@ -607,6 +607,9 @@ export function DessertRunGame({
           onPick={chooseDessert}
           onClose={() => setPicking(false)}
         />
+      ) : null}
+      {guide && !held ? (
+        <GameGuide id="dessert-run" testId="dr-guide" onDone={() => setGuide(false)} />
       ) : null}
       {held ? (
         <TurnUprightCard

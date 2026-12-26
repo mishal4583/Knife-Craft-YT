@@ -45,7 +45,7 @@ for (const [n, current] of [
   );
   await page.evaluate(() => document.querySelector('[data-nav="kitchen"]')?.click());
   await sleep(600);
-  await clickButton(page, /^Prepare$/);
+  await clickButton(page, /Open for service$/);
   await sleep(1500);
   await page.evaluate(() =>
     [...document.querySelectorAll('[data-shopping-tool="stock-pot"] button')]

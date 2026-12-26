@@ -115,7 +115,7 @@ const DELIVERY = {
 async function dismissHowTo() {
   for (let i = 0; i < 6; i++) {
     const hit = await page.evaluate(() => {
-      const skip = document.querySelector('[data-testid="fc-guide-skip"]');
+      const skip = document.querySelector("[data-game-guide] .kc-gg-tap");
       if (skip) return (skip.click(), true);
       const b = [...document.querySelectorAll("button")].find((x) =>
         /^(Got it|Let.s go!?|Let.s play!?|Start|Okay|OK|Skip|Next|Continue)$/i.test(

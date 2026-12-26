@@ -124,7 +124,7 @@ check(
 // ---------- 2. Real portions + Quick Restock ----------
 await navTo("Kitchen");
 await sleep(600);
-await clickButton(page, /^Prepare$/);
+await clickButton(page, /Open for service$/);
 await sleep(1200);
 const rows = await page.evaluate(() =>
   [...document.querySelectorAll("[data-psc-ingredient]")].map((r) =>
@@ -257,7 +257,8 @@ check(
 );
 
 // ---------- 4. Plan ahead ----------
-await boot(page, saveAt(31, 5_000_00));
+// RULE CHANGE (developer 2026-12-26, stockDays.ts): with plenty of money the plan is three days only (stockdays.mjs); $60 is too little for that, so the days can be picked.
+await boot(page, saveAt(31, 60_00));
 await openMarketIngredients();
 const plan = () =>
   page.evaluate(() => {
@@ -294,7 +295,7 @@ const total = money(p3.text.match(/Buy all · (\$[\d.,]+)/)?.[1] ?? "0");
 // The panel lists 6 lines, then "Show all N".
 const planLines = Number(p3.text.match(/Show all (\d+)/)?.[1] ?? p3.rows.length);
 const pb = await readSave(page);
-await clickButton(page, /^Buy all · /);
+await clickButton(page, /Buy all · /);
 await sleep(1000);
 const pa = await readSave(page);
 const pEntries = purchases(pa).length - purchases(pb).length;
@@ -319,14 +320,14 @@ check(
 // it shows on the first service that uses stock (Level 3 since the campaign redesign,
 // isFirstStockService), not on a later level whose fridge happens to be empty (Level 20).
 await boot(page, saveAt(3, 5_000_00));
-await clickButton(page, /^Prepare$/);
+await clickButton(page, /Open for service$/);
 await sleep(1200);
 const guide = await page.evaluate(
   () => document.querySelector('[data-testid="psc-first-restock"]')?.innerText ?? "",
 );
 await boot(page, saveAt(20, 5_000_00));
 const card = await page.evaluate(() => document.body.innerText.replace(/\s+/g, " "));
-await clickButton(page, /^Prepare$/);
+await clickButton(page, /Open for service$/);
 await sleep(1200);
 const guideAt20 = await page.evaluate(
   () => document.querySelector('[data-testid="psc-first-restock"]')?.innerText ?? "",
@@ -407,7 +408,7 @@ for (const [w, h] of [
   });
   await navTo("Kitchen");
   await sleep(500);
-  await clickButton(page, /^Prepare$/);
+  await clickButton(page, /Open for service$/);
   await sleep(1000);
   const sheet = await page.evaluate(() => {
     const el = document.querySelector('[data-testid="psc-quick-restock"]');

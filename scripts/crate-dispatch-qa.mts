@@ -1159,16 +1159,19 @@ try {
       },
     );
     check(
-      "Y2: the van opens with a how-to card while it is a required play; the clock waits behind it; the same words stay under the (i)",
+      "Y2: the van opens with its picture guide until it has been emptied once (always while it is a required play); the clock waits behind it; the ? button opens it again",
       () => {
         const game = readFileSync("src/components/kc/inventory/KitchenDispatchGame.tsx", "utf8");
         assert.ok(
-          /const \[guide, setGuide\] = useState\(required\)/.test(game),
-          "shown while required",
+          // RULE CHANGE (developer 2026-12-26, "not just essays": the picture guides, kc/howto/GameGuide.tsx)
+          /const \[guide, setGuide\] = useState\(required \|\| guideDue\(save, "kitchen-dispatch"\)\)/.test(
+            game,
+          ),
+          "shown until the van has been emptied once",
         );
         assert.ok(
-          // RULE CHANGE (developer 2026-12-23, the card cartoon pass): the guide's button is `ToonGuide`'s `okTestId`.
-          game.includes('data-testid="kd-guide"') && game.includes('okTestId="kd-guide-ok"'),
+          game.includes('<GameGuide id="kitchen-dispatch" testId="kd-guide"') &&
+            game.includes('data-testid="kd-help"'),
         );
         assert.ok(
           // (2026-12-15: a finished level's card holds the clock the same way, so `|| blocked` now follows `|| guide`: business/vanClears.ts)
@@ -1176,8 +1179,9 @@ try {
           "the clock waits while the card is open",
         );
         assert.ok(
-          game.includes("Drag a crate") && game.includes("same picture"),
-          "plain words, as the (i) says",
+          !/InfoTip/.test(game) &&
+            readFileSync("src/game/howto/gameGuides.ts", "utf8").includes("Drag a crate to a door"),
+          "plain words in the guide, no essay in the game",
         );
       },
     );
