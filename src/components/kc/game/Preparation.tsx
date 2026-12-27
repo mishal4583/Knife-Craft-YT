@@ -450,8 +450,8 @@ export function Preparation({
   /** How the dish is cooked at the stove (cookRecipes.ts); null only for a dish the kitchen does not know. */
   const cookPlan = useMemo(() => cookRecipe(view.recipeId), [view.recipeId]);
   useEffect(() => {
-    if (cookPlan) warmStoveArt(cookPlan, kitchenOf(kitchenSkin));
-  }, [cookPlan, kitchenSkin]);
+    if (cookPlan) warmStoveArt(cookPlan, kitchenOf(kitchenSkin), landscape);
+  }, [cookPlan, kitchenSkin, landscape]);
 
   const bridgeRef = useRef<GameBridge | null>(null);
   if (!bridgeRef.current) bridgeRef.current = new GameBridge();

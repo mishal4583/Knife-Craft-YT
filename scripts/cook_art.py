@@ -1,13 +1,13 @@
-"""Shared by the stove's picture scripts (make-cook-line-art.py, make-cook-food-art.py): loading, trimming, and cutting Codex's sheets (Cook Assets/)."""
+"""Shared by the stove's picture scripts (make-cook-kitchens.py, make-cook-food-art.py, make-cook-dishes.py): loading, trimming, and cutting Codex's sheets (Cook Assets/)."""
 import os
 
-import cv2
 import numpy as np
 from PIL import Image, ImageChops, ImageFilter
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 FEST = os.path.join(ROOT, "Festival competition assets")
 CODEX = os.path.join(ROOT, "Cook Assets")
+PAINTED = os.path.join(CODEX, "painted")
 OUT = os.path.join(ROOT, "public", "cook")
 INK = (62, 40, 28)
 
@@ -126,21 +126,6 @@ def column(sheet, cols, c):
     return out
 
 
-def toon(im):
-    """The festival's look (developer 2026-12-24: "not matching to the festival and its ingredients"): the fine grain painted out, clear flat colours, brighter and more
-    saturated. What is burnt has little colour and stays dark. For pieces already near their final size."""
-    a = np.array(im)
-    rgb = cv2.cvtColor(a[:, :, :3], cv2.COLOR_RGB2BGR)
-    for _ in range(3):
-        rgb = cv2.bilateralFilter(rgb, 7, 38, 5)
-    h, s, v = [c.astype(float) for c in cv2.split(cv2.cvtColor(rgb, cv2.COLOR_BGR2HSV))]
-    lit = np.clip((v - 70) / 90, 0, 1)  # (the ink outline and what is black keep their darkness)
-    s = np.clip(s * (1 + 0.16 * lit), 0, 255)
-    v = np.clip(v + lit * (18 + 16 * (v / 255)) , 0, 255)
-    rgb = cv2.cvtColor(cv2.merge([c.astype("uint8") for c in (h, s, v)]), cv2.COLOR_HSV2RGB)
-    return Image.fromarray(np.dstack([rgb, a[:, :, 3]]), "RGBA")
-
-
 def lay(looks, cell, turns):
     """`looks`: a list of looks, each a list of stages. One picture: a row a stage, a column a look in each of the `turns` (angle, mirrored)."""
     n = len(looks[0])
@@ -151,12 +136,7 @@ def lay(looks, cell, turns):
                 p = one.transpose(Image.FLIP_LEFT_RIGHT) if flip else one
                 if angle:
                     p = trim(p.rotate(angle, Image.BICUBIC, expand=True))
-                p = toon(fit(p, cell[0] - 4, cell[1] - 4))
+                p = fit(p, cell[0] - 4, cell[1] - 4)
                 x = (a * len(turns) + t) * cell[0]
                 out.alpha_composite(p, (x + (cell[0] - p.width) // 2, r * cell[1] + (cell[1] - p.height) // 2))
     return out
-
-
-def cells(sheet, cols, picks, cell, turns):
-    """Columns `picks` of a 4-row Codex sheet, each in the `turns`."""
-    return lay([column(sheet, cols, c) for c in picks], cell, turns)

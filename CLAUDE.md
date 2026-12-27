@@ -343,7 +343,9 @@ Release zip: the CONTENTS of `dist/` →
   - The FINALE (frozen copy) plays at L56 (right after the GRAND SERVICE
     milestone, the midpoint); THE LAST PAGE plays at L91 (mask bit 2048).
 - **Cooking (RULE CHANGE, developer 2026-12-24):** the six cooking films are gone; after the last cut the player cooks every dish at the stove (`components/kc/cooking/`, rules `game/cooking/`;
-  REFERENCE "The stove"). It never changes the knife grade, pay or stock, never blocks (burnt food only costs time), always says the next step, and guests wait meanwhile. A new dish needs a method and its foods (`cook-line-qa`).
+  REFERENCE "The stove"). It never changes the knife grade, pay or stock, never blocks (burnt food only costs time), always says the next step, and guests wait meanwhile. A new dish needs a method, its foods and its line in `dishPantry.ts` (`cook-line-qa`).
+  **Real recipes (RULE CHANGE, developer 2026-12-28):** every dish is cooked with what the real one has: besides what is cut, the free basics of `game/cooking/dishPantry.ts` (butter, pepper, vinegar, fish sauce, herbs …), never bought, never sold, never moving pay or stock; at most 8 steps.
+  **Painted, not cartoon (RULE CHANGE, developer 2026-12-26):** the stove is the painted kitchen of the player's own tier (six), food looks as it was cut, and the full plate becomes the served dish's own painting.
   **Meat (RULE CHANGE, developer 2026-12-25):** as the real recipe does it. Cooked whole (grill, pan-fried salmon): the player cuts everything else, cooks, then cuts the COOKED meat. Cut first (stir-fry, curry, sashimi):
   the stove shows it in the pieces it was cut into. Meat is never whole at the stove after it was cut (`cook-line-qa` M).
 - **Clips:** the only bundled video is the oven's bread film (`OvenStep.tsx`, `src/assets/video/oven-bread.*`,

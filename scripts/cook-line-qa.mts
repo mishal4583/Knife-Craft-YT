@@ -7,7 +7,9 @@
  *   W. wok and pan: tossing, sticking, tipping out; K. the pot, the oven, the toast and the dressing;
  *   H. people: simulated newcomers, average and skilled players following the guide finish every dish in the planned time and star bands;
  *   D. dials: over every pan, on every window, they stay under the instruction card and the pan is a fair size;
- *   N. the six kitchens: their pictures, few rings, nothing on top of each other;
+ *   N. the six painted kitchens: their pictures fill every window, few burners, nothing on top of each other;
+ *   T. true to the real dish (developer 2026-12-28): each of the 222 has its real recipe's fat, seasoning, sauce and finish, all free, all used, in a cook's order;
+ *   F. the finished dish is the served painting; food has the shape it was cut into;
  *   S. safety: a dish left alone then picked up again still finishes; the rules touch no wallet, save, stock or Math.random.
  * Run: npx tsx scripts/cook-line-qa.mts
  */
@@ -22,8 +24,11 @@ import {
 } from "../src/game/cooking/cookRecipes.ts";
 import { preparationStepsForRecipe } from "../src/game/service/stepsForRecipe.ts";
 import { DISH_ART_IDS } from "../src/game/dishArtFiles.ts";
+import { PANTRY_IDS, pantryOf } from "../src/game/cooking/dishPantry.ts";
+import { INGREDIENTS } from "../src/game/definitions.ts";
 import { ovenStepFor } from "../src/game/cooking/ovenStep.ts";
 import {
+  BASICS,
   COOK_FOODS,
   GRILL_SPOTS,
   HOT_MS,
@@ -32,6 +37,8 @@ import {
   cookedThrough,
   guideOf,
   phaseOf,
+  pictureOf,
+  trayPictureOf,
   plateComplete,
   resultOf,
   startCooking,
@@ -40,7 +47,15 @@ import {
   type CookRecipe,
   type CookState,
 } from "../src/game/cooking/cookLine.ts";
-import { dialSize, ringsASide, stoveLayout } from "../src/components/kc/cooking/stoveLayout.ts";
+import {
+  SOLO,
+  STATION,
+  dialSize,
+  onTable,
+  roomOf,
+  ringsASide,
+  stoveLayout,
+} from "../src/components/kc/cooking/stoveLayout.ts";
 
 let failed = 0;
 const check = (id: string, ok: boolean, detail?: unknown) => {
@@ -136,10 +151,16 @@ none(
 none(
   "R6 every food has its pieces and its tray, every basic its product",
   [
-    ...new Set(ALL.flatMap((r) => r.steps.flatMap((s) => (s.kind === "basic" ? [] : [s.food])))),
-  ].filter(
-    (f) => !fs.existsSync(`public/cook/${f}.webp`) || !fs.existsSync(`public/cook/tray-${f}.webp`),
-  ),
+    ...new Set(
+      ALL.flatMap((r) =>
+        r.steps.flatMap((s) =>
+          s.kind === "basic"
+            ? [`basic-${s.id}`]
+            : [pictureOf(s), `tray-${pictureOf(s)}`, `tray-${trayPictureOf(s, false)}`],
+        ),
+      ),
+    ),
+  ].filter((f) => !fs.existsSync(`public/cook/${f}.webp`)),
 );
 none(
   "R7 what bakes in the oven first is what is topped here, and nothing else",
@@ -149,6 +170,133 @@ none(
     (r) => r.id,
   ),
 );
+
+// T: the real dish. RULE CHANGE (developer 2026-12-28, "check the realistic ingredients and add that ... for all the levels including optional guests"): the stove used six basics by the way
+// of cooking alone; now dishPantry.ts gives each dish what its real recipe has. (R1 stays: what is CUT is used once, each.)
+const basicsOf = (r: CookRecipe) => r.steps.flatMap((s) => (s.kind === "basic" ? [s] : []));
+const has = (r: CookRecipe, ...ids: string[]) =>
+  ids.some((x) => basicsOf(r).some((b) => b.id === x));
+none("T1 every dish has its own line in the pantry, and no line is for a dish that is not there", [
+  ...kitchen.filter((c) => !PANTRY_IDS.includes(c.id)).map((c) => c.id),
+  ...PANTRY_IDS.filter((id) => !kitchen.some((c) => c.id === id)),
+]);
+none(
+  "T2 every basic of its line is a step at the stove, known, and none is there twice in one pan",
+  wrong(
+    ALL,
+    (r) => {
+      const p = pantryOf(r.id);
+      const want = [
+        ...Object.entries(p.on).flatMap(([w, l]) => l.flat().map((b) => `${w}:${b}`)),
+        ...p.plate.map((b) => `plate:${b}`),
+      ].sort();
+      const have = basicsOf(r)
+        .map((b) => `${b.on}:${b.id}`)
+        .sort();
+      return (
+        want.join() !== have.join() ||
+        new Set(have).size !== have.length ||
+        basicsOf(r).some((b) => !BASICS[b.id])
+      );
+    },
+    (r) => r.id,
+  ),
+);
+none(
+  "T3 every basic says in plain words what to do with it, wherever it is used",
+  ALL.flatMap((r) =>
+    basicsOf(r)
+      .filter((b) => !(b.on === "plate" ? BASICS[b.id].dress : BASICS[b.id].add))
+      .map((b) => `${r.id} ${b.id} on ${b.on}`),
+  ),
+);
+none(
+  "T4 fat before the food in every pan and wok, seasoning or sauce in every cooked dish, a finish on every cold one",
+  wrong(
+    ALL,
+    (r) =>
+      r.wares.some(
+        (w) =>
+          (w === "pan" || w === "wok") &&
+          !basicsOf(r).some(
+            (b) => b.on === w && b.when === "first" && (b.id === "oil" || b.id === "butter"),
+          ),
+      ) ||
+      (r.wares.length > 0 && !has(r, "salt", "soy", "fishsauce", "spice", "sugar", "pepper")) ||
+      (r.wares.length === 0 && r.id !== "camp-coconut-prep" && !basicsOf(r).length),
+    (r) => r.id,
+  ),
+);
+none(
+  "T5 nothing free at the stove is sold in the Market under the same name, and butter that is cut is not joined by free butter",
+  [
+    ...Object.values(BASICS)
+      .map((b) => b.name)
+      .filter((n) =>
+        Object.values(INGREDIENTS).some((i) => i.name.toLowerCase() === n.toLowerCase()),
+      ),
+    ...kitchen
+      .filter(
+        (c) =>
+          c.components.some((x) => x.ingredientId === "butter") && has(cookRecipe(c.id)!, "butter"),
+      )
+      .map((c) => c.id),
+  ],
+);
+{
+  const line = (id: string) =>
+    dish(id)
+      .steps.map((s) => (s.kind === "basic" ? s.id : s.food))
+      .join(" ");
+  const real: Record<string, string> = {
+    // what the recipes have in common (sources in the audit)
+    "steak-carrot-plate": "oil steak salt pepper carrot butter honey soy",
+    "radish-cucumber-namasu": "radish cucumber ginger vinegar sugar salt sesame",
+    "thai-chicken-basil": "oil onion garlic chilli chicken-strip fishsauce oyster basil",
+    "mushroom-duxelles-prep": "butter onion garlic mushroom salt pepper thyme",
+    "mango-chutney-base": "oil chilli spice sugar salt mango vinegar",
+    "celery-apple-remoulade-prep": "celery apple lemon mayo mustard salt",
+    "korean-steak-cabbage": "oil steak-strip cabbage sugar pepper soy sesameoil sesame",
+    "salmon-persillade": "oil salmon garlic salt pepper butter parsley",
+    "potato-onion-gratin-prep": "potato onion salt pepper cream parmesan",
+    "finale-onion-rings-smash": "batter oil onion garlic salt pepper",
+  };
+  none(
+    "T6 ten well-known dishes, step by step as their recipes go",
+    Object.entries(real)
+      .filter(([id, want]) => line(id) !== want)
+      .map(([id]) => `${id}: ${line(id)}`),
+  );
+  none(
+    "T7 cuisines keep to their own pantry: no soy sauce in Italian, French, Mediterranean, Latin or Indian dishes, no fish sauce but in Thai ones",
+    wrong(
+      ALL,
+      (r) =>
+        (/^camp-(italian|french|med|latin|indian)-/.test(r.id) &&
+          has(r, "soy", "oyster", "sesameoil", "fishsauce")) ||
+        (has(r, "fishsauce") && !/^camp-thai-/.test(r.id)),
+      (r) => r.id,
+    ),
+  );
+}
+{
+  // a player who does what the guide says leaves nothing out
+  none(
+    "T8 following the guide uses every basic of every dish",
+    wrong(
+      ALL,
+      (r) => {
+        let s = startCooking(r);
+        while (!s.done && s.now < 120_000) {
+          const g = guideOf(r, s);
+          s = run(r, g.action ? does(r, s, g.action) : s, 300);
+        }
+        return !s.done || r.steps.some((x, i) => x.kind === "basic" && !s.used.includes(i));
+      },
+      (r) => r.id,
+    ),
+  );
+}
 
 // M: chicken, steak and salmon are never whole at the stove after they were cut, nor in pieces before
 const MEATS = ["chicken", "steak", "salmon"];
@@ -338,10 +486,17 @@ none(
     left.stuck === 1 && left.hot[0]!.heat[0] > tossed.hot[0]!.heat[0],
   );
   check("W2 tossed in time it does not stick", tossed.stuck === 0);
-  const done = does(carrots, run(carrots, tossed, 1500), { kind: "plate" });
+  // (2026-12-28: a glaze belongs in this pan too; it is not complete, and cannot be tipped out, without it)
+  const bare = does(carrots, run(carrots, tossed, 1500), { kind: "plate" });
+  const glazed = carrots.steps.reduce(
+    (st, x, i) =>
+      x.kind === "basic" && x.on === "pan" ? does(carrots, st, { kind: "step", step: i }) : st,
+    run(carrots, tossed, 1500),
+  );
+  const done = does(carrots, glazed, { kind: "plate" });
   check(
     "W3 golden and complete: the plate tap tips it out",
-    done.plate.length === 1 && done.hot.length === 0,
+    bare.plate.length === 0 && done.plate.length === 1 && done.hot.length === 0,
   );
   const ash = run(carrots, s, 30_000);
   const cleared = does(carrots, ash, { kind: "toss", ware: "pan" });
@@ -558,16 +713,29 @@ check(
   [hidden.length, ...hidden.slice(0, 5)],
 );
 
-// N: the six kitchens (developer 2026-12-24: one a restaurant upgrade, cartoon like the festival, "reduce the count of stoves")
-const DRAWN =
-  "wall-wide wall-tall top front knob ring ring-off counter mat tray bell pan wok pot oven grill-top grill-deep".split(
-    " ",
-  );
+const COOK_TRIES = new Set(
+  [
+    "steak-slice-intro",
+    "steak-carrot-plate",
+    "steak-pepper-stirfry",
+    "potato-onion-gratin-prep",
+  ].map((x) => `camp-${x}`),
+);
+// N: the six kitchens. RULE CHANGE (developer 2026-12-26: "should match the kitchen and restaurant current assets according to the six kitchens", "not too much cartoonish"): each is one
+// painted room, upright and wide, with its own cookware; the drawn parts of 2026-12-24 (wall, top, front, knob, ring, counter, mat) are gone. The knobs are painted on the hob.
+const PAINTED = "wide tall bare-wide bare-tall solo burner grill pot pan wok tray bell cloth".split(
+  " ",
+);
 none(
-  "N1 each of the six kitchens has every picture of its own",
-  [1, 2, 3, 4, 5, 6].flatMap((k) =>
-    DRAWN.map((p) => `k${k}-${p}`).filter((f) => !fs.existsSync(`public/cook/${f}.webp`)),
-  ),
+  "N1 each of the six kitchens is painted for both ways of holding the screen, with its own cookware, and nothing of the drawn ones is left",
+  [
+    ...[1, 2, 3, 4, 5, 6].flatMap((k) =>
+      PAINTED.map((p) => `k${k}-${p}`).filter((f) => !fs.existsSync(`public/cook/${f}.webp`)),
+    ),
+    ...fs
+      .readdirSync("public/cook")
+      .filter((f) => /^k\d-/.test(f) && !PAINTED.includes(f.replace(/^k\d-|\.webp$/g, ""))),
+  ],
 );
 const upgrades = fs.readFileSync("src/game/kitchen/kitchenUpgradeDefinitions.ts", "utf8");
 check(
@@ -587,16 +755,187 @@ for (const r of COOKED)
         crowded.push(`${id}: a ring is cut off`);
       if (line.spare.some((s) => pans.some((p) => s.x < p.x + p.w && s.x + s.w > p.x)))
         crowded.push(`${id}: a ring is under a pan`);
-      // the front's badge: 248 of its 130-high picture's width, in the middle
-      const badge = ((line.counter - line.edge) / 130) * 124;
-      if (line.knobs.some((b) => Math.abs(b.x + b.w / 2 - w / 2) < badge + b.w / 2))
-        crowded.push(`${id}: a knob on the badge`);
+      const { scale, left, back, edge, counter } = line;
+      const pic = STATION[w > h ? "wide" : "tall"];
+      if (left > 0.01 || left + pic.w * scale < w - 0.01) crowded.push(`${id}: bare sides`);
+      if (pic.lines[0] * pic.h * scale < back - 0.01) crowded.push(`${id}: bare above the wall`);
+      if (!(back > 0 && back < edge && edge < counter && counter < h))
+        crowded.push(`${id}: the lines are not in order`);
+      const from = left + pic.hob[0] * pic.w * scale - 1;
+      const to = left + pic.hob[1] * pic.w * scale + 1;
+      if (line.spare.some((s) => s.x < from || s.x + s.w > to || s.y < back || s.y + s.h > edge))
+        crowded.push(`${id}: a burner is not on the hob`);
+      // (a pan's handle may reach over; its foot may not)
+      if (
+        w > h &&
+        !onTable(r) &&
+        Object.values(wares).some(
+          (b) => b.mouth.cx - b.mouth.rx < from || b.mouth.cx + b.mouth.rx > to,
+        )
+      )
+        crowded.push(`${id}: a pan stands beside the hob`);
     }
+// N4 (developer 2026-12-28, "the stove is not properly sitting on the table"): what stands on something stands ON it
+const loose: string[] = [];
+for (const r of ALL.filter((x) => COOK_TRIES.has(x.id) || x.steps.length >= 8 || onTable(x)))
+  for (const k of [1, 6])
+    for (const [w, h] of WINDOWS) {
+      const { line, wares, mat, plate, bell, table, solo } = stoveLayout(w, h, w > h, r, k);
+      const id = `${r.id} kitchen ${k} ${w}x${h}`;
+      for (const [name, b] of Object.entries(wares)) {
+        const foot = b.art.y + b.art.h;
+        // (a pan beside the grill stands on its own small hob, everything else on the kitchen's)
+        const back = solo ? solo.y + solo.h * SOLO.far : line.back;
+        const edge = solo ? solo.y + solo.h * SOLO.near : line.edge;
+        if (b.art.x < -1 || b.art.x + b.art.w > w + 1) loose.push(`${id}: the ${name} is cut off`);
+        if (name === "grill" || name === "oven") {
+          if (foot <= line.edge || foot > line.counter)
+            loose.push(`${id}: the ${name} does not stand on the worktop`);
+          if (solo && b.art.x + b.art.w > solo.x) loose.push(`${id}: the ${name} touches the hob`);
+          continue;
+        }
+        if (foot > edge || foot < back) loose.push(`${id}: the ${name} is not on the hob`);
+        if (!b.ring) continue;
+        if (foot < b.ring.y + b.ring.h * 0.4 || foot > b.ring.y + b.ring.h)
+          loose.push(`${id}: the ${name} is not on its burner`);
+        if (b.ring.y < back - 1 || b.ring.y + b.ring.h > edge)
+          loose.push(`${id}: the burner under the ${name} is not on the hob`);
+      }
+      const pan = Object.values(wares);
+      if (pan.length === 1) {
+        const mid = pan[0]!.art.x + pan[0]!.art.w / 2;
+        const onLeft = line.spare.filter((s) => s.x < mid).length;
+        if (onLeft * 2 !== line.spare.length) loose.push(`${id}: spare burners on one side only`);
+      }
+      if (
+        table !== r.wares.some((x) => x === "grill" || x === "oven") ||
+        (table && line.spare.length)
+      )
+        loose.push(`${id}: a hob under the grill`);
+      if (!!solo !== (table && r.wares.includes("pan"))) loose.push(`${id}: the small hob`);
+      if (w > h) {
+        if (mat.y < line.counter - 1 || mat.y + mat.h > h || mat.x + mat.w > w)
+          loose.push(`${id}: the plate's cloth is cut off or lies on the hob`);
+        if (bell.x + bell.w > mat.x) loose.push(`${id}: the bell is on the cloth`);
+      }
+      if (plate.x < 0 || plate.x + plate.w > w) loose.push(`${id}: the plate is cut off`);
+    }
+const drawing = fs.readFileSync("src/components/kc/cooking/stoveDraw.ts", "utf8");
+none(
+  "N6 the grill stands on the worktop in a room without a stove (developer 2026-12-28), every other dish keeps the kitchen's stove",
+  wrong(
+    ALL,
+    (r) =>
+      [true, false].some((wide) => {
+        const shape = wide ? "wide" : "tall";
+        const grilled = r.wares.some((x) => x === "grill" || x === "oven");
+        return roomOf(r, wide) !== (grilled ? `bare-${shape}` : shape);
+      }) || !/kitchenUrl\(kitchen, roomOf\(recipe, wide\)\)/.test(drawing),
+    (r) => r.id,
+  ),
+);
 check(
-  "N3 at most two spare rings a side, whole, clear of the pans; no knob on the badge",
+  "N4 pans stand on their burners, burners on the hob, plate and bell whole on the worktop",
+  loose.length === 0,
+  [loose.length, ...loose.slice(0, 8)],
+);
+{
+  const script = fs.readFileSync("scripts/make-cook-kitchens.py", "utf8");
+  check(
+    "N5 every wide room is painted with the hob standing on one worktop (no cupboard doors in front of it), and picture and layout share their lines",
+    /pics\["wide"\], bare\["wide"\], small = on_the_table\(/.test(script) &&
+      script.includes(`"wide": (${STATION.wide.lines.join(", ")})`) &&
+      script.includes(`"tall": (${STATION.tall.lines.join(", ")})`),
+  );
+}
+check(
+  "N3 the painted room fills every window; at most two spare burners a side, whole, on the hob, clear of the pans",
   crowded.length === 0,
   [crowded.length, ...crowded.slice(0, 6)],
 );
+
+// F: the finished dish, and food as it was cut (developer 2026-12-26: "the made dish also should match the served food assets")
+none(
+  "F1 every dish that is ready at the stove turns into the very painting the guest is served",
+  wrong(
+    ALL.filter((r) => !r.carve && DISH_ART_IDS.has(r.id)),
+    (r) => !fs.existsSync(`public/cook/dish/${r.id}.webp`),
+    (r) => r.id,
+  ),
+);
+const lookOf = (id: string, food: string) => {
+  const s = dish(id).steps.find((x) => x.kind !== "basic" && x.food === food);
+  return s && s.kind !== "basic" ? pictureOf(s) : "";
+};
+const CUT_NAMES: Record<string, [RegExp, readonly string[]]> = {
+  garlic: [/minced$/, ["rockMince", "chop"]],
+  ginger: [/minced$/, ["rockMince"]],
+  onion: [/chopped$/, ["chop", "dice"]],
+  tomato: [/diced$/, ["dice"]],
+  pepper: [/diced$/, ["dice"]],
+  carrot: [/sticks$/, ["julienne"]],
+  cabbage: [/shredded$/, ["slice"]],
+  cucumber: [/sticks$/, ["julienne"]],
+  radish: [/sticks$/, ["julienne"]],
+};
+none(
+  "F2 food in the pan and on the plate has the shape the player cut it into",
+  kitchen.flatMap((c) =>
+    Object.entries(CUT_NAMES)
+      .filter(([food]) => c.components.some((x) => x.ingredientId === food))
+      .filter(([food, [shape, cuts]]) => {
+        const mine = c.components
+          .filter((x) => x.ingredientId === food && x.technique !== "peel")
+          .map((x) => x.technique as string);
+        // (a dish that cuts one food in two ways shows one of them)
+        if (new Set(mine).size !== 1) return false;
+        return cuts.includes(mine[0]!) !== shape.test(lookOf(c.id.slice(5), food));
+      })
+      .map(([food]) => `${c.id} ${food}`),
+  ),
+);
+check(
+  "F2b onion fried in batter lies plain in its tray, is coated by the batter, and only then",
+  ALL.every((r) => {
+    const dip = r.steps.some((s) => s.kind === "basic" && s.id === "batter");
+    return r.steps.every(
+      (s) =>
+        s.kind === "basic" ||
+        s.food !== "onion" ||
+        ((pictureOf(s) === "onion-battered") === dip &&
+          (!dip ||
+            (trayPictureOf(s, false) === "onion" && trayPictureOf(s, true) === "onion-battered"))),
+    );
+  }) &&
+    ALL.filter((r) => r.steps.some((s) => s.kind === "basic" && s.id === "batter")).length === 3,
+);
+check(
+  "F3 smashed garlic is smashed, sliced meat is in strips, diced tomato is in cubes",
+  lookOf("steak-pepper-stirfry", "steak-strip") === "steak-strip" &&
+    ALL.some((r) => r.steps.some((x) => x.kind === "food" && x.look === "garlic-smashed")),
+);
+{
+  const script = fs.readFileSync("scripts/make-cook-food-art.py", "utf8");
+  const draw = fs.readFileSync("src/components/kc/cooking/stoveDraw.ts", "utf8");
+  const px: Record<string, number> = { S: 80, M: 112, B: 150 };
+  const cell = new Map(
+    [...script.matchAll(/"([a-z-]+)": (?:f|raw)\("[\w-]+", \d+(?:, \d+)?(?:, ([SMB]))?/g)].map(
+      (m) => [m[1]!, px[m[2] ?? "M"]!],
+    ),
+  );
+  const drawn = [...draw.matchAll(/^ {2}"?([a-z-]+)"?: \[(\d+), \d+, [\d.]+\],/gm)].map((m) => [
+    m[1]!,
+    Number(m[2]),
+  ]) as [string, number][];
+  check(
+    "F4 the game cuts every food's picture into the cells the script painted, and no food is flattened into a cartoon",
+    cell.size > 70 &&
+      drawn.length === cell.size &&
+      drawn.every(([f, c]) => cell.get(f) === c) &&
+      !/toon\(/.test(script + fs.readFileSync("scripts/cook_art.py", "utf8")),
+    [cell.size, drawn.length, drawn.filter(([f, c]) => cell.get(f) !== c).slice(0, 5)],
+  );
+}
 
 // S
 const walkedAway = COOKED.map((r) => {

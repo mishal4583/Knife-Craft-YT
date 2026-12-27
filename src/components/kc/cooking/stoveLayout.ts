@@ -5,24 +5,27 @@ type Oval = { cx: number; cy: number; rx: number; ry: number };
 export type WareBox = {
   /** The grill, pan or wok picture. */
   art: Box;
-  /** The gas ring it stands on (the grill is built into the range and has its own fire). */
+  /** The burner it stands on (the grill has its own coals, the oven its own heat). */
   ring: Box | null;
   /** Where a heap of food lies. */
   bed: Oval;
   /** The inside of the pan: food is clipped to it. */
   mouth: Oval;
-  /** The grill's deeper picture, for a narrow place. */
-  deep: boolean;
 };
-/** The cooking line, back to front: the wall, the range's worktop, its front with the knobs, the counter. */
+/**
+ * The cooking line, back to front: the wall, the hob's flat top, its front with the knobs, the counter. They are the lines of the kitchen's painted picture
+ * (scripts/make-cook-kitchens.py LINES), which is stretched a little between them to fit the window.
+ */
 export type Line = {
-  /** The worktop's far edge and near edge; then the range's front down to the counter. */
+  /** The hob's far edge and near edge; then its front, down to its foot on the worktop. */
   back: number;
   edge: number;
   counter: number;
-  /** The unlit rings beside the one in use: one or two a side, never a row of them (developer 2026-12-24, "reduce the count of stoves"). */
+  /** The painted picture: how much it is scaled across, and where its left side is. */
+  scale: number;
+  left: number;
+  /** The unlit burners beside the one in use: one or two a side, never a row of them (developer 2026-12-24, "reduce the count of stoves"). */
   spare: Box[];
-  knobs: Box[];
 };
 export type StoveLayout = {
   guide: Box;
@@ -33,18 +36,43 @@ export type StoveLayout = {
   /** The cloth under the plate. */
   mat: Box;
   line: Line;
+  /** The grill and the oven stand on the worktop itself, with no hob in the room (developer 2026-12-28: "when grill is needed remove the stove"). */
+  table: boolean;
+  /** Beside the grill, a dish that needs a pan too has a small hob with one burner. */
+  solo: Box | null;
 };
+
+/** Does this dish cook on the worktop (grill, oven), not on the kitchen's hob? */
+export const onTable = (recipe: CookRecipe): boolean =>
+  recipe.wares.some((w) => w === "grill" || w === "oven");
+/** The painted room a dish is cooked in (public/cook/k<n>-...): with the kitchen's hob, or without it for the grill. */
+export const roomOf = (recipe: CookRecipe, wide: boolean) =>
+  `${onTable(recipe) ? "bare-" : ""}${wide ? "wide" : "tall"}` as const;
+/** The small hob's picture (public/cook/k<n>-solo.webp): its shape, and its far edge, near edge and foot (scripts/make-cook-kitchens.py SOLO). */
+export const SOLO = { ratio: 300 / 640, far: 0.03, near: 0.56, foot: 0.95 } as const;
+
+/** The kitchens' pictures (public/cook/k<n>-wide, -tall): their size, their three lines (parts of the height), and how much of the width is hob. */
+export const STATION = {
+  wide: { w: 2200, h: 990, lines: [0.556, 0.688, 0.8], hob: [0.245, 0.775] },
+  tall: { w: 1080, h: 2340, lines: [0.426, 0.545, 0.61], hob: [0, 1] },
+} as const;
+/** The finished dish's picture (scripts/make-cook-dishes.py): its size and where the plate's rim is in it. */
+export const DISH = { w: 460, h: 400, cx: 230, cy: 226, rx: 214, ry: 158 } as const;
+const PLATE_RATIO = DISH.ry / DISH.rx;
+/** The cloth round the plate: how far it shows at each side and at the top, and its height (parts of the plate). */
+const MAT = { side: 0.16, top: 0.06, h: 1.2 } as const;
 
 /** Each picture's shape and where its inside is (parts of the picture, measured on public/cook). */
 const ART: Record<WareId, { ratio: number; bed: number[]; mouth: number[] }> = {
-  grill: { ratio: 434 / 760, bed: [0.5, 0.5, 0.32, 0.3], mouth: [0.5, 0.5, 0.5, 0.5] },
-  pan: { ratio: 385 / 640, bed: [0.405, 0.565, 0.25, 0.2], mouth: [0.403, 0.475, 0.375, 0.39] },
-  wok: { ratio: 358 / 620, bed: [0.5, 0.63, 0.225, 0.17], mouth: [0.497, 0.44, 0.375, 0.42] },
-  pot: { ratio: 472 / 620, bed: [0.5, 0.53, 0.24, 0.1], mouth: [0.5, 0.34, 0.375, 0.325] },
-  oven: { ratio: 452 / 640, bed: [0.5, 0.6, 0.28, 0.19], mouth: [0.5, 0.59, 0.5, 0.4] },
+  grill: { ratio: 460 / 720, bed: [0.5, 0.3, 0.32, 0.22], mouth: [0.5, 0.3, 0.36, 0.27] },
+  pan: { ratio: 382 / 640, bed: [0.355, 0.57, 0.235, 0.155], mouth: [0.355, 0.51, 0.33, 0.285] },
+  wok: { ratio: 340 / 620, bed: [0.5, 0.41, 0.25, 0.13], mouth: [0.5, 0.355, 0.4, 0.325] },
+  pot: { ratio: 392 / 620, bed: [0.5, 0.4, 0.25, 0.09], mouth: [0.5, 0.3, 0.365, 0.275] },
+  oven: { ratio: 470 / 640, bed: [0.43, 0.6, 0.19, 0.05], mouth: [0.43, 0.52, 0.3, 0.25] },
 };
-const DEEP_RATIO = 631 / 760;
-const RING_RATIO = 334 / 578;
+const BURNER_RATIO = 250 / 520;
+/** The flattest a burner may lie. */
+const FLAT = 0.36;
 /** Room over a pan for its dials: part of the pan's width, and never less than the smallest dial is high. */
 const DIALS = 0.13;
 const DIALS_MIN = 34;
@@ -67,45 +95,95 @@ function station(
   top: number,
   back: number,
   edge: number,
+  wide: boolean,
 ): WareBox {
   const { ratio, bed, mouth } = ART[ware];
   const depth = edge - back;
-  if (ware === "grill") {
-    const deep = depth / w > 0.68;
-    const r = deep ? DEEP_RATIO : ratio;
-    const gw = Math.min(w, (depth * 0.94) / r);
-    const art = { x: x + (w - gw) / 2, y: back + (depth - gw * r) / 2, w: gw, h: gw * r };
-    return { art, ring: null, bed: inside(art, bed), mouth: inside(art, mouth), deep };
-  }
-  const base = edge - depth * (ware === "wok" ? 0.33 : ware === "oven" ? 0.05 : 0.28);
-  const pw = Math.min(w, (base - top) / (ratio + DIALS), (base - top - DIALS_MIN) / ratio);
+  const box = !(ware === "pan" || ware === "wok" || ware === "pot");
+  const base = edge - depth * (box ? 0.08 : wide ? 0.3 : 0.22);
+  // (the grill's dials lie on its food, every other one's over it)
+  const pw =
+    ware === "grill"
+      ? Math.min(w, (base - top) / ratio)
+      : Math.min(w, (base - top) / (ratio + DIALS), (base - top - DIALS_MIN) / ratio);
   const art = { x: x + (w - pw) / 2, y: base - pw * ratio, w: pw, h: pw * ratio };
-  if (ware === "oven")
-    return { art, ring: null, bed: inside(art, bed), mouth: inside(art, mouth), deep: false };
-  const rw = pw * (ware === "wok" ? 0.6 : 0.74);
-  const rh = rw * RING_RATIO;
+  const place = { art, bed: inside(art, bed), mouth: inside(art, mouth) };
+  if (box) return { ...place, ring: null };
+  // the burner shows all round the pan's foot; on a shallow hob it lies flatter
+  const rw = Math.min(pw * (ware === "wok" ? 0.62 : 0.76), (depth * 0.88) / FLAT);
+  const rh = Math.min(rw * BURNER_RATIO, depth * 0.88);
   const cx = art.x + art.w * mouth[0]!;
-  const ring = { x: cx - rw / 2, y: Math.min(base - rh * 0.48, edge - rh - 5), w: rw, h: rh };
-  return { art, ring, bed: inside(art, bed), mouth: inside(art, mouth), deep: false };
+  const y = Math.min(base - rh * 0.6, edge - rh - depth * 0.04);
+  return { ...place, ring: { x: cx - rw / 2, y, w: rw, h: rh } };
 }
 
-/** The unlit rings, `each` a side, spread evenly over the worktop left and right of the pans; none where there is no room for a whole one. */
-function spareRings(W: number, taken: Box[], back: number, edge: number, each: number): Box[] {
+/** The grill or the oven, `w` wide at most, its feet on the worktop at `foot`. */
+function standing(
+  ware: "grill" | "oven",
+  x: number,
+  w: number,
+  top: number,
+  foot: number,
+): WareBox {
+  const { ratio, bed, mouth } = ART[ware];
+  const most =
+    ware === "grill"
+      ? (foot - top - 8) / ratio
+      : Math.min((foot - top) / (ratio + DIALS), (foot - top - DIALS_MIN) / ratio);
+  const aw = Math.min(w, most);
+  const art = { x: x + (w - aw) / 2, y: foot - aw * ratio, w: aw, h: aw * ratio };
+  return { art, bed: inside(art, bed), mouth: inside(art, mouth), ring: null };
+}
+
+/** The pan on its small hob: together `SOLO_PAN` pans wide (the hob reaches out a little on the left, the handle on the right). */
+const SOLO_PAN = 1.145;
+function panOnSolo(x: number, w: number, top: number, foot: number): { pan: WareBox; hob: Box } {
+  const { ratio, mouth } = ART.pan;
+  // hob as wide as the pan with its handle; its front and a part of its top are under the pan
+  const deep = SOLO.near - SOLO.far;
+  const under = SOLO.ratio * (SOLO.foot - SOLO.near + deep * 0.3);
+  const pw = Math.min(
+    w / SOLO_PAN,
+    (foot - top) / (ratio + DIALS + under),
+    (foot - top - DIALS_MIN) / (ratio + under),
+  );
+  const h = pw * SOLO.ratio;
+  const hob = { x: x + (w - pw * SOLO_PAN) / 2, y: foot - h * SOLO.foot, w: pw, h };
+  const back = hob.y + h * SOLO.far;
+  const edge = hob.y + h * SOLO.near;
+  return { hob, pan: station("pan", hob.x + pw * (0.5 - mouth[0]!), pw, top, back, edge, true) };
+}
+
+/** The unlit burners, `each` a side, spread evenly over the hob (`from` to `to`) left and right of the pans; none where there is no room for a whole one. */
+function spareRings(
+  hob: readonly [number, number],
+  taken: Box[],
+  back: number,
+  edge: number,
+  each: number,
+): Box[] {
   const left = Math.min(...taken.map((b) => b.x));
   const right = Math.max(...taken.map((b) => b.x + b.w));
   const depth = edge - back;
   const out: Box[] = [];
-  for (const [from, to] of [
-    [0, left],
-    [right, W],
-  ] as const) {
+  const sides = [
+    [hob[0], left],
+    [right, hob[1]],
+  ] as const;
+  // (never a tiny one squeezed in beside a pan)
+  const fits = sides.map(([from, to]) =>
+    Math.min(each, Math.floor(((to - from) * 0.86) / Math.max(90, depth * 0.76))),
+  );
+  // one pan in the middle: as many on its left as on its right
+  const same = taken.length === 1 ? Math.min(...fits) : each;
+  for (const [i, [from, to]] of sides.entries()) {
     const room = to - from;
-    const n = Math.min(each, Math.floor(room / 130));
+    const n = Math.min(same, fits[i]!);
     if (n < 1) continue;
-    const w = Math.min((room / n) * 0.8, (depth * 0.74) / RING_RATIO);
-    const h = w * RING_RATIO;
-    for (let i = 0; i < n; i++)
-      out.push({ x: from + (room * (i + 0.5)) / n - w / 2, y: edge - h - depth * 0.1, w, h });
+    const w = Math.min((room / n) * 0.86, (depth * 0.74) / FLAT, 190);
+    const h = Math.min(w * BURNER_RATIO, depth * 0.74);
+    for (let j = 0; j < n; j++)
+      out.push({ x: from + (room * (j + 0.5)) / n - w / 2, y: edge - h - depth * 0.13, w, h });
   }
   return out;
 }
@@ -125,7 +203,7 @@ export function stoveLayout(
   /** Nothing to cook: the plate is the whole job, so it is big and in the middle. */
   const cold = recipe.wares.length === 0;
   const guide = wide
-    ? { x: 84, y: 8, w: W - 168, h: 62 }
+    ? { x: W / 2 - Math.min(W - 168, 780) / 2, y: 8, w: Math.min(W - 168, 780), h: 62 }
     : { x: 10, y: small ? 58 : 66, w: W - 20, h: small ? 64 : 78 };
   const top = guide.y + guide.h + 6;
 
@@ -137,15 +215,16 @@ export function stoveLayout(
   if (wide) {
     const deep = cold ? clamp(H * 0.52, 170, 420) : clamp(H * 0.31, 118, 250);
     counter = H - deep;
-    const plateW = Math.min(W * (cold ? 0.38 : 0.22), (deep - 14) / 0.73);
+    const plateW = Math.min(W * (cold ? 0.38 : 0.22), (deep - 16) / (PLATE_RATIO * MAT.h));
     plate = {
-      x: W - plateW - 18,
-      y: counter + (deep - plateW * 0.73) / 2,
+      // (its cloth lies whole on the worktop)
+      x: W - plateW * (1 + MAT.side) - 10,
+      y: counter + (deep - plateW * PLATE_RATIO * MAT.h) / 2 + plateW * PLATE_RATIO * MAT.top,
       w: plateW,
-      h: plateW * 0.73,
+      h: plateW * PLATE_RATIO,
     };
     const bw = clamp(deep * (cold ? 0.3 : 0.5), 60, 96);
-    bell = { x: plate.x - bw - 10, y: counter + (deep - bw) / 2, w: bw, h: bw };
+    bell = { x: plate.x - plateW * MAT.side - bw - 6, y: counter + (deep - bw) / 2, w: bw, h: bw };
     const room = bell.x - 28;
     const trayW = Math.min(176, room / n);
     const trayH = Math.min(deep - 12, trayW * 0.95);
@@ -169,7 +248,7 @@ export function stoveLayout(
       h: trayH,
     }));
     const plateW = cold ? Math.min(W * 0.7, H * 0.4) : Math.min(W * 0.5, H * 0.22);
-    const plateH = plateW * 0.73;
+    const plateH = plateW * PLATE_RATIO;
     const px = cold ? Math.max(6, W * 0.42 - plateW / 2) : W * 0.44 - plateW / 2;
     plate = { x: px, y: y0 - plateH - (cold ? 26 : 8), w: plateW, h: plateH };
     const bw = clamp(plateH * 0.72, 64, 88);
@@ -182,53 +261,96 @@ export function stoveLayout(
     counter = plate.y - (cold ? 26 : 8);
   }
 
-  // the range behind it
+  // the painted kitchen behind it: its picture is as wide as the window, or wider when the wall would not reach the top; its lines follow
   const room = counter - top;
-  const edge = counter - clamp(room * 0.2, 40, 120);
-  const back =
-    edge -
-    Math.min(
-      // (a built-in grill needs a deep worktop; a pan stands up over the back, and leaves the wall to be seen)
-      room * (wide ? (recipe.wares.includes("grill") ? 0.6 : 0.46) : 0.6),
-      W * (wide ? 0.27 : 0.6),
-    );
+  const pic = STATION[wide ? "wide" : "tall"];
+  const [far, near, end] = pic.lines;
+  let scale = W / pic.w;
+  let edge = counter;
+  let back = counter;
+  for (let i = 0; i < 4; i++) {
+    edge = counter - clamp((end - near) * pic.h * scale, 34, room * (small ? 0.2 : 0.24));
+    // (a little deeper than painted: a pan needs room to stand)
+    back =
+      edge -
+      clamp((near - far) * pic.h * scale * (wide ? 1.5 : 1.25), 60, room * (wide ? 0.42 : 0.6));
+    scale = Math.max(W / pic.w, back / (far * pic.h));
+  }
+  const left = (W - pic.w * scale) / 2;
+  const hob = [
+    Math.max(4, left + pic.hob[0] * pic.w * scale),
+    Math.min(W - 4, left + pic.hob[1] * pic.w * scale),
+  ] as const;
+  const across = hob[1] - hob[0];
   const wares: StoveLayout["wares"] = {};
   const [one, two] = recipe.wares;
-  if (one && !two) {
-    const w = wide ? W * 0.5 : one === "grill" ? W - 20 : W * (one === "pot" ? 0.78 : 0.86);
-    wares[one] = station(one, (W - w) / 2, w, top, back, edge);
+  const table = onTable(recipe);
+  let solo: Box | null = null;
+  if (table) {
+    // in the hob's place, their feet where its foot was
+    const foot = edge + (counter - edge) * (wide ? 0.86 : 0.5);
+    const box = recipe.wares.includes("grill") ? "grill" : "oven";
+    if (!two) {
+      const w = wide ? Math.min(W * 0.36, 640) : W * 0.88;
+      wares[box] = standing(box, (W - w) / 2, w, top, foot);
+    } else {
+      const gap = wide ? W * 0.025 : 4;
+      const gw = wide ? W * 0.31 : (W - gap - 8) * 0.49;
+      const a = standing(box, 0, gw, top, foot);
+      const b = panOnSolo(0, wide ? W * 0.33 : (W - gap - 8) * 0.51, top, foot);
+      const bw = b.hob.w * SOLO_PAN;
+      const x = (W - a.art.w - gap - bw) / 2;
+      wares[box] = standing(box, x, a.art.w, top, foot);
+      const set = panOnSolo(x + a.art.w + gap, bw, top, foot);
+      wares.pan = set.pan;
+      solo = set.hob;
+    }
+  } else if (one && !two) {
+    const w = wide ? Math.min(W * 0.5, across * 0.72) : W * (one === "pot" ? 0.8 : 0.88);
+    wares[one] = station(one, (W - w) / 2, w, top, back, edge, wide);
   } else if (one && two) {
     if (wide) {
-      const a = station(one, 0, W * 0.4, top, back, edge);
-      const b = station(two, 0, W * 0.4, top, back, edge);
-      const gap = W * 0.03;
+      const gap = W * 0.02;
+      const each = Math.min(W * 0.4, (across - gap) / 2);
+      const a = station(one, 0, each, top, back, edge, wide);
+      const b = station(two, 0, each, top, back, edge, wide);
       const x = (W - a.art.w - gap - b.art.w) / 2;
-      wares[one] = station(one, x, a.art.w, top, back, edge);
-      wares[two] = station(two, x + a.art.w + gap, b.art.w, top, back, edge);
+      wares[one] = station(one, x, a.art.w, top, back, edge, wide);
+      wares[two] = station(two, x + a.art.w + gap, b.art.w, top, back, edge, wide);
     } else {
       // the pan's handle may reach over the edge of the screen's last few pixels, never its food
       const a = W * 0.5;
-      wares[one] = station(one, 4, a, top, back, edge);
-      wares[two] = station(two, a + 1, W - a - 5, top, back, edge);
+      wares[one] = station(one, 4, a, top, back, edge, wide);
+      wares[two] = station(two, a + 1, W - a - 5, top, back, edge, wide);
     }
   }
   const pans = Object.values(wares).map((b) => b.art);
-  const spare = pans.length
-    ? spareRings(W, pans, back, edge, wide ? ringsASide(kitchen) : 1)
-    : spareRings(W, [{ x: W / 2, y: 0, w: 0, h: 0 }], back, edge, wide ? ringsASide(kitchen) : 1);
-  const front = counter - edge;
-  const kw = front * 0.6;
-  const knobAt = (x: number): Box => ({ x: x - kw / 2, y: edge + front * 0.2, w: kw, h: kw });
-  const knobs = spare.length
-    ? spare.map((r) => knobAt(r.x + r.w / 2))
-    : [0.11, 0.89].map((u) => knobAt(W * u));
+  const spare = table
+    ? []
+    : spareRings(
+        hob,
+        pans.length ? pans : [{ x: W / 2, y: 0, w: 0, h: 0 }],
+        back,
+        edge,
+        wide ? ringsASide(kitchen) : 1,
+      );
   const mat = {
-    x: plate.x - plate.w * 0.09,
-    y: plate.y - plate.h * 0.02,
-    w: plate.w * 1.18,
-    h: plate.h * 1.08,
+    x: plate.x - plate.w * MAT.side,
+    y: plate.y - plate.h * MAT.top,
+    w: plate.w * (1 + 2 * MAT.side),
+    h: plate.h * MAT.h,
   };
-  return { guide, wares, plate, bell, trays, mat, line: { back, edge, counter, spare, knobs } };
+  return {
+    guide,
+    wares,
+    plate,
+    bell,
+    trays,
+    mat,
+    line: { back, edge, counter, scale, left, spare },
+    table,
+    solo,
+  };
 }
 
 /** The middle of a grill spot (two rows of two). */
@@ -236,7 +358,7 @@ export function grillSpot(box: WareBox, spot: number): { x: number; y: number } 
   const i = spot % GRILL_SPOTS;
   const row = Math.floor(i / 2);
   return {
-    x: box.art.x + box.art.w * (0.5 + (i % 2 ? 1 : -1) * (row ? 0.19 : 0.17)),
-    y: box.art.y + box.art.h * (row ? 0.68 : 0.34),
+    x: box.art.x + box.art.w * (0.5 + (i % 2 ? 1 : -1) * (row ? 0.175 : 0.165)),
+    y: box.art.y + box.art.h * (row ? 0.425 : 0.2),
   };
 }

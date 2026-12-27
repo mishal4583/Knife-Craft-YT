@@ -3,6 +3,7 @@
  *  C1 ?cook=1|2|3 opens the dish: one instruction, one button for every step, nothing off the screen, every button at least 48 px
  *  C2 a player doing what the instruction says cooks and serves each dish, and gets the result card with stars
  *  C3 nothing is paid, no stock moves (it is a try-out)
+ *  C8 once everything is on the plate it becomes the painting the guest is served
  *  C4 "Next dish" goes on, "Leave" and Esc go back to the Kitchen
  *  C5 a platform pause stops the cooking; C6 upright, small, tablet and landscape windows all fit
  *
@@ -121,15 +122,14 @@ const painted = () =>
       () => {
         const c = document.querySelector(".ck-room");
         const at = (x, y) => c.getContext("2d").getImageData(x * c.width, y * c.height, 1, 1).data;
-        // (the cartoon kitchens of 2026-12-24 have flat colours, so what counts is that the canvas' plain ground, #e9c88f under a soft shade, shows
-        // nowhere: wall, worktop, front and counter are each a picture, and one missing leaves a whole band of it)
+        // (the canvas' plain ground, #6b4326, shows nowhere: the painted room covers the whole window)
         const seen = new Set();
         let bare = 0;
         for (let i = 1; i < 20; i++)
           for (let j = 1; j < 20; j++) {
             const p = [...at(i / 20, j / 20)].slice(0, 3);
             seen.add(p.join());
-            if (p.join() === "233,200,143") bare += 1;
+            if (p.join() === "107,67,38") bare += 1;
           }
         return bare <= 3 && seen.size > 40;
       },
@@ -165,7 +165,11 @@ for (const dish of dishes) {
   let taps = 0;
   let shots = 0;
   let last = null;
+  let finished = "0";
+  // (the bell says where the plate goes: to the board when the meat is cut after cooking)
+  const carve = await page.$eval(q("cook-bell"), (e) => /board/.test(e.getAttribute("aria-label")));
   while (Date.now() < end) {
+    finished = await page.$eval(q("cook-game"), (e) => e.dataset.dish).catch(() => finished);
     last = await step();
     if (last === "served") break;
     if (last) taps++;
@@ -185,6 +189,16 @@ for (const dish of dishes) {
     taps,
     card,
   });
+  // (2026-12-27: the plate becomes the painting the guest is served; meat that is still to be cut stays as it was cooked)
+  const cut = await page.evaluate(
+    async (id) => (await fetch(`cook/dish/${id}.webp`)).ok,
+    card?.recipe ?? "camp-chicken-carrot-plate",
+  );
+  check(
+    `C8 dish ${dish}: ${carve ? "meat still to be cut stays on the plate" : "the plate turned into the served dish"}`,
+    cut && finished === (carve ? "0" : "1"),
+    { finished, cut, carve },
+  );
   await sleep(900);
   await shot(page, `cook-${dish}-result`);
   const after = await readSave(page);
@@ -255,7 +269,7 @@ if (parts.includes("burn")) {
 }
 if (parts.includes("sizes"))
   for (const [w, h] of sizes)
-    for (const dish of [2, 3]) {
+    for (const dish of [2, 3, 10]) {
       await open(dish, w, h);
       for (let n = 0; n < 3; n++) {
         await step();

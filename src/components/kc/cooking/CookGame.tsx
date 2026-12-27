@@ -1,7 +1,6 @@
-import { dishArtUrl } from "@/game/dishArt";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import {
-  BASIC_NAMES,
+  BASICS,
   COOK_FOODS,
   STICK_MS,
   act,
@@ -9,6 +8,8 @@ import {
   downPhase,
   guideOf,
   isBurnt,
+  isWet,
+  trayPictureOf,
   resultOf,
   startCooking,
   tick,
@@ -31,6 +32,9 @@ import {
   cookUrl,
   drawRoom,
   drawStove,
+  finishDish,
+  finishedUrl,
+  isPoured,
   kitchenUrl,
   loadStoveArt,
   newMotion,
@@ -131,7 +135,7 @@ export function CookGame({
       readyRef.current = true;
       setReady(true);
     };
-    artRef.current = loadStoveArt(recipe, kitchen, go, () => {
+    artRef.current = loadStoveArt(recipe, kitchen, wide, go, () => {
       if (alive && readyRef.current) setPictures((n) => n + 1);
     });
     // a picture that never comes must not hold the dish up
@@ -140,7 +144,7 @@ export function CookGame({
       alive = false;
       window.clearTimeout(late);
     };
-  }, [recipe, kitchen]);
+  }, [recipe, kitchen, wide]);
 
   const take = useCallback(
     (events: readonly CookEvent[], before: CookState, after: CookState) => {
@@ -155,18 +159,18 @@ export function CookGame({
             break;
           case "basic":
             m.pours.push({ id: e.id, ware: e.ware, at: m.t });
-            if (e.id === "spice") m.spiced.add(e.ware);
-            if (e.ware === "plate") m.dressed = e.id;
-            else if (e.id === "water" || e.id === "stock") m.filled = m.t;
-            else if (e.id === "oil") {
-              if (recipe.liquid === "oil") m.filled = m.t;
-              else m.oiled.add(e.ware);
-            } else if (e.id === "soy") m.sauced.add(e.ware);
-            if (e.id !== "salt" && e.id !== "spice") AudioManager.playSfx("festPour");
-            else {
-              for (const h of after.hot) if (h.on === e.ware) m.salted.set(h.id, m.t);
-              AudioManager.playSfx("sauceSpice");
-            }
+            if (e.id !== "batter")
+              m.added.set(e.ware, [...(m.added.get(e.ware) ?? []), { id: e.id, at: m.t }]);
+            // the pot fills with its water, stock or frying oil
+            if (
+              e.ware === "pot" &&
+              m.filled === null &&
+              (isWet(recipe, after, "pot") || (e.id === "oil" && recipe.liquid === "oil"))
+            )
+              m.filled = m.t;
+            if (e.ware === "grill")
+              for (const h of after.hot) if (h.on === "grill") m.salted.set(h.id, m.t);
+            AudioManager.playSfx(isPoured(e.id) ? "festPour" : "sauceSpice");
             break;
           case "flip":
             m.flips.set(e.item.id, m.t);
@@ -198,10 +202,14 @@ export function CookGame({
           case "plated": {
             const w = L.wares[e.ware];
             // drained or poured out: the pot is empty (frying oil stays in it)
-            if (e.ware === "pot" && recipe.liquid !== "oil") {
-              m.filled = null;
-              m.oiled.delete("pot");
-              m.spiced.delete("pot");
+            if (e.ware === "pot" && recipe.liquid !== "oil") m.filled = null;
+            // what was sprinkled in the pan goes onto the plate with the food
+            if (e.ware !== "grill") {
+              const loose = (m.added.get(e.ware) ?? []).filter(
+                (a) => !isPoured(a.id) && a.id !== "butter",
+              );
+              m.added.set("plate", [...(m.added.get("plate") ?? []), ...loose]);
+              m.added.delete(e.ware);
             }
             e.items.forEach((item, k) => {
               const from = !w
@@ -244,8 +252,11 @@ export function CookGame({
             break;
         }
       }
+      // everything is on the plate: it becomes the dish the guest will get
+      if (finishedUrl(recipe) && !after.done && guideOf(recipe, after).target.kind === "bell")
+        finishDish(m, L.plate, reducedMotion, recipe.wares.length > 0);
     },
-    [recipe],
+    [recipe, reducedMotion],
   );
   useEffect(() => () => window.clearTimeout(hintTimer.current), []);
 
@@ -326,6 +337,9 @@ export function CookGame({
 
   const guide = guideOf(recipe, view);
   const at = guide.target;
+  const battered = recipe.steps.some(
+    (s, i) => s.kind === "basic" && s.id === "batter" && view.used.includes(i),
+  );
   const pointAt: Box | null = !ready
     ? null
     : at.kind === "step"
@@ -359,6 +373,7 @@ export function CookGame({
       data-plate={view.plate.length}
       data-binned={view.binned}
       data-served={served ? "1" : "0"}
+      data-dish={motion.current.dish !== null ? "1" : "0"}
     >
       <canvas ref={roomRef} className="ck-canvas ck-room" aria-hidden="true" />
       <canvas ref={canvasRef} className="ck-canvas" aria-hidden="true" />
@@ -391,7 +406,7 @@ export function CookGame({
       {/* the trays and the basics */}
       {recipe.steps.map((s, i) => {
         const left = s.kind === "basic" ? (view.used.includes(i) ? 0 : 1) : (view.left[i] ?? 0);
-        const name = s.kind === "basic" ? BASIC_NAMES[s.id] : COOK_FOODS[s.food].name;
+        const name = s.kind === "basic" ? BASICS[s.id].name : COOK_FOODS[s.food].name;
         const now = at.kind === "step" && at.step === i;
         return (
           <button
@@ -410,7 +425,13 @@ export function CookGame({
             ) : (
               <span className="ck-food">
                 <img src={kitchenUrl(kitchen, "tray")} alt="" draggable={false} />
-                {left > 0 ? <img src={cookUrl(`tray-${s.food}`)} alt="" draggable={false} /> : null}
+                {left > 0 ? (
+                  <img
+                    src={cookUrl(`tray-${trayPictureOf(s, battered)}`)}
+                    alt=""
+                    draggable={false}
+                  />
+                ) : null}
               </span>
             )}
             <span className="ck-name">{name}</span>
@@ -429,8 +450,8 @@ export function CookGame({
             .filter((h) => h.on === "grill")
             .map((h) => {
               const p = grillSpot(b, h.spot);
-              const W = Math.max(56, b.art.w * (b.deep ? 0.38 : 0.32));
-              const H = Math.max(48, b.art.h * 0.33);
+              const W = Math.max(56, b.art.w * 0.33);
+              const H = Math.max(48, b.art.h * 0.26);
               const what = isBurnt(h)
                 ? "Throw away the burnt"
                 : downPhase(h) === "raw"
@@ -493,16 +514,30 @@ export function CookGame({
           aria-hidden="true"
           draggable={false}
           className="ck-hand"
-          style={{ left: pointAt.x + pointAt.w * 0.52, top: pointAt.y + pointAt.h * 0.46 }}
+          style={
+            at.kind === "step"
+              ? // (over the food in the tray: its name stays free)
+                {
+                  left: pointAt.x + pointAt.w * 0.54,
+                  top: pointAt.y + pointAt.h - 20 - Math.min(58, pointAt.h * 0.6),
+                  width: Math.min(58, pointAt.h * 0.6),
+                }
+              : { left: pointAt.x + pointAt.w * 0.52, top: pointAt.y + pointAt.h * 0.46 }
+          }
         />
       ) : null}
 
       {served ? (
         <div className="ck-served" data-testid="cook-served">
-          {dishArtUrl(recipe.id) && !recipe.carve ? (
-            <img src={dishArtUrl(recipe.id)!} alt="" className="ck-served-dish" />
+          {finishedUrl(recipe) ? (
+            <img src={finishedUrl(recipe)!} alt="" className="ck-served-dish" />
           ) : null}
           <b className="ck-served-name">{recipe.carve ? "Cooked! Now cut the meat" : name}</b>
+          {recipe.real && recipe.real.toLowerCase() !== name.toLowerCase() ? (
+            <span className="ck-served-real" data-testid="cook-real">
+              Real dish: {recipe.real}
+            </span>
+          ) : null}
         </div>
       ) : null}
     </div>
