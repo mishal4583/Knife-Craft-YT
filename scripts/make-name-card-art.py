@@ -121,7 +121,7 @@ else:
     keep = np.clip(soft * 2, 0, 1)
     room("room-tall", (im * (1 - keep) + filled * keep).astype(np.uint8), (720, 1280))
 if os.path.exists(NEW + "room-wide.png"):
-    room("room-wide", cv2.imread(NEW + "room-wide.png"), (1280, 720))
+    room("room-wide", cv2.imread(NEW + "room-wide.png"), (1600, 900))
 else:
     din = cv2.imread("public/landscape-art/true/dining-02.webp")[60:780, 320:1600]
     room("room-wide", (cv2.GaussianBlur(din, (0, 0), 9) * 0.78).astype(np.uint8), (1280, 720))

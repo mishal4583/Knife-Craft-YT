@@ -44,7 +44,7 @@
 .rnc-scene {
   position: relative;
   margin: 0 -8px;
-  aspect-ratio: 800 / 345;
+  aspect-ratio: 800 / 360;
   container-type: inline-size;
 }
 .rnc-house,
@@ -55,7 +55,7 @@
 .rnc-house {
   left: 1.5%;
   top: 0;
-  width: 65.5%;
+  width: 59%;
 }
 .rnc-house img,
 .rnc-sign img {
@@ -65,8 +65,8 @@
 }
 .rnc-sign {
   right: 1.5%;
-  top: 22%;
-  width: 40%;
+  top: 18.5%;
+  width: 38.5%;
   transform-origin: 45% 6%;
   animation: rnc-swing 0.7s ease-out both;
 }
@@ -87,9 +87,9 @@
 }
 .rnc-sign-name {
   position: absolute;
-  left: 9%;
-  right: 9%;
-  top: 46%;
+  left: 5%;
+  right: 5%;
+  top: 38.5%;
   height: 43%;
   display: flex;
   align-items: center;
@@ -97,7 +97,7 @@
   flex-direction: column;
   white-space: nowrap;
   font-family: var(--font-display);
-  font-size: calc(6.2cqw * var(--rnc-k, 1));
+  font-size: calc(6.1cqw * var(--rnc-k, 1));
   line-height: 1.02;
   color: #fff3d8;
   text-shadow:
