@@ -25,7 +25,8 @@
 }
 
 /* The painting, placed so the view shows map x 20–80 %, y 48–96 %. */
-.sf .sf-map {
+.sf .sf-map,
+.sf .sf-soft {
   position: absolute;
   left: -33.333%;
   top: -100%;
@@ -33,6 +34,33 @@
   max-width: none;
   user-select: none;
   pointer-events: none;
+}
+
+/* the tiny copy of the room, under the painting until that has loaded (diningRoomArt.ts) */
+.sf .sf-soft {
+  aspect-ratio: 2 / 3;
+  background-size: 100% 100%;
+}
+.sf[data-wide] .sf-soft {
+  aspect-ratio: auto;
+}
+/* (only on a really slow line: it comes in after a second) */
+.sf .sf-opening {
+  position: absolute;
+  padding: 8px 18px;
+  border: 2px solid #e6b866;
+  border-radius: 999px;
+  background: #3a2114;
+  color: #fff6e3;
+  font-family: var(--font-display);
+  font-size: 16px;
+  opacity: 0;
+  animation: sf-opening 200ms ease-out 1s forwards;
+}
+@keyframes sf-opening {
+  to {
+    opacity: 1;
+  }
 }
 
 /* (the soft shade round the wide room; upright it would draw the view's own box on the painting, so it is not used there) */
@@ -430,7 +458,8 @@
   /* the wide picture covers the stage by itself: its own box still clips what is drawn on it */
   overflow: hidden;
 }
-.sf[data-wide] .sf-map {
+.sf[data-wide] .sf-map,
+.sf[data-wide] .sf-soft {
   left: 0;
   top: 0;
   width: 100%;

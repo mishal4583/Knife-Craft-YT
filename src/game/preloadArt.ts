@@ -1,4 +1,9 @@
-import { cleanlinessRoomImageUrl, kitchenMapImageUrl } from "./kitchen/kitchenMapArt";
+import {
+  cleanlinessRoomImageUrl,
+  kitchenMapArtStage,
+  kitchenMapImageUrl,
+} from "./kitchen/kitchenMapArt";
+import { landscapeMapArt, landscapeSecondFloorArt } from "./landscapeArt";
 import { CLEAN_AREAS } from "./restaurant/cleanliness";
 import { dishArtUrl } from "./dishArt";
 import { COMMON_ART, GAME_ART, MAP_ART, ZONE_ART } from "./warmManifest";
@@ -96,6 +101,13 @@ export function sectionPictures(opts: {
     `${base}business/business-overview.webp`,
     ...STAFF_PORTRAITS.map((n) => `${base}business/staff-portraits/${n}.webp`),
     ...(opts.secondFloorOpen ? [`${base}restaurant-map/second-floor.webp`] : []),
+    // a wide window draws its own maps (developer 2026-12-28: only the tall ones were fetched ahead)
+    ...(typeof window !== "undefined" && window.innerWidth / window.innerHeight >= 1.3
+      ? [
+          landscapeMapArt(kitchenMapArtStage(opts.kitchenUpgradeId)),
+          ...(opts.secondFloorOpen ? [landscapeSecondFloorArt()] : []),
+        ]
+      : []),
     // the Cleaning section's three rooms, in the built kitchen's look (load audit 2026-12-17: the Restroom room took 484 KB and held its screen 840 ms)
     ...CLEAN_AREAS.map((area) => cleanlinessRoomImageUrl(area, opts.kitchenUpgradeId)),
   ];

@@ -27,7 +27,8 @@ import {
   type WaiterKind,
 } from "@/game/restaurant/serviceFloor";
 import { useLandscape } from "./layoutMode";
-import { landscapeDiningArt } from "@/game/landscapeArt";
+import { DiningRoomPicture } from "./DiningRoomPicture";
+import { diningRoomUrl, useDiningRoomReady } from "./diningRoomArt";
 import type { QualityLabel } from "@/types/game";
 import { GuestPoses } from "../restaurantMap/GuestPoses";
 import { ambientDiners } from "@/game/restaurant/ambientDiners";
@@ -128,7 +129,58 @@ function PlateFace({
   );
 }
 
-export function ServiceFloor({
+/** Leaving the order from the dining room, the same as the pause menu's way out. */
+function LeaveButton({ label, onLeave }: { label: string; onLeave: () => void }) {
+  return (
+    <button
+      type="button"
+      data-testid="floor-leave"
+      onClick={(e) => {
+        // (a tap anywhere else on the floor skips the guest's walk)
+        e.stopPropagation();
+        onLeave();
+      }}
+      className="absolute left-2 top-2 z-20 flex min-h-12 items-center gap-1.5 rounded-full border-2 border-[#e6b866] bg-walnut-dark/90 pl-3 pr-4 font-ui text-[14px] font-extrabold text-ivory shadow-lift"
+    >
+      <span aria-hidden="true" className="text-[18px] leading-none">
+        ←
+      </span>
+      {label}
+    </button>
+  );
+}
+
+/**
+ * The guests wait for their room (developer 2026-12-28, diningRoomArt.ts): until its picture is in, only the room's blurred colours and the way out are shown, and
+ * neither the walk nor the waiter's clock has started. Usually the picture was fetched ahead and nobody ever sees this.
+ */
+export function ServiceFloor(props: Parameters<typeof FloorScene>[0]) {
+  const { stage, mapUrl, mode, leave } = props;
+  const wide = useLandscape();
+  const ready = useDiningRoomReady(diningRoomUrl(stage, wide, mapUrl));
+  if (ready) return <FloorScene {...props} />;
+  return (
+    <div
+      className="sf absolute inset-0 z-[65] flex flex-col bg-walnut-dark [container-type:size]"
+      data-testid="service-floor-loading"
+      data-wide={wide ? "" : undefined}
+      role="status"
+      aria-label="Opening the dining room"
+    >
+      {leave && mode === "arrive" ? <LeaveButton {...leave} /> : null}
+      <div className="sf-stage relative min-h-0 flex-1 land:min-w-0">
+        <div className="sf-view" aria-hidden="true" style={roomSize(floorGeo(wide), stage)}>
+          <DiningRoomPicture stage={stage} wide={wide} mapUrl={mapUrl} />
+        </div>
+        <span className="sf-opening" aria-hidden="true">
+          Setting the tables
+        </span>
+      </div>
+    </div>
+  );
+}
+
+function FloorScene({
   mode,
   stage,
   mapUrl,
@@ -310,31 +362,10 @@ export function ServiceFloor({
       onClick={tapAnywhere}
     >
       <style>{keyframes}</style>
-      {leave && mode === "arrive" ? (
-        <button
-          type="button"
-          data-testid="floor-leave"
-          onClick={(e) => {
-            // (a tap anywhere else on the floor skips the guest's walk)
-            e.stopPropagation();
-            leave.onLeave();
-          }}
-          className="absolute left-2 top-2 z-20 flex min-h-12 items-center gap-1.5 rounded-full border-2 border-[#e6b866] bg-walnut-dark/90 pl-3 pr-4 font-ui text-[14px] font-extrabold text-ivory shadow-lift"
-        >
-          <span aria-hidden="true" className="text-[18px] leading-none">
-            ←
-          </span>
-          {leave.label}
-        </button>
-      ) : null}
+      {leave && mode === "arrive" ? <LeaveButton {...leave} /> : null}
       <div className="sf-stage relative min-h-0 flex-1 land:min-w-0">
         <div className="sf-view" aria-hidden="true" style={roomSize(g, stage)}>
-          <img
-            className="sf-map"
-            src={wide ? landscapeDiningArt(stage) : mapUrl}
-            alt=""
-            draggable={false}
-          />
+          <DiningRoomPicture stage={stage} wide={wide} mapUrl={mapUrl} />
           <div className="sf-dim" />
           {/* The room's other diners (wide plan only, ambientDiners.ts): one guest in the front chair of about half the other tables. */}
           {wide

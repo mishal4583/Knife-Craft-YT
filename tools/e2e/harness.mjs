@@ -176,7 +176,10 @@ export async function launch({
         ? r.respond({ status: 200, contentType: "application/javascript", body: YT_STUB })
         : /bridge\.playgama\.com/.test(r.url()) && process.env.KC_OFFLINE_BRIDGE
           ? r.respond({ status: 200, contentType: "application/javascript", body: STUB })
-          : r.continue(),
+          : // a test may keep a request back (`page.kcHold`, roomfirst.mjs): it returns true and answers it itself later
+            page.kcHold?.(r)
+            ? undefined
+            : r.continue(),
     );
   }
   // The real loading screen swallows taps while it is up (index.html); the tests click as soon as a button exists, so it is made transparent to taps here.

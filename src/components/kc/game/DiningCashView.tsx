@@ -15,7 +15,7 @@ import { GuestPoses } from "../restaurantMap/GuestPoses";
 import { TableCash } from "../common/TableCash";
 import { cashSpotBeside } from "@/game/restaurant/tableCash";
 import { useLandscape } from "./layoutMode";
-import { landscapeDiningArt } from "@/game/landscapeArt";
+import { DiningRoomPicture } from "./DiningRoomPicture";
 import "./serviceFloor.css";
 
 const pct = (n: number) => `${Math.round(n * 100) / 100}%`;
@@ -89,12 +89,7 @@ export function DiningCashView({
     >
       <div className="sf-stage relative h-full min-h-0">
         <div className="sf-view touch-none" aria-hidden="true" style={roomSize(g, stage)}>
-          <img
-            className="sf-map"
-            src={wide ? landscapeDiningArt(stage) : mapUrl}
-            alt=""
-            draggable={false}
-          />
+          <DiningRoomPicture stage={stage} wide={wide} mapUrl={mapUrl} />
           <div className="sf-dim" />
           {cashier ? (
             <div className="sf-layer" style={at(g.cashier(stage), g)}>

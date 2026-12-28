@@ -204,8 +204,17 @@ console.log("\nD. Everything else");
     "D4: the intro story uses the landscape scenes and is no longer portrait-only",
   );
   assert(
-    /landscapeDiningArt\(stage\)/.test(read("src/components/kc/game/ServiceFloor.tsx")) &&
-      /landscapeDiningArt\(stage\)/.test(read("src/components/kc/game/DiningCashView.tsx")),
+    // (2026-12-28: both draw the room through DiningRoomPicture, which asks diningRoomArt.ts for the wide picture)
+    /wide \? landscapeDiningArt\(stage\)/.test(read("src/components/kc/game/diningRoomArt.ts")) &&
+      /diningRoomUrl\(stage, wide, mapUrl\)/.test(
+        read("src/components/kc/game/DiningRoomPicture.tsx"),
+      ) &&
+      /<DiningRoomPicture stage=\{stage\} wide=\{wide\}/.test(
+        read("src/components/kc/game/ServiceFloor.tsx"),
+      ) &&
+      /<DiningRoomPicture stage=\{stage\} wide=\{wide\}/.test(
+        read("src/components/kc/game/DiningCashView.tsx"),
+      ),
     "D6: the service floor and the served card's room show the stage's wide dining picture in a landscape window",
   );
   assert(

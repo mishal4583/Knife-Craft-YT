@@ -93,6 +93,7 @@ import { OrderComplete } from "./OrderComplete";
 import { ServiceOrderComplete } from "./ServiceOrderComplete";
 import { ServiceFloor, type FloorMode } from "./ServiceFloor";
 import { DiningCashView } from "./DiningCashView";
+import { diningRoomUrl, warmDiningRoom } from "./diningRoomArt";
 import { AreaCleaningPrototype } from "../business/AreaCleaningPrototype";
 import { OvenStep } from "./OvenStep";
 import { ovenStepFor, trayItemFor } from "@/game/cooking/ovenStep";
@@ -452,6 +453,11 @@ export function Preparation({
   useEffect(() => {
     if (cookPlan) warmStoveArt(cookPlan, kitchenOf(kitchenSkin), landscape);
   }, [cookPlan, kitchenSkin, landscape]);
+  // The dining room too, from the moment the order opens (the floor may come before or after the cutting).
+  const roomUrl = floor ? diningRoomUrl(floor.stage, landscape, floor.mapUrl) : null;
+  useEffect(() => {
+    if (roomUrl) warmDiningRoom(roomUrl);
+  }, [roomUrl]);
 
   const bridgeRef = useRef<GameBridge | null>(null);
   if (!bridgeRef.current) bridgeRef.current = new GameBridge();

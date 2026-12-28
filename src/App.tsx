@@ -101,7 +101,7 @@ import { giftStreakState, streakRewardOnTake } from "@/game/daily/giftStreak";
 import { PERSONALITY_CADENCE } from "@/game/customers/personalities";
 import { inspectBusiness } from "@/game/business/businessInspection";
 import { GameShell } from "@/components/kc/game/GameShell";
-import { useLandscape } from "@/components/kc/game/layoutMode";
+import { LAND_ASPECT, useLandscape } from "@/components/kc/game/layoutMode";
 import { landscapeKitchenArt } from "@/game/landscapeArt";
 import { type ScreenId } from "@/components/kc/data";
 import { SaveManager, type SaveData } from "@/game/SaveManager";
@@ -273,6 +273,7 @@ import {
   rushLabel,
   withRushCleared,
 } from "@/game/restaurant/dinnerRush";
+import { diningRoomUrl, warmDiningRoom } from "@/components/kc/game/diningRoomArt";
 import { commonPictures, sectionPictures, warmPictures, whenIdle } from "@/game/preloadArt";
 import { SECOND_FLOOR_FROM_LEVEL } from "@/game/config/earlyLevels";
 import {
@@ -976,6 +977,16 @@ export function App() {
     };
     // (the code of the Restaurant screens first, then the big pictures, then the small ones every screen draws: each opens without a wait)
     later(preloadRestaurantScreens);
+    // (the dining room before everything else: guests never walk in a room that is not there, developer 2026-12-28)
+    later(() =>
+      warmDiningRoom(
+        diningRoomUrl(
+          kitchenMapArtStage(warmKitchenId),
+          window.innerWidth / window.innerHeight >= LAND_ASPECT,
+          kitchenMapImageUrl(warmKitchenId),
+        ),
+      ),
+    );
     later(() =>
       warmPictures(
         sectionPictures({
