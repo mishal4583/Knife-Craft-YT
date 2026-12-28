@@ -24,7 +24,10 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      # The test page has no YouTube round it: a hidden tab pauses the game here (src/game/webTestPage.ts). NEVER set this for the build uploaded to YouTube.
       - run: npm run build
+        env:
+          VITE_WEB_TEST_PAGE: "1"
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist

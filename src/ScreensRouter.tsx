@@ -3,6 +3,7 @@ import type { FestivalReward } from "@/game/festival/rewards";
 import { ScreenReveal } from "@/components/kc/common/ScreenReveal";
 import { staffOnMap } from "@/game/restaurant/staffLife";
 import { mapDishIds } from "@/game/restaurant/mapDishes";
+import { kalpakaState } from "@/game/restaurant/kalpaka";
 import { restaurantNameOf } from "@/game/restaurant/restaurantName";
 import {
   cleanerRestroomJob,
@@ -486,6 +487,7 @@ export function ScreensRouter({
                         cleanerToday: dayCleanerToday(save) || hourlyAreas(save).length > 0,
                       })}
                       dishIds={mapDishIds(save)}
+                      kalpaka={kalpakaState(save)}
                       onCleanerDone={cleanerCleans}
                       attentionCounts={attentionBadges.map}
                       attentionSymbols={attentionBadges.mapSymbols}

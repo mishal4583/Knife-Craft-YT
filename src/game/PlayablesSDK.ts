@@ -437,6 +437,12 @@ export function onPlatformResume(cb: () => void): void {
   resumeCallbacks.add(cb);
 }
 
+/** A host without a platform SDK (the test page, `webTestPage.ts`) pauses and resumes the game exactly as a platform does. Where there is a platform, only it decides. */
+export function hostPause(paused: boolean): void {
+  if (typeof window !== "undefined" && window.bridge) return;
+  (paused ? pauseCallbacks : resumeCallbacks).forEach((cb) => cb());
+}
+
 /** The host platform's id from the Bridge (`youtube`, `playgama`, ...), or "" when there is no Bridge. */
 export function platformId(): string {
   return typeof bridgeInstance?.platform.id === "string" ? bridgeInstance.platform.id : "";

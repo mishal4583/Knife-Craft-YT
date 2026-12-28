@@ -103,6 +103,9 @@ export const musicVolumeOf = (settings: { musicVolume?: unknown }): number => {
     : 100;
 };
 
+/** The music's fade-out (0.4 s) is over before the output is let go. */
+const OUTPUT_FADE_MS = 500;
+
 class AudioManagerImpl {
   private userMusicVolume = 1;
 
@@ -144,17 +147,19 @@ class AudioManagerImpl {
       // iPhone Safari only lets audio start (or restart after a call, a lock
       // or a tab switch) from a touchend / click, so the listeners stay on for
       // the whole session: every tap re-unlocks the context if it was stopped.
-      // Not the Page Visibility API (preflight) — pageshow / focus only.
+      // (2026-12-28: no pageshow / focus listener any more. YouTube's Integration 6 bans the Page Visibility API "or similar web APIs": only the platform's
+      // resume, or the player's own tap, wakes the sound.)
       const onGesture = (e?: Event) => this.unlockFromGesture(e?.type);
       for (const type of ["pointerdown", "pointerup", "touchstart", "touchend", "click", "keydown"])
         window.addEventListener(type, onGesture, true);
-      for (const type of ["pageshow", "focus"])
-        window.addEventListener(type, () => this.recoverContext(), true);
     }
     try {
-      // Safari 16.4+: play as media, so the iPhone's silent switch doesn't mute Web Audio.
+      // Safari 16.4+: "ambient" plays TOGETHER with the player's own music (developer 2026-12-28: "the game audio should not interrupt or pause the yt music").
+      // RULE CHANGE: it was "playback", an exclusive type that pauses every other player on the phone. With "ambient" the iPhone's silent switch also mutes the
+      // game, as YouTube asks ("MUST respect system audio setting and mute button"). Android and computers need nothing: Web Audio mixes there by itself, as long
+      // as the game never plays an <audio> element or a film with sound (`audio-qa` N).
       const session = (navigator as unknown as { audioSession?: { type: string } }).audioSession;
-      if (session) session.type = "playback";
+      if (session) session.type = "ambient";
     } catch {
       /* optional */
     }
@@ -163,6 +168,7 @@ class AudioManagerImpl {
   /** A real tap: unlock, create or resume the context inside the gesture (iOS needs that), then the music. */
   private unlockFromGesture(eventType?: string): void {
     this.gestured = true;
+    if (!this.outputWanted) return; // paused, muted, or an ad: a tap never opens the output
     const was = this.ctx?.state;
     // iPhone Safari (developer 2026-11-11: "no sounds in Safari mobile except the videos"): it counts only touchend / click / keydown as the tap that may start audio.
     // A resume() asked from a pointerdown / touchstart never settles there, and the shared pending promise then blocked every later, valid ask. So a real
@@ -194,14 +200,56 @@ class AudioManagerImpl {
     }
   }
 
-  /** The page came back: try to wake a stopped context (a tap does it if the browser refuses here). */
-  private recoverContext(): void {
-    if (!this.gestured || !this.ctx || this.ctx.state === "running") return;
-    this.ensureContext();
+  /** The game may be heard at all right now. When it may not, the whole audio output is let go (`syncOutput`), not only turned down. */
+  private get outputWanted(): boolean {
+    return this.audible && (this.userSoundEnabled || this.userMusicEnabled);
+  }
+
+  /** The effects now sounding (loops apart): cut off when the output is let go, so the rest of one is not heard after the pause. */
+  private sounding = new Set<AudioBufferSourceNode>();
+  private suspendTimer: ReturnType<typeof setTimeout> | null = null;
+  private suspendedByGame = false;
+
+  /**
+   * THE OUTPUT ITSELF (developer 2026-12-28: "the game audio is playing after tab switching and browser minimizing"): paused by the platform or the player, muted by YouTube,
+   * an ad on screen, or Sound and Music both off -> after the short fade the context is SUSPENDED: no effect, loop or echo can be heard and the phone's audio is free
+   * for the player's music. Allowed again -> it is resumed at once (iOS may want a tap first: `unlockFromGesture`).
+   */
+  private syncOutput(): void {
+    if (this.outputWanted) {
+      if (this.suspendTimer !== null) clearTimeout(this.suspendTimer);
+      this.suspendTimer = null;
+      if (!this.suspendedByGame) return;
+      this.suspendedByGame = false;
+      this.ensureContext();
+      return;
+    }
+    if (!this.ctx || this.suspendedByGame || this.suspendTimer !== null) return;
+    this.suspendTimer = setTimeout(() => {
+      this.suspendTimer = null;
+      const ctx = this.ctx;
+      if (!ctx || this.outputWanted) return;
+      this.suspendedByGame = true;
+      this.stopWashVoice(true);
+      for (const src of this.sounding) {
+        try {
+          src.stop();
+        } catch {
+          /* already stopped */
+        }
+      }
+      this.sounding.clear();
+      try {
+        void Promise.resolve(ctx.suspend()).catch(() => undefined);
+      } catch {
+        /* optional */
+      }
+    }, OUTPUT_FADE_MS);
   }
 
   setUserSoundEnabled(enabled: boolean): void {
     this.userSoundEnabled = enabled;
+    this.syncOutput();
     // Turning Sound on is a tap: it also wakes a context the system stopped.
     if (enabled && this.gestured) this.unlockFromGesture();
   }
@@ -330,6 +378,10 @@ class AudioManagerImpl {
     g.connect(o.out ?? this.sfxOut(ctx));
     const t = ctx.currentTime + (o.at ?? 0);
     src.start(t);
+    if (!o.loop) {
+      this.sounding.add(src);
+      src.onended = () => this.sounding.delete(src);
+    }
     if (o.dur) {
       g.gain.setValueAtTime(o.gain ?? 1, t + Math.max(0, o.dur - 0.04));
       g.gain.linearRampToValueAtTime(0.0001, t + o.dur);
@@ -464,6 +516,7 @@ class AudioManagerImpl {
   /** Starts the mood's loop (crossfading from another), fades the fader to the mood's level, or fades out and stops. */
   private updateMusic(fadeIn = 0.9): void {
     if (typeof window === "undefined") return;
+    this.syncOutput();
     // The Fever bed is a sustained sound: when the platform mutes, the player turns Sound off, the game pauses or an ad starts it must stop at once (the platform's audio state always wins).
     if (this.feverVoice && !this.enabled) this.stopFeverLoop();
     const wanted = this.musicWanted();
@@ -545,9 +598,13 @@ class AudioManagerImpl {
         try {
           // Safari 14+ reports "interrupted" / "running" changes here: wake the music the moment the output opens.
           fresh.addEventListener?.("statechange", () => {
-            if (this.ctx === fresh && fresh.state === "running") {
+            if (this.ctx !== fresh) return;
+            if (fresh.state === "running") {
               this.contextResumePending = null;
               this.updateMusic();
+            } else if (fresh.state === "suspended" && !this.suspendedByGame && this.outputWanted) {
+              // the game's own suspend landed after the resume that followed it (a very short pause)
+              this.ensureContext();
             }
           });
         } catch {

@@ -534,6 +534,12 @@ if (PART === "name") {
   await page.waitForSelector('[data-testid="restaurant-name-card"]', { timeout: 15000 });
   await go("name-card", async () => {});
 }
+// KC_PART=kalpaka: the Restaurant map with the Kalpaka tree, and the tree's own view (developer 2026-12-28)
+if (PART === "kalpaka") {
+  await home();
+  await go("restaurant", () => press('[data-nav="restaurant-map"]'));
+  await go("kalpaka", () => press('[data-testid="kalpaka-tree"]'));
+}
 if (PART === "all" || PART === "pages") {
   await home();
   await go("kitchen", async () => {});
@@ -580,7 +586,7 @@ const GAMES =
   "inspection,fridge-sort,sauce,stockroom,fridge-check,car-park,dessert-run,kitchen-dispatch,festival".split(
     ",",
   );
-if (PART !== "pages" && PART !== "sheet" && PART !== "name")
+if (PART !== "pages" && PART !== "sheet" && PART !== "name" && PART !== "kalpaka")
   for (const [n, id] of GAMES.entries()) {
     if (ONLY.length && !ONLY.some((o) => `game-${id}`.startsWith(o))) continue;
     // KC_PART=games1 / games2: half of them each
@@ -609,7 +615,7 @@ if (PART !== "pages" && PART !== "sheet" && PART !== "name")
       await go(`game-${id}-play`, async () => {});
     }
   }
-if (PART !== "pages" && PART !== "name" && !/^games/.test(PART)) {
+if (PART !== "pages" && PART !== "name" && PART !== "kalpaka" && !/^games/.test(PART)) {
   await home();
   for (const t of ["games", "cleaning", "collection"])
     await go(`sheet-${t}`, async () => {

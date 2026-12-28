@@ -15,14 +15,14 @@ OUT = "public/toon/"
 im = cv2.imread(SRC + "mock-up.png")
 
 
-def save(name, bgra, width):
+def save(name, bgra, width, q=90):
     a = bgra[:, :, 3]
     ys, xs = np.where(a > 8)
     bgra = bgra[ys.min() : ys.max() + 1, xs.min() : xs.max() + 1]
     k = min(1, width / bgra.shape[1])
     if k < 1:
         bgra = cv2.resize(bgra, None, fx=k, fy=k, interpolation=cv2.INTER_AREA)
-    cv2.imwrite(OUT + name + ".webp", bgra, [cv2.IMWRITE_WEBP_QUALITY, 90])
+    cv2.imwrite(OUT + name + ".webp", bgra, [cv2.IMWRITE_WEBP_QUALITY, q])
     print(name, bgra.shape[1], bgra.shape[0], os.path.getsize(OUT + name + ".webp") // 1024, "KB")
 
 
@@ -48,11 +48,11 @@ def given(name, width):
     p = NEW + name + ".png"
     if not os.path.exists(p):
         return False
-    save("name-" + name, cv2.imread(p, cv2.IMREAD_UNCHANGED), width)
+    save("name-" + name, cv2.imread(p, cv2.IMREAD_UNCHANGED), width, 80)
     return True
 
 
-if not given("house", 760):
+if not given("house", 520):  # (a kit piece stays under 40 KB: toon-art-qa B1)
     outline = [
         (102, 222), (128, 176), (158, 150), (190, 118), (270, 114), (470, 130), (480, 150), (512, 141),
         (542, 145), (572, 168), (622, 188), (628, 210), (590, 222), (552, 206), (524, 228), (524, 286), (478, 290), (474, 380),
@@ -66,7 +66,7 @@ if not given("house", 760):
     ]
     save("name-house", cut(outline, sure, im, (90, 100, 640, 475)), 760)
 
-if not given("sign", 560):
+if not given("sign", 420):
     wood = im.copy()
     # the painted words: light letters and their dark edge, inside the board only
     words = np.zeros(im.shape[:2], np.uint8)

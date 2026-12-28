@@ -134,6 +134,10 @@ if (indexHtml) {
     !/["'`]cook-test["'`]/.test(jsText),
   );
   check(
+    "the test page's pause signal is not in the build (webTestPage.ts, Page Visibility: Integration 6)",
+    !/kc-web-test-page/.test(jsText),
+  );
+  check(
     "no WebAssembly, eval() or web workers in the build (Privacy 7)",
     count(/WebAssembly\./g) +
       count(/\beval\(/g) +
@@ -151,11 +155,12 @@ if (indexHtml) {
 let src = "";
 try {
   src = walk(SRC)
-    .filter((f) => /\.(ts|tsx)$/.test(f))
+    .filter((f) => /\.(ts|tsx)$/.test(f) && !/[\\/]webTestPage\.ts$/.test(f))
     .map((f) => readFileSync(f, "utf8"))
     .join("\n");
 } catch {}
 if (src) {
+  // RULE CHANGE (developer 2026-12-28): src/game/webTestPage.ts may read it, because that file is only in the GitHub test page's build; the check on the build itself is below.
   const none = (re) => !re.test(src.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, ""));
   check(
     "no Page Visibility API in our source (Integration 6)",

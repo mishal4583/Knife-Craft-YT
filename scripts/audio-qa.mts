@@ -52,7 +52,15 @@ class FakeCtx {
   state = "running";
   sampleRate = 8000;
   destination = {};
-  resume() {}
+  // (2026-12-28: the output is really let go and taken back, so the stand-in keeps a real state)
+  resume(): Promise<void> {
+    this.state = "running";
+    return Promise.resolve();
+  }
+  suspend(): Promise<void> {
+    this.state = "suspended";
+    return Promise.resolve();
+  }
   createGain() {
     return node({ gain: param() });
   }
@@ -79,6 +87,11 @@ g.fetch = async () => {
   fetched++;
   return { ok: true, arrayBuffer: async () => new ArrayBuffer(8) };
 };
+const phone = { type: "auto" };
+Object.defineProperty(globalThis, "navigator", {
+  configurable: true,
+  value: { audioSession: phone },
+});
 g.window = {
   AudioContext: FakeCtx,
   addEventListener: (t: string, fn: () => void) => (listeners[t] = fn),
@@ -203,6 +216,97 @@ console.log("G. Gating");
   assert(
     /!isAdActive\(\)/.test(sdk) && /this\.platformEnabled &&/.test(sdk),
     "G4: the platform's audio state and an ad on screen silence everything (shared gate)",
+  );
+}
+
+console.log("N. A hidden page is silent; the player's own music goes on (developer 2026-12-28)");
+{
+  const pause = (ms: number) => new Promise((r) => setTimeout(r, ms));
+  const { hostPause } = await import("../src/game/PlayablesSDK.ts");
+  PauseManager.wireToPlatform();
+  const ctx = () => am.ctx!.state;
+  const before = ctx();
+  hostPause(true);
+  await pause(620);
+  const hidden = ctx();
+  listeners.touchend?.();
+  listeners.focus?.();
+  listeners.pageshow?.();
+  await pause(30);
+  const poked = ctx();
+  hostPause(false);
+  await pause(60);
+  assert(
+    before === "running" && hidden === "suspended" && poked === "suspended" && ctx() === "running",
+    "N1: the platform's pause (a hidden tab, a minimised window) lets the whole audio output go; no tap, focus or pageshow wakes it, only the platform's resume",
+    { before, hidden, poked, after: ctx() },
+  );
+  assert(AudioManager.musicPlaying, "N2: the music is back after the resume");
+  hostPause(true);
+  hostPause(false);
+  await pause(620);
+  assert(ctx() === "running", "N3: a pause shorter than the fade never leaves the game silent");
+  AudioManager.setUserSoundEnabled(false);
+  await pause(620);
+  const musicOnly = ctx();
+  AudioManager.setUserMusicEnabled(false);
+  await pause(620);
+  const bothOff = ctx();
+  AudioManager.setUserSoundEnabled(true);
+  await pause(60);
+  const soundOnly = ctx();
+  AudioManager.setUserMusicEnabled(true);
+  await pause(60);
+  assert(
+    musicOnly === "running" && bothOff === "suspended" && soundOnly === "running",
+    "N4: Sound and Music both off let the output go too; either one of them takes it back",
+    { musicOnly, bothOff, soundOnly },
+  );
+  assert(
+    phone.type === "ambient",
+    'N5: on an iPhone the game plays as "ambient", which mixes with the player\'s music ("playback" would pause it)',
+    phone,
+  );
+  const walk = (dir: string): string[] =>
+    fs.readdirSync(dir, { withFileTypes: true }).flatMap((e) => {
+      const p = path.join(dir, e.name);
+      return e.isDirectory() ? walk(p) : /\.tsx?$/.test(e.name) ? [p] : [];
+    });
+  const files = walk(path.join(path.resolve(import.meta.dirname, ".."), "src")).map((f) => ({
+    f: path.basename(f),
+    code: fs
+      .readFileSync(f, "utf8")
+      .replace(/\/\*[\s\S]*?\*\//g, "")
+      .replace(/^\s*\/\/.*$/gm, ""),
+  }));
+  const loud = files.filter(
+    ({ code }) =>
+      /<audio\b|new Audio\(|createMediaElementSource/.test(code) ||
+      (code.match(/<video\b[^]*?>/g) ?? []).some((tag) => !/\bmuted\b/.test(tag)),
+  );
+  assert(
+    loud.length === 0,
+    "N6: no <audio> element and no film with sound: those take the phone's audio for themselves and pause the player's music (Web Audio does not)",
+    loud.map((x) => x.f),
+  );
+  assert(
+    files.every(
+      ({ f, code }) =>
+        f === "webTestPage.ts" || !/visibilitychange|document\.hidden|"pageshow"/.test(code),
+    ) && !/"focus"/.test(read("src/game/AudioManager.ts")),
+    "N7: only the GitHub test page's own file reads the page's visibility (YouTube Integration 6); the sound never listens to focus or pageshow",
+  );
+  assert(
+    files
+      .filter(({ code }) => /new Phaser\.Game\(/.test(code))
+      .every(({ code }) => /audio: \{ noAudio: true \}/.test(code)),
+    "N9: Phaser opens no audio output of its own (it did on every level, and nothing ever stopped it)",
+  );
+  assert(
+    /VITE_WEB_TEST_PAGE: "1"/.test(read(".github/workflows/deploy.yml")) &&
+      !/VITE_WEB_TEST_PAGE/.test(read("package.json")) &&
+      /kc-web-test-page/.test(read("scripts/youtube-preflight.mjs")),
+    "N8: the page's pause signal is built for the GitHub page only, and the preflight fails an upload that has it",
   );
 }
 

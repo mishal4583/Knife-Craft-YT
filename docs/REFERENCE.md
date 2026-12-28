@@ -3174,6 +3174,27 @@ ledger. League and prestige give no competitive advantage a player can buy.
 - **Not built (needs the developer):** the first Dinner Rush (L18), a chest ad (a rewarded placement needs a yes).
 - **Tests:** `chef-art-qa` (the files, the id order, the path helpers, the celebration portrait, the wiring), `regular-guest-qa` (the regular, the no-ops, purity, the Top-N lines), `tools/e2e/chefart.mjs` (faces and emblem decoded at 390 / 1815 / 320 px; the inspector arrival and reaction), `tools/e2e/regularguest.mjs` (Level 14 Sofia, Level 12 ordinary, the card fits at 320 and wide, Level 13's line).
 
+### The Kalpaka tree (developer 2026-12-28)
+
+"Can you add this decorative Kalpaka tree somewhere in the game" (their picture `art-source/kalpaka-tree/reference.png`; the plan approved with the Codex prompt).
+
+- **Where:** beside the entrance on every kitchen's Restaurant map: left of the door upright, right of it on the wide plan (the map's own labels lie over the left corner there). `restaurantMap/KalpakaTree.tsx`, `kalpaka.css` (`kalp-`).
+- **Lamps:** thirteen, one a chapter, lit when that chapter is finished (`game/restaurant/kalpaka.ts` `kalpakaState`, derived from `levelProgress`: nothing saved). A new restaurant has none lit.
+- **A tap** opens it on its sunset terrace (upright and wide pictures): the title, the lamps lit and the services to the next one. Esc or the X closes.
+- **Decoration only:** no money, prize, Reputation, ad or wish to pay for. It is a sacred tree to many players; keep it so (`kalpaka-qa` B1).
+- **Art:** `scripts/make-kalpaka-art.py` from `Kalpaka Tree Assets/` (Codex, `KALPAKA-TREE-CODEX-PROMPTS-2026-12-28.md`) into `public/kalpaka/`. The lamps, tassels and falling flowers are separate pictures placed in % on the tree; nothing moves under Reduced motion.
+- Guards: `kalpaka-qa`, `tools/e2e/kalpaka.mjs`, design audit `KC_PART=kalpaka`.
+
+### Silent when off screen, and friendly to the player's own music (developer 2026-12-28)
+
+"The game audio is playing after tab switching and browser minimizing" and "the game audio should not interrupt or pause the yt music".
+
+- **The output is let go, not turned down** (`AudioManager.syncOutput`, `outputWanted`): a platform or player pause, an ad, YouTube's mute, or Sound and Music both off fades the music (0.4 s) and then SUSPENDS the AudioContext; effects still sounding are cut. Allowed again: resumed at once. No tap, focus or pageshow wakes it during a pause (those two listeners are gone: Integration 6 bans the Page Visibility API "or similar web APIs").
+- **Phaser has no sound system** (`audio: { noAudio: true }` in both bridges): it opened a second, unused AudioContext on every level that nothing stopped.
+- **The player's music goes on:** iPhone `navigator.audioSession.type = "ambient"` (it was "playback", an exclusive type that pauses every other player). The iPhone's silent switch now mutes the game too (YouTube: "MUST respect system audio setting and mute button"). On Android Web Audio asks for no audio focus, so it mixes; an `<audio>` element or a film with sound WOULD take it, so neither is allowed (`audio-qa` N6). What the YouTube app itself does with a video in its own player when a Playable opens is YouTube's and cannot be set by a game.
+- **The GitHub test page** has no YouTube to send `onPause`, so its build alone (`VITE_WEB_TEST_PAGE=1` in `deploy.yml`, `src/game/webTestPage.ts`) sends the same pause when its page is hidden. A normal `npm run build` has none of it and the preflight fails an upload that does.
+- Guards: `audio-qa` N1-N9, preflight, `tools/e2e/audiofocus.mjs` (the real tab switch, the minimised window, the stand-in's onPause).
+
 ### Technique realism and the cutting-board cloth's sound (developer 2026-11-25)
 
 Reported from play: the cutting-board cloth had a "cutting type" sound under the wiping; the Sliced & Diced Steak level showed one steak that was only diced; Rock Mince "only requires slicing". Audit of all 221 campaign recipes (every step, instruction and level description checked against the engine) and the fixes:

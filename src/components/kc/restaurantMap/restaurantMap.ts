@@ -66,6 +66,8 @@ export interface RestaurantMapProps {
   currentScreen?: ScreenId;
   /** Navigation callback to open a real game route from this map zone. */
   onNavigateToScreen: (screen: ScreenId, zoneId: RestaurantZoneId) => void;
+  /** The Kalpaka tree in the front courtyard (game/restaurant/kalpaka.ts); absent: not drawn. */
+  kalpaka?: import('@/game/restaurant/kalpaka').KalpakaState;
   /** The Settings → Reduced motion preference. */
   reducedMotion?: boolean;
   /** The staff drawn at work on the map (StaffLife), and whether it is the testing preview. */

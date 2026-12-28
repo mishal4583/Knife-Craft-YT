@@ -24,6 +24,7 @@ import { MAP_STAGES } from '@/game/restaurant/staffLife';
 import { StaffLife } from './StaffLife';
 import { withDishes } from '@/game/restaurant/mapDishes';
 import { TableCash } from '../common/TableCash';
+import { KalpakaTree } from './KalpakaTree';
 
 export const RestaurantMap: React.FC<RestaurantMapProps> = ({
   playerLevel,
@@ -41,6 +42,7 @@ export const RestaurantMap: React.FC<RestaurantMapProps> = ({
   attentionCounts = {},
   attentionSymbols = {},
   tableCash,
+  kalpaka,
   mapWebpUrl,
   mapJpgUrl,
   className = ''
@@ -247,6 +249,8 @@ export const RestaurantMap: React.FC<RestaurantMapProps> = ({
           {tableCash && tableCash.cents > 0 ? (
             <TableCash stage={tableCash.stage} cents={tableCash.cents} onCollect={tableCash.onCollect} tables={wide ? wideCashTables(tableCash.stage) : undefined} />
           ) : null}
+
+          {kalpaka ? <KalpakaTree state={kalpaka} wide={wide} /> : null}
 
           <div
             className="restaurant-nameboard-wrap"

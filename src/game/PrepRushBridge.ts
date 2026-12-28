@@ -47,6 +47,8 @@ export class PrepRushBridge {
       type: Phaser.AUTO,
       parent: container,
       transparent: true,
+      // Every sound is AudioManager's. Phaser's own (unused) sound system opened a second audio output that no pause ever stopped (developer 2026-12-28).
+      audio: { noAudio: true },
       scale: {
         mode: Phaser.Scale.RESIZE,
         width: container.clientWidth || 1,

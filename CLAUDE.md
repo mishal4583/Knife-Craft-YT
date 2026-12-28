@@ -362,7 +362,8 @@ Release zip: the CONTENTS of `dist/` →
   developer 2026-11-19): `public/audio/*.mp3`, built by
   `scripts/make-audio-assets.py` from CC0 recordings (`docs/AUDIO-CREDITS.md`),
   played by `AudioManager.ts` (no oscillator, no generated noise: `audio-qa`
-  Y1); every new sound is a licensed recording with its credit line. No Page
+  Y1); every new sound is a licensed recording with its credit line. **The player's own music is never interrupted, and a paused game lets the audio output go (RULE CHANGE, developer 2026-12-28):**
+  Web Audio only, no `<audio>` element, no film with sound, `audioSession` "ambient", Phaser `noAudio` (`audio-qa` N, `tools/e2e/audiofocus.mjs`). No Page
   Visibility API, no Esc key, no sessionStorage or cookies (preflight).
 
 ## 10. UI

@@ -4,8 +4,11 @@ import { startPlatform } from "@/game/PlayablesSDK";
 import { installYouTubeBridge } from "@/game/youtubeBridge";
 import { isChunkLoadError, reloadFresh } from "@/lib/freshReload";
 import { armBootFailsafe, finishBoot, setBootProgress, warmBootFonts } from "@/lib/bootSplash";
+import { installWebTestPage } from "@/game/webTestPage";
 import { App } from "./App";
 import "./styles.css";
+
+declare const __WEB_TEST_PAGE__: boolean | undefined; // vite.config.ts
 
 class GameErrorBoundary extends Component<{ children: ReactNode }, { failed: boolean }> {
   override state = { failed: false };
@@ -104,6 +107,8 @@ armBootFailsafe();
 // YouTube Playables build: present `ytgame` as the platform BEFORE anything asks for it (no-op outside Playables).
 installYouTubeBridge();
 startPlatform();
+// The GitHub test page only (never in the YouTube build): a hidden tab pauses the game as YouTube's own pause would.
+if (typeof __WEB_TEST_PAGE__ !== "undefined" && __WEB_TEST_PAGE__) installWebTestPage();
 // The loading screen (index.html) is already on screen; the game's own code has arrived: the bar moves on (src/lib/bootSplash.ts).
 setBootProgress(0.3);
 warmBootFonts();

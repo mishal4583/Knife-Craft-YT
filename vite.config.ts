@@ -18,7 +18,11 @@ export default defineConfig({
     alias: { "@": `${process.cwd()}/src`, "emoji-jsx": `${process.cwd()}/src/lib/emoji-jsx` },
   },
   // The cooking test section (src/game/config/cookTest.ts) is left out of every build but a `VITE_COOK_TEST=1` one.
-  define: { __COOK_TEST__: JSON.stringify(process.env["VITE_COOK_TEST"] === "1") },
+  // The test page's own pause signal (src/game/webTestPage.ts) is only in a `VITE_WEB_TEST_PAGE=1` build: the GitHub page's (deploy.yml), never YouTube's.
+  define: {
+    __COOK_TEST__: JSON.stringify(process.env["VITE_COOK_TEST"] === "1"),
+    __WEB_TEST_PAGE__: JSON.stringify(process.env["VITE_WEB_TEST_PAGE"] === "1"),
+  },
   server: { host: "::", port: 8080 },
   plugins: [
     tailwindcss(),

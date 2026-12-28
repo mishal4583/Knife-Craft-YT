@@ -1,0 +1,279 @@
+/* THE KALPAKA TREE (KalpakaTree.tsx, developer 2026-12-28). Every class is `kalp-`. Transform and opacity animation only; none under Reduced motion. */
+.kalp-tree {
+  position: relative;
+  display: block;
+  width: 100%;
+  aspect-ratio: 1000 / 817;
+  container-type: inline-size;
+}
+.kalp-pic {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.kalp-lamp {
+  position: absolute;
+  width: 6.2%;
+  margin-left: -3.1%;
+}
+.kalp-lamp img {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: auto;
+}
+/* the light round a lit lamp: a soft warm disc behind the glass, breathing slowly, each lamp in its own time */
+.kalp-lamp[data-lit="1"]::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 65%;
+  width: 14cqw;
+  height: 14cqw;
+  margin: -7cqw 0 0 -7cqw;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    rgba(255, 214, 96, 0.8) 0%,
+    rgba(255, 190, 60, 0.32) 42%,
+    rgba(255, 180, 50, 0) 70%
+  );
+  animation: kalp-glow 3.6s ease-in-out var(--kalp-d) infinite;
+}
+@keyframes kalp-glow {
+  0%,
+  100% {
+    opacity: 0.6;
+    transform: scale(0.9);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.08);
+  }
+}
+.kalp-tassel {
+  position: absolute;
+  width: 2.6%;
+  height: auto;
+  margin-left: -1.3%;
+  transform-origin: 50% 2%;
+  animation: kalp-sway 4.4s ease-in-out infinite;
+}
+@keyframes kalp-sway {
+  0%,
+  100% {
+    transform: rotate(-3.5deg);
+  }
+  50% {
+    transform: rotate(3.5deg);
+  }
+}
+
+/* on the map: left of the entrance, behind the name board and clear of the Cleaner's button; on the wide plan right of it (the map's own labels lie over the left corner) */
+.kalp-spot {
+  position: absolute;
+  z-index: 13;
+  left: 4.5%;
+  bottom: max(10.5%, 74px);
+  width: 25%;
+  min-width: 56px;
+  padding: 0;
+  border-radius: 20px;
+  outline-offset: 2px;
+  cursor: pointer;
+}
+.kalp-spot[data-wide="1"] {
+  left: 71%;
+  bottom: 0.6%;
+  width: 12%;
+}
+.kalp-spot::before,
+.kalp-stage::before {
+  content: "";
+  position: absolute;
+  left: 9%;
+  right: 13%;
+  bottom: -3%;
+  height: 17%;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(40, 18, 6, 0.55), rgba(40, 18, 6, 0));
+}
+
+/* the close view */
+.kalp-terrace {
+  position: absolute;
+  inset: 0;
+  z-index: 75;
+  overflow: hidden;
+  container-type: size;
+  background: #e8b48c center bottom / cover no-repeat;
+  color: #4a2610;
+  text-align: center;
+  animation: kalp-in 0.3s ease-out both;
+}
+@keyframes kalp-in {
+  from {
+    opacity: 0;
+  }
+}
+.kalp-head {
+  position: absolute;
+  left: 60px;
+  right: 60px;
+  top: 6%;
+}
+.kalp-head h2 {
+  font-family: var(--font-display);
+  font-size: clamp(27px, 9cqw, 46px);
+  line-height: 1.05;
+  white-space: nowrap;
+  color: #4a1738;
+  text-shadow:
+    0 2px 0 rgba(255, 244, 224, 0.75),
+    0 0 12px rgba(255, 240, 225, 0.7);
+}
+.kalp-head p {
+  display: inline-block;
+  margin-top: 7px;
+  padding: 3px 14px 4px;
+  border-radius: 999px;
+  background: rgba(255, 248, 230, 0.9);
+  font-family: var(--font-ui);
+  font-size: 14.5px;
+  font-weight: 800;
+}
+.kalp-stage {
+  position: absolute;
+  left: 50%;
+  bottom: 21%;
+  width: min(96%, 560px);
+  transform: translateX(-50%);
+}
+.kalp-count {
+  position: absolute;
+  left: 50%;
+  bottom: 7%;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: max-content;
+  padding: 7px 20px 9px 14px;
+  border: 2px solid #d9a45f;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #fffaf0, #ffeecd);
+  box-shadow:
+    0 4px 0 #c98a45,
+    0 10px 18px rgba(60, 25, 5, 0.3);
+  white-space: nowrap;
+  transform: translateX(-50%);
+}
+.kalp-count img {
+  width: 21px;
+  height: auto;
+}
+.kalp-count strong {
+  font-family: var(--font-display);
+  font-size: 22px;
+  font-weight: 400;
+}
+.kalp-count span {
+  font-family: var(--font-ui);
+  font-size: 14.5px;
+  font-weight: 800;
+}
+.kalp-close {
+  position: absolute;
+  right: 12px;
+  top: 12px;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border: 3px solid #fff3d8;
+  border-radius: 50%;
+  background: linear-gradient(180deg, #d9532f, #a92c17);
+  box-shadow: 0 3px 0 #7a1c0c;
+  color: #fff8e6;
+}
+.kalp-close svg {
+  width: 24px;
+  height: 24px;
+}
+/* now and then a flower comes down from the crown */
+.kalp-flower {
+  position: absolute;
+  top: 26%;
+  width: 3.6%;
+  height: auto;
+  opacity: 0;
+  animation: kalp-fall 11s linear infinite;
+}
+.kalp-flower-0 {
+  left: 22%;
+}
+.kalp-flower-1 {
+  left: 78%;
+  animation-delay: 4s;
+}
+.kalp-flower-2 {
+  left: 57%;
+  animation-delay: 7.5s;
+}
+@keyframes kalp-fall {
+  0% {
+    opacity: 0;
+    transform: translate(0, 0) rotate(0);
+  }
+  4% {
+    opacity: 1;
+  }
+  38% {
+    opacity: 1;
+  }
+  46%,
+  100% {
+    opacity: 0;
+    transform: translate(70%, 1500%) rotate(240deg);
+  }
+}
+
+.kalp-terrace[data-wide="1"] .kalp-head {
+  top: 4%;
+}
+.kalp-terrace[data-wide="1"] .kalp-head h2 {
+  font-size: 32px;
+}
+.kalp-terrace[data-wide="1"] .kalp-head p {
+  margin-top: 4px;
+}
+.kalp-terrace[data-wide="1"] .kalp-stage {
+  bottom: max(15%, calc(3.5% + 66px));
+  width: calc(min(62cqh, 100cqh - 180px) * 1000 / 817);
+}
+.kalp-terrace[data-wide="1"] .kalp-count {
+  bottom: 3.5%;
+}
+@supports not (width: 1cqh) {
+  .kalp-terrace[data-wide="1"] .kalp-stage {
+    width: 44%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .kalp-terrace,
+  .kalp-tassel,
+  .kalp-lamp::before {
+    animation: none !important;
+  }
+  .kalp-flower {
+    display: none;
+  }
+}
+html.kc-reduced-motion .kalp-terrace,
+html.kc-reduced-motion .kalp-tassel,
+html.kc-reduced-motion .kalp-lamp::before {
+  animation: none !important;
+}
+html.kc-reduced-motion .kalp-flower {
+  display: none;
+}
