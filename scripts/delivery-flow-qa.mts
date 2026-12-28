@@ -330,7 +330,11 @@ console.log("D. Wiring");
   );
   assert(
     /shiftInspected\(current, out\.save, level\)/.test(app) &&
-      /shiftInspected\(current, autoPutAway\(current\), level\)/.test(app),
+      // RULE CHANGE (developer 2026-12-27): his button in the game goes through the one paid step (App.prepCookDoesStep -> routineStepDone)
+      /if \(!prepCookDoesStep\("unpack"\)\)/.test(app) &&
+      /stepId === "unpack"\) return shiftInspected\(latest, autoPutAway\(latest\), level\)/.test(
+        app,
+      ),
     "D4: unpacking shifts the checked count (both the game and the Prep Cook)",
   );
   const inv = read("src/components/kc/inventory/InventoryScreen.tsx");

@@ -89,6 +89,7 @@ g.document = doc;
 
 const { AudioManager, SFX } = await import("../src/game/AudioManager.ts");
 const { AUDIO_FILES } = await import("../src/game/audio/audioFiles.ts");
+const { FEEL_AUDIO_FILES } = await import("../src/game/audio/feelAudioFiles.ts");
 const { PauseManager } = await import("../src/game/PauseManager.ts");
 const am = AudioManager as unknown as {
   ctx: FakeCtx | null;
@@ -123,14 +124,20 @@ console.log("S. Effects");
       "tap,coin,till,bell,plate,delivery,lightsOff,squeak,levelComplete,story,sortPick,sortPlace,sortWrong,sortCombo,sortTick,carHorn," +
         "crateGrab,crateSlide,crateOut,crateRocket,crateSmash,crateFreeze,crateUndo,runSend,runPick,runDrop,runServe," +
         "sauceLiquid,sauceSpice,sauceJar,sauceProduce,festGrill,festFry,festPour,sauceWhisk,sauceBottle,gameWin,gameLose," +
-        "festGo,festPatience,festInstant,festSelect,festHot,festPrize,festChampion,festRivalAhead" &&
+        "festGo,festPatience,festInstant,festSelect,festHot,festPrize,festChampion,festRivalAhead," +
+        // RULE CHANGE (developer 2026-12-27): the Car Park's six (car, scooter, bus or lorry, bump, crane, siren), three of them new CC0 recordings
+        "carDrive,carScoot,carHeavy,carBump,carTow,carSiren" &&
       names.every(
         (n) =>
           SFX[n].length > 0 &&
           SFX[n].every((x: { gain?: number }) => (x.gain ?? 1) > 0 && (x.gain ?? 1) <= 0.7),
       ) &&
-      ids.every((id) => id in AUDIO_FILES),
-    "S1: thirty-eight named effects (sixteen, the mini-games' nineteen of 2026-11-22, the festival's three), each a recording that exists in the audio list or a note played from a recorded voice, none louder than 0.7",
+      // the Car Park's engines are in the list of make-feel-audio.py; AudioManager plays from both lists
+      ids.every((id) => {
+        const list = { ...AUDIO_FILES, ...FEEL_AUDIO_FILES } as Record<string, { file: string }>;
+        return !!list[id] && fs.existsSync(`public/${list[id].file}`);
+      }),
+    "S1: the named effects (sixteen, the mini-games' nineteen of 2026-11-22, the festival's eleven, the Car Park's six), each a recording that exists in the audio list or a note played from a recorded voice, none louder than 0.7",
   );
   assert(
     fetched >=

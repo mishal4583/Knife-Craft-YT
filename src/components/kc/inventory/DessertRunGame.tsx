@@ -1,3 +1,5 @@
+import { CookHelp, HelperReadyCard } from "@/components/kc/common/HelperHire";
+import { useCookOffered } from "@/components/kc/common/helperContext";
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from "react";
 import type { SaveData } from "@/game/SaveManager";
 import { AudioManager } from "@/game/AudioManager";
@@ -65,6 +67,7 @@ export function DessertRunGame({
   level,
   onExit,
   onWon,
+  onCooked,
   required = false,
   onPlayed,
   ads = NO_GAME_ADS,
@@ -76,6 +79,8 @@ export function DessertRunGame({
   onExit: () => void;
   /** A round won, with its stars and the dessert's place on the list (1-50), which the save keeps (business/dessertProgress.ts). */
   onWon?: (stars: number, ladderLevel: number) => void;
+  /** The Prep Cook, paid for this job, served this plate: the next dessert opens, with no stars and no Hype. */
+  onCooked?: (ladderLevel: number) => void;
   /** The first plate is still a required play (business/requiredPlays.ts `dessert-run`, before Level 15): after two jams a pass is offered. */
   required?: boolean;
   /** A plate was won (the required play is recorded by the app). */
@@ -87,6 +92,11 @@ export function DessertRunGame({
   playedRef.current = onPlayed;
   /** The pass ad finished the plate: it counts as done, with no stars. */
   const [passed, setPassed] = useState(false);
+  /** The Prep Cook served this plate (developer 2026-12-27). */
+  const [byCook, setByCook] = useState(false);
+  /** After Level 15 the game opens on a card: Start, or the Prep Cook. The kitchen waits behind it. */
+  const cookOffered = useCookOffered();
+  const [ready, setReady] = useState(cookOffered && !required);
   /** Jams this visit, and whether this round already had the help (the offer is once a round, never after every jam). */
   const jamsRef = useRef(0);
   const helpedRef = useRef(false);
@@ -160,8 +170,18 @@ export function DessertRunGame({
   const away = usePaused();
   useEffect(() => {
     speedRef.current = speed;
-    pausedRef.current = paused || held || picking || away || guide;
-  }, [speed, paused, held, picking, away, guide]);
+    pausedRef.current = paused || held || picking || away || guide || ready || byCook;
+  }, [speed, paused, held, picking, away, guide, ready, byCook]);
+  /** One paid job (restaurant/helperHire.ts), while this dessert is not won yet. */
+  const cookDoes = () => {
+    setReady(false);
+    setPaused(false);
+    setByCook(true);
+    setPassed(true);
+    setPhase("jam");
+    onCooked?.(pickRef.current.ladderLevel);
+  };
+  const cookJob = onCooked && pick.ladderLevel > cleared ? { onDo: cookDoes } : {};
 
   useEffect(() => {
     const state = makeRun(pick.dessertId, pick.seed, pick.tier);
@@ -181,6 +201,8 @@ export function DessertRunGame({
     setPhase("play");
     setDelivered(0);
     setPaused(false);
+    setPassed(false);
+    setByCook(false);
     newRoundMade();
   }, [pick, attempt]);
 
@@ -513,14 +535,14 @@ export function DessertRunGame({
           <ResultCard
             testId="dr-overlay"
             data={{ phase }}
-            tone={phase === "won" ? "win" : "fail"}
+            tone={phase === "won" || byCook ? "win" : "fail"}
             emblem="mg-dessert-run"
             hero={{
               kind: "picture",
-              src: artUrl(phase === "won" ? "win" : "jam"),
+              src: artUrl(phase === "won" || byCook ? "win" : "jam"),
               testId: "dr-picture",
             }}
-            title={phase === "won" ? "Dessert served!" : "The kitchen is jammed"}
+            title={phase === "won" || byCook ? "Dessert served!" : "The kitchen is jammed"}
             sub={`Dessert ${pick.ladderLevel} of 50 · ${state?.dessert.short ?? ""}`}
             stars={phase === "won" ? stars : null}
             // a required first plate carries no ad break (ads/adBreaks.ts)
@@ -540,7 +562,7 @@ export function DessertRunGame({
               phase === "jam"
                 ? [
                     passed
-                      ? "The ad served the plate. It counts as done, with no stars."
+                      ? `${byCook ? "Your Prep Cook" : "The ad"} served the plate. It counts as done, with no stars.`
                       : "All 5 waiters got stuck. Tap colours on the edge first.",
                   ]
                 : undefined
@@ -558,7 +580,8 @@ export function DessertRunGame({
                       onRewarded={() => setPassed(true)}
                     />
                   ) : null}
-                  {!helpedRef.current &&
+                  {!byCook &&
+                  !helpedRef.current &&
                   keepGoingDue(jamsRef.current, required) &&
                   stateRef.current &&
                   canSendWaitersBack(stateRef.current) ? (
@@ -574,11 +597,12 @@ export function DessertRunGame({
                       }}
                     />
                   ) : null}
+                  {passed ? null : <CookHelp off={required} {...cookJob} testId="dr-cook" />}
                 </>
               ) : null
             }
             primary={
-              phase === "won"
+              phase === "won" || byCook
                 ? {
                     label: "Next dessert",
                     onClick: () => {
@@ -601,7 +625,7 @@ export function DessertRunGame({
                 onClick: () => setAttempt((a) => a + 1),
                 testId: "dr-restart",
                 icon: "retry",
-                hidden: phase !== "won",
+                hidden: phase !== "won" && !byCook,
               },
             ]}
             row={[
@@ -615,6 +639,17 @@ export function DessertRunGame({
               { label: "Leave", onClick: onExit, testId: "dr-leave", icon: "exit", leaves: true },
             ]}
           />
+        ) : null}
+        {ready && cookJob.onDo && !guide && !held && phase === "play" ? (
+          <HelperReadyCard
+            title="Dessert Run"
+            emblem="mg-dessert-run"
+            line={`Dessert ${pick.ladderLevel} of 50 · ${state?.dessert.short ?? ""}`}
+            onStart={() => setReady(false)}
+            onLeave={onExit}
+          >
+            <CookHelp {...cookJob} testId="dr-cook" />
+          </HelperReadyCard>
         ) : null}
         {paused && phase === "play" ? (
           <div
@@ -633,6 +668,7 @@ export function DessertRunGame({
               >
                 Restart
               </ToonDlgButton>
+              <CookHelp off={required} {...cookJob} testId="dr-cook" />
               <div className="grid grid-cols-2 gap-2">
                 <ToonDlgButton look="cream" onClick={() => setPicking(true)} testId="dr-levels">
                   All desserts

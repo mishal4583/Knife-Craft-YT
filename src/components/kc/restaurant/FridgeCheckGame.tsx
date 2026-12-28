@@ -1,3 +1,4 @@
+import { CleanerHelp } from "@/components/kc/common/HelperHire";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { cn } from "@/lib/utils";
 import { AudioManager } from "@/game/AudioManager";
@@ -588,9 +589,17 @@ function Round({
           {live.toLocaleString("en-US")}
         </Plaque>
       </div>
-      <div className="px-4 pt-2">
-        <StarBar progress={progress} marks={MARKS} />
-        <div className="mt-1 flex min-h-[34px] items-center gap-2 font-ui">
+      {/* a window wider than tall has the stars and the message in ONE row: the card below keeps a readable size (developer 2026-12-27) */}
+      <div className={cn("px-4 pt-2", wide && "flex items-center gap-2")}>
+        <div className={wide ? "w-[30%] shrink-0" : undefined}>
+          <StarBar progress={progress} marks={MARKS} />
+        </div>
+        <div
+          className={cn(
+            "flex min-h-[34px] items-center gap-2 font-ui",
+            wide ? "min-w-0 flex-1" : "mt-1",
+          )}
+        >
           <p
             className={cn(
               "min-w-0 flex-1 rounded-xl px-2.5 py-1 text-[12.5px] font-extrabold leading-tight",
@@ -619,6 +628,10 @@ function Round({
               🔥 {streakRef.current}
             </span>
           ) : null}
+          {/* a window wider than tall: in this row, so the card below keeps its height */}
+          {wide ? (
+            <CleanerHelp area="kitchen" onHired={onClose} className="hh-bar shrink-0" />
+          ) : null}
           <button
             type="button"
             data-testid="fc-help"
@@ -630,6 +643,9 @@ function Round({
           </button>
         </div>
       </div>
+
+      {/* the Cleaner's chore: after Level 15 one can be hired here (always the same height, so nothing moves) */}
+      {wide ? null : <CleanerHelp area="kitchen" onHired={onClose} className="mx-auto mt-1" />}
 
       {/* the table */}
       {isSort ? (

@@ -314,6 +314,8 @@ if (part("play")) {
         };
         // the plate that jammed (a won round before it moves on to the next plate, so the one read at the start may be an older one)
         const jammedDessert = await attr("dessert");
+        // (the card ignores every tap in its first 500 ms, as above)
+        await sleep(700);
         await page.click('[data-testid="dr-restart"]');
         await sleep(500);
         const again = {

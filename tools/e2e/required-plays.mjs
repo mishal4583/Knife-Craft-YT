@@ -125,9 +125,7 @@ const sheet = (page) =>
         .filter((e) => /Must play/.test(e.textContent))
         .map((e) => e.dataset.testid.replace("flow-step-", "")),
       skip: !!s.querySelector('[data-testid^="flow-skip-"]'),
-      cook: !!s.querySelector(
-        '[data-testid="gate-prep-cook"], [data-testid="gate-hire-prep-cook"]',
-      ),
+      cook: !!s.querySelector('[data-testid="gate-prep-cook"]'),
       sideways: document.documentElement.scrollWidth > document.documentElement.clientWidth + 1,
       minH: Math.round(
         Math.min(...[...s.querySelectorAll("button")].map((b) => b.getBoundingClientRect().height)),

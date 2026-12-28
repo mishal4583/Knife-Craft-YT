@@ -287,21 +287,9 @@ async function orderAt(n, chaos, variant, url = CLASSIC) {
 // ================================================================== A. Fever
 if (ONLY.includes("A")) {
   // RULE CHANGE (developer 2026-12-04, the YouTube opening; this section brought up to date 2026-12-18, cleanup plan item 2): a brand-new player has no cinematic intro and no
-  // "Skip intro" button. The first screen is the name card, a PICKED name, and "Open the doors" goes straight into Level 1's
+  // "Skip intro" button. RULE CHANGE (developer 2026-12-28): no name card first either, the game opens in Level 1's
   // cutting. RULE CHANGE note (Fever's trigger is x5, `FEVER.AT_COMBO`, since 2026-11-08; this test still said ten): A1 now asks for five.
   await freshPlayer(page);
-  await page.waitForSelector('[data-testid="restaurant-name-card"]', { timeout: 30000 });
-  await sleep(600);
-  await page.evaluate(() =>
-    [...document.querySelectorAll('[data-testid="restaurant-name-form"] [role="radio"]')]
-      .find((b) => b.textContent.trim() === "Golden Ladle")
-      ?.click(),
-  );
-  await page.evaluate(() =>
-    [...document.querySelectorAll('[data-testid="restaurant-name-form"] button')]
-      .find((b) => /Open the doors/.test(b.textContent))
-      ?.click(),
-  );
   await page.waitForFunction(() => /·\s*\d+\/\d+\s+[a-z-]+/i.test(document.body.innerText), {
     timeout: 30000,
   });

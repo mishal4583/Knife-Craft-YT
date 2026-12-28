@@ -1,3 +1,4 @@
+import { CookHelp } from "@/components/kc/common/HelperHire";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { cn } from "@/lib/utils";
 import { AudioManager } from "@/game/AudioManager";
@@ -173,7 +174,6 @@ export function StockroomSortGame({
   save,
   playerLevel,
   reducedMotion,
-  hasPrepCook,
   trial = false,
   onPlayed,
   onAction,
@@ -183,7 +183,6 @@ export function StockroomSortGame({
   save: SaveData;
   playerLevel: number;
   reducedMotion: boolean;
-  hasPrepCook: boolean;
   /** The game must be played and nothing may be waiting: a practice shelf instead of the empty screen. */
   trial?: boolean;
   /** A board ended (any score): the player has played it (business/requiredPlays.ts). */
@@ -1203,18 +1202,20 @@ export function StockroomSortGame({
         />
       ) : null}
 
-      {hasPrepCook && phase === "ready" ? (
-        <button
-          type="button"
-          data-testid="stock-auto"
-          onClick={() => {
-            onAction({ kind: "auto" });
-            onExit();
-          }}
-          className="absolute right-3 top-[76px] z-30 min-h-12 rounded-full border-2 border-[#d6b46a] bg-walnut-dark px-3 font-display text-[14px] text-ivory"
-        >
-          🧑‍🍳 Prep Cook does it · no stars
-        </button>
+      {phase === "ready" ? (
+        <CookHelp
+          testId="stock-auto"
+          off={isFirst}
+          className="hh-bar !absolute inset-x-4 top-[60px] z-30 land:left-auto"
+          {...(practice
+            ? {}
+            : {
+                onDo: () => {
+                  onAction({ kind: "auto" });
+                  onExit();
+                },
+              })}
+        />
       ) : null}
     </div>
   );

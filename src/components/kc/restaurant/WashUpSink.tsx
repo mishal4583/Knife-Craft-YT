@@ -1,3 +1,4 @@
+import { CleanerHelp } from "@/components/kc/common/HelperHire";
 import { buzz } from "@/game/haptics";
 import { useEffect, useLayoutEffect, useRef, useState, type PointerEvent } from "react";
 import { createPortal } from "react-dom";
@@ -968,7 +969,7 @@ export function WashUpSink({
           {/* HUD: Back, the title, what is left */}
           <div
             className={cn("absolute z-20 flex items-center gap-2 px-3", !wide && "inset-x-0")}
-            style={wide ? pinTop(L.hud) : place(L.hud)}
+            style={wide ? { ...pinTop(L.hud), minWidth: 330 } : place(L.hud)}
           >
             <button
               type="button"
@@ -982,15 +983,21 @@ export function WashUpSink({
             </button>
             <Plaque
               testId="wash-up-title"
-              className="h-12 min-w-0 flex-1 font-display text-[20px] font-black text-ivory"
+              className="h-12 min-w-0 flex-1 font-display text-[17px] font-black text-ivory @min-[380px]:text-[20px] land:text-[17px] land:@min-[1200px]:text-[20px]"
             >
-              <span aria-hidden>🫧</span> Dishwashing
+              <span
+                aria-hidden
+                className="hidden @min-[420px]:inline land:hidden land:@min-[1200px]:inline"
+              >
+                🫧
+              </span>{" "}
+              Dishwashing
               <button
                 type="button"
                 data-testid="wash-help"
                 aria-label="How to play"
                 onClick={() => setGuide(true)}
-                className="press -my-1 ml-1 grid h-12 w-12 shrink-0 place-items-center"
+                className="press -my-1 -mr-2 grid h-12 w-12 shrink-0 place-items-center"
               >
                 <HelpDisc size={30} />
               </button>
@@ -1963,7 +1970,7 @@ export function WashUpSink({
 
           {/* the status, the progress and the rack (the dock) */}
           <p
-            className={`absolute ${wide ? "" : "inset-x-3"} z-20 grid place-items-center rounded-2xl border border-[#d5ae6c] bg-[linear-gradient(135deg,#fff8e8,#f2dfbd)] px-3 text-center font-display text-[15px] leading-tight text-[#50331f]`}
+            className={`absolute ${wide ? "" : "inset-x-3"} z-20 flex items-center justify-center gap-1.5 rounded-2xl border border-[#d5ae6c] bg-[linear-gradient(135deg,#fff8e8,#f2dfbd)] px-3 text-center font-display text-[15px] leading-tight text-[#50331f]`}
             style={place(L.status)}
             role="status"
             data-testid="wash-up-status"
@@ -2034,9 +2041,22 @@ export function WashUpSink({
                 ✓ Done
               </KButton>
             ) : (
-              <p className="flex-1 font-ui text-[12.5px] font-bold text-ivory/80">
-                🔁 The rest washes at the next START
-              </p>
+              <>
+                {/* after Level 15 the Cleaner can be hired here; the line is for everyone else */}
+                <CleanerHelp
+                  area="kitchen"
+                  onHired={onClose}
+                  className={cn(
+                    "peer",
+                    // a phone on its side: beside the rack, not over it
+                    wide &&
+                      "[@container_(max-height:520px)]:absolute [@container_(max-height:520px)]:left-[calc(100%+4px)] [@container_(max-height:520px)]:w-max",
+                  )}
+                />
+                <p className="flex-1 font-ui text-[12.5px] font-bold text-ivory/80 peer-[.hh-btn]:hidden">
+                  🔁 The rest washes at the next START
+                </p>
+              </>
             )}
           </div>
         </div>

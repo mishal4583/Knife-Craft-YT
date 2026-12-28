@@ -389,7 +389,7 @@ const carPark = [
     </P>
     <P x={31} y={34} w={24} r={90}>
       <i data-a="leave" style={{ "--dx": 0, "--dy": -74 } as CSSProperties} className="kc-gg-inner">
-        <img src={pub(car("car-red"))} alt="" draggable={false} />
+        <img src={pub(car("v-taxi"))} alt="" draggable={false} />
         <Drive dir={1} />
       </i>
     </P>
@@ -397,10 +397,10 @@ const carPark = [
   </Scene>,
   <Scene key="2" bg={ROAD}>
     <Lines />
-    <P src={car("van-green")} x={82} y={34} w={21} />
+    <P src={car("v-ice-cream")} x={82} y={34} w={21} />
     <P x={34} y={34} w={24} r={90}>
       <i data-a="shake" className="kc-gg-inner">
-        <img src={pub(car("car-blue"))} alt="" draggable={false} />
+        <img src={pub(car("v-convertible"))} alt="" draggable={false} />
         <Drive dir={1} />
       </i>
     </P>

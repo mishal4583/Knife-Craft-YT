@@ -4,7 +4,7 @@
  *  K2 the bread dishes bake in the oven first, then are topped at the stove
  *  K3 nothing is paid and no stock moves while cooking; the order pays once, when it is served
  *  K4 the Pause button stops the food; Resume goes on
- *  K5 "Prepare Again" cuts the same plate again without cooking it twice, and keeps its cooking stars
+ *  K5 "Prepare Again" cuts AND cooks the same plate again, with new cooking stars (RULE CHANGE, developer 2026-12-27; it used to be cut only)
  *  K6 a level finished before offers Skip, the first play does not
  *  K7 landscape; K8 no errors
  * Run: KC_YOUTUBE_STANDIN=1 KC_LEVELS=2,3 KC_COOK_PARTS=pause,retry,replay,wide node tools/e2e/cooklevel.mjs   (parts can run side by side)
@@ -180,13 +180,8 @@ if (parts.includes("retry")) {
   await sleep(500);
   const two = await report();
   check(
-    "K5 Prepare Again: cut again, not cooked twice, the stars stay",
-    one.up &&
-      two.up &&
-      again.ok &&
-      !again.log.includes("cook") &&
-      two.stars === one.stars &&
-      !!one.stars,
+    "K5 Prepare Again: cut again and cooked again, with its own cooking stars",
+    one.up && two.up && again.ok && again.log.includes("cook") && !!one.stars && !!two.stars,
     { one, two, log: again.log.slice(-4) },
   );
   await clickButton(page, /^Continue$/);

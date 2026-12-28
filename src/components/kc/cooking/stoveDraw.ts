@@ -31,6 +31,20 @@ import {
   type StoveLayout,
   type WareBox,
 } from "./stoveLayout";
+import {
+  afloat,
+  bodyOf,
+  drawFilm,
+  drawRipple,
+  drawStream,
+  drawSurface,
+  drawSwirl,
+  filmOf,
+  hides,
+  mix,
+  sink,
+  surfaceOf,
+} from "./stoveLiquid";
 
 const BASE = import.meta.env.BASE_URL;
 export const cookUrl = (name: string) => `${BASE}cook/${name}.webp`;
@@ -160,6 +174,14 @@ export const stovePictures = (
       "flame",
       ...(recipe.wares.includes("oven") ? ["oven"] : []),
       ...(recipe.liquid ? [`soup-${recipe.liquid}`] : []),
+      // the painted shine of the oil or butter in a pan
+      ...(recipe.steps.some(
+        (s) => s.kind === "basic" && s.when === "first" && (s.id === "oil" || s.id === "butter"),
+      )
+        ? ["soup-oil"]
+        : []),
+      // (a cream soup is stock until the cream goes in)
+      ...(recipe.liquid === "cream" ? ["soup-broth"] : []),
       ...recipe.steps.flatMap((s) => (s.kind === "basic" ? [] : [pictureOf(s)])),
     ]),
   ].map((name) => ({ name, url: cookUrl(name) })),
@@ -499,9 +521,27 @@ export function addWord(m: StoveMotion, text: string, x: number, y: number, good
 }
 
 /** Steam, spitting oil and smoke, made while food is on the heat. */
-function breathe(m: StoveMotion, state: CookState, layout: StoveLayout, calm: boolean) {
+function breathe(
+  m: StoveMotion,
+  state: CookState,
+  layout: StoveLayout,
+  calm: boolean,
+  boiling: boolean,
+) {
   if (m.t < m.nextPuff) return;
   m.nextPuff = m.t + (calm ? 420 : 120);
+  // a pot on the boil steams before any food is in it (frying oil does not)
+  const pot = layout.wares.pot;
+  if (pot && boiling && (state.warm["pot"] ?? 0) >= HOT_MS && Math.random() < 0.3) {
+    const at = afloat(pot.mouth, 1);
+    puff(
+      m,
+      "steam",
+      at.cx + (Math.random() - 0.5) * at.rx * 1.7,
+      at.cy + (Math.random() - 0.5) * at.ry,
+      pot.art.w * 0.13,
+    );
+  }
   for (const i of state.hot) {
     const box = layout.wares[i.on];
     if (!box) continue;
@@ -679,6 +719,25 @@ function drawButter(
     ctx.restore();
   }
 }
+/** Seen through as they pour. */
+const CLEAR: ReadonlySet<BasicId> = new Set([
+  "water",
+  "oil",
+  "sesameoil",
+  "vinegar",
+  "lemonjuice",
+  "stock",
+  "honey",
+  "fishsauce",
+]);
+const rgbOf = (hex: string) =>
+  [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)) as unknown as readonly [
+    number,
+    number,
+    number,
+  ];
+/** Poured into a sauce, these make it paler. */
+const PALE: ReadonlySet<BasicId> = new Set(["cream", "coconutmilk", "yogurt"]);
 /** What has been sprinkled or spooned over the food lying round (cx, cy); `unit` is the width of the pan or plate. */
 function drawAdded(
   ctx: CanvasRenderingContext2D,
@@ -798,13 +857,26 @@ function drawPours(
     }
     const mx = x - w * 0.42;
     const my = y + w * 0.2;
-    ctx.strokeStyle = look.pour;
-    ctx.lineCap = "round";
-    ctx.lineWidth = look.wide ? 11 : 6;
-    ctx.beginPath();
-    ctx.moveTo(mx, my);
-    ctx.quadraticCurveTo(mx - 9, my + (box.bed.cy - my) * 0.35, mx - 11, box.bed.cy);
-    ctx.stroke();
+    // down to the pan's bottom, or to the top of what is in the pot already
+    const deep = p.ware === "pot" && m.filled !== null;
+    const land = {
+      x: mx - w * 0.16,
+      y: deep && "mouth" in box ? afloat(box.mouth, 1).cy : box.bed.cy,
+    };
+    const run = clamp((q - 0.22) / 0.12);
+    const wide = w * (look.wide ? 0.15 : 0.075);
+    drawStream(
+      ctx,
+      { x: mx, y: my },
+      { x: land.x, y: my + (land.y - my) * ease(run) },
+      wide,
+      look.pour,
+      CLEAR.has(p.id),
+      m.t,
+    );
+    if (run >= 1 && (deep || !(m.born.size > m.plated.size)))
+      for (const lag of [0, 0.5])
+        drawRipple(ctx, land.x, land.y, wide * 3.4, (m.t / 420 + lag) % 1, rgbOf(look.pour));
   }
 }
 
@@ -898,84 +970,22 @@ function drawGrill({ ctx, art, state, m, calm, recipe }: StoveScene, box: WareBo
   }
 }
 
-const LIQUID: Record<Liquid, [number, number, number, number]> = {
-  water: [176, 208, 214, 0.72],
-  broth: [214, 150, 58, 0.88],
-  oil: [240, 180, 48, 0.8],
-  tomato: [206, 56, 26, 0.96],
-  curry: [230, 152, 36, 0.96],
-  cream: [242, 222, 176, 0.96],
-};
-const rgba = ([r, g, b, a]: readonly number[], k = 1, lift = 0) =>
-  `rgba(${Math.min(255, r! + lift)},${Math.min(255, g! + lift)},${Math.min(255, b! + lift)},${a! * k})`;
-
 /** Food in water or a sauce goes soft and shiny, not brown. */
 const stewed = (recipe: CookRecipe) => !!recipe.liquid && recipe.liquid !== "oil";
 const boiled = (brown: number) => (brown <= 2 ? brown * 0.55 : 1.1 + (brown - 2) * 1.9);
-
-/** The water, stock or oil in the pot, up to its `level` (0-1), with bubbles once it is hot. */
-function drawLiquid(
-  ctx: CanvasRenderingContext2D,
-  picture: HTMLImageElement | undefined,
-  colour: Liquid,
-  at: { cx: number; cy: number; rx: number; ry: number },
-  t: number,
-  hot: boolean,
-) {
-  const c = LIQUID[colour];
-  ctx.save();
-  ctx.translate(at.cx, at.cy);
-  ctx.scale(at.rx, at.ry);
-  ctx.beginPath();
-  ctx.arc(0, 0, 1, 0, Math.PI * 2);
-  if (picture) ctx.drawImage(picture, -1, -1, 2, 2);
-  else {
-    const g = ctx.createRadialGradient(-0.2, -0.3, 0, 0, 0, 1);
-    g.addColorStop(0, rgba(c, 1, 34));
-    g.addColorStop(0.7, rgba(c));
-    g.addColorStop(1, rgba(c, 1, -46));
-    ctx.fillStyle = g;
-    ctx.fill();
-  }
-  ctx.strokeStyle = rgba(c, 0.8, 70);
-  ctx.lineWidth = 0.02;
-  ctx.stroke();
-  ctx.restore();
-  if (!hot) return;
-  for (let n = 0; n < 16; n++) {
-    const life = (t / 900 + noise(n, 31) * 7) % 1;
-    const turn = Math.floor(t / 900 + noise(n, 31) * 7);
-    const a = noise(n, turn, 32) * Math.PI * 2;
-    const r = Math.sqrt(noise(n, turn, 33)) * 0.88;
-    const size = at.rx * (0.02 + noise(n, 34) * 0.03) * Math.min(1, life * 2.2);
-    ctx.beginPath();
-    ctx.ellipse(
-      at.cx + Math.cos(a) * r * at.rx,
-      at.cy + Math.sin(a) * r * at.ry,
-      size,
-      size * 0.62,
-      0,
-      0,
-      Math.PI * 2,
-    );
-    ctx.fillStyle = rgba(c, 0.55 * (1 - life), 60);
-    ctx.fill();
-    ctx.strokeStyle = `rgba(255,255,246,${0.75 * (1 - life)})`;
-    ctx.lineWidth = 1.4;
-    ctx.stroke();
-  }
-}
 
 function drawPan({ ctx, art, state, m, calm, recipe }: StoveScene, ware: WareId, box: WareBox) {
   const { art: b, ring, mouth } = box;
   const wet = ware === "pot" ? recipe.liquid : undefined;
   // the liquid lifts the food from the bottom of the pot to its surface
   const level = wet && m.filled !== null ? ease(clamp((m.t - m.filled - 180) / 700)) : 0;
+  const up = afloat(mouth, 1);
+  const rise = (from: number, to: number) => from + (to - from) * level;
   const bed = {
     cx: box.bed.cx,
-    cy: box.bed.cy - b.h * 0.1 * level,
-    rx: box.bed.rx * (1 + 0.16 * level),
-    ry: box.bed.ry * (1 + 0.6 * level),
+    cy: rise(box.bed.cy, up.cy),
+    rx: rise(box.bed.rx, up.rx),
+    ry: rise(box.bed.ry, up.ry),
   };
   const soft = ware === "pot" && stewed(recipe);
   if (ring) {
@@ -1011,13 +1021,35 @@ function drawPan({ ctx, art, state, m, calm, recipe }: StoveScene, ware: WareId,
     ctx.rect(mouth.cx - mouth.rx, mouth.cy - mouth.ry, mouth.rx * 2, mouth.ry * 2);
   else ctx.ellipse(mouth.cx, mouth.cy, mouth.rx, mouth.ry, 0, 0, Math.PI * 2);
   if (tp >= 1) ctx.clip();
-  const pool = {
-    cx: bed.cx,
-    cy: b.y + b.h * (0.42 - 0.1 * level),
-    rx: b.w * (0.28 + 0.065 * level),
-    ry: b.h * (0.12 + 0.065 * level),
-  };
-  if (wet && level > 0) drawLiquid(ctx, art[`soup-${wet}`], wet, pool, m.t, warm >= 1 && !calm);
+  const added = m.added.get(ware) ?? [];
+  // (stirred: the sauce goes round with the spoon)
+  const stir = ware === "pot" ? ((toss?.n ?? 0) + ease(tp) - (toss && !calm ? 1 : 0)) * 0.9 : 0;
+  const creamAt = added.find((a) => PALE.has(a.id))?.at;
+  /** 0-1: how far the stock has become a cream soup. */
+  const creamy =
+    wet !== "cream" ? 1 : creamAt === undefined ? 0 : clamp((m.t - creamAt - 300) / 1500);
+  const film = level < 1 ? filmOf(added, m.t) : null;
+  if (film && ware !== "oven")
+    drawFilm(
+      ctx,
+      box.floor,
+      film,
+      m.t,
+      warm,
+      calm,
+      film.solid < 0.75 ? art["soup-oil"] : undefined,
+    );
+  if (wet && level > 0) {
+    const surface = { mouth, level, t: m.t, heat: warm, stir, calm };
+    if (wet === "cream" && creamy < 1)
+      drawSurface(ctx, { ...surface, liquid: "broth", picture: art["soup-broth"] });
+    if (creamy > 0)
+      drawSurface(ctx, { ...surface, liquid: wet, picture: art[`soup-${wet}`], alpha: creamy });
+    // (on the sauce, under the food)
+    for (const a of added)
+      if (PALE.has(a.id) && wet !== "cream")
+        drawSwirl(ctx, mouth, level, [255, 243, 216], m.t - a.at - 260, calm);
+  }
   if (ware === "oven")
     glow(
       ctx,
@@ -1028,38 +1060,6 @@ function drawPan({ ctx, art, state, m, calm, recipe }: StoveScene, ware: WareId,
       "255,130,40",
       0.2 + warm * 0.42 + (calm ? 0 : Math.sin(m.t / 210) * 0.03),
     );
-  const added = m.added.get(ware) ?? [];
-  if (added.some((a) => a.id === "oil" || a.id === "butter") && level === 0) {
-    const g = ctx.createRadialGradient(0, 0, 0, 0, 0, 1);
-    g.addColorStop(0, "rgba(255,206,72,.62)");
-    g.addColorStop(0.75, "rgba(255,190,50,.42)");
-    g.addColorStop(1, "rgba(255,190,50,0)");
-    ctx.save();
-    ctx.translate(bed.cx, bed.cy);
-    ctx.scale(bed.rx * 1.12, bed.ry * 1.12);
-    ctx.fillStyle = g;
-    ctx.beginPath();
-    ctx.arc(0, 0, 1, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.restore();
-    if (warm >= 1)
-      for (let n = 0; n < 9; n++) {
-        const a = noise(n, 3) * 6.28 + (calm ? 0 : m.t / 1700);
-        const r = Math.sqrt(noise(n, 4));
-        ctx.fillStyle = "rgba(255,250,214,.7)";
-        ctx.beginPath();
-        ctx.ellipse(
-          bed.cx + Math.cos(a) * r * bed.rx * 0.9,
-          bed.cy + Math.sin(a) * r * bed.ry * 0.9,
-          3.4,
-          1.7,
-          0,
-          0,
-          Math.PI * 2,
-        );
-        ctx.fill();
-      }
-  }
   // food lies on the bottom of the pan, in its own shade
   if (ware !== "oven" && level === 0 && state.hot.some((h) => h.on === ware))
     shadow(ctx, bed.cx, bed.cy + bed.ry * 0.7, bed.rx * 1.35, bed.ry * 1.5, 0.42);
@@ -1067,8 +1067,36 @@ function drawPan({ ctx, art, state, m, calm, recipe }: StoveScene, ware: WareId,
   if (ware === "oven" && state.hot.some((h) => h.on === ware)) {
     const w = mouth.rx * 1.72;
     const h = w * 0.36;
-    put(ctx, art["tray"], { x: mouth.cx - w / 2, y: mouth.cy + mouth.ry * 0.94 - h, w, h });
+    const y = mouth.cy + mouth.ry * 0.94 - h;
+    put(ctx, art["tray"], { x: mouth.cx - w / 2, y, w, h });
+    // (the cream of a gratin runs in between the slices)
+    if (film)
+      drawFilm(
+        ctx,
+        { cx: mouth.cx, cy: y + h * 0.46, rx: w * 0.39, ry: h * 0.26 },
+        film,
+        m.t,
+        0,
+        true,
+      );
   }
+  // what the food lies in: the pot's liquid, or a sauce that covers the pan
+  const inside = wet && level > 0.5 ? (wet === "cream" && creamy < 0.5 ? "broth" : wet) : null;
+  const under = inside
+    ? {
+        // (paler once cream is in it)
+        c: mix(
+          bodyOf(inside),
+          [255, 236, 204],
+          creamAt === undefined || inside === "cream" || inside === "broth"
+            ? 0
+            : 0.42 * clamp((m.t - creamAt - 400) / 1400),
+        ),
+        hide: hides(inside),
+      }
+    : film && film.solid > 0.7
+      ? { c: film.c, hide: (film.solid - 0.4) * 0.9 }
+      : null;
   type Bit = { y: number; draw: () => void };
   const bits: Bit[] = [];
   const count = toss?.n ?? 0;
@@ -1105,7 +1133,11 @@ function drawPan({ ctx, art, state, m, calm, recipe }: StoveScene, ware: WareId,
       const brown = soft ? boiled(seen) : seen;
       bits.push({
         y: rest,
-        draw: () => drawPiece(ctx, art, look, spot.n, brown, x, y, width, turn),
+        draw: () => {
+          drawPiece(ctx, art, look, spot.n, brown, x, y, width, turn);
+          const there = !born || calm || m.t - born.at - spot.n * 14 >= FLY_MS;
+          if (under && there && tp >= 1) sink(ctx, x, y, width * 0.86, under.c, under.hide);
+        },
       });
     }
   }
@@ -1120,27 +1152,30 @@ function drawPan({ ctx, art, state, m, calm, recipe }: StoveScene, ware: WareId,
   }
   bits.sort((x, y) => x.y - y.y).forEach((x) => x.draw());
   if (wet && level > 0) {
-    // the front of the pot's liquid closes over the food a little
-    ctx.save();
-    ctx.beginPath();
-    ctx.ellipse(pool.cx, pool.cy, pool.rx, pool.ry, 0, 0, Math.PI * 2);
-    ctx.clip();
-    const c = LIQUID[wet];
-    const over = ctx.createLinearGradient(0, pool.cy - pool.ry, 0, pool.cy + pool.ry);
-    over.addColorStop(0, rgba(c, 0.1));
-    over.addColorStop(0.55, rgba(c, 0.3));
-    over.addColorStop(1, rgba(c, 0.85));
-    ctx.fillStyle = over;
-    ctx.fillRect(pool.cx - pool.rx, pool.cy - pool.ry, pool.rx * 2, pool.ry * 2);
-    ctx.restore();
+    // rings where food falls in and where it is poured
+    const at = surfaceOf(mouth, level);
+    for (const i of state.hot.filter((h) => h.on === ware)) {
+      const born = m.born.get(i.id);
+      if (born && !calm)
+        drawRipple(
+          ctx,
+          bed.cx,
+          bed.cy,
+          at.rx * 0.8,
+          (m.t - born.at - FLY_MS * 0.7) / 900,
+          bodyOf(wet),
+        );
+    }
   }
   const tone = added.reduce<string | undefined>((t, a) => BASIC_LOOK[a.id].tone ?? t, undefined);
   if (tone && level < 1 && state.hot.some((h) => h.on === ware)) {
     ctx.save();
     ctx.globalCompositeOperation = "multiply";
+    // (a pan full of coconut milk is only tinted)
+    const deep = film && film.solid > 0.9 ? 0.3 : 1;
     const g = ctx.createRadialGradient(0, 0, 0, 0, 0, 1);
-    g.addColorStop(0, `rgba(${tone},.62)`);
-    g.addColorStop(0.8, `rgba(${tone},.42)`);
+    g.addColorStop(0, `rgba(${tone},${0.62 * deep})`);
+    g.addColorStop(0.8, `rgba(${tone},${0.42 * deep})`);
     g.addColorStop(1, `rgba(${tone},0)`);
     ctx.translate(bed.cx, bed.cy);
     ctx.scale(bed.rx * 1.25, bed.ry * 1.3);
@@ -1152,7 +1187,7 @@ function drawPan({ ctx, art, state, m, calm, recipe }: StoveScene, ware: WareId,
   if (ware !== "oven" || state.hot.some((h) => h.on === ware))
     drawAdded(
       ctx,
-      added.filter((a) => a.id !== "oil" && a.id !== "salt" && a.id !== "sugar"),
+      added.filter((a) => !isPoured(a.id) && a.id !== "salt" && a.id !== "sugar"),
       m.t,
       { cx: bed.cx, cy: bed.cy, rx: bed.rx * 0.95, ry: bed.ry * 0.95 },
       b.w * 0.8,
@@ -1160,12 +1195,12 @@ function drawPan({ ctx, art, state, m, calm, recipe }: StoveScene, ware: WareId,
   ctx.restore();
   ctx.restore();
   // one dial a food, in a row over the pan
-  const inside = state.hot.filter((h) => h.on === ware);
+  const cooking = state.hot.filter((h) => h.on === ware);
   const r = dialSize(b.w);
   const gap = r * 3.9;
-  inside.forEach((i, n) => {
+  cooking.forEach((i, n) => {
     const look = lookAt(recipe, i.step, i.food);
-    const x = mouth.cx + (n - (inside.length - 1) / 2) * gap;
+    const x = mouth.cx + (n - (cooking.length - 1) / 2) * gap;
     const y = b.y - r * 1.15;
     ctx.fillStyle = "rgba(74,38,16,.94)";
     ctx.beginPath();
@@ -1247,14 +1282,18 @@ function drawPlate({ ctx, art, state, m, layout, recipe, calm }: StoveScene) {
   if (bowl && state.plate.length && recipe.liquid) {
     const first = m.plated.get(0);
     const q = first && !calm ? clamp((m.t - first.at) / 600) : 1;
-    drawLiquid(
-      ctx,
-      art[`soup-${recipe.liquid}`],
-      recipe.liquid,
-      { cx, cy: cy + b.h * 0.02, rx: b.w * 0.35 * q, ry: b.h * 0.34 * q },
-      m.t,
-      false,
-    );
+    const at = { cx, cy: cy + b.h * 0.02, rx: b.w * 0.35 * q, ry: b.h * 0.34 * q };
+    drawSurface(ctx, {
+      picture: art[`soup-${recipe.liquid}`],
+      liquid: recipe.liquid,
+      mouth: at,
+      at,
+      level: 1,
+      t: m.t,
+      heat: 0,
+      stir: 0,
+      calm: true,
+    });
   }
   const meats = recipe.steps.reduce(
     (n, s) => n + (s.kind === "food" && COOK_FOODS[s.food].turns ? s.count : 0),
@@ -1414,7 +1453,7 @@ export function drawRoom(
 export function drawStove(scene: StoveScene, W: number, H: number) {
   const { ctx, layout, recipe, state, m, calm } = scene;
   ctx.clearRect(0, 0, W, H);
-  breathe(m, state, layout, calm);
+  breathe(m, state, layout, calm, m.filled !== null && recipe.liquid !== "oil");
   for (const w of recipe.wares) {
     const box = layout.wares[w];
     if (!box) continue;

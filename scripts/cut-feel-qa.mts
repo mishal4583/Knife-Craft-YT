@@ -498,10 +498,10 @@ console.log("K. Step 5b: the cast's voices (CC0 recordings)");
   );
   const fetchPy = read("scripts/fetch-audio-sources.py");
   const listed = (fetchPy.match(/"feel", "\d+\.mp3"[^\n]*\(Freesound, CC0\)"/g) ?? []).length;
-  const wanted = 18 + 16; // 18 voices + the 16 recordings behind the 15 stings and effects (the two bell notes are two)
+  const wanted = 18 + 16 + 3; // 18 voices + the 16 recordings behind the 15 stings and effects (the two bell notes are two) + the Car Park's 3 (RULE CHANGE 2026-12-27)
   assert(
     listed === wanted && (fetchPy.match(/"feel", "\d+\.mp3"/g) ?? []).length === wanted,
-    "K5: every source (18 voices + 16 recordings of the stings and effects) is listed as Freesound CC0 in the fetch script, each with its licence page (RULE CHANGE 2026-12-21: was six; 2026-12-22: the stings)",
+    "K5: every source (18 voices + 16 recordings of the stings and effects + the Car Park's 3) is listed as Freesound CC0 in the fetch script, each with its licence page (RULE CHANGE 2026-12-21: was six; 2026-12-22: the stings)",
     listed,
   );
   const audio = read("src/game/AudioManager.ts");
@@ -555,9 +555,13 @@ console.log("K. Step 5b: the cast's voices (CC0 recordings)");
     "peek-in",
     "peek-out",
   ];
+  // RULE CHANGE (developer 2026-12-27, the Car Park redesign): its engine, scooter and siren are cut by the same script, so they stand in this list too
+  const carPark = ["car-go", "scooter-go", "siren-hello"];
   assert(
-    stings.every((n) => allFiles.includes(n)) && allFiles.length === files.length + stings.length,
-    "K11: the 15 stings and effects (word, perfect, golden, slash, impact, Fever, peek) are listed beside the voices, and nothing else (2026-12-22)",
+    [...stings, ...carPark].every((n) => allFiles.includes(n)) &&
+      allFiles.length === files.length + stings.length + carPark.length &&
+      carPark.every((n) => credits.includes("`" + n + "`")),
+    "K11: the 15 stings and effects (word, perfect, golden, slash, impact, Fever, peek) and the Car Park's 3 (credited) are listed beside the voices, and nothing else (2026-12-22, 2026-12-27)",
     allFiles.filter((f) => !f.startsWith("voice-") && !stings.includes(f)),
   );
   const feelList = read("src/game/audio/feelAudioFiles.ts");

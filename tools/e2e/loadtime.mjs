@@ -16,7 +16,8 @@ const { browser, page } = await launch({ nameCard: true });
 const client = await page.createCDPSession();
 await client.send("Emulation.setCPUThrottlingRate", { rate: 4 });
 await client.send("Network.setCacheDisabled", { cacheDisabled: true }); // a first visit: nothing cached
-await page.goto(GAME_URL, { waitUntil: "domcontentloaded" });
+// (cleared from a page without the game: the opening saves by itself now, so a running game would write its save back)
+await page.goto(new URL("favicon.ico", GAME_URL).href, { waitUntil: "domcontentloaded" });
 await page.evaluate(() => localStorage.clear());
 if (NET)
   await client.send("Network.emulateNetworkConditions", {
@@ -26,22 +27,12 @@ if (NET)
     uploadThroughput: NET.up,
   });
 const t0 = Date.now();
-await page.reload({ waitUntil: "domcontentloaded" });
-await page.waitForSelector('[data-testid="restaurant-name-card"]', { timeout: 90000 });
+await page.goto(GAME_URL, { waitUntil: "domcontentloaded" });
 await page.waitForFunction(() => !document.getElementById("boot-splash"), { timeout: 90000 });
 const t1 = Date.now() - t0;
-let taps = 0;
-const tap = async (fn) => ((taps += 1), page.evaluate(fn));
-await sleep(300);
+// RULE CHANGE (developer 2026-12-28): the game opens in Level 1's cutting, with no name card and so no tap before the first cut.
+const taps = 0;
 const t2s = Date.now();
-await tap(() =>
-  document.querySelector('[data-testid="restaurant-name-form"] [role="radio"]')?.click(),
-);
-await tap(() =>
-  [...document.querySelectorAll('[data-testid="restaurant-name-form"] button')]
-    .find((b) => /Open the doors|Keep/.test(b.textContent))
-    ?.click(),
-);
 await page.waitForFunction(
   () => /·\s*(?:\d+\/\d+\s+[a-z-]+|\d+% peeled)/i.test(document.body.innerText),
   { timeout: 90000 },
@@ -56,8 +47,8 @@ console.log(
   JSON.stringify({
     net: process.env.KC_NET || "fast4g",
     cpu: "4x",
-    name_card_ms: t1,
-    pick_to_first_cut_ms: t2,
+    loading_screen_gone_ms: t1,
+    then_first_cut_ms: t2,
     taps_to_first_cut: taps,
     transferred_kib: bytes,
   }),

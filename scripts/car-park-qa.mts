@@ -7,8 +7,10 @@
  *     are the neighbour's (grey / white), and one lot takes well under a second.
  *  B  The moves: a blocked vehicle does not leave, a free one does, a tow removes any one vehicle and the lot stays solvable.
  *  C  Stars: 0 honks 3, 1 honk 2, 2 honks 1, a tow costs one star (a cleared lot keeps at least one), 3 honks 0.
- *  D  The routine and the save: locked below Level 15, the last step of the day, once a business day, the Prep Cook only from Level 30 and
- *     with no stars, and a round moves no money, no stock and no ledger entry.
+ *  D  The routine and the save: locked below Level 15, the last step of the day, once a business day, never the Prep Cook's (RULE CHANGE
+ *     2026-12-27), and a round moves no money, no stock and no ledger entry.
+ *  F  The vehicles (developer 2026-12-27): 39 kinds in four true sizes, each with its picture; hardly two alike in a lot; the day's theme; the emergency vehicle
+ *     (from Level 22) can ALWAYS be got out in time, which is proved by playing it; the lot on its side is the same puzzle.
  *
  * Run: npx tsx scripts/car-park-qa.mts   (CARPARK_QA_SEEDS=50 for a quick run)
  */
@@ -18,13 +20,11 @@ import { DEFAULT_SAVE } from "../src/game/SaveManager.ts";
 import { flowSteps, PREP_COOK_STEPS } from "../src/game/business/deliveryFlow.ts";
 import {
   CAR_PARK_FIRST_LEVEL,
-  CAR_PARK_PREP_COOK_LEVEL,
   CAR_PARK_STRIKES,
   CAR_PARK_TIERS,
   autoCarPark,
   blockersFor,
   canLeave,
-  canPrepCookClearCarPark,
   carParkDue,
   carParkTowAdAvailable,
   withCarParkTowAd,
@@ -36,11 +36,20 @@ import {
   isLotCleared,
   leave,
   lotFor,
+  mustLeaveFirst,
+  nearestBlocker,
   solve,
   starsFor,
   towVehicle,
+  turnedLot,
+  CAR_PARK_EMERGENCY_LEVEL,
   type CarParkLot,
 } from "../src/game/business/carPark.ts";
+import {
+  CAR_PARK_KIND_IDS,
+  CAR_PARK_THEMES,
+  kindOf,
+} from "../src/game/business/carParkVehicles.ts";
 import { secondFloorOf } from "../src/game/restaurant/secondFloor.ts";
 
 let failures = 0;
@@ -113,8 +122,9 @@ console.log("A. Every lot is solvable, and as hard as its tier");
       if (!lot.vehicles.some((v) => v.neighbor) || !lot.vehicles.some((v) => !v.neighbor))
         why.push("no neighbour / no guest");
       for (const v of lot.vehicles) {
-        const file = `${v.length >= 4 ? "bus" : v.length === 3 ? "van" : "car"}-${v.color}.webp`;
-        if (!fs.existsSync(path.join(art, file))) why.push(`no picture ${file}`);
+        // RULE CHANGE (developer 2026-12-27): a vehicle is a KIND with its own picture and length, no longer a colour of one car, van or bus
+        if (kindOf(v.kind)?.length !== v.length) why.push(`${v.kind} is not ${v.length} long`);
+        if (!fs.existsSync(path.join(art, `v-${v.kind}.webp`))) why.push(`no picture ${v.kind}`);
       }
       if (JSON.stringify(lot) !== JSON.stringify(generateLot(level, seed)))
         why.push("not deterministic");
@@ -292,21 +302,10 @@ console.log("D. The routine and the save");
   const auto = autoCarPark(save(3));
   assert(
     auto.business.carPark?.doneDay === 3 && !auto.business.carPark?.stars,
-    "D7: the Prep Cook ends the step with no stars",
+    "D7: an ad's pass ends the step with no stars",
   );
-  const hired = save(3, {
-    staff: {
-      ...DEFAULT_SAVE.business.staff,
-      hiredRoles: [...DEFAULT_SAVE.business.staff.hiredRoles, "prep-cook"],
-    },
-  });
-  assert(
-    !canPrepCookClearCarPark(save(3), 40) &&
-      !canPrepCookClearCarPark(hired, CAR_PARK_PREP_COOK_LEVEL - 1) &&
-      canPrepCookClearCarPark(hired, CAR_PARK_PREP_COOK_LEVEL),
-    "D8: the Prep Cook needs a hire and Level 30",
-  );
-  assert(PREP_COOK_STEPS.includes("carpark"), "D9: the Prep Cook's step list knows the Car Park");
+  // RULE CHANGE (developer 2026-12-27, "dont add hire prep cook for festivals and parking game"): D8 / D9 had him clear the lot from Level 30
+  assert(!PREP_COOK_STEPS.includes("carpark"), "D8: the Car Park is never the Prep Cook's job");
   assert(
     lotFor(save(3), 22).vehicles.length > 0 &&
       JSON.stringify(lotFor(save(3), 22)) === JSON.stringify(lotFor(save(3), 22)),
@@ -412,6 +411,110 @@ console.log("E. The tow ad, the once-a-day Hype and an unused tow (deep check 20
       /setBonusTowUsed\(true\);\s+onAction\(\{ kind: "adTowSpent" \}\);/.test(game) &&
       /persist\(spendCarParkAdTow\(current\)\)/.test(app),
     "E11: the game starts with the saved tow and tells the app only when the ad's tow is used",
+  );
+}
+
+console.log("F. The vehicles, the emergency and the lot on its side (developer 2026-12-27)");
+{
+  const of = (n: number) => CAR_PARK_KIND_IDS.filter((id) => kindOf(id).length === n).length;
+  assert(
+    CAR_PARK_KIND_IDS.length === 39 && of(1) === 7 && of(2) === 16 && of(3) === 8 && of(4) === 8,
+    "F1: 39 kinds: 7 bikes, 16 cars, 8 vans, 8 long ones",
+    [1, 2, 3, 4].map(of),
+  );
+  assert(
+    CAR_PARK_KIND_IDS.every((id) => {
+      const k = kindOf(id);
+      return !!k.light !== !!(k.themes.length || k.neighbor);
+    }),
+    "F2: only an emergency vehicle has a blue light, and it never comes as an ordinary one",
+  );
+  const seeds = Math.max(20, Math.floor(SEEDS / 5));
+  const bad: string[] = [];
+  const themes = new Set<string>();
+  const seen = new Set<string>();
+  let lots = 0;
+  let alike = 0;
+  let withSos = 0;
+  let from22 = 0;
+  for (const level of [12, 15, 21, 22, 32, 45, 65, 91])
+    for (let seed = 1; seed <= seeds; seed++) {
+      const lot = generateLot(level, seed);
+      const at = `level ${level} seed ${seed}`;
+      lots++;
+      themes.add(lot.theme!);
+      lot.vehicles.forEach((v) => seen.add(v.kind));
+      alike += lot.vehicles.length - new Set(lot.vehicles.map((v) => v.kind)).size;
+      const lights = lot.vehicles.filter((v) => kindOf(v.kind).light);
+      if (lights.length !== (lot.emergency ? 1 : 0))
+        bad.push(`${at}: ${lights.length} blue lights`);
+      if (level >= CAR_PARK_EMERGENCY_LEVEL) from22++;
+      if (lot.emergency) {
+        withSos++;
+        const { id, within } = lot.emergency;
+        if (level < CAR_PARK_EMERGENCY_LEVEL) bad.push(`${at}: an emergency too early`);
+        if (canLeave(lot, id)) bad.push(`${at}: the emergency vehicle is free from the start`);
+        // play it: only what is in its way leaves, one by one, then it drives out itself
+        const first = new Set(mustLeaveFirst(lot, id));
+        let now = lot;
+        let count = 0;
+        while (!canLeave(now, id)) {
+          const next = now.vehicles.find((v) => first.has(v.id) && canLeave(now, v.id));
+          if (!next) break;
+          now = leave(now, next.id);
+          count++;
+        }
+        if (!canLeave(now, id) || count + 1 > within)
+          bad.push(`${at}: out as number ${count + 1}, allowed ${within}`);
+        if (within >= lot.vehicles.length) bad.push(`${at}: it cannot be missed`);
+      }
+      const side = turnedLot(lot);
+      if (
+        side.cols !== lot.rows ||
+        side.rows !== lot.cols ||
+        lot.vehicles.some(
+          (v, i) =>
+            JSON.stringify(blockersFor(side, side.vehicles[i]!)) !==
+            JSON.stringify(blockersFor(lot, v)),
+        ) ||
+        JSON.stringify(turnedLot(side)) !== JSON.stringify(lot)
+      )
+        bad.push(`${at}: on its side it is another puzzle`);
+      for (const v of lot.vehicles) {
+        const hit = nearestBlocker(lot, v);
+        const all = blockersFor(lot, v);
+        if (!!hit !== all.length > 0 || (hit && !all.includes(hit.id)))
+          bad.push(`${at}: ${v.id} is shown the wrong vehicle in its way`);
+      }
+    }
+  assert(
+    !bad.length,
+    `F3: ${lots} lots: one blue light at most, always out in time when played for it, never for nothing; on its side the same puzzle; a bump names a real blocker`,
+    bad.slice(0, 5),
+  );
+  assert(
+    themes.size === Object.keys(CAR_PARK_THEMES).length && seen.size === CAR_PARK_KIND_IDS.length,
+    "F4: every theme and every kind comes",
+    CAR_PARK_KIND_IDS.filter((id) => !seen.has(id)),
+  );
+  assert(alike / lots < 0.4, "F5: hardly ever two alike in one lot", alike / lots);
+  assert(
+    withSos / from22 > 0.5 && withSos / from22 < 0.8,
+    "F6: from Level 22 about two lots in three have an emergency vehicle",
+    withSos / from22,
+  );
+  const game = fs.readFileSync(
+    path.resolve(import.meta.dirname, "../src/components/kc/inventory/CarParkGame.tsx"),
+    "utf8",
+  );
+  assert(
+    !/\p{Extended_Pictographic}/u.test(game.replace(/[★™©®]/gu, "")),
+    "F7: no emoji in the game (painted pictures only)",
+  );
+  assert(
+    /if \(gold\) \{\s*setGold\(false\);\s*return;/.test(game) &&
+      /setSaved\(false\);\s*setGold\(false\);/.test(game),
+    "F8: the golden heart takes one honk and is gone; Try again starts without it",
   );
 }
 

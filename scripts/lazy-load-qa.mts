@@ -103,8 +103,8 @@ if (fs.existsSync("dist/index.html")) {
   const app = read("src/App.tsx");
   assert(
     // 2026-11-22: the plate now takes the built kitchen's art/skin props (a wide window shows the landscape painting), so the JSX is `<KitchenPlate .../>`.
-    // 2026-10-17: the restaurant-name card holds Level 1 the same way (the plate, nothing mounted).
-    /\{showIntro \|\| askRestaurantName \? \(\s*introPlate \|\| askRestaurantName \? \(\s*<KitchenPlate[^>]*\/>\s*\) : null\s*\) : showServicePrep/.test(
+    // RULE CHANGE (developer 2026-12-28): no name card before Level 1; the YouTube opening's own moment (buying the first food) holds it the same way.
+    /\{showIntro \|\| openingPhase !== "idle" \? \(\s*introPlate \|\| openingPhase !== "idle" \? \(\s*<KitchenPlate[^>]*\/>\s*\) : null\s*\) : showServicePrep/.test(
       app,
     ) &&
       /if \(showIntro\) \{\s*const t = setTimeout\(\(\) => \{\s*preloadPreparation\(\);/.test(

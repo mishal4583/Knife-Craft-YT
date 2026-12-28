@@ -21,7 +21,6 @@ import {
   readSave,
   shot,
   clickButton,
-  passNameCard,
 } from "./harness.mjs";
 
 const results = [];
@@ -83,7 +82,6 @@ try {
   await page.waitForFunction(() => !document.querySelector("[data-intro-scene]"), {
     timeout: 10000,
   });
-  await passNameCard(page);
   await page.waitForSelector('[data-testid="assistant-host"]', { timeout: 8000 }).catch(() => null);
   await sleep(500);
   const before = await readSave(page);

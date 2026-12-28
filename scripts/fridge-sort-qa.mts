@@ -341,7 +341,7 @@ console.log("D. Time, points, stars");
       difficultyAt(500).from === 74 &&
       DIFFICULTY[4]!.expiryBonus &&
       !DIFFICULTY[3]!.expiryBonus,
-    "D11: hints always, after a miss, then none; the double ⏳ token only from Level 74",
+    "D11: the empty shelves show the basket's own food up to Level 26; the double ⏳ token only from Level 74",
   );
 }
 
@@ -1019,6 +1019,18 @@ console.log("I. The rules file");
       src.replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/.*$/gm, ""),
     ),
     "I2: the rules file has no wallet, ledger or credits code",
+  );
+}
+
+console.log("J. The held piece's shelf (developer 2026-12-27)");
+{
+  const game = fs
+    .readFileSync(path.join(ROOT, "src/components/kc/inventory/FridgeSortGame.tsx"), "utf8")
+    .replace(/\r\n/g, "\n");
+  assert(
+    /const litTarget = selected !== null \? targetOf\(tokens\[selected\]!\) : null;/.test(game) &&
+      /const lit = litTarget === t\.id \|\| hint === t\.id;/.test(game),
+    "J1: a piece tapped or dragged lights its own shelf, at every level (no tier switches it off)",
   );
 }
 

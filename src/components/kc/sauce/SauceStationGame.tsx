@@ -1,3 +1,4 @@
+import { CookHelp } from "@/components/kc/common/HelperHire";
 import {
   useCallback,
   useEffect,
@@ -53,6 +54,7 @@ import {
   volumeOf,
   rng,
   bowlChunks,
+  sauceDutyDone,
   type MixResult,
   type PantryItem,
   type RoundEffects,
@@ -162,7 +164,6 @@ export function SauceStationGame(props: {
   playerLevel: number;
   reducedMotion: boolean;
   onAction: (a: SauceStationAction) => SauceStationResult;
-  hasPrepCook?: boolean;
   /** The rewarded ad for 3 more rounds today (App.watchSauceRoundsAd); absent = no offer. */
   onWatchAd?: (() => Promise<"ok" | "no">) | undefined;
   onShelf: () => void;
@@ -209,7 +210,6 @@ function Round({
   playerLevel: level,
   reducedMotion,
   onAction,
-  hasPrepCook = false,
   onWatchAd,
   onShelf,
   onExit,
@@ -223,7 +223,6 @@ function Round({
   playerLevel: number;
   reducedMotion: boolean;
   onAction: (a: SauceStationAction) => SauceStationResult;
-  hasPrepCook?: boolean;
   onWatchAd?: (() => Promise<"ok" | "no">) | undefined;
   onShelf: () => void;
   onExit: () => void;
@@ -1465,18 +1464,17 @@ function Round({
               <ToonDlgButton look="green" play onClick={start} testId="sauce-start">
                 Start
               </ToonDlgButton>
-              {hasPrepCook && !practice && !remake ? (
-                <ToonDlgButton
-                  look="gold"
-                  testId="sauce-auto-cook"
-                  onClick={() => {
-                    onAction({ kind: "auto" });
-                    onExit();
-                  }}
-                >
-                  🧑‍🍳 Prep Cook does it · no stars
-                </ToonDlgButton>
-              ) : null}
+              <CookHelp
+                testId="sauce-auto-cook"
+                {...(practice || remake || sauceDutyDone(save)
+                  ? {}
+                  : {
+                      onDo: () => {
+                        onAction({ kind: "auto" });
+                        onExit();
+                      },
+                    })}
+              />
               {practice && onWatchAd && canOfferRoundsAd(save, level) ? (
                 <RoundsAdButton onWatch={onWatchAd} onGranted={onNext} />
               ) : null}

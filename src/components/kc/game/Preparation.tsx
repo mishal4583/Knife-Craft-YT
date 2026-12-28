@@ -690,7 +690,7 @@ export function Preparation({
   // Real cooking after every dish (developer 2026-12-24): "off", "ready" while the plate is plated, then "baking" (the bread's oven) and
   // "cooking" (the stove) once the hands have taken it away.
   const [cooking, setCooking] = useState<"off" | "ready" | "baking" | "cooking">("off");
-  /** The stars this dish was cooked with. Cutting the same order again does not cook it twice. */
+  /** The stars this dish was cooked with. "Prepare Again" clears them: the dish is cut AND cooked again (RULE CHANGE, developer 2026-12-27; it used to be cut only). */
   const [cooked, setCooked] = useState<CookResult | "skipped" | null>(null);
   const cookedRef = useRef(cooked);
   cookedRef.current = cooked;
@@ -948,7 +948,6 @@ export function Preparation({
           milestoneTimer.current = window.setTimeout(() => setComboMilestone(null), COMBO.TOAST_MS);
         }
       } else if (event.type === "STOVE_WAIT") {
-        // Cutting the same plate again does not cook it twice.
         if (cookedRef.current || !cookPlan) bridge.meatCooked(browned());
         else if (event.payload.stepIndex === 0) setStoveFirst(true);
         else cookNow();
@@ -1164,6 +1163,9 @@ export function Preparation({
     setRewardCoins(0);
     carving.current = false;
     setStoveFirst(false);
+    // (the ref at once: a dish of only cooked meat asks for the stove before the next render)
+    cookedRef.current = null;
+    setCooked(null);
     setCooking("off");
     setPhase("prep");
     setShowHint(true);

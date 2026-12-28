@@ -35,10 +35,17 @@ export function setBootHint(show: boolean): void {
     });
 }
 
+let bootOver: () => void = () => undefined;
+/** Settles when the loading screen goes away (at once without one is not needed: every start ends in finishBoot). */
+export const booted: Promise<void> = new Promise((resolve) => {
+  bootOver = resolve;
+});
+
 /** The bar is full: the screen fades away and leaves the DOM. Safe to call twice. */
 export function finishBoot(): void {
   if (finished) return;
   finished = true;
+  bootOver();
   const el = splash();
   document.documentElement.dataset["booted"] = "1";
   if (!el) return;

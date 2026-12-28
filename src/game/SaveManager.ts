@@ -160,6 +160,8 @@ export type SaveData = {
     musicVolume?: number;
     measure?: "lb" | "kg";
     restaurantName?: string;
+    /** `restaurantNameByGame` (optional, developer 2026-12-28): the game chose the name itself and the player has not been asked yet; gone once they answer. */
+    restaurantNameByGame?: boolean;
     /** `autoService` (optional, developer 2026-10-30): the hired Prep Cook runs the service on its own — absent = off (restaurant/prepCookAuto.ts). */
     autoService?: boolean;
     /** `haptics` (optional, YouTube build 2026-12-04): vibration on or off — absent = on (haptics.ts). */

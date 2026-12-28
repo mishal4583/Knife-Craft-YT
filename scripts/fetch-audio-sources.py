@@ -89,6 +89,10 @@ FILES = [
     ("feel", "567938.mp3", "https://cdn.freesound.org/previews/567/567938_2019171-hq.mp3", "Seamless Shimmer Loop.wav, BaDoink (Freesound, CC0)", "https://freesound.org/people/BaDoink/sounds/567938/"),
     ("feel", "245645.mp3", "https://cdn.freesound.org/previews/245/245645_1038806-hq.mp3", "Cartoon Pop (Clean), unfa (Freesound, CC0)", "https://freesound.org/people/unfa/sounds/245645/"),
     ("feel", "683096.mp3", "https://cdn.freesound.org/previews/683/683096_6253486-hq.mp3", "Woosh, florianreichelt (Freesound, CC0)", "https://freesound.org/people/florianreichelt/sounds/683096/"),
+    # developer 2026-12-27: the Car Park's engine, scooter and siren. Freesound CC0 (each page read for its public-domain-zero link and author on 2026-12-27).
+    ("feel", "175836.mp3", "https://cdn.freesound.org/previews/175/175836_2507638-hq.mp3", "Car starting up and pulling away.wav, amthomas101 (Freesound, CC0)", "https://freesound.org/people/amthomas101/sounds/175836/"),
+    ("feel", "450702.mp3", "https://cdn.freesound.org/previews/450/450702_612689-hq.mp3", "scooters pass by slow and medium speed.flac, kyles (Freesound, CC0)", "https://freesound.org/people/kyles/sounds/450702/"),
+    ("feel", "393662.mp3", "https://cdn.freesound.org/previews/393/393662_1617412-hq.mp3", "WaHi Siren Blast short.mp3, chripei (Freesound, CC0)", "https://freesound.org/people/chripei/sounds/393662/"),
     # developer 2026-12-07: the festival's sizzle and the applause of the achievement cards. Freesound CC0 (each page read for its public-domain-zero link and author on 2026-12-07).
     ("fx", "753538.mp3", "https://cdn.freesound.org/previews/753/753538_12863902-hq.mp3", "Frying Bacon, Seamless Loop, HECKFRICKER (Freesound, CC0)", "https://freesound.org/people/HECKFRICKER/sounds/753538/"),
     ("fx", "462362.mp3", "https://cdn.freesound.org/previews/462/462362_9159316-hq.mp3", "Small applause, Breviceps (Freesound, CC0)", "https://freesound.org/people/Breviceps/sounds/462362/"),

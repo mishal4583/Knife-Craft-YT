@@ -399,6 +399,7 @@ check(
 await sleep(700); // (the card takes no tap while it is still coming in: the test read the FIRST loss twice, 2026-12-26)
 await tapText(/^Try again/, 900);
 const out1 = await lost();
+await sleep(700); // (as above: the card takes no tap while it is still coming in)
 const van1 = {
   time: await has('[data-testid="game-ad-van_time"]'),
   pass: await has('[data-testid="game-ad-van_pass"]'),

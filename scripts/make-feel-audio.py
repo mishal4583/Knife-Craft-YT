@@ -63,6 +63,10 @@ EXTRA = {
     "impact-3": ([(174635, 1.72, 0.3, 1.0, 0.0, 1.0)], 0.95, 80, 2, 96),
     "fever-start": ([(151819, 0.8, 1.2, 1.0, 0.0, 1.0)], 0.8, 260, 40, 96),
     "peek-in": ([(245645, 0.0, 0.2, 1.0, 0.0, 1.0)], 0.8, 30, 1, 96),
+    # developer 2026-12-27, the Car Park: an engine pulling away, a scooter going by, two chirps of a siren
+    "car-go": ([(175836, 6.2, 1.3, 1.0, 0.0, 1.0)], 0.8, 700, 60, 64),
+    "scooter-go": ([(450702, 23.9, 1.1, 1.0, 0.0, 1.0)], 0.8, 500, 80, 64),
+    "siren-hello": ([(393662, 0.0, 1.1, 1.0, 0.0, 1.0)], 0.7, 300, 10, 64),
     "peek-out": ([(683096, 0.3, 0.3, 1.0, 0.0, 1.0)], 0.8, 160, 60, 96),
 }
 # (the slash and impact peaks differ on purpose: the three recordings sat about 6-7 dB apart in loudness, so each is levelled to the same loudness, not the same peak)

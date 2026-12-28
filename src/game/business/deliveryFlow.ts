@@ -278,14 +278,17 @@ export function serviceGate(save: SaveData, level: number): ServiceGate {
 
 // ── The rewarded skip (developer 2026-11-11: "if the player does not want to play them, let them skip by watching an ad") ──
 
-/** The steps a hired Prep Cook does for the player (the Fridge Check is the Cleaner's chore). */
-export const PREP_COOK_STEPS: readonly string[] = [
-  "inspect",
-  "unpack",
-  "shelves",
-  "sauce",
-  "carpark",
-];
+/**
+ * The steps the Prep Cook does for the player, one paid job each (restaurant/helperHire.ts; the Fridge Check is the Cleaner's chore). RULE CHANGE
+ * (developer 2026-12-27): never the Car Park.
+ */
+export const PREP_COOK_JOBS: Readonly<Record<string, string>> = {
+  inspect: "Check the delivery",
+  unpack: "Fridge Sort",
+  shelves: "Stock the shelves",
+  sauce: "Make a sauce",
+};
+export const PREP_COOK_STEPS: readonly string[] = Object.keys(PREP_COOK_JOBS);
 
 /** Steps a rewarded ad may skip in one day. */
 export const SKIPS_PER_DAY = 3;

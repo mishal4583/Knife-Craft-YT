@@ -1,0 +1,354 @@
+/* THE RESTAURANT NAME CARD (RestaurantNameCard.tsx; developer 2026-12-28, mock-up art-source/name-card/mock-up.png). Every class is `rnc-`. */
+.rnc-room {
+  position: absolute;
+  inset: 0;
+  z-index: 70;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  overflow: hidden;
+  padding: 10px 14px;
+  background: #3a2113 var(--rnc-tall) center / cover no-repeat;
+  animation: rnc-in 0.25s ease-out both;
+}
+@keyframes rnc-in {
+  from {
+    opacity: 0;
+  }
+}
+/* the card: the scene stands on its top edge, the cream panel is drawn from 39 % of the scene down */
+.rnc-card {
+  --rnc-w: min(100%, 400px);
+  position: relative;
+  flex: none;
+  width: var(--rnc-w);
+  padding: 0 16px 8px;
+  color: #4a2610;
+  text-align: center;
+  container-type: inline-size;
+}
+.rnc-card::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  top: calc((100cqw + 32px) * 0.165);
+  border: 3px solid #fff6df;
+  border-radius: 38px;
+  background: radial-gradient(120% 60% at 50% 0%, #fffaeb 0%, #fdf0d3 60%, #fbe8c2 100%);
+  box-shadow:
+    0 0 0 2.5px #c98a45,
+    inset 0 0 0 2px #edc98f,
+    0 7px 0 1px #b2713a,
+    0 20px 34px rgba(30, 12, 2, 0.5);
+}
+.rnc-scene {
+  position: relative;
+  margin: 0 -8px;
+  aspect-ratio: 800 / 345;
+  container-type: inline-size;
+}
+.rnc-house,
+.rnc-sign {
+  position: absolute;
+  display: block;
+}
+.rnc-house {
+  left: 1.5%;
+  top: 0;
+  width: 65.5%;
+}
+.rnc-house img,
+.rnc-sign img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.rnc-sign {
+  right: 1.5%;
+  top: 22%;
+  width: 40%;
+  transform-origin: 45% 6%;
+  animation: rnc-swing 0.7s ease-out both;
+}
+.rnc-sign > img {
+  filter: drop-shadow(0 0 5px rgba(255, 226, 130, 0.95))
+    drop-shadow(0 3px 3px rgba(90, 45, 10, 0.35));
+}
+@keyframes rnc-swing {
+  0% {
+    transform: rotate(-3.5deg);
+  }
+  45% {
+    transform: rotate(2deg);
+  }
+  100% {
+    transform: none;
+  }
+}
+.rnc-sign-name {
+  position: absolute;
+  left: 9%;
+  right: 9%;
+  top: 46%;
+  height: 43%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  white-space: nowrap;
+  font-family: var(--font-display);
+  font-size: calc(6.2cqw * var(--rnc-k, 1));
+  line-height: 1.02;
+  color: #fff3d8;
+  text-shadow:
+    0 0 2px #5a2508,
+    1.2px 0 0 #5a2508,
+    -1.2px 0 0 #5a2508,
+    0 -1.2px 0 #5a2508,
+    0 2.6px 0 #4c1e06;
+}
+.rnc-head,
+.rnc-names,
+.rnc-foot {
+  position: relative;
+}
+.rnc-title {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  margin-top: 5px;
+  font-family: var(--font-display);
+  font-size: clamp(22px, 7.9cqw, 30px);
+  line-height: 1.1;
+  color: #5a2a0c;
+  white-space: nowrap;
+}
+.rnc-title img {
+  width: 25px;
+  height: auto;
+}
+.rnc-title img:last-child,
+.rnc-go img:last-child {
+  transform: scaleX(-1);
+}
+.rnc-sub {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  margin-top: 3px;
+  font-family: var(--font-ui);
+  font-size: 14px;
+  font-weight: 800;
+  color: #7a4a22;
+  white-space: nowrap;
+}
+.rnc-sub::before,
+.rnc-sub::after {
+  content: "";
+  width: 22px;
+  height: 2px;
+  border-radius: 2px;
+  background: #d9a968;
+}
+.rnc-names {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 7px 9px;
+  margin-top: 10px;
+}
+.rnc-name {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  min-height: 48px;
+  padding: 0 2px 2px;
+  white-space: nowrap;
+  border: 1.5px solid #d9a45f;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #fffaf0 0%, #ffeecd 100%);
+  box-shadow:
+    inset 0 2px 0 #fff,
+    0 3px 0 #dca763,
+    0 5px 8px rgba(130, 75, 20, 0.18);
+  font-family: var(--font-display);
+  font-size: clamp(12.9px, 4.7cqw, 17.5px);
+  line-height: 1.05;
+  color: #5a2a0c;
+}
+.rnc-name[aria-checked="true"] {
+  border: 3px solid #fffdf2;
+  background: linear-gradient(180deg, #6cbd2c 0%, #37891a 55%, #2a7312 100%);
+  box-shadow:
+    0 0 0 2px #2f7a14,
+    0 4px 0 1px #1d5a0a,
+    0 6px 10px rgba(60, 60, 10, 0.3);
+  color: #fffbe8;
+  text-shadow: 0 1.5px 0 #1d5a0a;
+}
+.rnc-name svg {
+  flex: none;
+  width: 1.15em;
+  height: 1.15em;
+  filter: drop-shadow(0 1.5px 0 #1d5a0a);
+}
+.rnc-go {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  width: 100%;
+  min-height: 60px;
+  margin-top: 13px;
+  padding: 0 14px 3px;
+  border: 3px solid #f0c65c;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #66b32a 0%, #3a8b18 42%, #2a7312 100%);
+  box-shadow:
+    0 0 0 2px #a86d1c,
+    inset 0 3px 0 rgba(255, 255, 255, 0.35),
+    0 5px 0 2px #1f5f0b,
+    0 9px 14px rgba(60, 40, 5, 0.32);
+  font-family: var(--font-display);
+  font-size: clamp(21px, 7cqw, 27px);
+  color: #fffbe8;
+  text-shadow: 0 2px 0 #1d5a0a;
+  white-space: nowrap;
+}
+.rnc-go img {
+  width: clamp(20px, 8cqw, 30px);
+  height: auto;
+}
+.rnc-go svg {
+  flex: none;
+  width: 26px;
+  height: 26px;
+  filter: drop-shadow(0 2px 0 #1d5a0a);
+}
+.rnc-keep {
+  min-height: 48px;
+  margin-top: 4px;
+  padding: 0 14px;
+  font-family: var(--font-display);
+  font-size: 16px;
+  color: #6b3a14;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+/* A wide window: the scene, the title and the buttons on the left, the twelve names on the right. */
+[data-orient="landscape"] .rnc-room {
+  background-image: var(--rnc-wide);
+}
+[data-orient="landscape"] .rnc-card {
+  --rnc-w: min(100%, 780px);
+  display: grid;
+  grid-template-columns: 46% 1fr;
+  grid-template-rows: auto auto 1fr;
+  column-gap: 20px;
+  padding: 0 20px 6px;
+}
+[data-orient="landscape"] .rnc-card::before {
+  top: 58px;
+}
+[data-orient="landscape"] .rnc-scene {
+  grid-area: 1 / 1;
+  margin: 0;
+}
+[data-orient="landscape"] .rnc-head {
+  grid-area: 2 / 1;
+}
+[data-orient="landscape"] .rnc-foot {
+  grid-area: 3 / 1;
+  align-self: center;
+}
+[data-orient="landscape"] .rnc-names {
+  grid-area: 1 / 2 / 4 / 3;
+  align-content: center;
+  margin: 70px 0 14px;
+}
+[data-orient="landscape"] .rnc-title {
+  font-size: 25px;
+}
+[data-orient="landscape"] .rnc-name {
+  font-size: 16.5px;
+}
+[data-orient="landscape"] .rnc-go {
+  min-height: 54px;
+  margin-top: 9px;
+  font-size: 23px;
+}
+
+/* Room to spare (a tablet, a desktop): the same card, larger. */
+@media (min-width: 600px) and (min-height: 880px) {
+  [data-orient="portrait"] .rnc-card {
+    --rnc-w: 540px;
+    padding: 0 24px 14px;
+  }
+  [data-orient="portrait"] .rnc-title {
+    margin-top: 10px;
+    font-size: 40px;
+  }
+  [data-orient="portrait"] .rnc-sub {
+    font-size: 18px;
+  }
+  [data-orient="portrait"] .rnc-names {
+    gap: 10px 14px;
+    margin-top: 16px;
+  }
+  [data-orient="portrait"] .rnc-name {
+    min-height: 62px;
+    font-size: 23px;
+  }
+  [data-orient="portrait"] .rnc-keep {
+    font-size: 21px;
+  }
+  [data-orient="portrait"] .rnc-go {
+    min-height: 74px;
+    margin-top: 20px;
+    font-size: 34px;
+  }
+}
+@media (min-width: 1100px) and (min-height: 640px) {
+  [data-orient="landscape"] .rnc-card {
+    --rnc-w: 1040px;
+    padding: 0 28px 12px;
+  }
+  [data-orient="landscape"] .rnc-card::before {
+    top: 78px;
+  }
+  [data-orient="landscape"] .rnc-title {
+    margin-top: 12px;
+    font-size: 36px;
+  }
+  [data-orient="landscape"] .rnc-sub {
+    font-size: 17px;
+  }
+  [data-orient="landscape"] .rnc-names {
+    gap: 11px 14px;
+    margin: 98px 0 20px;
+  }
+  [data-orient="landscape"] .rnc-name {
+    min-height: 62px;
+    font-size: 22px;
+  }
+  [data-orient="landscape"] .rnc-go {
+    min-height: 70px;
+    font-size: 30px;
+  }
+  [data-orient="landscape"] .rnc-keep {
+    font-size: 20px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .rnc-room,
+  .rnc-sign {
+    animation: none;
+  }
+}
+html.kc-reduced-motion .rnc-room,
+html.kc-reduced-motion .rnc-sign {
+  animation: none;
+}

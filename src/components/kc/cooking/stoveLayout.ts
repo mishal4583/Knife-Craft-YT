@@ -11,6 +11,8 @@ export type WareBox = {
   bed: Oval;
   /** The inside of the pan: food is clipped to it. */
   mouth: Oval;
+  /** The flat bottom inside: where oil and sauce run out (its front may be behind the rim). */
+  floor: Oval;
 };
 /**
  * The cooking line, back to front: the wall, the hob's flat top, its front with the knobs, the counter. They are the lines of the kitchen's painted picture
@@ -63,11 +65,26 @@ const PLATE_RATIO = DISH.ry / DISH.rx;
 const MAT = { side: 0.16, top: 0.06, h: 1.2 } as const;
 
 /** Each picture's shape and where its inside is (parts of the picture, measured on public/cook). */
-const ART: Record<WareId, { ratio: number; bed: number[]; mouth: number[] }> = {
+const ART: Record<WareId, { ratio: number; bed: number[]; mouth: number[]; floor?: number[] }> = {
   grill: { ratio: 460 / 720, bed: [0.5, 0.3, 0.32, 0.22], mouth: [0.5, 0.3, 0.36, 0.27] },
-  pan: { ratio: 382 / 640, bed: [0.355, 0.57, 0.235, 0.155], mouth: [0.355, 0.51, 0.33, 0.285] },
-  wok: { ratio: 340 / 620, bed: [0.5, 0.41, 0.25, 0.13], mouth: [0.5, 0.355, 0.4, 0.325] },
-  pot: { ratio: 392 / 620, bed: [0.5, 0.4, 0.25, 0.09], mouth: [0.5, 0.3, 0.365, 0.275] },
+  pan: {
+    ratio: 382 / 640,
+    bed: [0.355, 0.57, 0.235, 0.155],
+    mouth: [0.355, 0.51, 0.33, 0.285],
+    floor: [0.355, 0.57, 0.262, 0.195],
+  },
+  wok: {
+    ratio: 340 / 620,
+    bed: [0.5, 0.41, 0.25, 0.13],
+    mouth: [0.5, 0.355, 0.4, 0.325],
+    floor: [0.5, 0.45, 0.27, 0.19],
+  },
+  pot: {
+    ratio: 392 / 620,
+    bed: [0.5, 0.445, 0.245, 0.09],
+    mouth: [0.5, 0.3, 0.365, 0.275],
+    floor: [0.5, 0.53, 0.325, 0.215],
+  },
   oven: { ratio: 470 / 640, bed: [0.43, 0.6, 0.19, 0.05], mouth: [0.43, 0.52, 0.3, 0.25] },
 };
 const BURNER_RATIO = 250 / 520;
@@ -97,7 +114,7 @@ function station(
   edge: number,
   wide: boolean,
 ): WareBox {
-  const { ratio, bed, mouth } = ART[ware];
+  const { ratio, bed, mouth, floor = bed } = ART[ware];
   const depth = edge - back;
   const box = !(ware === "pan" || ware === "wok" || ware === "pot");
   const base = edge - depth * (box ? 0.08 : wide ? 0.3 : 0.22);
@@ -107,7 +124,12 @@ function station(
       ? Math.min(w, (base - top) / ratio)
       : Math.min(w, (base - top) / (ratio + DIALS), (base - top - DIALS_MIN) / ratio);
   const art = { x: x + (w - pw) / 2, y: base - pw * ratio, w: pw, h: pw * ratio };
-  const place = { art, bed: inside(art, bed), mouth: inside(art, mouth) };
+  const place = {
+    art,
+    bed: inside(art, bed),
+    mouth: inside(art, mouth),
+    floor: inside(art, floor),
+  };
   if (box) return { ...place, ring: null };
   // the burner shows all round the pan's foot; on a shallow hob it lies flatter
   const rw = Math.min(pw * (ware === "wok" ? 0.62 : 0.76), (depth * 0.88) / FLAT);
@@ -132,7 +154,13 @@ function standing(
       : Math.min((foot - top) / (ratio + DIALS), (foot - top - DIALS_MIN) / ratio);
   const aw = Math.min(w, most);
   const art = { x: x + (w - aw) / 2, y: foot - aw * ratio, w: aw, h: aw * ratio };
-  return { art, bed: inside(art, bed), mouth: inside(art, mouth), ring: null };
+  return {
+    art,
+    bed: inside(art, bed),
+    mouth: inside(art, mouth),
+    floor: inside(art, bed),
+    ring: null,
+  };
 }
 
 /** The pan on its small hob: together `SOLO_PAN` pans wide (the hob reaches out a little on the left, the handle on the right). */

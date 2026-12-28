@@ -389,16 +389,18 @@ try {
       !(skipped.business.secondFloor?.hype > 0),
     { paused, t1, t2, crate: skipped.business.fridgeSort?.crate?.length },
   );
-  await boot(page, saveAt(20, {}, { staff: { hiredRoles: ["prep-cook"] } }));
+  await boot(page, saveAt(20, {}, {}));
   await openInventory(page);
   await openGame(page);
   const hasAuto = await page.evaluate(() => !!document.querySelector('[data-testid="sort-auto"]'));
   await tap(page, '[data-testid="sort-auto"]');
   await sleep(900);
   const auto = await readSave(page);
+  // RULE CHANGE (developer 2026-12-27, "pay 40 per work, in order to do another work he has to be hired again"): no team hire is needed, $40 is paid
   check(
-    "S9b with a Prep Cook hired the crate can be put away by him: it is gone, no Hype, no stars",
+    "S9b a Prep Cook can be paid $40 to put the crate away: it is gone, no Hype, no stars",
     hasAuto &&
+      auto.credits === skipped.credits - 4000 &&
       !auto.business.fridgeSort?.crate?.length &&
       !(auto.business.secondFloor?.hype > 0) &&
       !auto.business.fridgeSort?.stars,
@@ -735,12 +737,8 @@ try {
   await tap(page, '[data-target-id="dairy"]');
   await sleep(150);
   const lit = await page.evaluate(() => ({
-    right: /border-gold/.test(
-      document.querySelector('[data-target-id="veg-salad"]')?.getAttribute("class") ?? "",
-    ),
-    wrong: /border-gold/.test(
-      document.querySelector('[data-target-id="dairy"]')?.getAttribute("class") ?? "",
-    ),
+    right: !!document.querySelector('[data-target-id="veg-salad"][data-lit]'),
+    wrong: !!document.querySelector('[data-target-id="dairy"][data-lit]'),
     note: document.querySelector('[data-testid="sort-note"]')?.textContent ?? "",
   }));
   check(

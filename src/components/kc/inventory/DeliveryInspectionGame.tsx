@@ -1,3 +1,4 @@
+import { CookHelp } from "@/components/kc/common/HelperHire";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { cn } from "@/lib/utils";
 import { AudioManager } from "@/game/AudioManager";
@@ -91,8 +92,6 @@ export function DeliveryInspectionGame(props: {
   /** Go and unpack the delivery (Fridge Sort). */
   onUnpack: () => void;
   onExit: () => void;
-  /** A Prep Cook is hired: he can do this inspection for the player (no stars, no reward). */
-  hasPrepCook?: boolean;
   /** A round ended (any score, practice or not): the player has played it (business/requiredPlays.ts). */
   onPlayed?: (round: PlayedRound) => void;
   firstPlay?: boolean;
@@ -130,7 +129,6 @@ function Round({
   onAction,
   onUnpack,
   onExit,
-  hasPrepCook = false,
   onPlayed,
   firstPlay = false,
   ads = NO_GAME_ADS,
@@ -146,7 +144,6 @@ function Round({
   onAction: (a: DeliveryInspectionAction) => DeliveryInspectionResult;
   onUnpack: () => void;
   onExit: () => void;
-  hasPrepCook?: boolean;
   onPlayed?: (round: PlayedRound) => void;
   firstPlay?: boolean;
   ads?: GameAdsApi;
@@ -889,18 +886,18 @@ function Round({
               <ToonDlgButton look="green" play onClick={start} testId="insp-start">
                 Start
               </ToonDlgButton>
-              {hasPrepCook && !practice ? (
-                <ToonDlgButton
-                  look="gold"
-                  testId="insp-auto"
-                  onClick={() => {
-                    onAction({ kind: "auto" });
-                    onExit();
-                  }}
-                >
-                  🧑‍🍳 Prep Cook does it · no stars
-                </ToonDlgButton>
-              ) : null}
+              <CookHelp
+                testId="insp-auto"
+                off={isFirst}
+                {...(practice
+                  ? {}
+                  : {
+                      onDo: () => {
+                        onAction({ kind: "auto" });
+                        onExit();
+                      },
+                    })}
+              />
               <ToonDlgButton look="cream" onClick={onExit} testId="insp-leave">
                 Not now
               </ToonDlgButton>

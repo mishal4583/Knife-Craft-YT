@@ -135,7 +135,10 @@ export type Difficulty = {
   maxTokens: number;
   /** At least this many targets are on screen (the crate's own targets always are; the rest are decoys in fridge order). */
   minTargets: number;
-  /** The right shelf glows when a token is lifted. */
+  /**
+   * RULE CHANGE (developer 2026-12-27, "let the corresponding fridge shelf highlight where to drop it"): the held piece's shelf lights up at EVERY level
+   * (FridgeSortGame `litTarget`). This only chooses whose pictures an empty shelf shows: the basket's own food ("always") or the shelf's usual food.
+   */
   hint: "always" | "after-miss" | "never";
   /** Time multiplier (the player is learning in the first stage). */
   timeFactor: number;

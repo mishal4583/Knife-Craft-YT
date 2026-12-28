@@ -1,3 +1,5 @@
+import { CookHelp, HelperReadyCard } from "@/components/kc/common/HelperHire";
+import { useCookOffered } from "@/components/kc/common/helperContext";
 import { GameAdButton } from "@/components/kc/ads/GameAdButton";
 import { ResultCard } from "@/components/kc/common/ResultCard";
 import {
@@ -149,6 +151,7 @@ export function KitchenDispatchGame({
   required = false,
   onPlayed,
   onWon,
+  onCooked,
   ads = NO_GAME_ADS,
   onExit,
 }: {
@@ -161,6 +164,8 @@ export function KitchenDispatchGame({
   onPlayed?: () => void;
   /** A board cleared by the player, with its stars and the level (never an ad's pass): the level counts one clear (business/vanClears.ts). */
   onWon?: (stars: number, msLeft: number, level: number) => void;
+  /** The Prep Cook, paid for this job, unloaded this van: the level counts one clear, with no stars and no Hype. */
+  onCooked?: (level: number) => void;
   onExit: () => void;
 }) {
   const lostRef = useRef(0);
@@ -169,6 +174,11 @@ export function KitchenDispatchGame({
   // rewarded offers (ads/gameAds.ts): one "+45 seconds" a board; a pass only after two time-outs while the van must be emptied
   const [extended, setExtended] = useState(false);
   const [passed, setPassed] = useState(false);
+  /** The Prep Cook finished this van (developer 2026-12-27). */
+  const [byCook, setByCook] = useState(false);
+  /** After Level 15 the game opens on a card: Start, or the Prep Cook. The clock waits behind it. */
+  const cookOffered = useCookOffered();
+  const [ready, setReady] = useState(cookOffered && !required);
   /** The picture guide: by itself until the van has been emptied once (and always while it is still required), then from the ? button. The clock waits. */
   const [guide, setGuide] = useState(required || guideDue(save, "kitchen-dispatch"));
   /** This win was the one the restaurant was waiting for: the card says what comes next. */
@@ -232,6 +242,16 @@ export function KitchenDispatchGame({
   const [phase, setPhase] = useState<Phase>("play");
   /** The level is finished (cleared twice) and no board of it is to be played: the card stands in front and the clock waits. */
   const blocked = finished && phase === "play";
+  /** One paid job (restaurant/helperHire.ts), while this level still has a clear to give. */
+  const cookDoes = () => {
+    setReady(false);
+    setPaused(false);
+    setByCook(true);
+    setPassed(true);
+    setPhaseBoth("lost");
+    onCooked?.(playLevel);
+  };
+  const cookJob = onCooked && !finished ? { onDo: cookDoes } : {};
   const [paused, setPaused] = useState(false);
   /** On a phone on its side the 9:16 stage is a thin strip: a card asks for the phone upright and the clock waits behind it. The landscape board needs no card. */
   const turn = useTurnUpright();
@@ -304,6 +324,8 @@ export function KitchenDispatchGame({
     pausedRef.current = heldRef.current || PauseManager.isPaused();
     setExtended(false);
     setFirstWin(false);
+    setPassed(false);
+    setByCook(false);
     lastActRef.current = performance.now();
     hintIdRef.current = null;
     const seconds = Math.round(initial.seconds * (1 + 0.25 * Math.min(4, lostRef.current)));
@@ -326,8 +348,8 @@ export function KitchenDispatchGame({
   const away = usePaused();
   useEffect(() => {
     heldRef.current = held;
-    pausedRef.current = paused || held || picking || slipOpen || away || guide || blocked;
-  }, [paused, held, picking, slipOpen, away, guide, blocked]);
+    pausedRef.current = paused || held || picking || slipOpen || away || guide || blocked || ready;
+  }, [paused, held, picking, slipOpen, away, guide, blocked, ready]);
   // the hint's quiet spell starts when the guide is put away; a player who has never emptied a van sees at once which crate can go
   const newHere = guideDue(save, "kitchen-dispatch");
   useEffect(() => {
@@ -572,7 +594,7 @@ export function KitchenDispatchGame({
     if (d.moved) setRoundBoth(finishDrag(roundRef.current, d.from, { moved: true, out: false }));
   };
 
-  const playing = phase === "play" && !paused && !held && !blocked;
+  const playing = phase === "play" && !paused && !held && !blocked && !ready;
   const arm = (kind: "rocket" | "hammer") => {
     if (!playing) return;
     AudioManager.playSfx("tap");
@@ -996,11 +1018,11 @@ export function KitchenDispatchGame({
           <ResultCard
             testId="kd-overlay"
             data={{ phase }}
-            tone={phase === "won" ? "win" : "fail"}
+            tone={phase === "won" || byCook ? "win" : "fail"}
             emblem="mg-kitchen-dispatch"
             hero={{
               kind: "picture",
-              src: kdUrl(phase === "won" ? "win" : "fail"),
+              src: kdUrl(phase === "won" || byCook ? "win" : "fail"),
               testId: "kd-picture",
             }}
             title={phase === "won" ? "All dispatched!" : passed ? "Van finished" : "Time is up"}
@@ -1027,7 +1049,7 @@ export function KitchenDispatchGame({
             notes={[
               phase === "lost" ? (
                 passed ? (
-                  "The ad finished the van. It counts as done, with no stars."
+                  `${byCook ? "Your Prep Cook" : "The ad"} finished the van. It counts as done, with no stars.`
                 ) : (
                   `${cratesLeft(round)} crates were left. Same counter, one tap away.`
                 )
@@ -1067,6 +1089,7 @@ export function KitchenDispatchGame({
                       onRewarded={() => setPassed(true)}
                     />
                   ) : null}
+                  <CookHelp off={required} {...cookJob} testId="kd-cook" />
                 </>
               ) : null
             }
@@ -1096,7 +1119,17 @@ export function KitchenDispatchGame({
                         testId: "kd-restart",
                         icon: "retry",
                       }
-                    : undefined
+                    : byCook && !finished
+                      ? {
+                          label: "Next dispatch",
+                          onClick: () => {
+                            setBoardNo((n) => n + 1);
+                            setAttempt(0);
+                          },
+                          testId: "kd-next",
+                          icon: "play",
+                        }
+                      : undefined
             }
             actions={[
               {
@@ -1131,6 +1164,17 @@ export function KitchenDispatchGame({
             ]}
           />
         ) : null}
+        {ready && !finished && !guide && !held && phase === "play" ? (
+          <HelperReadyCard
+            title="Unload the Van"
+            emblem="mg-kitchen-dispatch"
+            line={`Level ${playLevel} · ${vanLevelLine(playLevel)}`}
+            onStart={() => setReady(false)}
+            onLeave={onExit}
+          >
+            <CookHelp {...cookJob} testId="kd-cook" />
+          </HelperReadyCard>
+        ) : null}
         {paused && phase === "play" ? (
           <div
             className="absolute inset-0 z-20 grid place-items-center bg-[#2b1a10]/65 p-5"
@@ -1164,6 +1208,7 @@ export function KitchenDispatchGame({
                 >
                   Restart
                 </button>
+                <CookHelp off={required} {...cookJob} testId="kd-cook" className="w-full" />
                 <div className="grid grid-cols-2 gap-2">
                   <button
                     type="button"

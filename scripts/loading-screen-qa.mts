@@ -183,7 +183,8 @@ console.log("D. The wiring");
   );
   assert(
     /setBootProgress\(0\.5\)/.test(app) &&
-      /preloadCritical\(first, \{ from: 0\.5, also: \[loadScreensRouter\(\)\] \}\)\.then\(finishBoot\)/.test(
+      // RULE CHANGE (developer 2026-12-28): the first launch opens on the cutting board, so that one waits for the cutting engine instead of the Kitchen's screens
+      /const board = firstLaunch && YOUTUBE_OPENING;\s*void preloadCritical\(first, \{\s*from: 0\.5,\s*also: \[board \? loadPreparation\(\) : loadScreensRouter\(\)\],\s*\}\)\.then\(\(\) => \{\s*finishBoot\(\);/.test(
         app,
       ) &&
       /KITCHEN_SKIN_SRC\[kitchenUpgradeOrDefault\(synced\.equippedKitchenUpgradeId\)\.asset\]/.test(

@@ -351,14 +351,16 @@ check(
   "I9d before the first check has been played, the hired Prep Cook has no button for it",
   (await page.evaluate(() => !!document.querySelector('[data-testid="insp-auto"]'))) === false,
 );
-await boot(page, saveAt(3, { staff: { hiredRoles: ["prep-cook"] }, firstPlays: ["inspection"] }));
+// RULE CHANGE (developer 2026-12-27, "pay 40 per work, in order to do another work he has to be hired again"), from Level 16
+await boot(page, saveAt(16, { firstPlays: ["inspection"] }));
 await openInventory(page);
 const chipPrep = await page.evaluate(
   () => !!document.querySelector('[data-testid="delivery-inspection-chip"]'),
 );
-check("I9 a hired Prep Cook does not hide the game: the chip is still there", chipPrep === true);
+check("I9 the hire button does not hide the game: the chip is still there", chipPrep === true);
 await openGame(page);
 const autoBtn = await page.evaluate(() => !!document.querySelector('[data-testid="insp-auto"]'));
+const beforeAuto = await readSave(page);
 await tap(page, '[data-testid="insp-auto"]');
 await sleep(800);
 const afterAuto = await readSave(page);
@@ -366,8 +368,11 @@ const chipAfterAuto = await page.evaluate(
   () => !!document.querySelector('[data-testid="delivery-inspection-chip"]'),
 );
 check(
-  "I9a his button inspects the basket for you: no stars, no reward, the chip is gone",
-  autoBtn && chipAfterAuto === false && !(afterAuto?.business?.deliveryInspection?.rounds > 0),
+  "I9a paid $40 he inspects the basket for you: no stars, no reward, the chip is gone",
+  autoBtn &&
+    afterAuto.credits === beforeAuto.credits - 4000 &&
+    chipAfterAuto === false &&
+    !(afterAuto?.business?.deliveryInspection?.rounds > 0),
   afterAuto?.business?.deliveryInspection,
 );
 

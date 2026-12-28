@@ -2,7 +2,7 @@
  * MEAT CUT BEFORE OR AFTER THE STOVE (developer 2026-12-25: "chicken, beef and salmon are cut before cooking and while cooking it is not cut"), in real levels.
  *  M1 a carved dish: the stove opens in the middle of the cutting, then the board comes back with the cooked meat and its own step, then the Knife Report
  *  M2 a dish cut first: the stove opens once, after the last cut
- *  M3 "Prepare Again" of a carved dish does not cook it twice; no money and no stock moves; no errors
+ *  M3 "Prepare Again" of a carved dish: the stove opens again, then the meat is cut (RULE CHANGE, developer 2026-12-27); no money and no stock moves; no errors
  * Pictures: tools/e2e/out/cookmeat-<level>-<size>-{stove,cooked,cut,plate}.png
  * Run: KC_YOUTUBE_STANDIN=1 KC_LEVELS=6,15 KC_SIZE=390x844 node tools/e2e/cookmeat.mjs
  */
@@ -146,11 +146,22 @@ for (const n of levels) {
       await pic("report");
       await clickButton(page, /^(?:Prepare Again|↻ Prepare Again|Retry|Try again)/i);
       await sleep(900);
-      // One unbroken run (a run cut into short parts starts its peel strokes over and never reaches the rim); it stops if the stove opens: it must not.
+      // One unbroken run (a run cut into short parts starts its peel strokes over and never reaches the rim); it stops when the stove opens: it must.
       const r = await play({ maxMs: 90000, until: stoveUp });
       const again = !!r.stopped;
+      await play({ until: stoveGone, maxMs: 60000 });
+      await sleep(700);
+      const early = await up();
+      if (!early) await play({ maxMs: 60000 });
       if (!(await up())) await pic("again");
-      check(`M3 level ${n}: cut again without cooking twice`, (await up()) && !again, { again });
+      check(
+        `M3 level ${n}: cooked again, then cut, then the report`,
+        (await up()) && again && !early,
+        {
+          again,
+          early,
+        },
+      );
     }
   }
   const after = money(await readSave(page));

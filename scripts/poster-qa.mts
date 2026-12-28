@@ -683,11 +683,14 @@ console.log("M. Integration wiring");
   const bus = read("src/components/kc/poster/posterBus.ts");
   assert(
     (app.match(/<PosterHost/g) ?? []).length === 1 &&
-      /<PosterHost[\s\S]*?\/>\s*<\/GameShell>/.test(app),
+      // Rule changed (developer 2026-12-27): the helper buttons' provider wraps the shell's content; the host is still the last thing in it
+      /<PosterHost[\s\S]*?\/>\s*<\/HelperProvider>\s*<\/GameShell>/.test(app),
     "M1: ONE poster host, mounted last in App so it sits over the screen",
   );
   assert(
-    /const homeCalm =[\s\S]*?!posterOpen &&/.test(app),
+    // RULE CHANGE (developer 2026-12-28): the quiet moment is its own value (the name card waits for it too) and `homeCalm` is built on it
+    /const homeQuiet =[^;]*?!posterOpen &&/.test(app) &&
+      /const homeCalm =\s*homeQuiet &&/.test(app),
     "M2: the Kitchen's other calm moments (guide, Dare popup, Paige, daily gift) wait while a poster is up",
   );
   const callers = [

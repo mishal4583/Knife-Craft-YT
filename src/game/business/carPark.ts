@@ -4,9 +4,19 @@ import type { SaveData } from "../SaveManager";
 import { playDayOf } from "./playDay";
 import { addHype } from "../restaurant/secondFloor";
 import { HYPE_BY_STARS } from "./fridgeSort";
+import {
+  CAR_PARK_KIND_IDS,
+  CAR_PARK_THEMES,
+  kindOf,
+  type CarParkKindId,
+  type CarParkTheme,
+} from "./carParkVehicles";
 
 export const CAR_PARK_FIRST_LEVEL = 12;
-export const CAR_PARK_PREP_COOK_LEVEL = 30;
+/** From here a lot may hold an emergency vehicle (developer 2026-12-27): out early, and one honk is forgiven. Too late costs nothing. */
+export const CAR_PARK_EMERGENCY_LEVEL = 22;
+/** How many more vehicles than must leave before it may leave first. */
+export const CAR_PARK_EMERGENCY_SLACK = 2;
 export const CAR_PARK_STRIKES = 3;
 export const CAR_PARK_TEST_UNLOCK =
   typeof location !== "undefined" && /[?&]carPark\b/.test(location.search);
@@ -22,6 +32,7 @@ export type CarParkTier = {
   rows: number;
   minVehicles: number;
   maxVehicles: number;
+  /** Drawn from evenly, so a length that stands twice comes twice as often. 1 = a bike (2026-12-27). */
   lengths: readonly number[];
   minFree: number;
   maxFree: number;
@@ -34,7 +45,7 @@ export const CAR_PARK_TIERS: readonly CarParkTier[] = [
     rows: 5,
     minVehicles: 5,
     maxVehicles: 6,
-    lengths: [2],
+    lengths: [1, 2, 2, 3],
     minFree: 3,
     maxFree: 4,
     chain: 2,
@@ -45,7 +56,7 @@ export const CAR_PARK_TIERS: readonly CarParkTier[] = [
     rows: 7,
     minVehicles: 8,
     maxVehicles: 10,
-    lengths: [2, 3],
+    lengths: [1, 2, 2, 3, 3],
     minFree: 2,
     maxFree: 3,
     chain: 3,
@@ -56,7 +67,7 @@ export const CAR_PARK_TIERS: readonly CarParkTier[] = [
     rows: 8,
     minVehicles: 10,
     maxVehicles: 13,
-    lengths: [2, 3],
+    lengths: [1, 2, 2, 3, 3],
     minFree: 2,
     maxFree: 2,
     chain: 4,
@@ -67,7 +78,7 @@ export const CAR_PARK_TIERS: readonly CarParkTier[] = [
     rows: 9,
     minVehicles: 14,
     maxVehicles: 16,
-    lengths: [2, 3, 4],
+    lengths: [1, 2, 2, 3, 3, 4, 4],
     minFree: 2,
     maxFree: 2,
     chain: 5,
@@ -78,7 +89,7 @@ export const CAR_PARK_TIERS: readonly CarParkTier[] = [
     rows: 9,
     minVehicles: 16,
     maxVehicles: 18,
-    lengths: [2, 3, 4],
+    lengths: [1, 2, 2, 3, 3, 4, 4],
     minFree: 1,
     maxFree: 2,
     chain: 6,
@@ -92,10 +103,19 @@ export type CarParkVehicle = {
   length: number;
   axis: "h" | "v";
   dir: -1 | 1;
-  color: string;
+  /** What it looks like (carParkVehicles.ts). */
+  kind: CarParkKindId;
   neighbor: boolean;
 };
-export type CarParkLot = { cols: number; rows: number; vehicles: CarParkVehicle[]; seed: number };
+export type CarParkLot = {
+  cols: number;
+  rows: number;
+  vehicles: CarParkVehicle[];
+  seed: number;
+  theme?: CarParkTheme;
+  /** The one vehicle with a blue light: it must be among the first `within` to leave. */
+  emergency?: { id: string; within: number };
+};
 export type CarParkState = {
   rounds?: number;
   stars?: number;
@@ -108,8 +128,6 @@ export type CarParkState = {
   /** A tow the player watched an ad for and has not used yet (developer 2026-11-28: it is theirs until it tows a car, even after leaving or closing the game). */
   towHeld?: boolean;
 };
-const colors = ["red", "blue", "yellow", "green", "orange", "purple"] as const;
-const BUS_GUEST_COLORS = ["blue", "yellow", "green"] as const;
 const whole = (v: unknown) => Math.max(0, Math.floor(Number(v) || 0));
 export const carParkStateOf = (save: SaveData): CarParkState => {
   const raw = save.business.carPark as CarParkState | undefined;
@@ -129,9 +147,6 @@ export const isCarParkOpen = (level: number) =>
   CAR_PARK_TEST_UNLOCK || level >= CAR_PARK_FIRST_LEVEL;
 export const carParkDue = (save: SaveData, level: number) =>
   isCarParkOpen(level) && carParkStateOf(save).doneDay !== playDayOf(save);
-export const canPrepCookClearCarPark = (save: SaveData, level: number) =>
-  level >= CAR_PARK_PREP_COOK_LEVEL &&
-  save.business.staff?.hiredRoles?.includes("prep-cook") === true;
 export const carParkTowAdAvailable = (save: SaveData) =>
   carParkStateOf(save).towAdDay !== playDayOf(save);
 /**
@@ -234,6 +249,42 @@ export function blockersFor(lot: CarParkLot, vehicle: CarParkVehicle): string[] 
   }
   return out;
 }
+/** The vehicle a blocked one runs into (the nearest on its way) and how many free cells lie between them; null when the way is clear. */
+export function nearestBlocker(
+  lot: CarParkLot,
+  vehicle: CarParkVehicle,
+): { id: string; gap: number } | null {
+  const route = pathCells(vehicle, lot);
+  for (let gap = 0; gap < route.length; gap++) {
+    const hit = lot.vehicles.find((v) => v.id !== vehicle.id && cells(v).includes(route[gap]!));
+    if (hit) return { id: hit.id, gap };
+  }
+  return null;
+}
+/** Every vehicle that has to leave before this one can: those in its way, and those in theirs. */
+export function mustLeaveFirst(lot: CarParkLot, id: string): string[] {
+  const seen = new Set<string>();
+  const visit = (at: string) => {
+    for (const next of blockersFor(
+      lot,
+      lot.vehicles.find((v) => v.id === at)!,
+    ))
+      if (!seen.has(next)) {
+        seen.add(next);
+        visit(next);
+      }
+  };
+  visit(id);
+  seen.delete(id);
+  return [...seen];
+}
+/** The same lot laid on its side (rows become columns), for a window wider than it is tall. The same puzzle: every vehicle has the same ones in its way. */
+export const turnedLot = (lot: CarParkLot): CarParkLot => ({
+  ...lot,
+  cols: lot.rows,
+  rows: lot.cols,
+  vehicles: lot.vehicles.map((v) => ({ ...v, x: v.y, y: v.x, axis: v.axis === "h" ? "v" : "h" })),
+});
 const freeCount = (lot: CarParkLot) =>
   lot.vehicles.filter((v) => blockersFor(lot, v).length === 0).length;
 function chainLength(lot: CarParkLot): number {
@@ -340,7 +391,7 @@ export function generateLotFor(tier: CarParkTier, level: number, seed: number): 
         length,
         axis,
         dir,
-        color: "red",
+        kind: "taxi",
         neighbor: false,
       };
       if (cells(v).some((cell) => taken.has(cell))) continue;
@@ -377,26 +428,75 @@ export function generateLotFor(tier: CarParkTier, level: number, seed: number): 
   return best!.lot;
 }
 
-/** The Car Park's own lot: the placed vehicles, then their colours (some belong to the neighbour). */
+const THEME_IDS = Object.keys(CAR_PARK_THEMES) as CarParkTheme[];
+const EMERGENCY_KINDS: Record<number, CarParkKindId> = {
+  2: "police",
+  3: "ambulance",
+  4: "fire-engine",
+};
+
+/**
+ * The Car Park's own lot: the placed vehicles, then what they are (developer 2026-12-27): the day's theme, from Level 22 in two lots of three an emergency vehicle
+ * that is really shut in, a neighbour's vehicle or two, and the guests' own, no two alike while there are others left of that length.
+ */
 export function generateLot(level: number, seed: number): CarParkLot {
   const lot = generateLotFor(tierAt(level), level, seed);
-  // Some vehicles belong to the neighbour (grey and white, tidy); the guests are the colours.
-  const neighbours = Math.max(1, Math.round(lot.vehicles.length / 4));
   const rng = rngFor(seed + 17);
-  const pick = new Set<number>();
-  while (pick.size < neighbours) pick.add(Math.floor(rng() * lot.vehicles.length));
-  lot.vehicles = lot.vehicles.map((v, i) => {
-    const neighbor = pick.has(i);
-    // The painted buses come in fewer colours than the cars and vans (the art folder has blue, yellow, green and white).
-    const guestColors = v.length >= 4 ? BUS_GUEST_COLORS : colors;
-    const color = neighbor
-      ? v.length >= 4 || rng() < 0.5
-        ? "white"
-        : "grey"
-      : guestColors[Math.floor(rng() * guestColors.length)]!;
-    return { ...v, neighbor, color };
-  });
-  return lot;
+  const theme = THEME_IDS[Math.floor(rng() * THEME_IDS.length)]!;
+  const given = new Map<string, CarParkKindId>();
+
+  let emergency: CarParkLot["emergency"];
+  if (level >= CAR_PARK_EMERGENCY_LEVEL && rng() < 0.67) {
+    const shutIn = lot.vehicles
+      .filter((v) => EMERGENCY_KINDS[v.length])
+      .map((v) => ({ v, first: mustLeaveFirst(lot, v.id).length }))
+      // it takes some work, and it is not simply the last one of the lot
+      .filter(
+        ({ first }) =>
+          first >= 2 && first + CAR_PARK_EMERGENCY_SLACK + 1 <= lot.vehicles.length - 2,
+      );
+    const one = shutIn[Math.floor(rng() * shutIn.length)];
+    if (one) {
+      emergency = { id: one.v.id, within: one.first + CAR_PARK_EMERGENCY_SLACK + 1 };
+      given.set(one.v.id, EMERGENCY_KINDS[one.v.length]!);
+    }
+  }
+
+  const deal = (from: CarParkVehicle[], neighbours: boolean) => {
+    for (const length of [1, 2, 3, 4]) {
+      const deck = CAR_PARK_KIND_IDS.filter((id) => {
+        const k = kindOf(id);
+        return k.length === length && !k.light && !!k.neighbor === neighbours;
+      })
+        .map((id) => ({ id, at: rng() - (kindOf(id).themes.includes(theme) ? 0.6 : 0) }))
+        .sort((a, b) => a.at - b.at);
+      from
+        .filter((v) => v.length === length)
+        .forEach((v, i) => given.set(v.id, deck[i % deck.length]!.id));
+    }
+  };
+  const rest = lot.vehicles.filter((v) => !given.has(v.id));
+  const theirs = rest
+    .filter((v) => v.length === 2 || v.length === 3)
+    .map((v) => ({ v, at: rng() }))
+    .sort((a, b) => a.at - b.at)
+    .slice(0, lot.vehicles.length >= 12 ? 2 : 1)
+    .map(({ v }) => v);
+  deal(theirs, true);
+  deal(
+    rest.filter((v) => !theirs.includes(v)),
+    false,
+  );
+  return {
+    ...lot,
+    theme,
+    ...(emergency ? { emergency } : {}),
+    vehicles: lot.vehicles.map((v) => ({
+      ...v,
+      kind: given.get(v.id)!,
+      neighbor: theirs.includes(v),
+    })),
+  };
 }
 export function lotFor(save: SaveData, level: number): CarParkLot {
   const state = carParkStateOf(save);
@@ -447,7 +547,6 @@ export type CarParkAction =
   | { kind: "start" }
   | { kind: "finish"; honks: number; towUsed: boolean; stars: 0 | 1 | 2 | 3 }
   | { kind: "failed"; honks: number }
-  | { kind: "auto" }
   | { kind: "adTowSpent" }
   | { kind: "skip" }
   | { kind: "howto" };

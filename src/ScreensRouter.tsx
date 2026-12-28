@@ -1,3 +1,4 @@
+import type { CookedGame } from "@/game/business/cookedGames";
 import type { FestivalReward } from "@/game/festival/rewards";
 import { ScreenReveal } from "@/components/kc/common/ScreenReveal";
 import { staffOnMap } from "@/game/restaurant/staffLife";
@@ -283,6 +284,7 @@ export function ScreensRouter({
   collectAchievement,
   festivalResult,
   freePlayWon,
+  gameByCook,
   onToggleBadgePin,
   onSetMusicVolume,
 }: {
@@ -376,7 +378,7 @@ export function ScreensRouter({
   sauceRoundsAd: () => Promise<"ok" | "no">;
   /** Stockroom Sort: a board ended / was skipped (App applies it to the latest save). */
   stockroomSortAction: (action: StockroomSortAction) => StockroomSortResult;
-  /** Car Park: a round ended, failed, or was handled by the Prep Cook. */
+  /** Car Park: a round ended or failed. */
   carParkAction: (action: CarParkAction) => CarParkActionResult;
   carParkTowAd: () => Promise<"ok" | "no">;
   /** The mini-games' optional rewarded ads (ads/gameAds.ts). */
@@ -404,6 +406,8 @@ export function ScreensRouter({
     msLeft?: number,
     level?: number,
   ) => void;
+  /** The Prep Cook, paid for the job, did a game nothing waits for: a van or a dessert (App.gameByCook). */
+  gameByCook: (game: CookedGame) => void;
   onSetMusicVolume: (percent: number) => void;
   /** Absent in the classic build: no skill badges there. */
   onToggleBadgePin?: ((id: string) => void) | undefined;
@@ -579,10 +583,6 @@ export function ScreensRouter({
                       ads={gameAds}
                       playerLevel={restaurantLevelOf(save.levelProgress)}
                       reducedMotion={save.settings.reducedMotion}
-                      hasPrepCook={
-                        (save.business.staff?.hiredRoles?.includes("prep-cook") ?? false) &&
-                        !isRequiredNow(save, restaurantLevelOf(save.levelProgress), "fridge-sort")
-                      }
                       trial={isRequiredNow(
                         save,
                         restaurantLevelOf(save.levelProgress),
@@ -604,10 +604,6 @@ export function ScreensRouter({
                       playerLevel={restaurantLevelOf(save.levelProgress)}
                       reducedMotion={save.settings.reducedMotion}
                       onAction={deliveryInspectionAction}
-                      hasPrepCook={
-                        (save.business.staff?.hiredRoles?.includes("prep-cook") ?? false) &&
-                        !isRequiredNow(save, restaurantLevelOf(save.levelProgress), "inspection")
-                      }
                       firstPlay={isRequiredNow(
                         save,
                         restaurantLevelOf(save.levelProgress),
@@ -629,7 +625,6 @@ export function ScreensRouter({
                       reducedMotion={save.settings.reducedMotion}
                       onAction={sauceStationAction}
                       onWatchAd={sauceRoundsAd}
-                      hasPrepCook={save.business.staff?.hiredRoles?.includes("prep-cook") ?? false}
                       onShelf={() => routeGo("sauce-shelf")}
                       onExit={() => leaveTo("inventory")}
                     />
@@ -656,10 +651,6 @@ export function ScreensRouter({
                       ads={gameAds}
                       playerLevel={restaurantLevelOf(save.levelProgress)}
                       reducedMotion={save.settings.reducedMotion}
-                      hasPrepCook={
-                        (save.business.staff?.hiredRoles?.includes("prep-cook") ?? false) &&
-                        !isRequiredNow(save, restaurantLevelOf(save.levelProgress), "stockroom")
-                      }
                       trial={isRequiredNow(
                         save,
                         restaurantLevelOf(save.levelProgress),
@@ -679,7 +670,6 @@ export function ScreensRouter({
                       save={save}
                       playerLevel={carParkDebugLevel(restaurantLevelOf(save.levelProgress))}
                       reducedMotion={save.settings.reducedMotion}
-                      hasPrepCook={save.business.staff?.hiredRoles?.includes("prep-cook") ?? false}
                       onAction={carParkAction}
                       towAdAvailable={carParkTowAdAvailable(save) && rushAdAvailable}
                       onTowAd={carParkTowAd}
@@ -704,6 +694,7 @@ export function ScreensRouter({
                       onWon={(stars, ladder) =>
                         freePlayWon("dessert-run", stars, undefined, ladder)
                       }
+                      onCooked={(at) => gameByCook({ game: "dessert-run", at })}
                       ads={gameAds}
                       onExit={() => leaveTo("restaurant-map")}
                     />
@@ -725,6 +716,7 @@ export function ScreensRouter({
                       onWon={(stars, msLeft, level) =>
                         freePlayWon("kitchen-dispatch", stars, msLeft, level)
                       }
+                      onCooked={(at) => gameByCook({ game: "kitchen-dispatch", at })}
                       ads={gameAds}
                       onExit={() => leaveTo("restaurant-map")}
                     />

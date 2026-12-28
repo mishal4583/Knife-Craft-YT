@@ -1538,7 +1538,7 @@ function NewsCard({ news }: { news: RestaurantNews }) {
           <InfoTip label="About Delivery Inspection">
             Every delivery is checked before it goes in the fridge. Tap the food that looks bad
             (mold, rot, wilt). Drag a big one aside to look behind it. A wrong tap costs a few
-            seconds. Stars give Hype and pins. It comes before service, and your Prep Cook (or an
+            seconds. Stars give Hype and pins. It comes before service, and later a Prep Cook (or an
             ad) can do it for you.
           </InfoTip>
         </div>
@@ -1552,8 +1552,8 @@ function NewsCard({ news }: { news: RestaurantNews }) {
           <InfoTip label="About Fridge Sort">
             Your order arrives in a basket, all mixed up (1 lb of tomatoes is about 3 tomatoes). Put
             every piece on its shelf before the clock ends: stars keep the food fresh longer and
-            give Hype and fridge magnets. It comes before service and costs nothing. Your Prep Cook
-            (or an ad) can do it for you. Find it in the Market and the Inventory.
+            give Hype and fridge magnets. It comes before service and costs nothing. Later a Prep
+            Cook (or an ad) can do it for you. Find it in the Market and the Inventory.
           </InfoTip>
         </div>
       ) : null}
@@ -1566,7 +1566,7 @@ function NewsCard({ news }: { news: RestaurantNews }) {
           <InfoTip label="About Stockroom Sort">
             Supplies you buy arrive as sets of 3 on the shelves, all mixed up. Move them between the
             cubbies until 3 alike stand together, and stock everything before the clock ends: stars
-            give Hype and shelf badges. It comes before service and costs nothing. Your Prep Cook
+            give Hype and shelf badges. It comes before service and costs nothing. Later a Prep Cook
             (or an ad) can do it for you. Find it in the Market and the Inventory.
           </InfoTip>
         </div>

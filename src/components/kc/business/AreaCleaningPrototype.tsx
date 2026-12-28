@@ -1,3 +1,4 @@
+import { CleanerHelp } from "@/components/kc/common/HelperHire";
 import { useEscapeClose } from "../common/useEscapeClose";
 import { useEffect, useMemo, useRef, useState, type PointerEvent } from "react";
 import { createPortal } from "react-dom";
@@ -864,7 +865,7 @@ export function AreaCleaningPrototype({
               took height from the room). Its height never changes, so the room above never resizes or shifts when wiping starts
               (developer 2026-11-08: "the restroom image still shakes"). */}
           <p
-            className="mt-1 flex h-5 items-center justify-center overflow-hidden whitespace-nowrap text-center font-hand text-[14px] leading-tight text-walnut/90"
+            className="mt-1 flex h-5 items-center justify-center overflow-hidden whitespace-nowrap text-center land:h-10 land:whitespace-normal font-hand text-[14px] leading-tight text-walnut/90"
             data-testid="cleaning-hint-slot"
             {...(toolHint ? { role: "status", "aria-live": "polite" as const } : {})}
           >
@@ -878,11 +879,20 @@ export function AreaCleaningPrototype({
             ) : scrubbing ? (
               "Keep scrubbing · tough stains take a few rubs"
             ) : progress === 0 ? (
-              `Drag the ${cleaningTool.name.toLowerCase()} over the dirt`
+              <span className="truncate land:whitespace-normal">
+                Drag the {cleaningTool.name.toLowerCase()} over the dirt
+              </span>
             ) : (
               `${cleaningTool.name} · ${cleaningTool.use}`
             )}
           </p>
+          {previewOnly ? null : (
+            <CleanerHelp
+              area={area}
+              onHired={onClose}
+              className="mx-auto mt-1.5 w-full max-w-[340px]"
+            />
+          )}
         </div>
       </section>
     </div>

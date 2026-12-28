@@ -17,6 +17,12 @@ export function preloadPreparation(): void {
   pending ??= load();
 }
 
+/** The cutting engine's own download, to wait for (the first launch opens on the cutting board). */
+export function loadPreparation(): Promise<unknown> {
+  preloadPreparation();
+  return pending!;
+}
+
 export const Preparation = lazy(() => {
   preloadPreparation();
   return pending!.then((m) => ({ default: m.Preparation }));

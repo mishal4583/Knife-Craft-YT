@@ -30,7 +30,7 @@ STAGES = ["humble", "growing", "established", "neighborhood-cafe", "flourishing-
 GAMES = [
     "dessert-run",
     "unload-the-van",
-    "car-park",
+    # "car-park": its wide street is built by scripts/make-car-park-assets.py (developer 2026-12-27)
     "sauce-station-mix",
     "sauce-station-bottle",
     "fridge-check",

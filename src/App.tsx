@@ -1,3 +1,6 @@
+import { HelperProvider } from "@/components/kc/common/HelperHire";
+import { withGameByCook, type CookedGame } from "@/game/business/cookedGames";
+import { cookJobOffer, payCookJob } from "@/game/restaurant/helperHire";
 import { applyHapticSettings } from "@/game/haptics";
 import { preloadPeopleSheets } from "@/components/kc/restaurantMap/peopleSheets";
 import { setCalmCuts } from "@/game/config/cutFeel";
@@ -29,7 +32,11 @@ import {
 } from "@/game/restaurant/reputation";
 import { afterNight, setStandingOrder, type DeliveryKind } from "@/game/restaurant/deliveries";
 import { useCallback, Suspense, lazy, useEffect, useMemo, useRef, useState } from "react";
-import { Preparation, preloadPreparation } from "@/components/kc/game/lazyPreparation";
+import {
+  Preparation,
+  loadPreparation,
+  preloadPreparation,
+} from "@/components/kc/game/lazyPreparation";
 import kitchenBg from "@/assets/kitchen-bg.jpg";
 import { ReplayBonusSheet, AdPlayingShield } from "@/components/kc/ReplayBonusSheet";
 import { AdBonusSheet, type AdBonusSheetState } from "@/components/kc/ads/AdBonusSheet";
@@ -164,8 +171,10 @@ import { StoryOverlay, type StoryEndReason } from "@/components/kc/story/StoryOv
 import { CinematicIntro } from "@/components/kc/story/CinematicIntro";
 import { RestaurantNameCard } from "@/components/kc/RestaurantNameCard";
 import {
+  nameOfferDue,
   needsRestaurantName,
   restaurantNameOf,
+  withGameName,
   withRestaurantName,
 } from "@/game/restaurant/restaurantName";
 import { MilestoneBanner } from "@/components/kc/story/MilestoneBanner";
@@ -275,7 +284,7 @@ import {
 } from "@/game/business/deliveryFlow";
 import { newStepSkipRewardId } from "@/game/ads/stepSkipAd";
 import { ServiceGateSheet } from "@/components/kc/business/DeliveryRoutine";
-import { PREP_COOK_STEPS, isRequiredStep } from "@/game/business/deliveryFlow";
+import { PREP_COOK_JOBS, PREP_COOK_STEPS, isRequiredStep } from "@/game/business/deliveryFlow";
 import { withFirstPlay, type PlayedRound } from "@/game/business/firstPlayReward";
 import type { RequiredPlayId } from "@/game/business/requiredPlays";
 import { earlySurpriseFor } from "@/game/earlySurprises";
@@ -290,8 +299,6 @@ import {
 import { MINI_GAMES, freePlayFirstLevel, isMiniGameScreen } from "@/game/business/miniGames";
 import { FESTIVAL_FIRST_LEVEL } from "@/game/festival/events";
 import { lifetimeOrdersOf, withFestivalBaseline } from "@/game/festival/state";
-import { staffHireFrom } from "@/game/restaurant/staffRequirements";
-import { dailyPayroll } from "@/game/business/businessStaff";
 import { featuresOpeningAt } from "@/game/config/featureUnlocks";
 import { chestAt, chestCelebration } from "@/game/restaurant/milestoneChests";
 import { CelebrationCard } from "@/components/kc/common/CelebrationCard";
@@ -610,6 +617,7 @@ import {
 } from "@/game/business/fridgeSort";
 import {
   autoInspect,
+  pendingInspections,
   shiftInspected,
   finishRound as finishInspectionRound,
   withHowtoSeen as withInspectionHowtoSeen,
@@ -617,7 +625,6 @@ import {
   type DeliveryInspectionResult,
 } from "@/game/business/deliveryInspection";
 import {
-  autoSauce,
   coverSauceToday,
   finishRound as finishSauceRound,
   withHowtoSeen as withSauceHowtoSeen,
@@ -635,7 +642,6 @@ import {
 } from "@/game/business/stockroomSort";
 import {
   autoCarPark,
-  canPrepCookClearCarPark,
   finishCarPark,
   withCarParkTowAd,
   carParkTowAdAvailable,
@@ -923,7 +929,7 @@ export function App() {
   // progression itself."
   const [showIntro, setShowIntro] = useState(false);
   /**
-   * The YouTube opening (config/youtubeOpening.ts): after the restaurant is named, "buy" = the first order's food is bought from the
+   * The YouTube opening (config/youtubeOpening.ts): a brand-new game starts here, "buy" = the first order's food is bought from the
    * opening cash (the Market's "Buy all"), "start" = Level 1's cutting begins at once. Idle at every other time.
    */
   const [openingPhase, setOpeningPhase] = useState<"idle" | "buy" | "start">("idle");
@@ -1203,6 +1209,17 @@ export function App() {
           if (isFreshSave && !(RESTAURANT_MODE && YOUTUBE_OPENING)) setShowIntro(true);
           else synced = markIntroDone(synced);
         }
+        // A new restaurant gets a name from the list by itself; the player is asked after the second service (restaurant/restaurantName.ts). The YouTube
+        // opening then starts at once: Level 1's food, then its cutting, with no card first (developer 2026-12-28).
+        const firstLaunch =
+          RESTAURANT_MODE &&
+          !previewing &&
+          needsRestaurantName(synced) &&
+          synced.levelProgress.completedLevelIds.length === 0;
+        if (firstLaunch) {
+          synced = withGameName(synced, Math.random());
+          if (YOUTUBE_OPENING) setOpeningPhase("buy");
+        }
         // Economy V2.5 — a milestone reached but not yet claimed (e.g. the
         // game closed between completing Level 250 and saving its reward) is
         // paid once, now. Saves from before V2.5 had their reached milestones
@@ -1246,7 +1263,15 @@ export function App() {
           );
           if (RESTAURANT_MODE && assistantHired(synced)) first.push(paigeUrl("cutout-point"));
         }
-        void preloadCritical(first, { from: 0.5, also: [loadScreensRouter()] }).then(finishBoot);
+        // The first launch opens on the cutting board: the loading screen waits for the cutting engine, and the Kitchen's screens come right after it.
+        const board = firstLaunch && YOUTUBE_OPENING;
+        void preloadCritical(first, {
+          from: 0.5,
+          also: [board ? loadPreparation() : loadScreensRouter()],
+        }).then(() => {
+          finishBoot();
+          if (board) void loadScreensRouter().catch(() => undefined);
+        });
       })
       .catch((error) => {
         // A throw while the save is being applied must never leave the loading screen up for ever (the 20 s failsafe is the last resort).
@@ -1452,6 +1477,16 @@ export function App() {
     const paid = withFreePlayWin(counted, game, stars);
     const next = msLeft === undefined ? paid : withBadgeEvent(paid, { kind: "timed-win", msLeft });
     if (next !== current) persist(next);
+  }
+
+  /** The Prep Cook, paid for the job, did a game nothing waits for (business/cookedGames.ts): it counts as done, with no stars and no reward. */
+  function gameByCook(job: CookedGame) {
+    const current = saveRef.current;
+    if (!RESTAURANT_MODE || !current) return;
+    const next = withGameByCook(current, job);
+    if (next === current) return;
+    persist(withBadgeEvent(next, { kind: "prep-cook-job" }));
+    sendAnalyticsEvent("mini_game_by_cook", { game: job.game, at: job.at });
   }
 
   /** The music slider, saved when the finger lifts (the sound itself follows while it moves). */
@@ -1695,7 +1730,7 @@ export function App() {
       return { ok: true, effects: none };
     }
     if (action.kind === "auto") {
-      persist(shiftInspected(current, autoPutAway(current), level));
+      if (!prepCookDoesStep("unpack")) return { ok: false };
       sendAnalyticsEvent("fridge_sort_auto", { level });
       return { ok: true, effects: none };
     }
@@ -1743,7 +1778,7 @@ export function App() {
       return { ok: true, effects: none };
     }
     if (action.kind === "auto") {
-      persist(autoInspect(current));
+      if (!prepCookDoesStep("inspect")) return { ok: false };
       sendAnalyticsEvent("delivery_inspection_auto", { level });
       return { ok: true, effects: none };
     }
@@ -1797,7 +1832,7 @@ export function App() {
       return { ok: true, effects: none };
     }
     if (action.kind === "auto") {
-      persist(autoSauce(current));
+      if (!prepCookDoesStep("sauce")) return { ok: false };
       sendAnalyticsEvent("sauce_station_auto", { level });
       return { ok: true, effects: none };
     }
@@ -1869,7 +1904,7 @@ export function App() {
       return { ok: true, effects: none };
     }
     if (action.kind === "auto") {
-      persist(autoStock(current));
+      if (!prepCookDoesStep("shelves")) return { ok: false };
       sendAnalyticsEvent("stockroom_sort_auto", { level });
       return { ok: true, effects: none };
     }
@@ -1938,12 +1973,6 @@ export function App() {
     }
     if (action.kind === "adTowSpent") {
       persist(spendCarParkAdTow(current));
-      return { ok: true };
-    }
-    if (action.kind === "auto") {
-      if (!canPrepCookClearCarPark(current, level)) return { ok: false };
-      persist(autoCarPark(current));
-      sendAnalyticsEvent("car_park_auto", { level });
       return { ok: true };
     }
     const next = finishCarPark(current, level, action.honks, action.towUsed, action.stars);
@@ -2502,22 +2531,21 @@ export function App() {
   }
 
   /**
-   * "Before you open" → the hired Prep Cook does the next step (developer 2026-11-13: a player who does not want to play a mini-game). The same
-   * as his button inside each game; the Fridge Check is not his (the Cleaner's chore).
+   * The Prep Cook does one step of the routine, from "Before you open" or from his button inside the game (developer 2026-11-13: a player who does not
+   * want to play a mini-game). RULE CHANGE (developer 2026-12-27): each job is paid when it is done, $40, one ledger entry, and he is hired again for the
+   * next one (restaurant/helperHire.ts). Never the Fridge Check (the Cleaner's chore) nor the Car Park.
    */
   function prepCookDoesStep(stepId: string): boolean {
     const latest = saveRef.current;
-    if (!latest || !latest.business.staff.hiredRoles.includes("prep-cook")) return false;
+    if (!latest) return false;
     if (!PREP_COOK_STEPS.includes(stepId)) return false;
     // A game that must be played the first time (business/requiredPlays.ts) is the player's own.
     if (isRequiredStep(latest, restaurantLevelOf(latest.levelProgress), stepId)) return false;
-    if (
-      stepId === "carpark" &&
-      !canPrepCookClearCarPark(latest, restaurantLevelOf(latest.levelProgress))
-    )
-      return false;
-    const next = routineStepDone(latest, stepId);
-    if (next === latest) return false;
+    // (an inspection counts up whenever it is asked: only while a basket really waits)
+    const level = restaurantLevelOf(latest.levelProgress);
+    if (stepId === "inspect" && pendingInspections(latest, level) === 0) return false;
+    const next = payCookJob(latest, routineStepDone(latest, stepId), PREP_COOK_JOBS[stepId]!);
+    if (!next) return false;
     persist(withBadgeEvent(next, { kind: "prep-cook-job" }));
     sendAnalyticsEvent("routine_step_prep_cook", {
       step: stepId,
@@ -2617,14 +2645,6 @@ export function App() {
     if (!save) return;
     const next = withRestaurantName(save, name);
     if (next !== save) persist(next);
-    // The YouTube opening: a brand-new player goes straight from the name into the first cut (config/youtubeOpening.ts).
-    if (
-      RESTAURANT_MODE &&
-      YOUTUBE_OPENING &&
-      needsRestaurantName(save) &&
-      save.levelProgress.completedLevelIds.length === 0
-    )
-      setOpeningPhase("buy");
   }
 
   /** Settings: the unit weighed ingredients are shown and sold in (business/measure.ts). */
@@ -5121,15 +5141,6 @@ export function App() {
     return () => cancelAnimationFrame(raf);
   }, [showIntro]);
 
-  // No intro in the YouTube build: the naming card is the first thing a new player can touch, so the game is ready then.
-  const namingCardShown =
-    RESTAURANT_MODE && !!save && save.story.introDone && !showIntro && needsRestaurantName(save);
-  useEffect(() => {
-    if (!namingCardShown) return;
-    const raf = requestAnimationFrame(() => requestAnimationFrame(() => gameReady()));
-    return () => cancelAnimationFrame(raf);
-  }, [namingCardShown]);
-
   // The YouTube opening (config/youtubeOpening.ts): food for the first order, then Level 1's cutting. Each step runs on the latest save.
   useEffect(() => {
     if (openingPhase === "idle" || !save) return;
@@ -5199,6 +5210,7 @@ export function App() {
   useEffect(() => {
     const roll = rollOnRef.current;
     if (!roll || !save || screen !== "kitchen") return;
+    if (RESTAURANT_MODE && nameOfferDue(save)) return; // the naming card first; the service rolls on once it is answered
     if (!isCompleted(roll.from, save.levelProgress)) return;
     rollOnRef.current = null;
     keepNoticeRef.current = true;
@@ -5258,7 +5270,9 @@ export function App() {
   // drift in and the daily gift opens (never over a card, a sheet, a pointer or an ad).
   // Paige's introduction comes first (developer 2026-11-07): Grandma's section pointer waits until she is hired.
   const meetPending = RESTAURANT_MODE && !!save && save.story.introDone && !assistantHired(save);
-  const homeCalm =
+  /** The naming card waits for the same quiet moment as every other card, and comes before them (restaurant/restaurantName.ts). */
+  const nameDue = RESTAURANT_MODE && !!save && nameOfferDue(save);
+  const homeQuiet =
     !!save &&
     (screen === "kitchen" || screen === "restaurant-map") &&
     !posterOpen &&
@@ -5272,8 +5286,10 @@ export function App() {
     !adActive &&
     !closingShown &&
     milestoneNoticeQueue.length === 0 &&
-    businessNoticeQueue.length === 0 &&
-    !(RESTAURANT_MODE && save.story.introDone && needsRestaurantName(save)) &&
+    businessNoticeQueue.length === 0;
+  const homeCalm =
+    homeQuiet &&
+    !nameDue &&
     !(
       RESTAURANT_MODE &&
       !meetPending &&
@@ -5687,16 +5703,16 @@ export function App() {
         (campaignLevelForSession?.requiredOrders ?? 1)
       : false;
 
-  // Name the restaurant once (developer 2026-10-17): after the intro, before Level 1 starts;
-  // an existing save is asked on its next launch. PICKED from a list, never typed (YouTube build).
+  // Offer to change the restaurant's name once (developer 2026-12-28): on the Kitchen, after the second service. PICKED from a list, never typed (YouTube build).
   const askRestaurantName =
-    RESTAURANT_MODE && save.story.introDone && !showIntro && needsRestaurantName(save);
+    nameDue && homeQuiet && screen === "kitchen" && !celebration && !restorationReveal;
 
   // Grandma points at a section that just opened (firstLevels.ts SECTION_POINTER):
   // on the Kitchen only, when nothing else is on screen.
   const pointedTab =
     RESTAURANT_MODE &&
     !meetPending &&
+    !nameDue &&
     screen === "kitchen" &&
     !showIntro &&
     !storyEvent &&
@@ -5893,818 +5909,822 @@ export function App() {
         </div>
       }
     >
-      {/* Preparation is a lazy chunk (lazyPreparation.ts) — normally already
-          preloaded by the time a level opens, so this fallback rarely shows. */}
-      <Suspense
-        fallback={
-          screen === "gameplay" ? (
-            <KitchenPlate art={cuttingKitchenArt} skin={cuttingKitchenSkin} />
-          ) : (
-            <LoadingScreen />
-          )
-        }
+      <HelperProvider
+        value={RESTAURANT_MODE && save ? { save, hire: (role) => hireStaff(role).ok } : null}
       >
-        {/* Nothing runs under the intro (W2) or the naming card: Level 1 mounts when they end. */}
-        {showIntro || askRestaurantName ? (
-          introPlate || askRestaurantName ? (
-            <KitchenPlate art={cuttingKitchenArt} skin={cuttingKitchenSkin} />
-          ) : null
-        ) : showServicePrep && currentServiceOrder ? (
-          <Preparation
-            // Remounts for a new order the same way the campaign branch
-            // remounts for a new level: the key changes ("Next Customer"
-            // -> advance -> a genuinely different order id), so
-            // Preparation's internal phase/step state always starts fresh
-            // for the new customer.
-            key={currentServiceOrder.order.id}
-            ads={gameAds}
-            {...(coachLevelId ? { coachLevelId } : {})}
-            {...(levelGuide ? { levelGuide } : {})}
-            {...(orderSpecials ? { specials: orderSpecials } : {})}
-            {...(YOUTUBE_OPENING && save ? { look: cutLookOf(save) } : {})}
-            service={{
-              order: currentServiceOrder,
-              onServe: isCampaignService
-                ? serveCampaignOrder
-                : isBatchGroup
-                  ? serveBatchGroupViewedOrder
-                  : serveActiveBusinessOrder,
-              onCashPieceCollected: collectServiceCashPiece,
-              onNextOrder: isCampaignService
-                ? campaignWillFinishNext
-                  ? finishCampaignLevel
-                  : advanceCampaignQueue
-                : isBatchGroup
-                  ? advanceBatchGroupView
-                  : advanceBusinessServiceQueue,
-              ...(isBusinessService ? { isBusinessOrder: true } : {}),
-              ...(partyWaiting ? { partyWaiting } : {}),
-              ...(currentTakeaway ? { takeaway: true } : {}),
-              waiter: save.business.staff.hiredRoles.includes("server") ? "server" : "cook",
-              // Hire when the game needs them (developer 2026-11-07): the Server / Cashier prompts, only while one is missing.
-              ...(RESTAURANT_MODE && isCampaignService && Object.keys(servicePrompts).length > 0
-                ? { hire: { prompts: servicePrompts, onHire: hireInService } }
-                : {}),
-              ...(save.business.staff.hiredRoles.includes("cashier") ? { cashier: true } : {}),
-              // Phase 10: the table is cleaned after every customer from the first one (a Cleaner on the
-              // dining room today does it by themself), and the napkin holders run low every third table.
-              ...(RESTAURANT_MODE && isCampaignService
-                ? {
-                    tableWipe: {
-                      staff: tableStaff(save),
-                      onWipe: wipeTableFromFloor,
-                      napkinsLow: napkinsLow(save),
-                      onRefill: refillNapkinsFromFloor,
-                      // The player scrubs the table in the cleaning game (a fresh layout of dirt every time)
-                      // until a Cleaner takes it over (developer 2026-11-01).
-                      scrub: {
-                        image: cleanlinessRoomImageUrl("dining", save.equippedKitchenUpgradeId),
-                        stage: kitchenMapArtStage(save.equippedKitchenUpgradeId),
-                        variant: cleaningVariant(
-                          cleanlinessOf(save).cleaned + (cleanlinessOf(save).wipes?.n ?? 0),
-                          0,
-                          "tables",
-                        ),
+        {/* Preparation is a lazy chunk (lazyPreparation.ts) — normally already
+          preloaded by the time a level opens, so this fallback rarely shows. */}
+        <Suspense
+          fallback={
+            screen === "gameplay" ? (
+              <KitchenPlate art={cuttingKitchenArt} skin={cuttingKitchenSkin} />
+            ) : (
+              <LoadingScreen />
+            )
+          }
+        >
+          {/* Nothing runs under the intro (W2) or while the opening buys Level 1's food: Level 1 mounts when they end. */}
+          {showIntro || openingPhase !== "idle" ? (
+            introPlate || openingPhase !== "idle" ? (
+              <KitchenPlate art={cuttingKitchenArt} skin={cuttingKitchenSkin} />
+            ) : null
+          ) : showServicePrep && currentServiceOrder ? (
+            <Preparation
+              // Remounts for a new order the same way the campaign branch
+              // remounts for a new level: the key changes ("Next Customer"
+              // -> advance -> a genuinely different order id), so
+              // Preparation's internal phase/step state always starts fresh
+              // for the new customer.
+              key={currentServiceOrder.order.id}
+              ads={gameAds}
+              {...(coachLevelId ? { coachLevelId } : {})}
+              {...(levelGuide ? { levelGuide } : {})}
+              {...(orderSpecials ? { specials: orderSpecials } : {})}
+              {...(YOUTUBE_OPENING && save ? { look: cutLookOf(save) } : {})}
+              service={{
+                order: currentServiceOrder,
+                onServe: isCampaignService
+                  ? serveCampaignOrder
+                  : isBatchGroup
+                    ? serveBatchGroupViewedOrder
+                    : serveActiveBusinessOrder,
+                onCashPieceCollected: collectServiceCashPiece,
+                onNextOrder: isCampaignService
+                  ? campaignWillFinishNext
+                    ? finishCampaignLevel
+                    : advanceCampaignQueue
+                  : isBatchGroup
+                    ? advanceBatchGroupView
+                    : advanceBusinessServiceQueue,
+                ...(isBusinessService ? { isBusinessOrder: true } : {}),
+                ...(partyWaiting ? { partyWaiting } : {}),
+                ...(currentTakeaway ? { takeaway: true } : {}),
+                waiter: save.business.staff.hiredRoles.includes("server") ? "server" : "cook",
+                // Hire when the game needs them (developer 2026-11-07): the Server / Cashier prompts, only while one is missing.
+                ...(RESTAURANT_MODE && isCampaignService && Object.keys(servicePrompts).length > 0
+                  ? { hire: { prompts: servicePrompts, onHire: hireInService } }
+                  : {}),
+                ...(save.business.staff.hiredRoles.includes("cashier") ? { cashier: true } : {}),
+                // Phase 10: the table is cleaned after every customer from the first one (a Cleaner on the
+                // dining room today does it by themself), and the napkin holders run low every third table.
+                ...(RESTAURANT_MODE && isCampaignService
+                  ? {
+                      tableWipe: {
+                        staff: tableStaff(save),
+                        onWipe: wipeTableFromFloor,
+                        napkinsLow: napkinsLow(save),
+                        onRefill: refillNapkinsFromFloor,
+                        // The player scrubs the table in the cleaning game (a fresh layout of dirt every time)
+                        // until a Cleaner takes it over (developer 2026-11-01).
+                        scrub: {
+                          image: cleanlinessRoomImageUrl("dining", save.equippedKitchenUpgradeId),
+                          stage: kitchenMapArtStage(save.equippedKitchenUpgradeId),
+                          variant: cleaningVariant(
+                            cleanlinessOf(save).cleaned + (cleanlinessOf(save).wipes?.n ?? 0),
+                            0,
+                            "tables",
+                          ),
+                        },
                       },
-                    },
-                  }
-                : {}),
-              ...(doorQueue && isCampaignService ? { door: doorView(doorQueue) } : {}),
-              onOtherWork: setServiceOtherWork,
-              ...(isCampaignService && queueLevel && isCompleted(queueLevel.id, save.levelProgress)
-                ? { replay: true }
-                : {}),
-              ...(sameDishAhead > 0 ? { sameDishAhead } : {}),
-              ...(ticketsAfter > 0 ? { ticketsAfter } : {}),
-              onCollectTableCash: collectTableCash,
-              tableCashCents: pendingCashTotal(save),
-              ...(prepCookOn
-                ? {
-                    prepCook: {
-                      auto: save.settings.autoService === true,
-                      onAuto: toggleAutoService,
-                    },
-                  }
-                : {}),
-              ...(menuGuest
-                ? {
-                    extraAction: !guestHasSetting(save, campaignLevelForSession!)
-                      ? {
-                          label: `Menu guest wants ${menuGuest.dish.name} — no clean tableware`,
-                          onClick: () => {},
-                          disabled: true,
-                        }
-                      : menuGuest.inStock
+                    }
+                  : {}),
+                ...(doorQueue && isCampaignService ? { door: doorView(doorQueue) } : {}),
+                onOtherWork: setServiceOtherWork,
+                ...(isCampaignService &&
+                queueLevel &&
+                isCompleted(queueLevel.id, save.levelProgress)
+                  ? { replay: true }
+                  : {}),
+                ...(sameDishAhead > 0 ? { sameDishAhead } : {}),
+                ...(ticketsAfter > 0 ? { ticketsAfter } : {}),
+                onCollectTableCash: collectTableCash,
+                tableCashCents: pendingCashTotal(save),
+                ...(prepCookOn
+                  ? {
+                      prepCook: {
+                        auto: save.settings.autoService === true,
+                        onAuto: toggleAutoService,
+                      },
+                    }
+                  : {}),
+                ...(menuGuest
+                  ? {
+                      extraAction: !guestHasSetting(save, campaignLevelForSession!)
                         ? {
-                            label:
-                              dinnerRush && save && campaignLevelForSession
-                                ? `${rushLabel(
-                                    menuGuestsServed(
-                                      save.levelProgress,
-                                      campaignLevelForSession.id,
-                                    ) + 1,
-                                    dinnerRush.guests,
-                                  )}: ${menuGuest.dish.name} · ${formatUsd(menuGuest.pays)}`
-                                : menuGuest.kind === "walk-in"
-                                  ? `🚶 Walk-in ${menuGuest.number}/${menuGuest.total}: ${menuGuest.dish.name} · ${formatUsd(menuGuest.pays)}${menuGuest.risePct > 0 ? ` 🔥 +${menuGuest.risePct}%` : ""}`
-                                  : `🍽️ Menu guest ${menuGuest.number}/${menuGuest.total}: ${menuGuest.dish.name} · ${formatUsd(menuGuest.pays)}${menuGuest.risePct > 0 ? ` 🔥 +${menuGuest.risePct}%` : ""}`,
-                            onClick: takeMenuGuest,
-                          }
-                        : {
-                            // Early game phase 3: a walk-in leaves the next level's stock alone,
-                            // so it says what to buy (the Pre-Service Check's Restock rows).
-                            label:
-                              menuGuest.kind === "walk-in"
-                                ? `🚶 Walk-in wants ${menuGuest.dish.name} — short of ${menuGuest.short
-                                    .map((x) => x.name.toLowerCase())
-                                    .join(", ")} (kept for your next order)`
-                                : `Menu guest wants ${menuGuest.dish.name} — not in stock`,
+                            label: `Menu guest wants ${menuGuest.dish.name} — no clean tableware`,
                             onClick: () => {},
                             disabled: true,
-                          },
-                  }
-                : {}),
-              // The level system is hidden (developer 2026-10-30): the last customer's "Next Customer"
-              // completes the level behind the scenes (no "Finish Level" button).
-              ...((isCampaignService && campaignWillFinishNext) ||
-              (isBatchGroup && batchGroupWillFinish)
-                ? { endsLevel: true }
-                : isCampaignService && sharedPlateNext
-                  ? { nextLabel: "Serve the next plate →" }
+                          }
+                        : menuGuest.inStock
+                          ? {
+                              label:
+                                dinnerRush && save && campaignLevelForSession
+                                  ? `${rushLabel(
+                                      menuGuestsServed(
+                                        save.levelProgress,
+                                        campaignLevelForSession.id,
+                                      ) + 1,
+                                      dinnerRush.guests,
+                                    )}: ${menuGuest.dish.name} · ${formatUsd(menuGuest.pays)}`
+                                  : menuGuest.kind === "walk-in"
+                                    ? `🚶 Walk-in ${menuGuest.number}/${menuGuest.total}: ${menuGuest.dish.name} · ${formatUsd(menuGuest.pays)}${menuGuest.risePct > 0 ? ` 🔥 +${menuGuest.risePct}%` : ""}`
+                                    : `🍽️ Menu guest ${menuGuest.number}/${menuGuest.total}: ${menuGuest.dish.name} · ${formatUsd(menuGuest.pays)}${menuGuest.risePct > 0 ? ` 🔥 +${menuGuest.risePct}%` : ""}`,
+                              onClick: takeMenuGuest,
+                            }
+                          : {
+                              // Early game phase 3: a walk-in leaves the next level's stock alone,
+                              // so it says what to buy (the Pre-Service Check's Restock rows).
+                              label:
+                                menuGuest.kind === "walk-in"
+                                  ? `🚶 Walk-in wants ${menuGuest.dish.name} — short of ${menuGuest.short
+                                      .map((x) => x.name.toLowerCase())
+                                      .join(", ")} (kept for your next order)`
+                                  : `Menu guest wants ${menuGuest.dish.name} — not in stock`,
+                              onClick: () => {},
+                              disabled: true,
+                            },
+                    }
                   : {}),
-              // The first levels (developer 2026-11-08): no "Next Customer" on the served card. The player walks back to the
-              // Kitchen and may do something useful on the way (unpack, stock, clean, restock, upstairs).
-              ...(RESTAURANT_MODE &&
-              isCampaignService &&
-              nextCustomerHidden(levelNumber(activeLevel.id)) &&
-              !save.levelProgress.completedLevelIds.includes(activeLevel.id)
-                ? {
-                    afterServe: {
-                      ...(campaignWillFinishNext || (isBatchGroup && batchGroupWillFinish)
-                        ? { teaser: levelTeaser(levelNumber(activeLevel.id)) ?? undefined }
-                        : {}),
-                      chips:
-                        campaignWillFinishNext || (isBatchGroup && batchGroupWillFinish)
-                          ? []
-                          : afterServeChips(save),
-                      onGo: (to: string) => {
-                        // The same way out as "Back to Kitchen", then on to what they chose.
-                        if (campaignLevelSatisfied) {
-                          finishCampaignLevel();
-                          return;
-                        }
-                        resetParties();
-                        setSessionMode("campaign");
-                        go(to as ScreenId);
+                // The level system is hidden (developer 2026-10-30): the last customer's "Next Customer"
+                // completes the level behind the scenes (no "Finish Level" button).
+                ...((isCampaignService && campaignWillFinishNext) ||
+                (isBatchGroup && batchGroupWillFinish)
+                  ? { endsLevel: true }
+                  : isCampaignService && sharedPlateNext
+                    ? { nextLabel: "Serve the next plate →" }
+                    : {}),
+                // The first levels (developer 2026-11-08): no "Next Customer" on the served card. The player walks back to the
+                // Kitchen and may do something useful on the way (unpack, stock, clean, restock, upstairs).
+                ...(RESTAURANT_MODE &&
+                isCampaignService &&
+                nextCustomerHidden(levelNumber(activeLevel.id)) &&
+                !save.levelProgress.completedLevelIds.includes(activeLevel.id)
+                  ? {
+                      afterServe: {
+                        ...(campaignWillFinishNext || (isBatchGroup && batchGroupWillFinish)
+                          ? { teaser: levelTeaser(levelNumber(activeLevel.id)) ?? undefined }
+                          : {}),
+                        chips:
+                          campaignWillFinishNext || (isBatchGroup && batchGroupWillFinish)
+                            ? []
+                            : afterServeChips(save),
+                        onGo: (to: string) => {
+                          // The same way out as "Back to Kitchen", then on to what they chose.
+                          if (campaignLevelSatisfied) {
+                            finishCampaignLevel();
+                            return;
+                          }
+                          resetParties();
+                          setSessionMode("campaign");
+                          go(to as ScreenId);
+                        },
                       },
+                    }
+                  : {}),
+                ...(activeServiceSession ? { batchHint: batchHintFor(activeServiceSession) } : {}),
+                ...(isBatchGroup && batchGroupSession && batchViewOrderId
+                  ? { batchHint: batchHintForGroup(batchGroupSession, batchViewOrderId) }
+                  : {}),
+                // a merged party: what an earlier plate of the table already prepared is not cut again (developer 2026-12-10)
+                ...(isBatchGroup && batchGroupSession && batchViewOrderId
+                  ? { skipSteps: batchSkipSteps(batchGroupSession, batchViewOrderId) }
+                  : {}),
+                // Economy V2 Phase 9 — display-only identity for the
+                // settlement breakdown (ServiceOrderComplete resolves these
+                // to catalog names itself, exactly like Shop.tsx already
+                // does — never a computed economic value). Omitted entirely
+                // for a plain Restaurant Service order (isCampaignService/
+                // isBatchGroup both false), which never computes a
+                // settlement in the first place.
+                ...(isCampaignService || isBatchGroup
+                  ? {
+                      selectedSupplierId: save.selectedSupplierId,
+                      ownedStaffIds: save.ownedStaffIds,
+                      knifeSharpnessValue: getKnifeSharpness(save, save.equippedKnifeId),
+                    }
+                  : {}),
+              }}
+              onExit={() => {
+                // Leaving a campaign level whose required orders are already
+                // served and paid completes it through the same path as
+                // "Finish Level" — otherwise the level stays unfinished and a
+                // retry would settle its orders again as a first play.
+                if (campaignLevelSatisfied) {
+                  finishCampaignLevel();
+                  return;
+                }
+                if (batchGroupWillFinish) {
+                  finishBatchGroupLevel();
+                  return;
+                }
+                resetParties();
+                setSessionMode("campaign");
+                go(isBusinessService ? "business-service" : "kitchen");
+              }}
+              onComplete={
+                isCampaignService
+                  ? recordCampaignServiceResult
+                  : isBatchGroup
+                    ? recordBatchGroupResult
+                    : recordBusinessServiceResult
+              }
+              onRunStats={noteRunStats}
+              chefRecord={chefRecordOf(save)}
+              dareLine={dareLineFor}
+              credits={save.credits}
+              previousBest={
+                // Business orders don't read or write Campaign recipe progress (V3-16 isolation fix).
+                isBusinessService
+                  ? 0
+                  : (save.recipeProgress[currentServiceOrder.recipe.id]?.best ?? 0)
+              }
+              knife={equippedKnife}
+              {...(cuttingKitchenArt ? { kitchenArt: cuttingKitchenArt } : {})}
+              {...(cuttingKitchenSkin ? { kitchenSkin: cuttingKitchenSkin } : {})}
+              {...(RESTAURANT_MODE
+                ? {
+                    // Phase B: the customer's walk in the built stage's dining room.
+                    floor: {
+                      stage: kitchenMapArtStage(save.equippedKitchenUpgradeId),
+                      mapUrl: kitchenMapImageUrl(save.equippedKitchenUpgradeId),
+                      reducedMotion: save.settings.reducedMotion,
+                    },
+                    // Phase C: the interactive oven for its recipes (Garlic Bread).
+                    ovenCooking: true,
+                  }
+                : {})}
+              board={equippedBoard}
+            />
+          ) : cookTestLevel ? (
+            <CookTestLevel
+              level={cookTestLevel}
+              save={save}
+              knife={equippedKnife}
+              board={equippedBoard}
+              art={cuttingKitchenArt}
+              skin={cuttingKitchenSkin}
+              onExit={() => go("kitchen")}
+            />
+          ) : showCampaignPrep ? (
+            <Preparation
+              // Remounts Preparation whenever the active level actually
+              // changes — including "Next Level" jumping straight from one
+              // level's result screen into the next without a Kitchen visit
+              // in between, which needs Preparation's internal phase/step
+              // state to start completely fresh (its own effect only ever
+              // runs once per mount, by design — see its own "level/knife/
+              // board are fixed for this preparation run" comment).
+              key={activeLevel.id}
+              ads={gameAds}
+              level={activeLevel}
+              {...(coachLevelId ? { coachLevelId } : {})}
+              {...(orderSpecials ? { specials: orderSpecials } : {})}
+              {...(YOUTUBE_OPENING && save ? { look: cutLookOf(save) } : {})}
+              onExit={() => {
+                // Leaving an unfinished level closes it without a level message.
+                levelAbandoned();
+                // A finished session (never a mid-level quit) is a natural break.
+                if (playSessionRef.current.completed) {
+                  setAdServicesDone(save.levelProgress.completedLevelIds.length);
+                  maybeShowInterstitial(
+                    `${sessionMode === "campaign" ? "level-finish" : `${sessionMode}-exit`}:${activeLevel.id}:${playSessionRef.current.id}`,
+                  );
+                }
+                setSessionMode("campaign");
+                go(sessionExitScreen);
+              }}
+              onComplete={sessionOnComplete}
+              onRunStats={noteRunStats}
+              chefRecord={chefRecordOf(save)}
+              dareLine={dareLineFor}
+              credits={save.credits}
+              previousBest={previousBest}
+              knife={equippedKnife}
+              {...(cuttingKitchenArt ? { kitchenArt: cuttingKitchenArt } : {})}
+              {...(cuttingKitchenSkin ? { kitchenSkin: cuttingKitchenSkin } : {})}
+              board={equippedBoard}
+            />
+          ) : (
+            <Suspense fallback={<LoadingScreen />}>
+              <AssistantProvider value={assistantApi}>
+                <AdBonusContext.Provider value={adBonusApi}>
+                  <ScreensRouter
+                    screen={screen}
+                    go={go}
+                    save={save}
+                    planLevelId={serviceCheckLevelId}
+                    navGuide={navGuide}
+                    recipeDetailLevelId={recipeDetailLevelId}
+                    onOpenRecipe={(levelId) => {
+                      setRecipeDetailLevelId(levelId);
+                      setScreen("recipe-detail");
+                    }}
+                    onSelectLevel={onSelectLevel}
+                    onStartDaily={startDaily}
+                    onOpenDailyGift={() => {
+                      openDailyGift();
+                    }}
+                    onCollectTableCash={collectTableCash}
+                    onDare={handleDare}
+                    darePopupReady={darePopupReady}
+                    onHireCleaner={hireHourlyCleanerPaid}
+                    onStartEndless={startEndless}
+                    buyKnife={buyKnife}
+                    buyBoard={buyBoard}
+                    sharpenKnife={sharpenKnife}
+                    upgradeKnife={upgradeKnife}
+                    buyStaff={buyStaff}
+                    selectSupplier={selectSupplier}
+                    cleanlinessAction={cleanlinessAction}
+                    {...(cleanerHireOpen(restaurantLevelOf(save.levelProgress))
+                      ? {
+                          dayCleaner: {
+                            price: dayCleanerPrice(),
+                            adAvailable: rewardedAdsAvailable(),
+                            onPay: hireDayCleanerPaid,
+                            onAd: hireDayCleanerWithAd,
+                          },
+                        }
+                      : {})}
+                    setStandingOrder={setStandingOrderOn}
+                    setEquippedKnife={setEquippedKnife}
+                    setEquippedBoard={setEquippedBoard}
+                    toggleSetting={toggleSetting}
+                    setMeasure={setMeasure}
+                    setRestaurantName={setRestaurantName}
+                    resetProgress={resetProgress}
+                    advanceBusinessDay={advanceBusinessDay}
+                    purchaseIngredient={purchaseIngredient}
+                    purchaseIngredients={purchaseIngredients}
+                    purchaseSupply={purchaseSupply}
+                    purchaseRefrigerator={purchaseRefrigerator}
+                    throwOutExpired={throwOutExpired}
+                    performRefrigeratorMaintenance={performRefrigeratorMaintenance}
+                    rushRestock={rushRestockCurrentOrder}
+                    buildKitchenUpgrade={buildKitchenUpgrade}
+                    collectAchievement={collectAchievementReward}
+                    festivalResult={festivalResult}
+                    freePlayWon={freePlayWon}
+                    gameByCook={gameByCook}
+                    onSetMusicVolume={setMusicVolume}
+                    onToggleBadgePin={RESTAURANT_MODE ? toggleBadgePin : undefined}
+                    secondFloorAction={secondFloorAction}
+                    fridgeSortAction={fridgeSortAction}
+                    deliveryInspectionAction={deliveryInspectionAction}
+                    sauceStationAction={sauceStationAction}
+                    sauceRoundsAd={watchSauceRoundsAd}
+                    stockroomSortAction={stockroomSortAction}
+                    carParkAction={carParkAction}
+                    carParkTowAd={watchCarParkTowAd}
+                    requiredGamePlayed={requiredGamePlayed}
+                    openChest={openChest}
+                    gameAds={gameAds}
+                    cleanerCleans={cleanerCleans}
+                    rushAdAvailable={rewardedAdsAvailable()}
+                    setMenuPrice={setMenuPrice}
+                    setBusinessDishActive={setBusinessDishActive}
+                    signSupplierContract={signSupplierContract}
+                    cancelSupplierContract={cancelSupplierContract}
+                    hireStaff={hireStaff}
+                    fireStaff={fireStaff}
+                    businessServiceSession={businessServiceSession}
+                    onStartBusinessService={startBusinessService}
+                    onEnterBusinessPreparation={enterBusinessPreparation}
+                  />
+                </AdBonusContext.Provider>
+              </AssistantProvider>
+            </Suspense>
+          )}
+        </Suspense>
+        {RESTAURANT_MODE &&
+        save &&
+        restaurantDayOf(save).closingDue &&
+        dayCeremonyAt(restaurantLevelOf(save.levelProgress)) &&
+        (screen === "board" || screen === "kitchen") &&
+        storyEvent?.kind !== "finale" &&
+        storyEvent?.kind !== "legacy" ? (
+          <Suspense fallback={null}>
+            <ClosingTime
+              save={save}
+              restaurantLevel={restaurantLevelOf(save.levelProgress)}
+              cleanlinessAction={cleanlinessAction}
+              go={go}
+              onCollectTableCash={collectTableCash}
+              {...(cleanerHireOpen(restaurantLevelOf(save.levelProgress))
+                ? {
+                    dayCleaner: {
+                      price: dayCleanerPrice(),
+                      adAvailable: rewardedAdsAvailable(),
+                      onPay: hireDayCleanerPaid,
+                      onAd: hireDayCleanerWithAd,
                     },
                   }
-                : {}),
-              ...(activeServiceSession ? { batchHint: batchHintFor(activeServiceSession) } : {}),
-              ...(isBatchGroup && batchGroupSession && batchViewOrderId
-                ? { batchHint: batchHintForGroup(batchGroupSession, batchViewOrderId) }
-                : {}),
-              // a merged party: what an earlier plate of the table already prepared is not cut again (developer 2026-12-10)
-              ...(isBatchGroup && batchGroupSession && batchViewOrderId
-                ? { skipSteps: batchSkipSteps(batchGroupSession, batchViewOrderId) }
-                : {}),
-              // Economy V2 Phase 9 — display-only identity for the
-              // settlement breakdown (ServiceOrderComplete resolves these
-              // to catalog names itself, exactly like Shop.tsx already
-              // does — never a computed economic value). Omitted entirely
-              // for a plain Restaurant Service order (isCampaignService/
-              // isBatchGroup both false), which never computes a
-              // settlement in the first place.
-              ...(isCampaignService || isBatchGroup
-                ? {
-                    selectedSupplierId: save.selectedSupplierId,
-                    ownedStaffIds: save.ownedStaffIds,
-                    knifeSharpnessValue: getKnifeSharpness(save, save.equippedKnifeId),
-                  }
-                : {}),
-            }}
-            onExit={() => {
-              // Leaving a campaign level whose required orders are already
-              // served and paid completes it through the same path as
-              // "Finish Level" — otherwise the level stays unfinished and a
-              // retry would settle its orders again as a first play.
-              if (campaignLevelSatisfied) {
-                finishCampaignLevel();
-                return;
-              }
-              if (batchGroupWillFinish) {
-                finishBatchGroupLevel();
-                return;
-              }
-              resetParties();
-              setSessionMode("campaign");
-              go(isBusinessService ? "business-service" : "kitchen");
-            }}
-            onComplete={
-              isCampaignService
-                ? recordCampaignServiceResult
-                : isBatchGroup
-                  ? recordBatchGroupResult
-                  : recordBusinessServiceResult
-            }
-            onRunStats={noteRunStats}
-            chefRecord={chefRecordOf(save)}
-            dareLine={dareLineFor}
-            credits={save.credits}
-            previousBest={
-              // Business orders don't read or write Campaign recipe progress (V3-16 isolation fix).
-              isBusinessService
-                ? 0
-                : (save.recipeProgress[currentServiceOrder.recipe.id]?.best ?? 0)
-            }
-            knife={equippedKnife}
-            {...(cuttingKitchenArt ? { kitchenArt: cuttingKitchenArt } : {})}
-            {...(cuttingKitchenSkin ? { kitchenSkin: cuttingKitchenSkin } : {})}
-            {...(RESTAURANT_MODE
-              ? {
-                  // Phase B: the customer's walk in the built stage's dining room.
-                  floor: {
-                    stage: kitchenMapArtStage(save.equippedKitchenUpgradeId),
-                    mapUrl: kitchenMapImageUrl(save.equippedKitchenUpgradeId),
-                    reducedMotion: save.settings.reducedMotion,
-                  },
-                  // Phase C: the interactive oven for its recipes (Garlic Bread).
-                  ovenCooking: true,
-                }
-              : {})}
-            board={equippedBoard}
-          />
-        ) : cookTestLevel ? (
-          <CookTestLevel
-            level={cookTestLevel}
-            save={save}
-            knife={equippedKnife}
-            board={equippedBoard}
-            art={cuttingKitchenArt}
-            skin={cuttingKitchenSkin}
-            onExit={() => go("kitchen")}
-          />
-        ) : showCampaignPrep ? (
-          <Preparation
-            // Remounts Preparation whenever the active level actually
-            // changes — including "Next Level" jumping straight from one
-            // level's result screen into the next without a Kitchen visit
-            // in between, which needs Preparation's internal phase/step
-            // state to start completely fresh (its own effect only ever
-            // runs once per mount, by design — see its own "level/knife/
-            // board are fixed for this preparation run" comment).
-            key={activeLevel.id}
-            ads={gameAds}
-            level={activeLevel}
-            {...(coachLevelId ? { coachLevelId } : {})}
-            {...(orderSpecials ? { specials: orderSpecials } : {})}
-            {...(YOUTUBE_OPENING && save ? { look: cutLookOf(save) } : {})}
-            onExit={() => {
-              // Leaving an unfinished level closes it without a level message.
-              levelAbandoned();
-              // A finished session (never a mid-level quit) is a natural break.
-              if (playSessionRef.current.completed) {
-                setAdServicesDone(save.levelProgress.completedLevelIds.length);
-                maybeShowInterstitial(
-                  `${sessionMode === "campaign" ? "level-finish" : `${sessionMode}-exit`}:${activeLevel.id}:${playSessionRef.current.id}`,
+                : {})}
+              onChore={(id) => {
+                // The owner's own closing tap: counting the till (the rest are Cleanliness tasks).
+                const r = doClosingChore(save, id);
+                if (!r.ok) return;
+                AudioManager.playSfx("till");
+                persist(r.save);
+              }}
+              onClose={() => {
+                closingHoldRef.current = false;
+                AudioManager.playSfx("lightsOff");
+                // Tomorrow morning's opening chores come with the new day (once).
+                // …and the night's standing orders arrive with the morning (deliveries.ts, once).
+                // A Cleaner on duty washes the sink's dishes by hand first (closingChores.ts).
+                const night = afterNight(
+                  choresAfterClose(
+                    closeDayDared(cleanerClosing(save).save, restaurantLevelOf(save.levelProgress)),
+                    restaurantLevelOf(save.levelProgress),
+                  ).save,
+                  restaurantLevelOf(save.levelProgress),
                 );
-              }
-              setSessionMode("campaign");
-              go(sessionExitScreen);
-            }}
-            onComplete={sessionOnComplete}
-            onRunStats={noteRunStats}
-            chefRecord={chefRecordOf(save)}
-            dareLine={dareLineFor}
-            credits={save.credits}
-            previousBest={previousBest}
-            knife={equippedKnife}
-            {...(cuttingKitchenArt ? { kitchenArt: cuttingKitchenArt } : {})}
-            {...(cuttingKitchenSkin ? { kitchenSkin: cuttingKitchenSkin } : {})}
-            board={equippedBoard}
-          />
-        ) : (
-          <Suspense fallback={<LoadingScreen />}>
-            <AssistantProvider value={assistantApi}>
-              <AdBonusContext.Provider value={adBonusApi}>
-                <ScreensRouter
-                  screen={screen}
-                  go={go}
-                  save={save}
-                  planLevelId={serviceCheckLevelId}
-                  navGuide={navGuide}
-                  recipeDetailLevelId={recipeDetailLevelId}
-                  onOpenRecipe={(levelId) => {
-                    setRecipeDetailLevelId(levelId);
-                    setScreen("recipe-detail");
-                  }}
-                  onSelectLevel={onSelectLevel}
-                  onStartDaily={startDaily}
-                  onOpenDailyGift={() => {
-                    openDailyGift();
-                  }}
-                  onCollectTableCash={collectTableCash}
-                  onDare={handleDare}
-                  darePopupReady={darePopupReady}
-                  onHireCleaner={hireHourlyCleanerPaid}
-                  onStartEndless={startEndless}
-                  buyKnife={buyKnife}
-                  buyBoard={buyBoard}
-                  sharpenKnife={sharpenKnife}
-                  upgradeKnife={upgradeKnife}
-                  buyStaff={buyStaff}
-                  selectSupplier={selectSupplier}
-                  cleanlinessAction={cleanlinessAction}
-                  {...(cleanerHireOpen(restaurantLevelOf(save.levelProgress))
-                    ? {
-                        dayCleaner: {
-                          price: dayCleanerPrice(),
-                          adAvailable: rewardedAdsAvailable(),
-                          onPay: hireDayCleanerPaid,
-                          onAd: hireDayCleanerWithAd,
-                        },
-                      }
-                    : {})}
-                  setStandingOrder={setStandingOrderOn}
-                  setEquippedKnife={setEquippedKnife}
-                  setEquippedBoard={setEquippedBoard}
-                  toggleSetting={toggleSetting}
-                  setMeasure={setMeasure}
-                  setRestaurantName={setRestaurantName}
-                  resetProgress={resetProgress}
-                  advanceBusinessDay={advanceBusinessDay}
-                  purchaseIngredient={purchaseIngredient}
-                  purchaseIngredients={purchaseIngredients}
-                  purchaseSupply={purchaseSupply}
-                  purchaseRefrigerator={purchaseRefrigerator}
-                  throwOutExpired={throwOutExpired}
-                  performRefrigeratorMaintenance={performRefrigeratorMaintenance}
-                  rushRestock={rushRestockCurrentOrder}
-                  buildKitchenUpgrade={buildKitchenUpgrade}
-                  collectAchievement={collectAchievementReward}
-                  festivalResult={festivalResult}
-                  freePlayWon={freePlayWon}
-                  onSetMusicVolume={setMusicVolume}
-                  onToggleBadgePin={RESTAURANT_MODE ? toggleBadgePin : undefined}
-                  secondFloorAction={secondFloorAction}
-                  fridgeSortAction={fridgeSortAction}
-                  deliveryInspectionAction={deliveryInspectionAction}
-                  sauceStationAction={sauceStationAction}
-                  sauceRoundsAd={watchSauceRoundsAd}
-                  stockroomSortAction={stockroomSortAction}
-                  carParkAction={carParkAction}
-                  carParkTowAd={watchCarParkTowAd}
-                  requiredGamePlayed={requiredGamePlayed}
-                  openChest={openChest}
-                  gameAds={gameAds}
-                  cleanerCleans={cleanerCleans}
-                  rushAdAvailable={rewardedAdsAvailable()}
-                  setMenuPrice={setMenuPrice}
-                  setBusinessDishActive={setBusinessDishActive}
-                  signSupplierContract={signSupplierContract}
-                  cancelSupplierContract={cancelSupplierContract}
-                  hireStaff={hireStaff}
-                  fireStaff={fireStaff}
-                  businessServiceSession={businessServiceSession}
-                  onStartBusinessService={startBusinessService}
-                  onEnterBusinessPreparation={enterBusinessPreparation}
-                />
-              </AdBonusContext.Provider>
-            </AssistantProvider>
+                // …what arrived goes on Fridge Sort's crate (business/fridgeSort.ts; nothing is bought or moved).
+                persist(
+                  addToCrate(
+                    night.save,
+                    night.received.flatMap((r) => r.lines.map((l) => l.id)),
+                    restaurantLevelOf(save.levelProgress),
+                    Object.fromEntries(
+                      night.received.flatMap((r) =>
+                        r.lines.map((l) => [
+                          l.id,
+                          l.qty * lbPerMarketUnit(l.id as IngredientId, measureOf(night.save)),
+                        ]),
+                      ),
+                    ),
+                    foodDelivery(night.save),
+                  ),
+                );
+                // Congratulations: the night's popularity rose.
+                const popAfter = night.save.business.popularity.score;
+                const popCard = celebrationFor({
+                  rank: null,
+                  popularity: { before: save.business.popularity.score, after: popAfter },
+                  spotlessStreak: 0,
+                });
+                if (popCard) setCelebration(popCard);
+              }}
+            />
           </Suspense>
-        )}
-      </Suspense>
-      {RESTAURANT_MODE &&
-      save &&
-      restaurantDayOf(save).closingDue &&
-      dayCeremonyAt(restaurantLevelOf(save.levelProgress)) &&
-      (screen === "board" || screen === "kitchen") &&
-      storyEvent?.kind !== "finale" &&
-      storyEvent?.kind !== "legacy" ? (
-        <Suspense fallback={null}>
-          <ClosingTime
-            save={save}
-            restaurantLevel={restaurantLevelOf(save.levelProgress)}
-            cleanlinessAction={cleanlinessAction}
-            go={go}
-            onCollectTableCash={collectTableCash}
-            {...(cleanerHireOpen(restaurantLevelOf(save.levelProgress))
-              ? {
-                  dayCleaner: {
-                    price: dayCleanerPrice(),
-                    adAvailable: rewardedAdsAvailable(),
-                    onPay: hireDayCleanerPaid,
-                    onAd: hireDayCleanerWithAd,
-                  },
-                }
-              : {})}
-            onChore={(id) => {
-              // The owner's own closing tap: counting the till (the rest are Cleanliness tasks).
-              const r = doClosingChore(save, id);
-              if (!r.ok) return;
-              AudioManager.playSfx("till");
-              persist(r.save);
+        ) : null}
+        {RESTAURANT_MODE && serviceCheckLevelId && save ? (
+          <Suspense fallback={null}>
+            <ServiceCheckLayer
+              save={save}
+              onCollectTableCash={collectTableCash}
+              levelId={serviceCheckLevelId}
+              screen={screen}
+              go={go}
+              onStart={(opensDay) => {
+                const id = serviceCheckLevelId;
+                setServiceCheckLevelId(null);
+                beginLevel(id, opensDay ? openDay(save, levelNumber(id)) : undefined);
+              }}
+              onClose={() => setServiceCheckLevelId(null)}
+              onDismissFirstRestock={() => {
+                const current = saveRef.current ?? save;
+                if (current.business.firstStockCheckSeen) return;
+                persist({
+                  ...current,
+                  business: { ...current.business, firstStockCheckSeen: true },
+                });
+              }}
+              onThrowOutExpired={() => void throwOutExpired()}
+              adAvailable={rewardedAdsAvailable()}
+              onCoverWithAd={coverServiceWithAd}
+              onCoverWithCredit={coverServiceWithCredit}
+              onLetInspectorIn={letInspectorIn}
+              onBuyUpgrade={buyRequiredNow}
+              onBuyRequiredTool={buyRequiredToolNow}
+              onEquipRequiredTool={equipRequiredToolNow}
+              onBuyFridge={buyNeededFridgeNow}
+              onBuyFridgeWithAd={buyNeededFridgeWithAd}
+              cleanlinessAction={cleanlinessAction}
+              onQuickRestock={(next, lines) =>
+                persistIngredientPurchases(
+                  next,
+                  lines
+                    // A line too small to cost a cent moves no money, so it has no entry.
+                    .filter((l) => l.cost > 0)
+                    .map((l) => ({ ingredientId: l.ingredientId, totalCost: l.cost })),
+                )
+              }
+            />
+          </Suspense>
+        ) : null}
+        {serviceGateState && save ? (
+          <ServiceGateSheet
+            gate={serviceGate(save, restaurantLevelOf(save.levelProgress))}
+            cookJob={cookJobOffer(save)}
+            prepCookSteps={PREP_COOK_STEPS}
+            onPrepCookStep={prepCookDoesStep}
+            skipsLeft={adBonusApi.skipStepsLeft()}
+            onSkip={adBonusApi.skipStep}
+            go={(to) => {
+              gateHoldRef.current = false;
+              setServiceGateState(null);
+              go(to as ScreenId);
             }}
             onClose={() => {
-              closingHoldRef.current = false;
-              AudioManager.playSfx("lightsOff");
-              // Tomorrow morning's opening chores come with the new day (once).
-              // …and the night's standing orders arrive with the morning (deliveries.ts, once).
-              // A Cleaner on duty washes the sink's dishes by hand first (closingChores.ts).
-              const night = afterNight(
-                choresAfterClose(
-                  closeDayDared(cleanerClosing(save).save, restaurantLevelOf(save.levelProgress)),
-                  restaurantLevelOf(save.levelProgress),
-                ).save,
-                restaurantLevelOf(save.levelProgress),
-              );
-              // …what arrived goes on Fridge Sort's crate (business/fridgeSort.ts; nothing is bought or moved).
-              persist(
-                addToCrate(
-                  night.save,
-                  night.received.flatMap((r) => r.lines.map((l) => l.id)),
-                  restaurantLevelOf(save.levelProgress),
-                  Object.fromEntries(
-                    night.received.flatMap((r) =>
-                      r.lines.map((l) => [
-                        l.id,
-                        l.qty * lbPerMarketUnit(l.id as IngredientId, measureOf(night.save)),
-                      ]),
-                    ),
-                  ),
-                  foodDelivery(night.save),
-                ),
-              );
-              // Congratulations: the night's popularity rose.
-              const popAfter = night.save.business.popularity.score;
-              const popCard = celebrationFor({
-                rank: null,
-                popularity: { before: save.business.popularity.score, after: popAfter },
-                spotlessStreak: 0,
-              });
-              if (popCard) setCelebration(popCard);
+              gateHoldRef.current = false;
+              setServiceGateState(null);
             }}
           />
-        </Suspense>
-      ) : null}
-      {RESTAURANT_MODE && serviceCheckLevelId && save ? (
-        <Suspense fallback={null}>
-          <ServiceCheckLayer
-            save={save}
-            onCollectTableCash={collectTableCash}
-            levelId={serviceCheckLevelId}
-            screen={screen}
-            go={go}
-            onStart={(opensDay) => {
-              const id = serviceCheckLevelId;
-              setServiceCheckLevelId(null);
-              beginLevel(id, opensDay ? openDay(save, levelNumber(id)) : undefined);
+        ) : null}
+        {lockNotice ? (
+          <p
+            role="status"
+            data-testid="lock-notice"
+            className="anim-up pointer-events-none absolute inset-x-4 bottom-[96px] z-50 rounded-full border border-walnut-dark/40 bg-walnut-dark/90 px-4 py-2 text-center font-ui text-[13.5px] font-extrabold text-ivory shadow-lift"
+          >
+            {lockNotice}
+          </p>
+        ) : null}
+        {showIntro ? <CinematicIntro onDone={completeIntro} /> : null}
+        {askRestaurantName ? (
+          <RestaurantNameCard current={restaurantNameOf(save)} onSave={setRestaurantName} />
+        ) : null}
+        {openingBetOn && save && openingBet(save) ? (
+          <OpeningBetBanner bet={openingBet(save)!} onDone={() => setOpeningBetOn(false)} />
+        ) : null}
+        {storyEvent?.kind === "finale" ? (
+          <StoryOverlay sequence={FINALE} onDone={finishFinale} />
+        ) : null}
+        {storyEvent?.kind === "legacy" ? (
+          <StoryOverlay sequence={LEGACY} onDone={finishLegacy} />
+        ) : null}
+        {storyEvent?.kind === "milestone" && !levelRewardNotice ? (
+          <MilestoneBanner
+            page={screen}
+            kicker={storyEvent.milestone.kicker}
+            line={storyEvent.milestone.line}
+            // First levels (firstLevels.ts): Level 10's milestone is the big moment —
+            // what the Market now offers (never required) and what comes next.
+            {...(RESTAURANT_MODE && storyEvent.milestone.bit === 1
+              ? { grand: true, rows: firstPurchaseRows(), ms: 5000 }
+              : {})}
+            onDismiss={() => setStoryEvent(null)}
+          />
+        ) : null}
+        {levelRewardNotice && (!storyEvent || storyEvent.kind === "milestone") ? (
+          <MilestoneBanner
+            page={screen}
+            kicker="Level Complete"
+            line={
+              levelRewardNotice.rewardCoins > 0
+                ? `${formatUsdChange(levelRewardNotice.rewardCoins)} Completion Reward`
+                : "✓ Practice complete"
+            }
+            {...(levelRewardNotice.orderCoins ||
+            levelRewardNotice.cityRank ||
+            levelRewardNotice.credit
+              ? {
+                  rows: [
+                    ...(levelRewardNotice.orderCoins
+                      ? [
+                          {
+                            label: "Order payout",
+                            value: formatUsdChange(levelRewardNotice.orderCoins),
+                          },
+                          {
+                            label: "Completion reward",
+                            value: formatUsdChange(levelRewardNotice.rewardCoins),
+                          },
+                          {
+                            label: "Earned this level",
+                            value: formatUsdChange(
+                              levelRewardNotice.orderCoins + levelRewardNotice.rewardCoins,
+                            ),
+                            strong: true,
+                          },
+                        ]
+                      : []),
+                    ...(levelRewardNotice.credit
+                      ? [
+                          {
+                            label: "💳 Supplier credit repaid",
+                            value: formatUsdChange(-levelRewardNotice.credit.repaid),
+                          },
+                          ...(levelRewardNotice.credit.owed > 0
+                            ? [
+                                {
+                                  label: "Still owed",
+                                  value: formatUsd(levelRewardNotice.credit.owed),
+                                },
+                              ]
+                            : []),
+                        ]
+                      : []),
+                    ...(levelRewardNotice.cityRank
+                      ? [
+                          {
+                            label: "🏆 City ranking",
+                            value: `#${levelRewardNotice.cityRank.from} → #${levelRewardNotice.cityRank.to}`,
+                            strong: true,
+                          },
+                          { label: "Passed", value: levelRewardNotice.cityRank.passed },
+                        ]
+                      : []),
+                  ],
+                  ms: 2600,
+                }
+              : {})}
+            {...(levelRewardNotice.shift
+              ? {
+                  // The shift card (shiftRecognition.ts): tiles, tier and lines come from real data only.
+                  stats: shiftStats(levelRewardNotice.shift),
+                  ms: 4200,
+                  ...(levelRewardNotice.shift.tier ? { tier: levelRewardNotice.shift.tier } : {}),
+                }
+              : {})}
+            {...(levelRewardNotice.opened ||
+            levelRewardNotice.newDay ||
+            levelRewardNotice.dareNotes ||
+            (levelRewardNotice.shift && shiftNotes(levelRewardNotice.shift).length)
+              ? {
+                  notes: [
+                    // the dare comes first: a win is the news of the level (developer 2026-12-10)
+                    ...(levelRewardNotice.dareNotes ?? []),
+                    ...(levelRewardNotice.shift ? shiftNotes(levelRewardNotice.shift) : []),
+                    ...(levelRewardNotice.opened ?? []),
+                    ...(levelRewardNotice.newDay
+                      ? [`☀️ Day ${levelRewardNotice.newDay} begins`]
+                      : []),
+                  ],
+                }
+              : {})}
+            {...(levelRewardNotice.grandma ? { quote: levelRewardNotice.grandma, ms: 3000 } : {})}
+            onDismiss={() => setLevelRewardNotice(null)}
+          />
+        ) : null}
+        {guideStep ? (
+          <GuideCard
+            step={guideStep}
+            paige={assistantApi.hired}
+            onLater={() => {
+              guideLevelRef.current = guideAtLevel;
+              if (saveRef.current) persist(markGuideSeen(saveRef.current, guideStep));
             }}
-            onClose={() => setServiceCheckLevelId(null)}
-            onDismissFirstRestock={() => {
-              const current = saveRef.current ?? save;
-              if (current.business.firstStockCheckSeen) return;
-              persist({
-                ...current,
-                business: { ...current.business, firstStockCheckSeen: true },
-              });
+            onGo={() => {
+              guideLevelRef.current = guideAtLevel;
+              if (saveRef.current) persist(markGuideSeen(saveRef.current, guideStep));
+              if (guideStep.to === "business-staff" && guideStep.focus)
+                openStaffFor(go, [guideStep.focus]);
+              else if (guideStep.to === "shop-supplies" && guideStep.supply)
+                openMarketSupplies(
+                  go,
+                  getSupplyItem(guideStep.supply)?.section ?? "cleaning",
+                  guideStep.supply,
+                );
+              else go(guideStep.to as ScreenId);
             }}
-            onThrowOutExpired={() => void throwOutExpired()}
-            adAvailable={rewardedAdsAvailable()}
-            onCoverWithAd={coverServiceWithAd}
-            onCoverWithCredit={coverServiceWithCredit}
-            onLetInspectorIn={letInspectorIn}
-            onBuyUpgrade={buyRequiredNow}
-            onBuyRequiredTool={buyRequiredToolNow}
-            onEquipRequiredTool={equipRequiredToolNow}
-            onBuyFridge={buyNeededFridgeNow}
-            onBuyFridgeWithAd={buyNeededFridgeWithAd}
-            cleanlinessAction={cleanlinessAction}
-            onQuickRestock={(next, lines) =>
-              persistIngredientPurchases(
-                next,
-                lines
-                  // A line too small to cost a cent moves no money, so it has no entry.
-                  .filter((l) => l.cost > 0)
-                  .map((l) => ({ ingredientId: l.ingredientId, totalCost: l.cost })),
+          />
+        ) : null}
+        {replayOffer ? (
+          <ReplayBonusSheet
+            amount={replayOffer.amount}
+            phase={replayPhase}
+            failure={replayFailure}
+            claimed={isReplayBonusClaimed(save, replayOffer.rewardId)}
+            leftToday={replayBonusesLeftToday(save, new Date())}
+            onWatch={() => void watchReplayBonusAd()}
+            canClose={!adActive}
+            onClose={() => {
+              // Closable unless an ad is on screen. If the platform's answer is still
+              // pending (the dead-request guard lifted the screen block), the game
+              // keeps listening: a late `true` is still committed and confirmed.
+              if (adActive) return;
+              setReplayOffer(null);
+            }}
+          />
+        ) : null}
+        {lateReplayBonus !== null ? (
+          <MilestoneBanner
+            page={screen}
+            kicker="Reward Granted"
+            line={`${formatUsdChange(lateReplayBonus)} Replay Bonus`}
+            onDismiss={() => setLateReplayBonus(null)}
+          />
+        ) : null}
+        {screen === "kitchen" ? (
+          <FloatingCash
+            amount={floatingCashAmount(restaurantLevelOf(save.levelProgress))}
+            active={
+              homeCalm &&
+              adBonusesOpen(save) &&
+              adBonusesLeftToday(save, "floating_cash", new Date()) > 0
+            }
+            onOpen={() =>
+              openAdBonus(
+                "floating_cash",
+                floatingCashAmount(restaurantLevelOf(save.levelProgress)),
               )
             }
           />
-        </Suspense>
-      ) : null}
-      {serviceGateState && save ? (
-        <ServiceGateSheet
-          gate={serviceGate(save, restaurantLevelOf(save.levelProgress))}
-          hasPrepCook={save.business.staff?.hiredRoles?.includes("prep-cook") ?? false}
-          canHirePrepCook={
-            restaurantLevelOf(save.levelProgress) >= staffHireFrom("prep-cook") &&
-            !save.business.staff?.hiredRoles?.includes("prep-cook")
-          }
-          prepCookWage={dailyPayroll(["prep-cook"])}
-          prepCookSteps={PREP_COOK_STEPS.filter(
-            (step) => step !== "carpark" || restaurantLevelOf(save.levelProgress) >= 30,
-          )}
-          onHirePrepCook={() => hireStaff("prep-cook").ok}
-          onPrepCookStep={prepCookDoesStep}
-          skipsLeft={adBonusApi.skipStepsLeft()}
-          onSkip={adBonusApi.skipStep}
-          go={(to) => {
-            gateHoldRef.current = false;
-            setServiceGateState(null);
-            go(to as ScreenId);
-          }}
-          onClose={() => {
-            gateHoldRef.current = false;
-            setServiceGateState(null);
-          }}
+        ) : null}
+        {adBonus && !levelRewardNotice && !storyEvent && !showIntro && screen !== "gameplay" ? (
+          <AdBonusSheet
+            state={adBonus}
+            canClose={!adActive}
+            onWatch={() => void watchAdBonus()}
+            onTakeFree={takeDailyGiftFree}
+            onCollectFloor={collectWelcomeFloor}
+            onCollectTables={collectWelcomeTables}
+            onClose={closeAdBonus}
+          />
+        ) : null}
+        {adActive ? <AdPlayingShield /> : null}
+        {restorationReveal && screen !== "gameplay" ? (
+          <RestorationReveal
+            from={restorationReveal.from}
+            to={restorationReveal.to}
+            onClose={() => setRestorationReveal(null)}
+          />
+        ) : null}
+        {milestoneNoticeQueue[0] &&
+        !storyEvent &&
+        !levelRewardNotice &&
+        !showIntro &&
+        screen !== "gameplay" ? (
+          <MilestoneBanner
+            page={screen}
+            key={milestoneNoticeQueue[0].id}
+            kicker={milestoneNoticeQueue[0].legacy ? "🏆 Campaign Complete" : "Milestone reached"}
+            line={milestoneNoticeQueue[0].label}
+            onDismiss={() => setMilestoneNoticeQueue((q) => q.slice(1))}
+          />
+        ) : null}
+        {businessNoticeQueue[0] && inBusiness && !storyEvent && !levelRewardNotice ? (
+          <MilestoneBanner
+            page={screen}
+            key={businessNoticeQueue[0].key}
+            kicker={businessNoticeQueue[0].title}
+            line={businessNoticeQueue[0].glance}
+            onDismiss={() => setBusinessNoticeQueue((q) => q.slice(1))}
+          />
+        ) : null}
+        {RESTAURANT_MODE && save ? (
+          <BadgeNews
+            save={save}
+            calm={homeCalm && !celebration && !levelRewardNotice && !storyEvent}
+            onFirstRead={readBadgesOnce}
+            onWelcomed={badgesWelcomed}
+            onCard={setCelebration}
+            onEarned={badgeEarned}
+          />
+        ) : null}
+        {RESTAURANT_MODE && YOUTUBE_OPENING && save ? (
+          <MementoNews
+            save={save}
+            calm={homeCalm && !celebration && !levelRewardNotice && !storyEvent}
+            onCard={setCelebration}
+          />
+        ) : null}
+        {RESTAURANT_MODE && save ? (
+          <ReputationNews
+            save={save}
+            calm={homeCalm && !celebration && !levelRewardNotice && !storyEvent}
+            onClimb={setCelebration}
+          />
+        ) : null}
+        {(celebration ?? dareCard) && !levelRewardNotice && !storyEvent && screen !== "gameplay" ? (
+          <CelebrationCard
+            celebration={(celebration ?? dareCard)!}
+            onClose={() =>
+              celebration ? setCelebration(null) : setDareCards((cards) => cards.slice(1))
+            }
+          />
+        ) : null}
+        {RESTAURANT_MODE && save ? (
+          <AssistantHost
+            candidate={paigeCandidate}
+            visit={screen}
+            calm={paigeCalm}
+            onHire={hirePaige}
+            onSeen={paigeSeen}
+            onLater={paigeLater}
+            onGo={paigeGo}
+            onOpen={setPaigeOpen}
+          />
+        ) : null}
+        {RESTAURANT_MODE && save && paigeNotebook ? (
+          <PaigeNotebook
+            save={save}
+            tipsOff={assistantApi.tipsOff}
+            onTips={paigeTips}
+            onGo={openPaigeTask}
+            onDare={(action) => handleDare(action)}
+            onClose={() => setPaigeNotebook(false)}
+          />
+        ) : null}
+        <PosterHost
+          calm={pushCalm}
+          unlock={unlockData}
+          onUnlockGo={(target) => go((target ?? "festival") as ScreenId)}
         />
-      ) : null}
-      {lockNotice ? (
-        <p
-          role="status"
-          data-testid="lock-notice"
-          className="anim-up pointer-events-none absolute inset-x-4 bottom-[96px] z-50 rounded-full border border-walnut-dark/40 bg-walnut-dark/90 px-4 py-2 text-center font-ui text-[13.5px] font-extrabold text-ivory shadow-lift"
-        >
-          {lockNotice}
-        </p>
-      ) : null}
-      {showIntro ? <CinematicIntro onDone={completeIntro} /> : null}
-      {askRestaurantName ? <RestaurantNameCard initial="" onSave={setRestaurantName} /> : null}
-      {openingBetOn && save && openingBet(save) ? (
-        <OpeningBetBanner bet={openingBet(save)!} onDone={() => setOpeningBetOn(false)} />
-      ) : null}
-      {storyEvent?.kind === "finale" ? (
-        <StoryOverlay sequence={FINALE} onDone={finishFinale} />
-      ) : null}
-      {storyEvent?.kind === "legacy" ? (
-        <StoryOverlay sequence={LEGACY} onDone={finishLegacy} />
-      ) : null}
-      {storyEvent?.kind === "milestone" && !levelRewardNotice ? (
-        <MilestoneBanner
-          page={screen}
-          kicker={storyEvent.milestone.kicker}
-          line={storyEvent.milestone.line}
-          // First levels (firstLevels.ts): Level 10's milestone is the big moment —
-          // what the Market now offers (never required) and what comes next.
-          {...(RESTAURANT_MODE && storyEvent.milestone.bit === 1
-            ? { grand: true, rows: firstPurchaseRows(), ms: 5000 }
-            : {})}
-          onDismiss={() => setStoryEvent(null)}
-        />
-      ) : null}
-      {levelRewardNotice && (!storyEvent || storyEvent.kind === "milestone") ? (
-        <MilestoneBanner
-          page={screen}
-          kicker="Level Complete"
-          line={
-            levelRewardNotice.rewardCoins > 0
-              ? `${formatUsdChange(levelRewardNotice.rewardCoins)} Completion Reward`
-              : "✓ Practice complete"
-          }
-          {...(levelRewardNotice.orderCoins ||
-          levelRewardNotice.cityRank ||
-          levelRewardNotice.credit
-            ? {
-                rows: [
-                  ...(levelRewardNotice.orderCoins
-                    ? [
-                        {
-                          label: "Order payout",
-                          value: formatUsdChange(levelRewardNotice.orderCoins),
-                        },
-                        {
-                          label: "Completion reward",
-                          value: formatUsdChange(levelRewardNotice.rewardCoins),
-                        },
-                        {
-                          label: "Earned this level",
-                          value: formatUsdChange(
-                            levelRewardNotice.orderCoins + levelRewardNotice.rewardCoins,
-                          ),
-                          strong: true,
-                        },
-                      ]
-                    : []),
-                  ...(levelRewardNotice.credit
-                    ? [
-                        {
-                          label: "💳 Supplier credit repaid",
-                          value: formatUsdChange(-levelRewardNotice.credit.repaid),
-                        },
-                        ...(levelRewardNotice.credit.owed > 0
-                          ? [
-                              {
-                                label: "Still owed",
-                                value: formatUsd(levelRewardNotice.credit.owed),
-                              },
-                            ]
-                          : []),
-                      ]
-                    : []),
-                  ...(levelRewardNotice.cityRank
-                    ? [
-                        {
-                          label: "🏆 City ranking",
-                          value: `#${levelRewardNotice.cityRank.from} → #${levelRewardNotice.cityRank.to}`,
-                          strong: true,
-                        },
-                        { label: "Passed", value: levelRewardNotice.cityRank.passed },
-                      ]
-                    : []),
-                ],
-                ms: 2600,
-              }
-            : {})}
-          {...(levelRewardNotice.shift
-            ? {
-                // The shift card (shiftRecognition.ts): tiles, tier and lines come from real data only.
-                stats: shiftStats(levelRewardNotice.shift),
-                ms: 4200,
-                ...(levelRewardNotice.shift.tier ? { tier: levelRewardNotice.shift.tier } : {}),
-              }
-            : {})}
-          {...(levelRewardNotice.opened ||
-          levelRewardNotice.newDay ||
-          levelRewardNotice.dareNotes ||
-          (levelRewardNotice.shift && shiftNotes(levelRewardNotice.shift).length)
-            ? {
-                notes: [
-                  // the dare comes first: a win is the news of the level (developer 2026-12-10)
-                  ...(levelRewardNotice.dareNotes ?? []),
-                  ...(levelRewardNotice.shift ? shiftNotes(levelRewardNotice.shift) : []),
-                  ...(levelRewardNotice.opened ?? []),
-                  ...(levelRewardNotice.newDay
-                    ? [`☀️ Day ${levelRewardNotice.newDay} begins`]
-                    : []),
-                ],
-              }
-            : {})}
-          {...(levelRewardNotice.grandma ? { quote: levelRewardNotice.grandma, ms: 3000 } : {})}
-          onDismiss={() => setLevelRewardNotice(null)}
-        />
-      ) : null}
-      {guideStep ? (
-        <GuideCard
-          step={guideStep}
-          paige={assistantApi.hired}
-          onLater={() => {
-            guideLevelRef.current = guideAtLevel;
-            if (saveRef.current) persist(markGuideSeen(saveRef.current, guideStep));
-          }}
-          onGo={() => {
-            guideLevelRef.current = guideAtLevel;
-            if (saveRef.current) persist(markGuideSeen(saveRef.current, guideStep));
-            if (guideStep.to === "business-staff" && guideStep.focus)
-              openStaffFor(go, [guideStep.focus]);
-            else if (guideStep.to === "shop-supplies" && guideStep.supply)
-              openMarketSupplies(
-                go,
-                getSupplyItem(guideStep.supply)?.section ?? "cleaning",
-                guideStep.supply,
-              );
-            else go(guideStep.to as ScreenId);
-          }}
-        />
-      ) : null}
-      {replayOffer ? (
-        <ReplayBonusSheet
-          amount={replayOffer.amount}
-          phase={replayPhase}
-          failure={replayFailure}
-          claimed={isReplayBonusClaimed(save, replayOffer.rewardId)}
-          leftToday={replayBonusesLeftToday(save, new Date())}
-          onWatch={() => void watchReplayBonusAd()}
-          canClose={!adActive}
-          onClose={() => {
-            // Closable unless an ad is on screen. If the platform's answer is still
-            // pending (the dead-request guard lifted the screen block), the game
-            // keeps listening: a late `true` is still committed and confirmed.
-            if (adActive) return;
-            setReplayOffer(null);
-          }}
-        />
-      ) : null}
-      {lateReplayBonus !== null ? (
-        <MilestoneBanner
-          page={screen}
-          kicker="Reward Granted"
-          line={`${formatUsdChange(lateReplayBonus)} Replay Bonus`}
-          onDismiss={() => setLateReplayBonus(null)}
-        />
-      ) : null}
-      {screen === "kitchen" ? (
-        <FloatingCash
-          amount={floatingCashAmount(restaurantLevelOf(save.levelProgress))}
-          active={
-            homeCalm &&
-            adBonusesOpen(save) &&
-            adBonusesLeftToday(save, "floating_cash", new Date()) > 0
-          }
-          onOpen={() =>
-            openAdBonus("floating_cash", floatingCashAmount(restaurantLevelOf(save.levelProgress)))
-          }
-        />
-      ) : null}
-      {adBonus && !levelRewardNotice && !storyEvent && !showIntro && screen !== "gameplay" ? (
-        <AdBonusSheet
-          state={adBonus}
-          canClose={!adActive}
-          onWatch={() => void watchAdBonus()}
-          onTakeFree={takeDailyGiftFree}
-          onCollectFloor={collectWelcomeFloor}
-          onCollectTables={collectWelcomeTables}
-          onClose={closeAdBonus}
-        />
-      ) : null}
-      {adActive ? <AdPlayingShield /> : null}
-      {restorationReveal && screen !== "gameplay" ? (
-        <RestorationReveal
-          from={restorationReveal.from}
-          to={restorationReveal.to}
-          onClose={() => setRestorationReveal(null)}
-        />
-      ) : null}
-      {milestoneNoticeQueue[0] &&
-      !storyEvent &&
-      !levelRewardNotice &&
-      !showIntro &&
-      screen !== "gameplay" ? (
-        <MilestoneBanner
-          page={screen}
-          key={milestoneNoticeQueue[0].id}
-          kicker={milestoneNoticeQueue[0].legacy ? "🏆 Campaign Complete" : "Milestone reached"}
-          line={milestoneNoticeQueue[0].label}
-          onDismiss={() => setMilestoneNoticeQueue((q) => q.slice(1))}
-        />
-      ) : null}
-      {businessNoticeQueue[0] && inBusiness && !storyEvent && !levelRewardNotice ? (
-        <MilestoneBanner
-          page={screen}
-          key={businessNoticeQueue[0].key}
-          kicker={businessNoticeQueue[0].title}
-          line={businessNoticeQueue[0].glance}
-          onDismiss={() => setBusinessNoticeQueue((q) => q.slice(1))}
-        />
-      ) : null}
-      {RESTAURANT_MODE && save ? (
-        <BadgeNews
-          save={save}
-          calm={homeCalm && !celebration && !levelRewardNotice && !storyEvent}
-          onFirstRead={readBadgesOnce}
-          onWelcomed={badgesWelcomed}
-          onCard={setCelebration}
-          onEarned={badgeEarned}
-        />
-      ) : null}
-      {RESTAURANT_MODE && YOUTUBE_OPENING && save ? (
-        <MementoNews
-          save={save}
-          calm={homeCalm && !celebration && !levelRewardNotice && !storyEvent}
-          onCard={setCelebration}
-        />
-      ) : null}
-      {RESTAURANT_MODE && save ? (
-        <ReputationNews
-          save={save}
-          calm={homeCalm && !celebration && !levelRewardNotice && !storyEvent}
-          onClimb={setCelebration}
-        />
-      ) : null}
-      {(celebration ?? dareCard) && !levelRewardNotice && !storyEvent && screen !== "gameplay" ? (
-        <CelebrationCard
-          celebration={(celebration ?? dareCard)!}
-          onClose={() =>
-            celebration ? setCelebration(null) : setDareCards((cards) => cards.slice(1))
-          }
-        />
-      ) : null}
-      {RESTAURANT_MODE && save ? (
-        <AssistantHost
-          candidate={paigeCandidate}
-          visit={screen}
-          calm={paigeCalm}
-          onHire={hirePaige}
-          onSeen={paigeSeen}
-          onLater={paigeLater}
-          onGo={paigeGo}
-          onOpen={setPaigeOpen}
-        />
-      ) : null}
-      {RESTAURANT_MODE && save && paigeNotebook ? (
-        <PaigeNotebook
-          save={save}
-          tipsOff={assistantApi.tipsOff}
-          onTips={paigeTips}
-          onGo={openPaigeTask}
-          onDare={(action) => handleDare(action)}
-          onClose={() => setPaigeNotebook(false)}
-        />
-      ) : null}
-      <PosterHost
-        calm={pushCalm}
-        unlock={unlockData}
-        onUnlockGo={(target) => go((target ?? "festival") as ScreenId)}
-      />
+      </HelperProvider>
     </GameShell>
   );
 }

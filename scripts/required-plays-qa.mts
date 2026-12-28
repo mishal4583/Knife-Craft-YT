@@ -313,7 +313,9 @@ console.log("E. No way round it");
   assert(
     /step\.lockedBy \|\| step\.required\) return null/.test(sheet) &&
       /!gate\.next\.required &&\s*onPrepCookStep/.test(sheet) &&
-      /!gate\.next\?\.required && canHirePrepCook/.test(sheet) &&
+      // RULE CHANGE (developer 2026-12-27, $40 a job): one paid button instead of "hire" and "does it"; it is the one guarded above
+      (sheet.match(/onPrepCookStep\(/g) ?? []).length === 1 &&
+      !/onHirePrepCook/.test(sheet) &&
       /gate-required/.test(sheet),
     "E4: the sheet shows no skip and no Prep Cook for it, and says why",
   );

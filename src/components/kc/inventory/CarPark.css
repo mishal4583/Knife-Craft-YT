@@ -1,0 +1,519 @@
+/* THE CAR PARK (developer 2026-12-27, docs/planning/CAR-PARK-REDESIGN-PLAN-2026-12-27.md). Everything is scoped to .cpk; movement is transform and opacity only. */
+.cpk {
+  position: relative;
+  display: grid;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  grid-template-rows: auto auto minmax(0, 1fr) auto;
+  overflow: hidden;
+  background: #6d6258;
+  color: var(--toon-ink);
+}
+.cpk-room {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* ── the header: the neighbour, the day, the hearts, what is left ── */
+.cpk-top {
+  grid-row: 1;
+  position: relative;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: max(8px, env(safe-area-inset-top)) 8px 0;
+}
+.cpk-hud {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  max-width: 420px;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0 8px;
+  padding: 4px 10px 5px 5px;
+  border-radius: 18px;
+}
+.cpk-face {
+  width: 46px;
+  height: 46px;
+  grid-row: span 2;
+}
+.cpk-day {
+  overflow: hidden;
+  font-family: var(--font-display);
+  font-size: 16px;
+  line-height: 1.15;
+  white-space: nowrap;
+}
+.cpk-hearts {
+  display: flex;
+  grid-column: 2;
+  gap: 2px;
+}
+.cpk-hearts img {
+  width: 23px;
+  height: 23px;
+}
+.cpk-hearts [data-gold] {
+  margin-left: 3px;
+}
+.cpk-left {
+  grid-column: 3;
+  grid-row: 1 / span 2;
+  text-align: center;
+  font-family: var(--font-display);
+  line-height: 1;
+}
+.cpk-left b {
+  display: block;
+  font-size: 24px;
+  font-weight: 400;
+}
+.cpk-left span {
+  font-size: 12px;
+}
+.cpk-disc {
+  display: grid;
+  flex: none;
+  place-items: center;
+}
+.cpk-disc i {
+  display: flex;
+  width: 42px;
+  height: 42px;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  border-radius: 999px;
+}
+.cpk-disc i::before,
+.cpk-disc i::after {
+  width: 5px;
+  height: 17px;
+  border-radius: 2px;
+  background: var(--toon-ink);
+  content: "";
+}
+.cpk-disc:disabled {
+  opacity: 0.6;
+}
+
+/* ── the emergency line ── */
+.cpk-sos {
+  grid-row: 2;
+  position: relative;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: fit-content;
+  max-width: calc(100% - 16px);
+  min-height: 34px;
+  margin: 8px auto 0;
+  padding: 3px 12px 3px 8px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 800;
+  line-height: 1.15;
+}
+.cpk-sos[data-state="saved"] {
+  background: linear-gradient(180deg, #fff3c4, #ffd96e);
+}
+.cpk-sos-pic {
+  position: relative;
+  flex: none;
+  width: 54px;
+  height: 22px;
+}
+.cpk-sos-pic img {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  height: 54px;
+  transform: translate(-50%, -50%) rotate(90deg);
+}
+.cpk-sos b {
+  color: #a3260f;
+  font-family: var(--font-display);
+  font-size: 17px;
+  font-weight: 400;
+}
+.cpk-sos > img {
+  flex: none;
+  width: 24px;
+  height: 24px;
+}
+
+/* ── the lot ── */
+.cpk-stage {
+  grid-row: 3;
+  position: relative;
+  z-index: 10;
+  min-height: 0;
+  margin: 8px 0;
+}
+.cpk-board {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+}
+.cpk-bay {
+  position: absolute;
+  border: max(2px, calc(var(--cell) * 0.035)) solid rgb(255 240 205 / 0.5);
+  border-radius: calc(var(--cell) * 0.1);
+}
+.cpk-bay[data-open="top"] {
+  border-top: 0;
+  border-top-left-radius: 0;
+  border-top-right-radius: 0;
+}
+.cpk-bay[data-open="bottom"] {
+  border-bottom: 0;
+  border-bottom-left-radius: 0;
+  border-bottom-right-radius: 0;
+}
+.cpk-bay[data-open="left"] {
+  border-left: 0;
+  border-top-left-radius: 0;
+  border-bottom-left-radius: 0;
+}
+.cpk-bay[data-open="right"] {
+  border-right: 0;
+  border-top-right-radius: 0;
+  border-bottom-right-radius: 0;
+}
+.cpk-ground {
+  position: absolute;
+  opacity: 0.75;
+}
+.cpk-car {
+  position: absolute;
+  z-index: 10;
+  touch-action: manipulation;
+}
+/* a bike on a small phone is still a full-size target */
+.cpk-car::after {
+  position: absolute;
+  inset: min(0px, calc((var(--cell) - 48px) / 2));
+  content: "";
+}
+.cpk-ring {
+  position: absolute;
+  inset: 1px;
+  border-radius: calc(var(--cell) * 0.24);
+  background: rgb(255 226 120 / 0.35);
+  box-shadow:
+    0 0 0 3px #ffd84f,
+    0 0 14px 4px rgb(255 226 120 / 0.85);
+  animation: cpk-glow 0.9s ease-in-out infinite;
+}
+.cpk-ring[data-glow="block"] {
+  background: rgb(255 90 50 / 0.35);
+  box-shadow:
+    0 0 0 3px #ff5a32,
+    0 0 16px 5px rgb(255 100 60 / 0.9);
+  animation-duration: 0.45s;
+}
+/* the shadow belongs to the ground: it always falls the same way, however the vehicle stands */
+.cpk-body {
+  position: absolute;
+  inset: 0;
+  filter: drop-shadow(
+    calc(var(--cell) * 0.035) calc(var(--cell) * 0.07) calc(var(--cell) * 0.035)
+      rgb(38 22 10 / 0.55)
+  );
+}
+.cpk-turn {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+}
+/* until the picture is there: a plain body with a windscreen */
+.cpk-turn[data-waiting]::before {
+  position: absolute;
+  inset: 4% 12%;
+  border: calc(var(--cell) * 0.04) solid #8c4a1f;
+  border-radius: calc(var(--cell) * 0.24);
+  background:
+    linear-gradient(#4b5f6b, #4b5f6b) 50% calc(var(--cell) * 0.42) / 74% calc(var(--cell) * 0.16)
+      no-repeat,
+    linear-gradient(180deg, #e9a35a, #cf7f38);
+  content: "";
+}
+.cpk-turn[data-waiting] > img {
+  opacity: 0;
+}
+.cpk-turn > img {
+  width: 100%;
+  height: 100%;
+  user-select: none;
+}
+.cpk-turn > svg {
+  position: absolute;
+  left: 50%;
+  width: calc(var(--cell) * var(--arrow));
+  margin-left: calc(var(--cell) * var(--arrow) / -2);
+}
+.cpk-light {
+  position: absolute;
+  left: 8%;
+  width: 84%;
+  height: calc(var(--cell) * 0.7);
+  margin-top: calc(var(--cell) * -0.35);
+  border-radius: 999px;
+  background: radial-gradient(
+    closest-side,
+    rgb(120 190 255 / 0.95),
+    rgb(60 130 255 / 0.45) 55%,
+    transparent
+  );
+  animation: cpk-light 0.8s steps(1) infinite;
+}
+.cpk-honk {
+  position: absolute;
+  z-index: 20;
+  left: 50%;
+  top: 50%;
+  width: clamp(38px, calc(var(--cell) * 0.95), 78px);
+  max-width: none;
+  transform: translate(-50%, -80%);
+  pointer-events: none;
+}
+.cpk-hint {
+  position: absolute;
+  z-index: 30;
+  left: 50%;
+  bottom: 2px;
+  padding: 5px 14px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 800;
+  white-space: nowrap;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+/* ── movement ── */
+.cpk-car[data-act="bump"] {
+  z-index: 12;
+  animation: cpk-bump 0.46s ease-in;
+}
+.cpk-car[data-act="hit"] .cpk-body {
+  animation: cpk-hit 0.3s 0.2s ease-out;
+}
+.cpk-gone {
+  z-index: 14;
+  pointer-events: none;
+  animation: cpk-drive var(--dur) cubic-bezier(0.55, 0, 0.85, 0.6) forwards;
+}
+.cpk-dust {
+  position: absolute;
+  width: calc(var(--cell) * 0.75);
+  height: calc(var(--cell) * 0.75);
+  animation: cpk-dust 0.5s ease-out forwards;
+}
+.cpk-towed {
+  z-index: 40;
+  pointer-events: none;
+  animation: cpk-lift 1s ease-in forwards;
+}
+.cpk-towed .cpk-shade {
+  position: absolute;
+  inset: 8%;
+  border-radius: calc(var(--cell) * 0.25);
+  background: rgb(38 22 10 / 0.35);
+  animation: cpk-shade 1s ease-in forwards;
+}
+.cpk-hook {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: calc(var(--cell) * 0.78);
+  max-width: none;
+  transform: translate(-50%, -50%);
+}
+@keyframes cpk-glow {
+  50% {
+    opacity: 0.45;
+  }
+}
+@keyframes cpk-light {
+  50% {
+    opacity: 0.15;
+  }
+}
+@keyframes cpk-bump {
+  42% {
+    transform: translate(var(--bx), var(--by));
+  }
+  55% {
+    transform: translate(calc(var(--bx) * 0.86), calc(var(--by) * 0.86));
+  }
+}
+@keyframes cpk-hit {
+  30% {
+    transform: translate(calc(var(--hx) * 4px), calc(var(--hy) * 4px)) rotate(1.5deg);
+  }
+  65% {
+    transform: translate(calc(var(--hx) * -2px), calc(var(--hy) * -2px)) rotate(-1deg);
+  }
+}
+@keyframes cpk-drive {
+  to {
+    transform: translate(var(--dx), var(--dy));
+  }
+}
+@keyframes cpk-dust {
+  from {
+    opacity: 0.9;
+    transform: scale(0.4);
+  }
+  to {
+    opacity: 0;
+    transform: scale(1.35);
+  }
+}
+@keyframes cpk-lift {
+  35% {
+    transform: translateY(calc(var(--cell) * -0.15)) scale(1.16);
+  }
+  to {
+    transform: translateY(var(--up)) scale(1.16);
+  }
+}
+@keyframes cpk-shade {
+  35%,
+  to {
+    opacity: 0.7;
+    transform: translate(calc(var(--cell) * 0.22), calc(var(--cell) * 0.4)) scale(0.95);
+  }
+}
+
+/* ── the tow ── */
+.cpk-foot {
+  grid-row: 4;
+  position: relative;
+  z-index: 20;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px 8px;
+  padding: 0 8px max(12px, env(safe-area-inset-bottom));
+}
+.cpk-foot img {
+  width: 34px;
+  height: 34px;
+  object-fit: contain;
+}
+.cpk-foot span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* ── a window wider than tall: the hearts left, the tow right, the lot between them as tall as the screen ── */
+.cpk[data-wide] {
+  grid-template-columns: minmax(136px, 17%) minmax(0, 1fr) minmax(136px, 17%);
+  grid-template-rows: auto auto minmax(0, 1fr);
+}
+.cpk[data-wide] .cpk-top {
+  display: contents;
+}
+.cpk[data-wide] .cpk-hud {
+  z-index: 20;
+  grid-column: 1;
+  grid-row: 1;
+  align-self: start;
+  max-width: 200px;
+  gap: 0 5px;
+  margin: 8px 0 0 8px;
+  padding-right: 5px;
+}
+.cpk[data-wide] .cpk-face {
+  width: 40px;
+  height: 40px;
+}
+.cpk[data-wide] .cpk-day {
+  font-size: 14px;
+}
+.cpk[data-wide] .cpk-hearts img {
+  width: 20px;
+  height: 20px;
+}
+.cpk[data-wide] .cpk-left {
+  display: flex;
+  grid-column: 1 / -1;
+  grid-row: 3;
+  align-items: baseline;
+  justify-content: center;
+  gap: 5px;
+  padding-top: 2px;
+}
+.cpk[data-wide] .cpk-left b {
+  font-size: 20px;
+}
+.cpk[data-wide] .cpk-discs {
+  z-index: 20;
+  display: flex;
+  grid-column: 3;
+  grid-row: 1;
+  align-self: start;
+  justify-content: flex-end;
+  padding: 8px 8px 0 0;
+}
+.cpk[data-wide] .cpk-sos {
+  flex-wrap: wrap;
+  grid-column: 1;
+  grid-row: 2;
+  align-self: start;
+  justify-content: center;
+  max-width: 200px;
+  margin: 8px 0 0 8px;
+  padding: 6px 8px;
+  border-radius: 16px;
+  text-align: center;
+}
+.cpk[data-wide] .cpk-stage {
+  grid-column: 2;
+  grid-row: 1 / -1;
+  margin: 4px;
+}
+.cpk[data-wide] .cpk-foot {
+  grid-column: 3;
+  grid-row: 2 / -1;
+  align-self: end;
+  padding: 0 8px 10px 0;
+}
+/* the picture over the words: they stay on one line in the narrow side column */
+.cpk[data-wide] .cpk-foot button {
+  height: auto;
+  min-height: 56px;
+  padding: 4px 10px 6px;
+  font-size: 14px;
+  line-height: 1.15;
+}
+.cpk[data-wide] .cpk-foot span span {
+  flex-direction: column;
+  gap: 2px;
+}
+.cpk-discs {
+  display: flex;
+  flex: none;
+  margin-left: auto;
+}
+
+@media (max-width: 359px) {
+  .cpk-day {
+    font-size: 14px;
+  }
+}
+.cpk[data-still] * {
+  animation: none;
+}

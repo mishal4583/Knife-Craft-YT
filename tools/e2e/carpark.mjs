@@ -9,7 +9,10 @@
 //   P7 clearing the lot (a clean run): three stars, the save has the round, the business day done, money and stock untouched
 //   P8 320 x 568: nothing scrolls sideways; Level 32 (6 columns) vehicles are at least 40 px wide at 320 and 48 px at 390
 //   P9 no console errors
-//   P11 Level 32: the hired Prep Cook clears the Car Park from the sheet (no stars, no money)
+//   P11 Level 32: no Prep Cook for the Car Park (2026-12-27)
+//   P13 a blocked vehicle: the one in its way lights up; P14 the emergency vehicle out in time: a lost heart comes back (developer 2026-12-27)
+//   P15 a window wider than tall: the lot lies on its side, every vehicle at least 48 px; P16 a bike at 320 is a 48 px target; no emoji anywhere
+//   P17 vehicle pictures that do not come: a plain shape stands in and they are asked for again
 //   P10 the routine: the 'Before you open' sheet ends with the Car Park at Level 20; none at Level 11 (RULE CHANGE 2026-11-28: it opens at 12)
 // Screenshots: out/carpark-*.png. Prints PASS/FAIL per check and exits 1 on any failure.
 import {
@@ -338,6 +341,113 @@ await open(22);
     routes,
   );
 }
+// P13 + P14 (developer 2026-12-27)
+{
+  await open(45);
+  const sosAt = () =>
+    page
+      .$eval('[data-testid="carpark-emergency"]', (e) => [e.dataset.state, Number(e.dataset.left)])
+      .catch(() => null);
+  await clickVehicle(await find((x) => !x.movable));
+  await sleep(120);
+  const lit = await page.evaluate(() => {
+    const by = (act) => document.querySelector(`[data-testid="car-park-game"] [data-act="${act}"]`);
+    return { bump: !!by("bump"), hit: !!by("hit")?.querySelector('[data-glow="block"]') };
+  });
+  check("P13 a blocked vehicle bumps, and the one in its way lights up", lit.bump && lit.hit, lit);
+  const start = await sosAt();
+  // let out only what stands in the emergency vehicle's way: the rules say which (each tap: the first one that can go)
+  for (let i = 0; i < 20 && (await sosAt())?.[0] === "waiting"; i++) {
+    await page.evaluate(() => {
+      const all = [...document.querySelectorAll('[data-testid="car-park-game"] section button')];
+      const free = (b) => /can move/.test(b.getAttribute("aria-label"));
+      const sos = all.find((b) => /^(police|ambulance|fire-engine)$/.test(b.dataset.kind));
+      if (free(sos)) return sos.click();
+      const box = (b) => b.getBoundingClientRect();
+      const s = box(sos);
+      // whatever shares its row or column first, then any
+      const near = (b) =>
+        (box(b).top < s.bottom - 4 && box(b).bottom > s.top + 4) ||
+        (box(b).left < s.right - 4 && box(b).right > s.left + 4);
+      (all.find((b) => free(b) && near(b)) ?? all.find(free)).click();
+    });
+    await sleep(200);
+  }
+  const end = await sosAt();
+  check(
+    "P14 the emergency vehicle out in time: the lost heart is back",
+    start?.[0] === "waiting" && end?.[0] === "saved" && (await heartsLeft()) === "3",
+    { start, end, hearts: await heartsLeft() },
+  );
+  await shot(page, "carpark-8-saved");
+}
+// P15 + P16
+{
+  await open(65, 844, 390);
+  const wide = await vehicles();
+  const turned = await page.$eval(
+    '[data-testid="carpark-board"]',
+    (b) => b.dataset.turned === "" && b.offsetWidth > b.offsetHeight,
+  );
+  await shot(page, "carpark-9-wide");
+  check(
+    "P15 844 x 390: the lot lies on its side and every vehicle is at least 48 px",
+    turned && Math.min(...wide.map((x) => Math.min(x.w, x.h))) >= 48,
+    { turned, min: Math.min(...wide.map((x) => Math.min(x.w, x.h))) },
+  );
+  await open(65, 320, 568);
+  const bike = await page.evaluate(() => {
+    const b = [...document.querySelectorAll('[data-testid="car-park-game"] section button')].find(
+      (x) => x.offsetWidth === x.offsetHeight,
+    );
+    const s = getComputedStyle(b, "::after");
+    return { target: Math.min(parseFloat(s.width), parseFloat(s.height)) };
+  });
+  const emoji = await page.evaluate(
+    () =>
+      document
+        .querySelector('[data-testid="car-park-game"]')
+        .innerText.match(/\p{Emoji_Presentation}/gu) ?? [],
+  );
+  check(
+    "P16 a bike at 320 is a 48 px target, and no emoji is left",
+    bike.target >= 47.9 && !emoji.length,
+    {
+      bike,
+      emoji,
+    },
+  );
+}
+// P17: the pictures do not come (a bad line): a plain shape stands in, never an arrow on nothing; they are asked for again and arrive
+{
+  const cdp = await page.createCDPSession();
+  await cdp.send("Network.enable");
+  await cdp.send("Network.setCacheDisabled", { cacheDisabled: true });
+  await cdp.send("Network.setBlockedURLs", { urls: ["*carpark/v-*"] });
+  await open(22);
+  const waiting = () =>
+    page.$$eval(
+      '[data-testid="car-park-game"] section button .cpk-turn[data-waiting]',
+      (l) => l.length,
+    );
+  const without = await waiting();
+  const plate = await page.$eval(
+    '[data-testid="car-park-game"] section button .cpk-turn',
+    (e) => parseFloat(getComputedStyle(e, "::before").width) > 20,
+  );
+  await shot(page, "carpark-10-waiting");
+  await cdp.send("Network.setBlockedURLs", { urls: [] });
+  await sleep(7500);
+  const later = await waiting();
+  const all = (await vehicles()).length;
+  await cdp.send("Network.setCacheDisabled", { cacheDisabled: false });
+  await cdp.detach();
+  check(
+    "P17 pictures that do not come: a plain shape stands in, and they are fetched again",
+    without === all && plate && later === 0,
+    { all, without, plate, later },
+  );
+}
 // P10: the routine. The "Before you open" sheet lists the Car Park as the LAST step at Level 20; at Level 11 (before it opens at 12) it does not.
 {
   await page.setViewport({ width: 390, height: 844, deviceScaleFactor: 1 });
@@ -368,7 +478,7 @@ await open(22);
     { at20, at11 },
   );
 }
-// P11: the Prep Cook. From Level 30 a hired Prep Cook clears the Car Park from the sheet: the day's step is done, no stars, no money.
+// P11: RULE CHANGE (developer 2026-12-27, "dont add hire prep cook for ... parking game"): with a Prep Cook on the team the sheet still leaves the Car Park to the player.
 {
   const base = (process.env.KC_URL || "http://localhost:4173/").split("?")[0];
   await page.goto(base, { waitUntil: "domcontentloaded" });
@@ -384,27 +494,21 @@ await open(22);
       ?.click(),
   );
   await sleep(900);
-  const label = await page.evaluate(
-    () => document.querySelector('[data-testid="gate-prep-cook"]')?.textContent ?? null,
-  );
-  const before = await readSave(page);
-  await page.evaluate(() => document.querySelector('[data-testid="gate-prep-cook"]')?.click());
-  await sleep(900);
-  const after = await readSave(page);
-  const cp = after?.business?.carPark ?? {};
+  const seen = await page.evaluate(() => ({
+    step: !!document.querySelector(
+      '[data-testid="service-gate"] [data-testid="flow-step-carpark"]',
+    ),
+    cook: !!document.querySelector('[data-testid="gate-prep-cook"]'),
+  }));
   check(
-    "P11 Level 32: the Prep Cook clears the Car Park from the sheet, with no stars and no money",
-    /car park/i.test(label ?? "") &&
-      cp.doneDay === 1 &&
-      !cp.stars &&
-      !cp.rounds &&
-      after.credits === before.credits,
-    { label, cp },
+    "P11 Level 32: the Car Park waits on the sheet, with no Prep Cook for it",
+    seen.step && !seen.cook,
+    seen,
   );
 }
 check(
   "P9 no console errors",
-  logs.filter((l) => !/favicon|ERR_FAILED|net::/.test(l)).length === 0,
+  logs.filter((l) => !/favicon|ERR_FAILED|net::|ERR_BLOCKED/.test(l)).length === 0,
   logs.slice(0, 5),
 );
 

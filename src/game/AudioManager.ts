@@ -1051,7 +1051,14 @@ export type SfxName =
   | "festHot"
   | "festPrize"
   | "festChampion"
-  | "festRivalAhead";
+  | "festRivalAhead"
+  // Car Park (developer 2026-12-27): a car pulling away, a scooter, a bus or lorry, the bump, the crane, the emergency vehicle out in time.
+  | "carDrive"
+  | "carScoot"
+  | "carHeavy"
+  | "carBump"
+  | "carTow"
+  | "carSiren";
 
 /** The named sounds: short, quiet, warm (W3, developer 2026-10-12); each is recorded audio from public/audio (the notes are played from recorded voices). */
 export const SFX: Record<SfxName, readonly Part[]> = {
@@ -1175,6 +1182,16 @@ export const SFX: Record<SfxName, readonly Part[]> = {
   ],
   // The rival takes the lead: a low, short pluck.
   festRivalAhead: [{ id: "pluck", gain: 0.35, rate: 0.75 }],
+  // ── Car Park (developer 2026-12-27): real engines, a scooter and a siren (Freesound CC0, docs/AUDIO-CREDITS.md) ──
+  carDrive: [{ id: "car-go", gain: 0.5 }],
+  carScoot: [{ id: "scooter-go", gain: 0.45 }],
+  carHeavy: [{ id: "car-go", gain: 0.6, rate: 0.72 }],
+  carBump: [{ id: "thud", at: 0.19, gain: 0.55, rate: 0.75 }],
+  carTow: [
+    { id: "clank", gain: 0.5, rate: 0.85 },
+    { id: "whoosh", at: 0.25, gain: 0.35, rate: 0.7 },
+  ],
+  carSiren: [{ id: "siren-hello", gain: 0.35 }],
 };
 const SFX_MIN_GAP_MS = 60;
 

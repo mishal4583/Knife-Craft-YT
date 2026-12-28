@@ -375,9 +375,7 @@ export function Settings({
                   <RestaurantNameField
                     key={restaurantName}
                     initial={restaurantName}
-                    saveLabel="Save name"
                     testId="settings-restaurant-name"
-                    instant
                     onSave={(name) => {
                       onSetRestaurantName(name);
                       setNameSaved(true);

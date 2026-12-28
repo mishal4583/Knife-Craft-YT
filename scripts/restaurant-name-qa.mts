@@ -8,8 +8,12 @@
  *     is absent; naming changes only settings (no money, ledger or progress).
  *  S  Saves: the name survives SaveManager save → load; an old save without it
  *     loads with the default and is asked once; no new top-level save field.
- *  W  Wiring: App shows the naming card after the intro and holds Level 1 under
- *     it (restaurant build only); Settings and the map's nameboard change the
+ *  G  The game's own name (RULE CHANGE, developer 2026-12-28: "start from the
+ *     cutting itself and after second level display this card"): a new game
+ *     gets one of the listed names, the card is due only after two finished
+ *     services, and any answer ends it; a save with its own name is never asked.
+ *  W  Wiring: App names a new game and starts the opening with no card, and
+ *     offers the card on a quiet Kitchen; Settings and the map's nameboard change the
  *     same saved name (the map no longer keeps it in plain localStorage);
  *     Progress and the City Ranking show it.
  *
@@ -32,7 +36,10 @@ import {
   DEFAULT_RESTAURANT_NAME,
   RESTAURANT_NAME_CHOICES,
   RESTAURANT_NAME_MAX,
+  NAME_OFFER_AFTER,
   isChoosableRestaurantName,
+  nameOfferDue,
+  withGameName,
   cleanRestaurantName,
   needsRestaurantName,
   restaurantNameOf,
@@ -111,6 +118,65 @@ console.log("S. Saves");
   );
 }
 
+console.log("G. The game's own name, and when the player is asked");
+{
+  const s = fresh();
+  const rolls = [0, 0.2, 0.5, 0.999, 1, -1].map((r) => withGameName(s, r));
+  const every = new Set(
+    RESTAURANT_NAME_CHOICES.map((_, i) =>
+      restaurantNameOf(withGameName(s, (i + 0.5) / RESTAURANT_NAME_CHOICES.length)),
+    ),
+  );
+  assert(
+    rolls.every(
+      (x) =>
+        (RESTAURANT_NAME_CHOICES as readonly string[]).includes(restaurantNameOf(x)) &&
+        x.settings.restaurantNameByGame === true &&
+        x.credits === s.credits &&
+        x.economyLedger.length === s.economyLedger.length,
+    ) && every.size === RESTAURANT_NAME_CHOICES.length,
+    "G1: a new game gets a name from the list (every one can come up), marked as the game's choice; no money moves",
+  );
+  const own = withRestaurantName(s, "Corner Bistro");
+  assert(withGameName(own, 0.9) === own, "G2: a name already there is never replaced");
+  const done = (x: SaveData, n: number): SaveData => ({
+    ...x,
+    levelProgress: {
+      ...x.levelProgress,
+      completedLevelIds: Array.from({ length: n }, (_, i) => `level-${i + 1}`),
+    },
+  });
+  const game = withGameName(s, 0.3);
+  assert(
+    NAME_OFFER_AFTER === 2 &&
+      !nameOfferDue(done(game, 0)) &&
+      !nameOfferDue(done(game, 1)) &&
+      nameOfferDue(done(game, 2)) &&
+      nameOfferDue(done(game, 30)) &&
+      nameOfferDue(done(s, 2)) &&
+      !nameOfferDue(done(own, 2)),
+    "G3: the card is due after the second service, for a name the game chose or for none; never for the player's own name",
+  );
+  const kept = withRestaurantName(done(game, 2), restaurantNameOf(game));
+  const changed = withRestaurantName(done(game, 2), "Fire & Fork");
+  assert(
+    !nameOfferDue(kept) &&
+      restaurantNameOf(kept) === restaurantNameOf(game) &&
+      !("restaurantNameByGame" in kept.settings) &&
+      !nameOfferDue(changed) &&
+      restaurantNameOf(changed) === "Fire & Fork",
+    "G4: keeping the name or changing it both end the offer, so it is made once",
+  );
+  await SaveManager.save(game);
+  (SaveManager as unknown as { cache: SaveData | null }).cache = null;
+  const back = await SaveManager.load();
+  assert(
+    back.settings.restaurantNameByGame === true &&
+      restaurantNameOf(back) === restaurantNameOf(game),
+    "G5: the game's choice survives save and load, so the offer still comes after a reload",
+  );
+}
+
 console.log("W. Wiring");
 {
   const app = read("src/App.tsx");
@@ -119,14 +185,21 @@ console.log("W. Wiring");
   const journal = read("src/components/kc/Journal.tsx");
   const ranking = read("src/components/kc/CityRanking.tsx");
   assert(
-    // RULE CHANGE (developer 2026-12-18, Quick Cut removed): no taster comes before the naming card any more
-    /RESTAURANT_MODE\s*&&\s*save\.story\.introDone\s*&&\s*!showIntro\s*&&\s*needsRestaurantName\(save\)/.test(
+    // RULE CHANGE (developer 2026-12-28): no card before Level 1 any more; the game names the restaurant and the card is offered on a quiet Kitchen after the second service
+    /synced = withGameName\(synced, Math\.random\(\)\);\s*if \(YOUTUBE_OPENING\) setOpeningPhase\("buy"\)/.test(
       app,
     ) &&
-      /\{showIntro \|\| askRestaurantName \? \(/.test(app) &&
-      /<RestaurantNameCard initial="" onSave=\{setRestaurantName\} \/>/.test(app) &&
+      /nameDue = RESTAURANT_MODE && !!save && nameOfferDue\(save\)/.test(app) &&
+      /const askRestaurantName =\s*nameDue && homeQuiet && screen === "kitchen" && !celebration && !restorationReveal;/.test(
+        app,
+      ) &&
+      /homeQuiet &&\s*!nameDue &&/.test(app) &&
+      /if \(RESTAURANT_MODE && nameOfferDue\(save\)\) return;/.test(app) &&
+      /<RestaurantNameCard current=\{restaurantNameOf\(save\)\} onSave=\{setRestaurantName\} \/>/.test(
+        app,
+      ) &&
       /persist\(next\)/.test(app.slice(app.indexOf("function setRestaurantName"))),
-    "W1: after the intro the naming card shows (restaurant build) and Level 1 waits under it; the name is saved through persist",
+    "W1: a new game is named by the game and starts with no card; the card comes on a quiet Kitchen before any other card, and the next service waits for it; the name is saved through persist",
   );
   assert(
     /restaurantName: restaurantNameOf\(save\),\s+onSetRestaurantName: setRestaurantName/.test(

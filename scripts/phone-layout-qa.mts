@@ -120,11 +120,14 @@ console.log("B. Phone-landscape layouts");
       /land:col-start-2 land:row-span-3/.test(sort),
     "B2: Fridge Sort puts the basket and the slip on the left and the shelves on the right on its side",
   );
-  const car = read("src/components/kc/inventory/CarParkGame.tsx");
+  // RULE CHANGE (developer 2026-12-27, the Car Park redesign): its layout moved to CarPark.css; the lot got a wider middle and lies on its side.
+  const car = read("src/components/kc/inventory/CarPark.css").replace(/\s+/g, " ");
   assert(
-    /land:grid-cols-\[1fr_1\.5fr_1fr\]/.test(car) &&
-      /land:col-start-2 land:row-span-3/.test(car) &&
-      /land:col-start-3/.test(car),
+    /\.cpk\[data-wide\] \{ grid-template-columns: minmax\(136px, 17%\) minmax\(0, 1fr\) minmax\(136px, 17%\);/.test(
+      car,
+    ) &&
+      /\.cpk\[data-wide\] \.cpk-stage \{ grid-column: 2; grid-row: 1 \/ -1;/.test(car) &&
+      /\.cpk\[data-wide\] \.cpk-foot \{ grid-column: 3;/.test(car),
     "B3: the Car Park's lot takes the full height in the middle on its side (title and patience left, tow right)",
   );
   const kitchen = read("src/components/kc/Kitchen.tsx");

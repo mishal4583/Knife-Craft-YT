@@ -70,8 +70,8 @@ export const GAME_URL = process.env.KC_URL || "http://localhost:4173/";
 export const SAVE_KEY = "knifecraft_save";
 
 /**
- * `nameCard: true` leaves the one-time restaurant naming card (2026-10-17) on screen for the
- * test to answer (restaurantname.mjs); otherwise a new player's card is answered with
+ * `nameCard: true` leaves the one-time restaurant naming card (2026-10-17; after the second service since
+ * 2026-12-28) on screen for the test to answer (restaurantname.mjs); otherwise it is answered with
  * "Keep" as soon as it shows, so tests about other things carry on past it.
  * `poster: true` leaves a festival's first-open poster (2026-12-13, game/poster, plan POSTERS-PLAN) on screen for the test to answer (posters.mjs); otherwise the poster's
  * big button is pressed as soon as it shows, so the festival tests that tap a festival's Play carry on to its start card as before.
@@ -79,6 +79,8 @@ export const SAVE_KEY = "knifecraft_save";
  * held back for the whole test (the gate's quiet start is made very long, `window.__KC_POSTER_QUIET_MS`), so the tests about other things never meet a poster they did not ask for
  * (the harness presses a poster's button as soon as it shows). A poster the player's own tap asks for is never held back.
  * `coach: true` leaves the Mini-games sheet's tutorial overlay (2026-12-14, CoachMarks) on screen for the test (posters.mjs C); otherwise a tap on it is made as soon as it shows.
+ * `helperCard: true` leaves the opening card of Unload the Van and Dessert Run (2026-12-27, from Level 16: Start, or the Prep Cook; HelperReadyCard) on screen; otherwise its
+ * Start is pressed as soon as it shows, so the tests about the games themselves play on as before (helperhire.mjs and designaudit.mjs look at the card).
  * `guides: true` leaves the games' picture guides (2026-12-26, GameGuide) on screen; otherwise each is tapped away as soon as it shows. `passGuide` taps one away.
  */
 export async function launch({
@@ -86,6 +88,7 @@ export async function launch({
   poster = false,
   coach = false,
   guides = false,
+  helperCard = false,
   pushPosters = false,
 } = {}) {
   const profileDir = `${OUT}profile-${Date.now()}-${process.pid}-${++launchCount}`;
@@ -148,6 +151,11 @@ export async function launch({
     await page.evaluateOnNewDocument(() => {
       const next = () => document.querySelector('[data-testid="coach-next"]')?.click();
       new MutationObserver(next).observe(document, { childList: true, subtree: true });
+    });
+  if (!helperCard)
+    await page.evaluateOnNewDocument(() => {
+      const start = () => document.querySelector('[data-testid="helper-start"]')?.click();
+      new MutationObserver(start).observe(document, { childList: true, subtree: true });
     });
   if (!guides)
     await page.evaluateOnNewDocument(() => {
@@ -354,19 +362,6 @@ export async function hirePaige(page) {
     if (done) break;
   }
   await new Promise((r) => setTimeout(r, 500));
-}
-
-/** A brand-new player meets the naming card after the intro: keep the default name. */
-export async function passNameCard(page) {
-  await page
-    .waitForSelector('[data-testid="restaurant-name-card"]', { timeout: 8000 })
-    .catch(() => null);
-  await page.evaluate(() =>
-    [...document.querySelectorAll('[data-testid="restaurant-name-card"] button')]
-      .find((b) => /^Keep /.test(b.textContent.trim()))
-      ?.click(),
-  );
-  await new Promise((r) => setTimeout(r, 600));
 }
 
 // YouTube stand-in (2026-12-04): its saveData refuses to run before loadData (YouTube's rule), so a test that seeds a save waits for the game's load first.
@@ -802,20 +797,18 @@ export async function sweepCash(page) {
  */
 export async function startFirstLevel(page) {
   await freshPlayer(page);
-  // YouTube opening (2026-12-04, config/youtubeOpening.ts): no intro; the name card, then straight into Level 1's cutting (its food is
-  // bought for the player; the Server and Cashier cards come inside the service, 2026-12-05). launch() answers the card ("Keep ...") by itself, so the cutting may already be up.
+  // YouTube opening (2026-12-04, config/youtubeOpening.ts): no intro and (RULE CHANGE 2026-12-28) no name card first: straight into Level 1's cutting (its food is
+  // bought for the player; the Server and Cashier cards come inside the service, 2026-12-05).
   // A build made with VITE_YT_OPENING=0 keeps the longer opening below.
   const cutting = () => /·\s*(?:\d+\/\d+\s+[a-z-]+|\d+% peeled)/i.test(document.body.innerText);
   await page.waitForFunction(
     (src) =>
       !!document.querySelector('[aria-label="Skip intro"]') ||
-      !!document.querySelector('[data-testid="restaurant-name-card"]') ||
       new Function("return (" + src + ")()")(),
     { timeout: 30000 },
     cutting.toString(),
   );
   if (!(await page.$('[aria-label="Skip intro"]'))) {
-    await passNameCard(page);
     await page.waitForFunction(
       (src) => new Function("return (" + src + ")()")(),
       { timeout: 30000 },

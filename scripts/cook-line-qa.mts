@@ -10,6 +10,7 @@
  *   N. the six painted kitchens: their pictures fill every window, few burners, nothing on top of each other;
  *   T. true to the real dish (developer 2026-12-28): each of the 222 has its real recipe's fat, seasoning, sauce and finish, all free, all used, in a cook's order;
  *   F. the finished dish is the served painting; food has the shape it was cut into;
+ *   L. liquids (developer 2026-12-27, "fix the oil, water and everything in the pot properly"): a pot's liquid touches its wall, a pan's oil stays on its bottom, every sauce is drawn;
  *   S. safety: a dish left alone then picked up again still finishes; the rules touch no wallet, save, stock or Math.random.
  * Run: npx tsx scripts/cook-line-qa.mts
  */
@@ -56,6 +57,7 @@ import {
   ringsASide,
   stoveLayout,
 } from "../src/components/kc/cooking/stoveLayout.ts";
+import { afloat, filmOf, surfaceOf } from "../src/components/kc/cooking/stoveLiquid.ts";
 
 let failed = 0;
 const check = (id: string, ok: boolean, detail?: unknown) => {
@@ -383,6 +385,13 @@ none(
   );
   const prep = fs.readFileSync("src/components/kc/game/Preparation.tsx", "utf8");
   const scene = fs.readFileSync("src/game/scenes/PreparationScene.ts", "utf8");
+  // RULE CHANGE (developer 2026-12-27, "when prepare again is clicked only cut can be prepared again, cooking is not coming"): the replay cooks too
+  check(
+    "P1 Prepare Again forgets the cooking, so the oven and the stove come back",
+    /function restartRun[\s\S]*?cookedRef\.current = null;\s*setCooked\(null\);[\s\S]*?bridge\.restartPreparation\(\)/.test(
+      prep,
+    ),
+  );
   check(
     "M5 the game uses it: the cutting screen orders its steps so and marks the meat cooked; the board waits for the stove and paints it cooked",
     /carveSteps\(/.test(prep) &&
@@ -934,6 +943,99 @@ check(
       drawn.every(([f, c]) => cell.get(f) === c) &&
       !/toon\(/.test(script + fs.readFileSync("scripts/cook_art.py", "utf8")),
     [cell.size, drawn.length, drawn.filter(([f, c]) => cell.get(f) !== c).slice(0, 5)],
+  );
+}
+
+// L
+{
+  const rows = ALL.flatMap((r) =>
+    [
+      [390, 844],
+      [844, 390],
+      [1520, 760],
+      [320, 568],
+    ].flatMap(([w, h]) =>
+      Object.entries(stoveLayout(w!, h!, w! / h! >= 1.3, r).wares)
+        .filter(([ware]) => ware === "pot" || ware === "pan" || ware === "wok")
+        .map(([ware, box]) => ({ id: `${r.id} ${ware} ${w}x${h}`, ware, ...box! })),
+    ),
+  );
+  none(
+    "L1 a pot's liquid is as wide as the pot, its far edge is seen inside and its near edge is behind the front rim, at every level (it floated in the middle)",
+    wrong(
+      rows.filter((x) => x.ware === "pot"),
+      ({ mouth }) =>
+        [0.25, 0.5, 1].some((level) => {
+          const o = surfaceOf(mouth, level);
+          return (
+            o.rx < mouth.rx * 0.94 ||
+            o.cy - o.ry <= mouth.cy - mouth.ry ||
+            o.cy - o.ry >= mouth.cy + mouth.ry * 0.6 ||
+            o.cy + o.ry <= mouth.cy + mouth.ry
+          );
+        }),
+      (x) => x.id,
+    ),
+  );
+  none(
+    "L2 oil and sauce lie on the bottom of the pan, wider than the food's heap and never wider than the pan; food floats inside the pot",
+    wrong(
+      rows,
+      ({ ware, mouth, floor, bed }) => {
+        const up = afloat(mouth, 1);
+        return (
+          floor.rx * 1.04 > mouth.rx ||
+          floor.rx < bed.rx ||
+          floor.cy - floor.ry < mouth.cy - mouth.ry ||
+          (ware === "pot" && (up.rx > mouth.rx * 0.8 || up.cy + up.ry > mouth.cy + mouth.ry))
+        );
+      },
+      (x) => x.id,
+    ),
+  );
+  const draw = fs.readFileSync("src/components/kc/cooking/stoveDraw.ts", "utf8");
+  const pours = new Set(
+    [...draw.matchAll(/^ {2}(\w+): \{\s*pour:/gm)].map((m) => m[1]!).filter((x) => x !== "batter"),
+  );
+  none(
+    "L3 whatever is poured into a pan, a wok or the oven's tray is drawn as a film of its own colour (cream lay on the food like a fried egg)",
+    [
+      ...new Set(
+        ALL.flatMap((r) =>
+          r.steps.flatMap((s) =>
+            s.kind === "basic" &&
+            (s.on === "pan" || s.on === "wok" || s.on === "oven") &&
+            pours.has(s.id) &&
+            !filmOf([{ id: s.id, at: 0 }], 9000)
+              ? [s.id]
+              : [],
+          ),
+        ),
+      ),
+    ],
+  );
+  check(
+    "L4 oil runs out over the pan as it is poured, butter melts first, and a dash of sauce only tints a pan of coconut milk",
+    pours.size > 12 &&
+      filmOf([{ id: "oil", at: 0 }], 100) === null &&
+      filmOf([{ id: "oil", at: 0 }], 400)!.size < filmOf([{ id: "oil", at: 0 }], 3000)!.size &&
+      filmOf([{ id: "butter", at: 0 }], 800) === null &&
+      filmOf(
+        [
+          { id: "coconutmilk", at: 0 },
+          { id: "fishsauce", at: 2000 },
+        ],
+        9000,
+      )!.c[2] > 180,
+  );
+  check(
+    "L5 the shine of the oil is loaded for every dish that starts with oil or butter, and cold water is not on the boil",
+    /s\.when === "first" && \(s\.id === "oil" \|\| s\.id === "butter"\)/.test(draw) &&
+      fs.existsSync("public/cook/soup-oil.webp") &&
+      /heat: warm/.test(draw) &&
+      /0\.16 \+ 0\.74 \* s\.heat/.test(
+        fs.readFileSync("src/components/kc/cooking/stoveLiquid.ts", "utf8"),
+      ),
   );
 }
 

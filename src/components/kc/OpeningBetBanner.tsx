@@ -1,4 +1,5 @@
 import { useEffect } from "react";
+import { booted } from "@/lib/bootSplash";
 import type { OpeningBet } from "@/game/restaurant/openingHook";
 
 /** How long the challenge stays over the first cut before it fades by itself (a tap anywhere on it closes it sooner). */
@@ -11,8 +12,16 @@ export const OPENING_BET_MS = 5500;
  */
 export function OpeningBetBanner({ bet, onDone }: { bet: OpeningBet; onDone: () => void }) {
   useEffect(() => {
-    const t = window.setTimeout(onDone, OPENING_BET_MS);
-    return () => window.clearTimeout(t);
+    // (the opening starts under the loading screen since 2026-12-28: the challenge's time counts from when the player can see it)
+    let t = 0;
+    let gone = false;
+    void booted.then(() => {
+      if (!gone) t = window.setTimeout(onDone, OPENING_BET_MS);
+    });
+    return () => {
+      gone = true;
+      window.clearTimeout(t);
+    };
   }, [onDone]);
   return (
     <div

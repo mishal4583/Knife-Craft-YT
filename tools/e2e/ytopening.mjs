@@ -1,12 +1,11 @@
 // The YouTube opening (developer 2026-12-04; src/game/config/youtubeOpening.ts). Needs KC_YOUTUBE_STANDIN=1 and the DEFAULT build
 // (not VITE_YT_OPENING=0):
-//   1. A brand-new player sees NO story intro: the naming card is the first screen, and it has no text field.
-//   2. Picking a name goes STRAIGHT into Level 1's cutting: the first order's food was bought from the opening cash (inventory-purchase
-//      entries, no hire, no other spending), the name is saved, the cutting HUD shows.
+//   1. RULE CHANGE (developer 2026-12-28, "start from the cutting itself"): a brand-new player sees NO story intro and NO naming card: the first screen is
+//      Level 1's cutting. The game gave the restaurant a name from its list (marked as its own choice; the card comes after the second service: restaurantname.mjs).
+//   2. The first order's food was bought from the opening cash (inventory-purchase entries, no hire, no other spending); the cutting HUD shows.
 //   3. Cut and serve: the game asks for the Server when the plate is ready and the Cashier when the guest has eaten (hired from the opening
 //      cash); the waiter carries the dish's picture and the guest is on screen at a seat; serving pays Level 1 once.
 //   4. After serving no other customer comes: the player is back on the Kitchen (no cutting board, no new order card).
-// RULE CHANGE (developer 2026-12-18, Quick Cut removed): the naming card is the first screen again (the 2026-12-12 taster before it is gone).
 // Prints PASS/FAIL per check and exits 1 on any failure.
 import {
   launch,
@@ -29,61 +28,52 @@ const flat = async (page) => (await text(page)).replace(/\s+/g, " ");
 
 const { browser, page, logs } = await launch({ nameCard: true });
 
-// ---------- 1. No intro, the name first ----------
+// ---------- 1 + 2. No intro, no card: straight into the first cut ----------
 await freshPlayer(page);
-await page.waitForSelector('[data-testid="restaurant-name-card"]', { timeout: 30000 });
-await sleep(600);
-const first = await page.evaluate(() => ({
-  skip: !!document.querySelector('[aria-label="Skip intro"]'),
-  intro: !!document.querySelector("[data-intro-scene]"),
-  fields: document.querySelectorAll(
-    '[data-testid="restaurant-name-card"] input, [data-testid="restaurant-name-card"] textarea',
-  ).length,
-  canvas: !!document.querySelector("canvas:not(.ka-film)"),
-}));
-check(
-  "1 a new player: no intro, the naming card first, no text field",
-  !first.skip && !first.intro && first.fields === 0 && !first.canvas,
-  first,
-);
-const ready = await page.evaluate(() => window.__yt?.log?.includes("gameReady") ?? null);
-check("1b the platform was told the game is ready (the card is interactive)", ready !== false, {
-  ready,
-});
-
-// ---------- 2. Pick a name: straight into the first cut ----------
-const before = await readSave(page);
-await page.evaluate(() =>
-  [...document.querySelectorAll('[data-testid="restaurant-name-form"] [role="radio"]')]
-    .find((b) => b.textContent.trim() === "Golden Ladle")
-    ?.click(),
-);
-await page.evaluate(() =>
-  [...document.querySelectorAll('[data-testid="restaurant-name-form"] button')]
-    .find((b) => /Open the doors/.test(b.textContent))
-    ?.click(),
-);
 await page.waitForFunction(
   () => /·\s*(?:\d+\/\d+\s+[a-z-]+|\d+% peeled)/i.test(document.body.innerText),
   { timeout: 30000 },
 );
+const first = await page.evaluate(() => ({
+  skip: !!document.querySelector('[aria-label="Skip intro"]'),
+  intro: !!document.querySelector("[data-intro-scene]"),
+  card: !!document.querySelector('[data-testid="restaurant-name-card"]'),
+  fields: document.querySelectorAll("input, textarea").length,
+  canvas: !!document.querySelector("canvas:not(.ka-film)"),
+}));
 const cut = await readSave(page);
-const added = cut.economyLedger.slice(before?.economyLedger?.length ?? 0);
+const NAME = cut.settings.restaurantName;
 check(
-  "2 the name goes straight into Level 1's cutting; the food was bought from the opening cash (Market prices, one entry each), nothing hired",
-  cut.settings.restaurantName === "Golden Ladle" &&
+  "1 a new player: no intro, no naming card, no text field: the first screen is the cutting board",
+  !first.skip && !first.intro && !first.card && first.fields === 0 && first.canvas,
+  first,
+);
+await page
+  .waitForFunction(() => window.__yt?.log?.includes("gameReady") ?? true, { timeout: 10000 })
+  .catch(() => null);
+const ready = await page.evaluate(() => window.__yt?.log?.includes("gameReady") ?? null);
+check("1b the platform was told the game is ready (the board is interactive)", ready !== false, {
+  ready,
+});
+const added = cut.economyLedger;
+check(
+  "2 the game chose a name from its list; the food was bought from the opening cash (Market prices, one entry each), nothing hired",
+  /^(The Copper Pan|Golden Ladle|Corner Bistro|Nonna's Table|The Sharp Knife|Saffron & Sage|The Cozy Spoon|Maple & Thyme|The Blue Plate|Fire & Fork|The Hungry Fox|Sunny Side Cafe)$/.test(
+    NAME,
+  ) &&
+    cut.settings.restaurantNameByGame === true &&
     added.length > 0 &&
     added.every((e) => e.category === "inventory-purchase" && e.amount < 0) &&
     (cut.business.staff?.hiredRoles ?? []).length === 0 &&
     cut.levelProgress.completedLevelIds.length === 0,
   {
-    name: cut.settings.restaurantName,
+    name: NAME,
     ledger: added.map((e) => `${e.category} ${e.amount}`),
     hired: cut.business.staff?.hiredRoles,
   },
 );
 
-// 2b (player hooks H1, developer 2026-12-19): the first cut opens with the challenge: the picked name, the ask and the first rival chef's dare. It takes no taps itself (the knife is never blocked).
+// 2b (player hooks H1, developer 2026-12-19): the first cut opens with the challenge: the restaurant's name, the ask and the first rival chef's dare. It takes no taps itself (the knife is never blocked).
 await sleep(800);
 const bet = await page.evaluate(() => {
   const b = document.querySelector('[data-testid="opening-bet"]');
@@ -106,9 +96,9 @@ const bet = await page.evaluate(() => {
   };
 });
 check(
-  "2b the first cut opens with the challenge: the picked name, 'Can you put it on the map?' and Chef Bea's dare; the wrapper takes no taps",
+  "2b the first cut opens with the challenge: the restaurant's name, 'Can you put it on the map?' and Chef Bea's dare; the wrapper takes no taps",
   !!bet &&
-    /Golden Ladle opens today\./.test(bet.text) &&
+    bet.text.includes(`${NAME} opens today.`) &&
     /Can you put it on the map\?/.test(bet.text) &&
     /Chef Bea of Corner Toast Co\./.test(bet.text) &&
     /Toast is easy/.test(bet.text) &&

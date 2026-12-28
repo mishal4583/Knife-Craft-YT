@@ -363,16 +363,18 @@ try {
       !(skipped.business.secondFloor?.hype > 0),
     { paused, t1, t2, crate: skipped.business.stockroomSort?.crate?.length },
   );
-  await boot(page, saveAt(20, {}, { staff: { hiredRoles: ["prep-cook"] } }));
+  await boot(page, saveAt(20, {}, {}));
   await openSupplies(page);
   await openGame(page);
   const hasAuto = await page.evaluate(() => !!document.querySelector('[data-testid="stock-auto"]'));
   await tap(page, '[data-testid="stock-auto"]');
   await sleep(900);
   const auto = await readSave(page);
+  // RULE CHANGE (developer 2026-12-27, "pay 40 per work, in order to do another work he has to be hired again"): no team hire is needed, $40 is paid
   check(
-    "T8b the Prep Cook button clears the crate with no Hype",
+    "T8b the Prep Cook, paid $40, clears the crate with no Hype",
     hasAuto &&
+      auto.credits === skipped.credits - 4000 &&
       auto.business.stockroomSort?.crate === undefined &&
       !(auto.business.secondFloor?.hype > 0),
     { hasAuto, ss: auto.business.stockroomSort },

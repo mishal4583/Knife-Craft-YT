@@ -34,6 +34,9 @@ export const FEEL_AUDIO_FILES = {
   "impact-3": { file: "audio/impact-3.mp3", seconds: 0.26 },
   "fever-start": { file: "audio/fever-start.mp3", seconds: 1.2 },
   "peek-in": { file: "audio/peek-in.mp3", seconds: 0.08 },
+  "car-go": { file: "audio/car-go.mp3", seconds: 1.3 },
+  "scooter-go": { file: "audio/scooter-go.mp3", seconds: 1.1 },
+  "siren-hello": { file: "audio/siren-hello.mp3", seconds: 1.1 },
   "peek-out": { file: "audio/peek-out.mp3", seconds: 0.3 },
   "fever-loop": { file: "audio/fever-loop.mp3", seconds: 4.4, loop: true },
 } as const;

@@ -2003,54 +2003,6 @@ html.kc-reduced-motion .kc-clean-sheen {
     transform: translateX(4px);
   }
 }
-@keyframes carparkPulse {
-  0%,
-  100% {
-    filter: drop-shadow(0 0 3px rgba(255, 220, 116, 0.7));
-  }
-  50% {
-    filter: drop-shadow(0 0 12px rgba(255, 229, 143, 1));
-  }
-}
-
-@keyframes carparkDrive {
-  0% {
-    transform: translate(0, 0);
-    opacity: 1;
-  }
-  80% {
-    opacity: 1;
-  }
-  100% {
-    transform: translate(var(--dx), var(--dy));
-    opacity: 0;
-  }
-}
-
-@keyframes carparkPuff {
-  0% {
-    opacity: 0.8;
-    transform: scale(0.45);
-  }
-  100% {
-    opacity: 0;
-    transform: scale(1.25);
-  }
-}
-
-@keyframes carparkBump {
-  0%,
-  100% {
-    transform: translate(0, 0);
-  }
-  25% {
-    transform: translate(-3px, 1px) rotate(-1deg);
-  }
-  75% {
-    transform: translate(3px, -1px) rotate(1deg);
-  }
-}
-
 /* A drawn icon in place of an emoji (lib/emojiIcons.ts, lib/emoji-jsx; Playgama 4.3.2): as big as the text, in the text's colour. Everything in it is
    INLINE (never block-level or absolutely placed), so `innerText` still reads "a ⭐⭐⭐ b" on one line, as it did with the emoji itself. */
 .gi {
@@ -2130,4 +2082,31 @@ html.kc-reduced-motion .kc-clean-sheen {
   align-content: center;
   row-gap: 0;
   line-height: 1.15;
+}
+
+/* Fridge Sort: the shelf the held piece belongs on (developer 2026-12-27) */
+.fs-lit {
+  position: absolute;
+  inset: -4px;
+  z-index: 20;
+  border: 5px solid #4db82a;
+  border-radius: inherit;
+  box-shadow:
+    0 0 0 2px #1f5a0e,
+    0 0 18px 6px rgba(120, 225, 70, 0.95),
+    inset 0 0 0 2px #fffbe6,
+    inset 0 0 16px rgba(130, 220, 80, 0.8);
+  pointer-events: none;
+  animation: fs-lit 0.9s ease-in-out infinite alternate;
+}
+@keyframes fs-lit {
+  from {
+    opacity: 0.72;
+  }
+  to {
+    opacity: 1;
+  }
+}
+html.kc-reduced-motion .fs-lit {
+  animation: none;
 }

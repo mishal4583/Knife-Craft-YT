@@ -138,10 +138,11 @@ console.log("O. The short opening (developer 2026-12-04, config/youtubeOpening.t
     /setOpeningPhase\("buy"\)/.test(app) &&
       /marketPlanFor\(save, 1\)\.rows\.filter\(\(row\) => row\.forNextService\)/.test(app) &&
       /purchaseIngredients\(\s*rows\.map/.test(app) &&
-      /needsRestaurantName\(save\) &&\s*save\.levelProgress\.completedLevelIds\.length === 0/.test(
+      // RULE CHANGE (developer 2026-12-28): the opening starts at the first launch itself, with no naming card before it
+      /const firstLaunch =\s*RESTAURANT_MODE &&\s*!previewing &&\s*needsRestaurantName\(synced\) &&\s*synced\.levelProgress\.completedLevelIds\.length === 0;/.test(
         app,
       ),
-    "O3: naming a brand-new restaurant buys ONLY Level 1's own food (the next service's lines, not the whole day's plan: developer 2026-12-05, no 'stocked for today' lie) through the Market's own purchase (one ledger entry per line), only before any level is done",
+    "O3: a brand-new restaurant buys ONLY Level 1's own food (the next service's lines, not the whole day's plan: developer 2026-12-05, no 'stocked for today' lie) through the Market's own purchase (one ledger entry per line), only before any level is done",
   );
   assert(
     /openingSkipCheckRef\.current = true;\s*onSelectLevel\(LEVELS\[0\]!\.id\)/.test(app) &&
@@ -189,10 +190,11 @@ console.log("O. The short opening (developer 2026-12-04, config/youtubeOpening.t
       "O9: the waiter carries the dish's own picture in his hands (direction-aware), not an emoji over his head",
     );
   }
-  const at = app.indexOf("const namingCardShown");
+  // RULE CHANGE (developer 2026-12-28): the cutting board is the first screen now, so the board itself tells the platform the game is ready, and the loading screen waits for the engine
   assert(
-    at > 0 && /gameReady\(\)/.test(app.slice(at, at + 500)),
-    "O6: with no intro the platform is told the game is ready when the naming card is interactive",
+    /gameReady\(\)/.test(read("src/components/kc/game/Preparation.tsx")) &&
+      /board \? loadPreparation\(\) : loadScreensRouter\(\)/.test(app),
+    "O6: with no intro and no card the platform is told the game is ready when the cutting board is interactive; the loading screen waits for it",
   );
 }
 

@@ -127,6 +127,16 @@ Twelve more recordings, all **Freesound CC0 uploads** (the site's own high-quali
 | `voice-wince-6` | aww.wav | phmiller42 | https://freesound.org/people/phmiller42/sounds/124996/ |
 | `voice-wince-7` | Displeasure - Urrr | Sadiquecat | https://freesound.org/people/Sadiquecat/sounds/801098/ |
 
+## The Car Park's engines (developer 2026-12-27)
+
+Three recordings, all **Freesound CC0 uploads** (the site's own high-quality preview files); each page was read on 2026-12-27 for its public-domain-zero link and author. Cut and levelled by `scripts/make-feel-audio.py`. The bump, the crane and a bus's deeper engine are recordings the game already had, played at another rate.
+
+| Game file | Freesound sound | Author | Licence page |
+| --- | --- | --- | --- |
+| `car-go` | Car starting up and pulling away.wav | amthomas101 | https://freesound.org/people/amthomas101/sounds/175836/ |
+| `scooter-go` | scooters pass by slow and medium speed.flac | kyles | https://freesound.org/people/kyles/sounds/450702/ |
+| `siren-hello` | WaHi Siren Blast short.mp3 | chripei | https://freesound.org/people/chripei/sounds/393662/ |
+
 ## Stings and effects of the cut feel (developer 2026-12-22)
 
 Fifteen files from **Freesound CC0 uploads** (the site's own high-quality preview files), each page read on 2026-12-22 for its public-domain-zero link and author; candidates that were CC BY, CC BY-NC or synthesised by code (Qvantor's packs, Assetsmith's generated swing) were left out, so every one is a real recording. `scripts/fetch-audio-sources.py` fetches them and `scripts/make-feel-audio.py` cuts, layers (the two wood knocks are one recording twice, the second a little higher; the two bell notes are two recordings in a row), levels and encodes them; the Fever loop is crossfaded at its seam. Played by `AudioManager` (`playWordSting`, `playPerfectTing`, `playGoldenJackpot`, `playSlash`, `playImpact`, `playPeek`, `startFeverLoop`, and the recorded rise under `playFeverStart`), all quiet, never over the knife's own sound. No sound is made in code (`audio-qa` Y1).

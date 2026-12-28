@@ -414,7 +414,10 @@ console.log("G. Every clock waits for the platform's pause (deep check 2026-11-2
     [
       "inventory/DessertRunGame.tsx",
       // RULE CHANGE (developer 2026-12-26, "not just essays": the picture guides, kc/howto/GameGuide.tsx): the guide (`guide`) stops the waiters too
-      [/pausedRef\.current = paused \|\| held \|\| picking \|\| away \|\| guide;/],
+      // Rule changed (developer 2026-12-27): so do the opening card (`ready`) and the Prep Cook's result (`byCook`)
+      [
+        /pausedRef\.current = paused \|\| held \|\| picking \|\| away \|\| guide \|\| ready \|\| byCook;/,
+      ],
     ],
     ["game/OvenStep.tsx", [/if \(!away\) baked \+= /, /const d = donenessAt\(baked\);/]],
   ];

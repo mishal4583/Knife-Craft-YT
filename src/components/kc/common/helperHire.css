@@ -1,0 +1,81 @@
+/* The hire buttons in the mini-games and the cleaning (HelperHire.tsx). Orange = hire. */
+.hh-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 52px;
+  max-width: 100%;
+  padding: 4px 16px 4px 6px;
+  border-radius: 999px;
+  font-family: var(--font-display);
+  line-height: 1.1;
+  text-align: left;
+  color: #4a2208;
+  cursor: pointer;
+}
+.hh-btn img {
+  flex: none;
+  width: 42px;
+  height: 42px;
+  border: 2px solid #fff3d2;
+  border-radius: 999px;
+  background: #ffe9c4;
+  object-fit: cover;
+  object-position: top;
+}
+.hh-words {
+  display: block;
+  min-width: 0;
+}
+.hh-words b {
+  display: block;
+  font-size: 16.5px;
+  font-weight: 400;
+}
+.hh-words small {
+  display: block;
+  margin-top: 1px;
+  font-family: var(--font-ui);
+  font-size: 12px;
+  font-weight: 800;
+}
+.hh-orange {
+  border: 3px solid #ffe0b0;
+  background: linear-gradient(#ffc27a, #f79a3c);
+  box-shadow:
+    0 0 0 2px #7a3a0a,
+    0 4px 0 #6a3008;
+}
+.hh-btn:disabled {
+  filter: grayscale(0.55);
+  cursor: default;
+}
+.hh-veil {
+  position: absolute;
+  inset: 0;
+  z-index: 30;
+  display: grid;
+  overflow-y: auto;
+  background: rgba(43, 26, 16, 0.62);
+  padding: 16px;
+}
+.td-buttons > .hh-btn {
+  width: 100%;
+  margin: 0;
+}
+.hh-ready {
+  place-self: center;
+  margin: auto;
+}
+/* over the empty star bar while a sorting game waits for its first piece: it must not reach the ? button below */
+.hh-bar {
+  min-height: 48px;
+}
+.hh-bar .hh-words b {
+  white-space: nowrap;
+}
+.hh-bar img {
+  width: 36px;
+  height: 36px;
+}

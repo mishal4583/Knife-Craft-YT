@@ -1,3 +1,4 @@
+import { CookHelp } from "@/components/kc/common/HelperHire";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { cn } from "@/lib/utils";
 import { IngredientIcon } from "@/components/kc/common/IngredientIcon";
@@ -170,7 +171,6 @@ export function FridgeSortGame({
   save,
   playerLevel,
   reducedMotion,
-  hasPrepCook,
   trial = false,
   onPlayed,
   onAction,
@@ -180,7 +180,6 @@ export function FridgeSortGame({
   save: SaveData;
   playerLevel: number;
   reducedMotion: boolean;
-  hasPrepCook: boolean;
   /** The game must be played and nothing may be waiting: offer a practice crate instead of the empty screen. */
   trial?: boolean;
   /** A round ended (any score): the player has played it (business/requiredPlays.ts). */
@@ -221,6 +220,11 @@ export function FridgeSortGame({
     effects: RoundEffects;
   } | null>(null);
   const [tick, setTick] = useState(0);
+  // The held piece's shelf is lit, so it must be in sight (a small screen scrolls the fridge).
+  useEffect(() => {
+    if (selected !== null && round) scrollShelfIntoView(targetOf(round.tokens[selected]!));
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only when another piece is picked
+  }, [selected]);
   /** The ⏳ tokens of this crate (Level 74+): worth double while more than a third of the clock is left. */
   const [expiring, setExpiring] = useState<ReadonlySet<IngredientId>>(() =>
     round ? expiringTokens(save, round.tokens, playerLevel) : new Set(),
@@ -533,6 +537,9 @@ export function FridgeSortGame({
       const pr = panel.getBoundingClientRect();
       const y = p.y - GHOST_LIFT_PX * (scale || 1);
       const edge = EDGE_SCROLL_PX * (scale || 1);
+      // over its own lit shelf the piece has arrived: the fridge must not slide away under it
+      const under = shelfAt(p.x, p.y);
+      if (under && panel.querySelector(`[data-target-id="${under}"][data-lit]`)) return;
       if (y < pr.top + edge && panel.scrollTop > 0) panel.scrollTop -= 10;
       else if (y > pr.bottom - edge && y < pr.bottom + edge) panel.scrollTop += 10;
       else return;
@@ -682,6 +689,8 @@ export function FridgeSortGame({
   const dense = shown.length >= 8;
   const crateLeft = round.tokens.filter((_, i) => !placed.has(i));
   const low = phase === "playing" && msLeft <= 8000;
+  /** Where the piece that is picked or dragged belongs. */
+  const litTarget = selected !== null ? targetOf(tokens[selected]!) : null;
   void tick;
 
   const targetBand = (t: (typeof TARGETS)[number]) => {
@@ -696,10 +705,10 @@ export function FridgeSortGame({
       inside.length === 0
         ? zoneExamples(t.id, hintMode === "always" ? round.ingredients : [], 3)
         : [];
-    const glow =
-      (selected !== null && hintMode === "always" && targetOf(tokens[selected]!) === t.id) ||
-      hint === t.id ||
-      hover === t.id;
+    // The held piece's own shelf lights up, at EVERY level (RULE CHANGE, developer 2026-12-27; it used to stop at Level 27). A wrong shelf under the finger only
+    // gets a plain outline, so two shelves never look like the answer.
+    const lit = litTarget === t.id || hint === t.id;
+    const over = hover === t.id;
     return (
       <button
         key={t.id}
@@ -708,6 +717,7 @@ export function FridgeSortGame({
         data-testid={`sort-target-${t.id}`}
         data-count={inside.length}
         data-need={need}
+        data-lit={lit || undefined}
         aria-label={`${t.label}${need ? `: ${inside.length} of ${need}` : ""}`}
         onClick={() => {
           if (selected !== null) resolveDrop(selected, t.id);
@@ -715,12 +725,15 @@ export function FridgeSortGame({
         className={cn(
           "relative flex h-full min-h-0 flex-col items-center gap-0.5 rounded-2xl border-2 px-1.5 pb-1 pt-1 text-left transition-colors land:rounded-[clamp(18px,3cqh,30px)]",
           kind === "shelf" ? "col-span-2" : "",
-          glow
-            ? "border-gold bg-gold/30 shadow-[0_0_0_3px_rgba(230,180,60,0.4)]"
-            : "border-[#d9b779]/70 bg-white/25 land:border land:border-[#e8d3a0] land:bg-[#fff7e0]/80",
-          need === 0 && "opacity-85",
+          lit
+            ? "z-10 border-[#3f9a1f] bg-[#eaf8cf]"
+            : over
+              ? "border-walnut-dark/70 bg-white/40"
+              : "border-[#d9b779]/70 bg-white/25 land:border land:border-[#e8d3a0] land:bg-[#fff7e0]/80",
+          need === 0 && !lit && "opacity-85",
         )}
       >
+        {lit ? <span className="fs-lit" data-testid="sort-lit" aria-hidden /> : null}
         <span className="relative block min-h-0 w-full flex-1" aria-hidden>
           <img
             src={`${import.meta.env.BASE_URL}business/fridge-sort/${artOf(t.id).file}.webp`}
@@ -946,7 +959,7 @@ export function FridgeSortGame({
             {moreBelow ? (
               <span
                 data-testid="sort-more-shelves"
-                className="pointer-events-none absolute inset-x-0 bottom-1.5 mx-auto w-fit rounded-full bg-walnut-dark/90 px-3 py-1 font-display text-[14px] text-ivory shadow land:inset-x-auto land:bottom-[2cqh] land:right-[2.4cqh] land:mx-0 land:border-2 land:border-[#d9a441] land:px-[2.4cqh] land:py-[1.2cqh] land:text-[clamp(14px,2.7cqh,24px)]"
+                className="pointer-events-none absolute inset-x-0 bottom-1.5 z-20 mx-auto w-fit rounded-full bg-walnut-dark/90 px-3 py-1 font-display text-[14px] text-ivory shadow land:inset-x-auto land:bottom-[2cqh] land:right-[2.4cqh] land:mx-0 land:border-2 land:border-[#d9a441] land:px-[2.4cqh] land:py-[1.2cqh] land:text-[clamp(14px,2.7cqh,24px)]"
               >
                 ▼ More shelves below
               </span>
@@ -1264,18 +1277,20 @@ export function FridgeSortGame({
         />
       ) : null}
 
-      {hasPrepCook && phase === "ready" ? (
-        <button
-          type="button"
-          data-testid="sort-auto"
-          onClick={() => {
-            onAction({ kind: "auto" });
-            onExit();
-          }}
-          className="absolute right-3 top-[76px] z-30 min-h-12 rounded-full border-2 border-[#d6b46a] bg-walnut-dark px-3 font-display text-[14px] text-ivory land:right-[2cqw] land:top-[2.4cqh] land:h-[7cqh] land:min-h-12 land:border-[#d6a23c] land:bg-[#fff6dc] land:px-[2.6cqw] land:text-[clamp(15px,3cqh,26px)] land:text-walnut-dark land:shadow-[0_3px_8px_rgba(40,20,5,.35)]"
-        >
-          🧑‍🍳 Prep Cook does it · no stars
-        </button>
+      {phase === "ready" && !guide ? (
+        <CookHelp
+          testId="sort-auto"
+          off={isFirst}
+          className="hh-bar !absolute inset-x-4 top-[60px] z-30 land:left-[3cqw] land:right-auto land:w-[27cqw] land:min-w-[300px] land:top-[calc(3.6cqh+max(48px,7cqh))]"
+          {...(practice
+            ? {}
+            : {
+                onDo: () => {
+                  onAction({ kind: "auto" });
+                  onExit();
+                },
+              })}
+        />
       ) : null}
     </div>
   );

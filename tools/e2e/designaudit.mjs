@@ -425,7 +425,10 @@ async function contrast(page, texts) {
   );
 }
 
-const { browser, page } = await launch();
+const { browser, page } = await launch({
+  helperCard: true,
+  nameCard: process.env.KC_PART === "name",
+});
 await page.setViewport({ width: W, height: H, deviceScaleFactor: 1 });
 let errors = [];
 page.on("pageerror", (e) => errors.push(`BROKEN|page error ${String(e).slice(0, 120)}`));
@@ -524,6 +527,13 @@ const home = async () => {
   }
 };
 const PART = process.env.KC_PART || "all";
+// KC_PART=name: the restaurant name card alone (developer 2026-12-28; launch leaves it on screen only for this part)
+if (PART === "name") {
+  save.settings.restaurantNameByGame = true;
+  await home();
+  await page.waitForSelector('[data-testid="restaurant-name-card"]', { timeout: 15000 });
+  await go("name-card", async () => {});
+}
 if (PART === "all" || PART === "pages") {
   await home();
   await go("kitchen", async () => {});
@@ -570,7 +580,7 @@ const GAMES =
   "inspection,fridge-sort,sauce,stockroom,fridge-check,car-park,dessert-run,kitchen-dispatch,festival".split(
     ",",
   );
-if (PART !== "pages" && PART !== "sheet")
+if (PART !== "pages" && PART !== "sheet" && PART !== "name")
   for (const [n, id] of GAMES.entries()) {
     if (ONLY.length && !ONLY.some((o) => `game-${id}`.startsWith(o))) continue;
     // KC_PART=games1 / games2: half of them each
@@ -599,7 +609,7 @@ if (PART !== "pages" && PART !== "sheet")
       await go(`game-${id}-play`, async () => {});
     }
   }
-if (PART !== "pages" && !/^games/.test(PART)) {
+if (PART !== "pages" && PART !== "name" && !/^games/.test(PART)) {
   await home();
   for (const t of ["games", "cleaning", "collection"])
     await go(`sheet-${t}`, async () => {

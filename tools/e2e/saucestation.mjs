@@ -498,18 +498,21 @@ check(
 );
 
 // S11: the Prep Cook
-await boot(page, saveAt(23, { staff: { hiredRoles: ["prep-cook"], members: {} } }));
+// RULE CHANGE (developer 2026-12-27, "pay 40 per work, in order to do another work he has to be hired again")
+await boot(page, saveAt(23, {}));
 await openInventory(page);
 await openGame(page);
 const cookBtn = await page.evaluate(
   () => !!document.querySelector('[data-testid="sauce-auto-cook"]'),
 );
+const beforeCook = await readSave(page);
 if (cookBtn) await tap(page, '[data-testid="sauce-auto-cook"]');
 await sleep(900);
 const cookSave = await readSave(page);
 check(
-  "S11 a hired Prep Cook: his button makes a batch for you, counts nothing and leaves",
+  "S11 a Prep Cook paid $40 makes a batch for you, counts nothing and leaves",
   cookBtn &&
+    cookSave.credits === beforeCook.credits - 4000 &&
     (cookSave?.business?.sauceStation?.rounds ?? 0) === 0 &&
     !(await page.evaluate(() => !!document.querySelector('[data-testid="sauce-station"]'))),
   { cookBtn, rounds: cookSave?.business?.sauceStation?.rounds },

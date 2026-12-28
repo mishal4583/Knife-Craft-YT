@@ -184,7 +184,7 @@ export function InspectionCard({
       <p className="absolute left-[8%] top-[61.5%] grid h-[8.5%] w-[84%] place-items-center truncate px-[3%] text-center font-display text-[6.6cqw] font-black leading-none text-walnut-dark">
         {card.name}
       </p>
-      <div className="absolute left-[10%] top-[70.6%] w-[80%] font-hand text-[6.2cqw] leading-[1.15] text-walnut">
+      <div className="absolute left-[10%] top-[70.6%] w-[80%] font-hand text-[6.2cqw] leading-[1.15] text-walnut-dark">
         {tier.cues.days ? <p className="truncate">{bought}</p> : <p className="truncate">&nbsp;</p>}
         {tier.cues.icon ? <p className="truncate">Lasts {card.shelfLife} days</p> : null}
       </div>

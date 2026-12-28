@@ -431,7 +431,7 @@ export const ASSISTANT_BEATS: readonly AssistantBeat[] = [
     lines: [
       { text: "From now on, make a sauce each day before you open.", pose: "explain" },
       {
-        text: "It is the last step of 'Before you open'. Your Prep Cook can do it too.",
+        text: "It is the last step of 'Before you open'. Busy? Hire a Prep Cook for it later on.",
         pose: "tip",
       },
     ],

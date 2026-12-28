@@ -5,6 +5,7 @@ import { useAdBonus } from "@/components/kc/ads/adBonusApi";
 import { InfoTip } from "@/components/kc/common/InfoTip";
 import { KButton } from "@/components/kc/common/primitives";
 import type { FlowStep, FlowStepId, ServiceGate } from "@/game/business/deliveryFlow";
+import type { CookJobOffer } from "@/game/restaurant/helperHire";
 import { formatUsd } from "@/game/money";
 
 /**
@@ -142,11 +143,8 @@ export function DeliveryRoutineCard({
 /** The Kitchen's answer to "Open for service" while the routine is not done. */
 export function ServiceGateSheet({
   gate,
-  hasPrepCook,
-  canHirePrepCook = false,
-  prepCookWage = 0,
+  cookJob = null,
   prepCookSteps = [],
-  onHirePrepCook,
   onPrepCookStep,
   go,
   onClose,
@@ -154,15 +152,11 @@ export function ServiceGateSheet({
   onSkip,
 }: {
   gate: ServiceGate;
-  hasPrepCook: boolean;
-  /** The Prep Cook can be hired now (his level is reached and he is not on the team). */
-  canHirePrepCook?: boolean;
-  /** His wage for a day, cents (he is paid by the hour at closing; hiring is free). */
-  prepCookWage?: number;
+  /** The Prep Cook for one job: what it costs, and whether the wallet has it (restaurant/helperHire.ts); null before he is offered. */
+  cookJob?: CookJobOffer | null;
   /** The steps he does (deliveryFlow PREP_COOK_STEPS). */
   prepCookSteps?: readonly string[];
-  onHirePrepCook?: () => boolean;
-  /** He does the next step, as his button inside the game does (no stars, no reward). */
+  /** He is paid and does the next step, as his button inside the game does (no stars, no reward). */
   onPrepCookStep?: (stepId: string) => boolean;
   go: (to: string) => void;
   onClose: () => void;
@@ -200,43 +194,30 @@ export function ServiceGateSheet({
           />
           <StepList steps={gate.steps} nextId={gate.next?.id} onGo={go} />
           <div className="rt-help">
-            {/* Not in the mood to play (developer 2026-11-13): the hired Prep Cook does the next step from here; when he can be hired and is
-            not on the team, the sheet offers him. */}
-            {hasPrepCook &&
+            {/* Not in the mood to play (developer 2026-11-13): the Prep Cook does the next step from here, $40 a job (RULE CHANGE developer 2026-12-27). */}
+            {cookJob &&
             gate.next &&
             !gate.next.required &&
             onPrepCookStep &&
             prepCookSteps.includes(gate.next.id) ? (
               <div className="rt-cook">
                 <KButton
-                  variant="cream"
-                  className="h-auto min-h-12 px-2 py-1.5 text-[14px] leading-tight"
-                  data-testid="gate-prep-cook"
-                  onClick={() => onPrepCookStep(gate.next!.id)}
-                >
-                  🧑‍🍳 Prep Cook does “{gate.next.label}”<small>No stars, no reward</small>
-                </KButton>
-                <InfoTip label="About the Prep Cook">
-                  He does the step for you, here or from inside each game. You earn stars, Hype and
-                  pins only when you play it yourself.
-                </InfoTip>
-              </div>
-            ) : null}
-            {!hasPrepCook && !gate.next?.required && canHirePrepCook && onHirePrepCook ? (
-              <div className="rt-cook" data-testid="gate-hire-prep-cook-box">
-                <KButton
                   variant="orange"
                   className="h-auto min-h-12 px-2 py-1.5 text-[14px] leading-tight"
-                  data-testid="gate-hire-prep-cook"
-                  onClick={() => onHirePrepCook()}
+                  data-testid="gate-prep-cook"
+                  disabled={!cookJob.affordable}
+                  onClick={() => onPrepCookStep(gate.next!.id)}
                 >
-                  🧑‍🍳 Hire a Prep Cook · {formatUsd(prepCookWage)} a day
-                  <small>He can do these steps for you</small>
+                  🧑‍🍳 Hire a Prep Cook · {formatUsd(cookJob.fee).replace(/\.00$/, "")}
+                  <small>
+                    {cookJob.affordable
+                      ? `Does “${gate.next.label}” · no stars`
+                      : "Not enough money yet"}
+                  </small>
                 </KButton>
                 <InfoTip label="About the Prep Cook">
-                  Hiring is free; he is paid {formatUsd(prepCookWage)} at each closing. He checks
-                  the delivery, unpacks it, stocks the shelves and makes the sauce when you ask him.
-                  You earn stars and Hype only when you play a step yourself.
+                  {formatUsd(cookJob.fee).replace(/\.00$/, "")} for this one job. Hire him again for
+                  the next one. You earn stars, Hype and pins only when you play it yourself.
                 </InfoTip>
               </div>
             ) : null}

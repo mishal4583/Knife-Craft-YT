@@ -1,9 +1,15 @@
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import {
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type ReactNode,
+} from "react";
 import { AudioManager } from "@/game/AudioManager";
 import { GameAdButton } from "@/components/kc/ads/GameAdButton";
 import { NO_GAME_ADS, keepGoingDue, PASS_AFTER_TRIES, type GameAdsApi } from "@/game/ads/gameAds";
 import {
-  carParkDue,
   carParkStateOf,
   carParkTowAdAvailable,
   CAR_PARK_STRIKES,
@@ -11,12 +17,15 @@ import {
   isLotCleared,
   leave,
   lotFor,
+  nearestBlocker,
   starsFor,
   towVehicle,
+  turnedLot,
   type CarParkAction,
   type CarParkLot,
   type CarParkVehicle,
 } from "@/game/business/carPark";
+import { CAR_PARK_THEMES, kindOf } from "@/game/business/carParkVehicles";
 import type { SaveData } from "@/game/SaveManager";
 import { isRequiredNow } from "@/game/business/requiredPlays";
 import { useLandscape } from "@/components/kc/game/layoutMode";
@@ -25,45 +34,24 @@ import { GameGuide } from "../howto/GameGuide";
 import { HelpDisc } from "../howto/HelpDisc";
 import { fitCard } from "../common/useFitScale";
 import { ToonDlgButton, ToonPause } from "../toon/ToonDialog";
+import { KButton } from "../common/primitives";
 import { ResultCard } from "../common/ResultCard";
 import { resultHero } from "../common/resultHeroes";
+import { toonArt } from "../toon/Toon";
+import "./CarPark.css";
 
-type Phase = "playing" | "paused" | "failed" | "won";
+type Phase = "playing" | "paused" | "failed" | "cleared" | "won";
 const art = (name: string) => `${import.meta.env.BASE_URL}business/carpark/${name}.webp`;
-function VehicleArt({ vehicle, className }: { vehicle: CarParkVehicle; className: string }) {
-  const [failed, setFailed] = useState(false);
-  const kind = vehicle.length >= 4 ? "bus" : vehicle.length === 3 ? "van" : "car";
-  const asset = `${kind}-${vehicle.color}`;
-  if (failed)
-    return (
-      <div
-        className={`${className} grid place-items-center rounded-[24%] border-2 border-[#75421f] bg-gradient-to-br from-amber-300 to-amber-600 shadow-lg`}
-      >
-        <span className="text-[min(9vw,34px)]">{vehicle.neighbor ? "🚙" : "🚗"}</span>
-      </div>
-    );
-  const rotation = -90;
-  return (
-    <div className={`${className} relative grid place-items-center`}>
-      <img
-        src={art(asset)}
-        alt=""
-        draggable={false}
-        onError={() => setFailed(true)}
-        className="h-full w-full select-none object-fill drop-shadow-[0_2px_2px_rgba(0,0,0,.45)]"
-      />
-      <span
-        aria-hidden="true"
-        className="pointer-events-none absolute text-[clamp(14px,4vw,22px)] font-black leading-none text-white drop-shadow-[0_1px_2px_#3c2515]"
-        style={{ transform: `rotate(${rotation}deg)` }}
-      >
-        ➜
-      </span>
-    </div>
-  );
-}
+/** The biggest a cell gets (a big window would make a moped as large as a hand). */
+const MAX_CELL = 118;
+/** How long a vehicle takes to be gone, by its length: a scooter zips off, a bus is heavier. */
+const DRIVE_MS = [0, 560, 680, 800, 920];
+const LIFT_MS = 1000;
+/** How the vehicle is turned: its picture has its front up. */
+const turnOf = (v: CarParkVehicle) =>
+  v.axis === "v" ? (v.dir < 0 ? 0 : 180) : v.dir < 0 ? -90 : 90;
 
-/** Where a vehicle sits in the lot, in pixels (every cell is a square). */
+/** Where a vehicle stands in the lot, in pixels (every cell is a square). */
 function vehicleBox(v: CarParkVehicle, cell: number) {
   return {
     left: v.x * cell,
@@ -73,25 +61,116 @@ function vehicleBox(v: CarParkVehicle, cell: number) {
   };
 }
 
-/** The picture is drawn once, pointing up; a sideways vehicle is the same picture turned a quarter, and one that drives down is turned round. */
-function Oriented({ v, cell }: { v: CarParkVehicle; cell: number }) {
-  if (v.axis === "h")
-    return (
-      <div
-        className="absolute left-1/2 top-1/2"
-        style={{
-          width: cell,
-          height: v.length * cell,
-          transform: `translate(-50%,-50%) rotate(${v.dir > 0 ? 90 : -90}deg)`,
-        }}
-      >
-        <VehicleArt vehicle={v} className="h-full w-full" />
-      </div>
-    );
+/** The kinds whose picture has arrived once (a vehicle that drives off is drawn anew: it must not blink). */
+const arrived = new Set<string>();
+
+/** The painted vehicle, turned the way it will drive, with its arrow. A plain shape stands in until its picture is there, so a slow line never shows an arrow on nothing. */
+function VehicleArt({ v, cell, lit }: { v: CarParkVehicle; cell: number; lit?: boolean }) {
+  const light = kindOf(v.kind).light;
+  const [here, setHere] = useState(() => arrived.has(v.kind));
+  const [again, setAgain] = useState(0);
   return (
-    <div className="h-full w-full" style={{ transform: v.dir > 0 ? "rotate(180deg)" : undefined }}>
-      <VehicleArt vehicle={v} className="h-full w-full" />
-    </div>
+    <span
+      className="cpk-turn"
+      data-waiting={here ? undefined : ""}
+      style={{
+        width: cell,
+        height: v.length * cell,
+        transform: `translate(-50%, -50%) rotate(${turnOf(v)}deg)`,
+      }}
+    >
+      <img
+        src={art(`v-${v.kind}`) + (again ? `?again=${again}` : "")}
+        alt=""
+        draggable={false}
+        onLoad={() => {
+          arrived.add(v.kind);
+          setHere(true);
+        }}
+        onError={() => {
+          if (again < 3) window.setTimeout(() => setAgain(again + 1), 700 * 3 ** again);
+        }}
+      />
+      {lit && light !== undefined ? (
+        <span className="cpk-light" style={{ top: `${light * 100}%` }} />
+      ) : null}
+      <svg
+        viewBox="0 0 24 24"
+        aria-hidden="true"
+        style={
+          {
+            "--arrow": v.length === 1 ? 0.36 : 0.42,
+            top: cell * (v.length === 1 ? -0.02 : 0.05),
+          } as CSSProperties
+        }
+      >
+        <path
+          d="M12 2.5 21.5 13h-5.2v8.5H7.7V13H2.5z"
+          fill="#fff"
+          stroke="#3a2110"
+          strokeWidth="2.4"
+          strokeLinejoin="round"
+        />
+      </svg>
+    </span>
+  );
+}
+
+/** What lies on the ground: a painted bay under every vehicle (open to the side it drives off), and a drain and a few leaves where nobody stands. */
+function Ground({ lot, cell }: { lot: CarParkLot; cell: number }) {
+  const taken = new Set(
+    lot.vehicles.flatMap((v) =>
+      Array.from({ length: v.length }, (_, i) =>
+        v.axis === "h" ? `${v.x + i},${v.y}` : `${v.x},${v.y + i}`,
+      ),
+    ),
+  );
+  const free = Array.from({ length: lot.cols * lot.rows }, (_, i) => ({
+    x: i % lot.cols,
+    y: Math.floor(i / lot.cols),
+  })).filter((c) => !taken.has(`${c.x},${c.y}`));
+  const inset = cell * 0.04;
+  return (
+    <>
+      {lot.vehicles.map((v) => {
+        const b = vehicleBox(v, cell);
+        return (
+          <span
+            key={v.id}
+            className="cpk-bay"
+            data-open={
+              v.axis === "v" ? (v.dir < 0 ? "top" : "bottom") : v.dir < 0 ? "left" : "right"
+            }
+            style={{
+              left: b.left + inset,
+              top: b.top + inset,
+              width: b.width - inset * 2,
+              height: b.height - inset * 2,
+            }}
+          />
+        );
+      })}
+      {["drain", "leaves"].map((name, i) => {
+        const at = free[(lot.seed + i * 5) % Math.max(1, free.length)];
+        if (!at || free.length < 3) return null;
+        const size = cell * (i ? 0.5 : 0.42);
+        return (
+          <img
+            key={name}
+            src={art(name)}
+            alt=""
+            draggable={false}
+            className="cpk-ground"
+            style={{
+              width: size,
+              height: size,
+              left: at.x * cell + (cell - size) / 2,
+              top: at.y * cell + (cell - size) / 2,
+            }}
+          />
+        );
+      })}
+    </>
   );
 }
 
@@ -99,7 +178,6 @@ export function CarParkGame({
   save,
   playerLevel,
   reducedMotion,
-  hasPrepCook,
   ads = NO_GAME_ADS,
   onAction,
   onExit,
@@ -109,7 +187,6 @@ export function CarParkGame({
   save: SaveData;
   playerLevel: number;
   reducedMotion: boolean;
-  hasPrepCook: boolean;
   ads?: GameAdsApi;
   onAction: (action: CarParkAction) => { ok: boolean };
   onExit: () => void;
@@ -130,15 +207,24 @@ export function CarParkGame({
   );
   const [bonusTowUsed, setBonusTowUsed] = useState(false);
   const [hintId, setHintId] = useState<string | null>(null);
-  const [bumpId, setBumpId] = useState<string | null>(null);
+  /** The last blocked tap: who drove, into whom, and how many free cells lay between them. */
+  const [bump, setBump] = useState<{ id: string; into: string; gap: number } | null>(null);
   const [showHowto, setShowHowto] = useState(!carParkStateOf(save).howto);
   const [showWhy, setShowWhy] = useState(false);
   /** Vehicles that are driving off the lot right now (they are already gone from the lot itself). */
-  const [leaving, setLeaving] = useState<CarParkVehicle[]>([]);
+  const [leaving, setLeaving] = useState<(CarParkVehicle & { towed?: boolean })[]>([]);
   const [honkId, setHonkId] = useState<string | null>(null);
   const stage = useRef<HTMLElement | null>(null);
-  /** The size of one square cell, fitted into 86 % of the stage width to match the open-road play area. */
-  const [cell, setCell] = useState(0);
+  const screen = useRef<HTMLElement | null>(null);
+  /**
+   * One square cell, whether the lot lies on its side (whichever way shows bigger vehicles; the same puzzle), and how far a vehicle drives until it is off the screen.
+   */
+  const [fit, setFit] = useState({ cell: 0, turned: false, reachX: 0, reachY: 0 });
+  const { cell, turned } = fit;
+  /** The emergency vehicle: out in time (a golden heart, or a lost one back), and whether that golden heart is still there. */
+  const [saved, setSaved] = useState(false);
+  const [gold, setGold] = useState(false);
+  const timers = useRef<number[]>([]);
   const idleTimer = useRef<number | null>(null);
   const sentResult = useRef(false);
   // rewarded offers (ads/gameAds.ts): one "three more honks" a lot; a pass only after two failed tries
@@ -149,17 +235,31 @@ export function CarParkGame({
   onActionRef.current = onAction;
   const canTow = !freeTowUsed || (bonusTowAvailable && !bonusTowUsed);
   const towUsed = freeTowUsed || bonusTowUsed;
+  const outBefore = initial.vehicles.length - lot.vehicles.length;
 
   useEffect(() => {
     onActionRef.current({ kind: "start" });
+    const pending = timers.current;
+    return () => pending.forEach((t) => window.clearTimeout(t));
   }, []);
+  const later = (ms: number, run: () => void) => timers.current.push(window.setTimeout(run, ms));
   useLayoutEffect(() => {
     const el = stage.current;
     if (!el) return;
     const measure = () => {
-      const w = el.clientWidth * 0.86;
+      const w = el.clientWidth * 0.94;
       const h = el.clientHeight;
-      setCell(Math.max(0, Math.floor(Math.min(w / initial.cols, h / initial.rows))));
+      const up = Math.min(w / initial.cols, h / initial.rows);
+      const side = Math.min(w / initial.rows, h / initial.cols);
+      const turned = side > up;
+      const cell = Math.max(0, Math.floor(Math.min(MAX_CELL, turned ? side : up)));
+      const all = screen.current ?? el;
+      setFit({
+        cell,
+        turned,
+        reachX: (all.clientWidth + (turned ? initial.rows : initial.cols) * cell) / 2 + cell,
+        reachY: (all.clientHeight + (turned ? initial.cols : initial.rows) * cell) / 2 + cell * 2,
+      });
     };
     measure();
     const watch = new ResizeObserver(measure);
@@ -181,58 +281,87 @@ export function CarParkGame({
   function touchActivity() {
     setHintId(null);
   }
+  /** A vehicle has gone (driven or towed): was it the emergency vehicle, and early enough? Returns the honks that still count. */
+  function rescued(id: string): number {
+    const sos = initial.emergency;
+    if (!sos || sos.id !== id || saved || outBefore >= sos.within) return honks;
+    setSaved(true);
+    AudioManager.playSfx("carSiren");
+    if (honks > 0) {
+      setHonks(honks - 1);
+      return honks - 1;
+    }
+    setGold(true);
+    return 0;
+  }
   function hitVehicle(id: string) {
     if (phase !== "playing") return;
+    const v = lot.vehicles.find((x) => x.id === id);
+    if (!v) return;
     touchActivity();
     if (towMode && canTow) {
       const next = towVehicle(lot, id);
-      driveOff(id);
+      sendOff({ ...v, towed: true }, LIFT_MS);
       setLot(next);
       if (freeTowUsed) {
         setBonusTowUsed(true);
         onAction({ kind: "adTowSpent" });
       } else setFreeTowUsed(true);
       setTowMode(false);
-      AudioManager.playSfx("delivery");
-      if (isLotCleared(next)) win(honks, true);
+      AudioManager.playSfx("carTow");
+      const misses = rescued(id);
+      if (isLotCleared(next)) win(misses, true, LIFT_MS);
       return;
     }
     if (canLeave(lot, id)) {
       const next = leave(lot, id);
-      driveOff(id);
+      sendOff(v, DRIVE_MS[v.length]!);
       setLot(next);
-      AudioManager.playSfx("sortPlace");
-      if (isLotCleared(next)) win(honks, towUsed);
-    } else {
-      setBumpId(id);
-      setHonkId(id);
-      window.setTimeout(() => setBumpId((v) => (v === id ? null : v)), reducedMotion ? 20 : 320);
-      window.setTimeout(() => setHonkId((v) => (v === id ? null : v)), 650);
-      const next = honks + 1;
-      setHonks(next);
-      AudioManager.playSfx("carHorn");
-      if (next >= 3) {
-        setFails((n) => n + 1);
-        setPhase("failed");
-        AudioManager.playSfx("gameLose");
-        onAction({ kind: "failed", honks: next });
-      }
+      AudioManager.playSfx(v.length === 1 ? "carScoot" : v.length >= 4 ? "carHeavy" : "carDrive");
+      const misses = rescued(id);
+      if (isLotCleared(next)) win(misses, towUsed, DRIVE_MS[v.length]!);
+      return;
+    }
+    const inWay = nearestBlocker(lot, v)!;
+    setBump({ id, into: inWay.id, gap: inWay.gap });
+    setHonkId(id);
+    // the one in the way stays lit for a moment, so the player sees what to move first
+    later(1500, () => setBump((b) => (b?.id === id ? null : b)));
+    later(900, () => setHonkId((h) => (h === id ? null : h)));
+    AudioManager.playSfx("carHorn");
+    AudioManager.playSfx("carBump");
+    if (gold) {
+      setGold(false);
+      return;
+    }
+    const next = honks + 1;
+    setHonks(next);
+    if (next >= CAR_PARK_STRIKES) {
+      setFails((n) => n + 1);
+      setPhase("failed");
+      AudioManager.playSfx("gameLose");
+      onAction({ kind: "failed", honks: next });
     }
   }
-  function driveOff(id: string) {
+  function sendOff(v: CarParkVehicle & { towed?: boolean }, ms: number) {
     if (reducedMotion) return;
-    const v = lot.vehicles.find((x) => x.id === id);
-    if (!v) return;
     setLeaving((old) => [...old, v]);
-    window.setTimeout(() => setLeaving((old) => old.filter((x) => x.id !== id)), 460);
+    later(ms, () => setLeaving((old) => old.filter((x) => x.id !== v.id)));
   }
-  function win(misses: number, towed: boolean) {
+  /** The round counts at once; the card waits until the last vehicle has honked goodbye and is gone. */
+  function win(misses: number, towed: boolean, ms: number) {
     if (sentResult.current) return;
     sentResult.current = true;
     const stars = starsFor(misses, towed);
     onAction({ kind: "finish", honks: misses, towUsed: towed, stars });
-    setPhase("won");
-    AudioManager.playSfx("gameWin");
+    const show = () => {
+      setPhase("won");
+      AudioManager.playSfx("gameWin");
+    };
+    if (reducedMotion) return show();
+    setPhase("cleared");
+    AudioManager.playSfx("carHorn");
+    later(Math.min(ms, 700), show);
   }
   /** The ad's three more honks: the same lot, as it stands. */
   function keepGoing() {
@@ -254,235 +383,255 @@ export function CarParkGame({
     setHintId(null);
     setLeaving([]);
     setHonkId(null);
+    setBump(null);
+    setSaved(false);
+    setGold(false);
   }
   function closeHowto() {
     setShowHowto(false);
     onAction({ kind: "howto" });
   }
-  function autoClear() {
-    onAction({ kind: "auto" });
-    onExit();
-  }
   const hearts = [0, 1, 2].map((n) => n < CAR_PARK_STRIKES - honks);
 
-  // LANDSCAPE (developer 2026-11-20): the wide car park behind the game's own landscape layout (title and patience left, the lot in the middle, the tow right).
   const wide = useLandscape();
+  const mood =
+    honks === 0
+      ? "happy"
+      : honks === 1
+        ? "worried"
+        : honks >= CAR_PARK_STRIKES
+          ? "angry"
+          : "annoyed";
+  const adTow = towAdAvailable && carParkTowAdAvailable(save) && !!onTowAd;
+  const asSeen = (of: CarParkVehicle[]) =>
+    turned ? turnedLot({ ...lot, vehicles: of }).vehicles : of;
+  const sos = initial.emergency;
+  const sosVehicle = sos && initial.vehicles.find((v) => v.id === sos.id);
+  const sosWaits = !!sos && lot.vehicles.some((v) => v.id === sos.id);
+  const sosLeft = sos ? sos.within - outBefore : 0;
+  const sosOn = sosWaits && sosLeft > 0;
+  // LANDSCAPE (developer 2026-11-20, redone 2026-12-27): the neighbour left, the tow right, the lot between them, on its side when that makes the vehicles bigger.
   return (
     <main
-      className="relative flex h-full min-h-0 w-full flex-col overflow-hidden bg-[#46372c] text-[#442716] land:grid land:grid-cols-[1fr_1.5fr_1fr] land:grid-rows-[auto_auto_1fr]"
+      ref={screen}
+      className="cpk"
       data-testid="car-park-game"
+      data-wide={wide ? "" : undefined}
+      data-still={reducedMotion ? "" : undefined}
     >
-      {/* The grey street, never a walled lot (developer 2026-12-26: "use the previous background image itself"): cars drive off on every side. */}
+      {/* An open street, never a walled lot (developer 2026-12-26): cars drive off on every side. */}
       <img
         data-testid="carpark-room"
         src={wide ? landscapeGameArt("car-park") : art("car-park-backdrop")}
         alt=""
         draggable={false}
-        className="absolute inset-0 h-full w-full object-cover"
+        className="cpk-room"
       />
-      <div className="absolute inset-0 bg-gradient-to-b from-[#2e2113]/25 via-transparent to-[#2e2113]/35" />
-      {/* A phone on its side (developer 2026-11-18): the title and the patience on the left, the lot as tall as the screen in the middle, the tow on the right. */}
-      <header className="relative z-10 flex items-center justify-between gap-2 px-3 pt-[max(10px,env(safe-area-inset-top))] land:col-start-1 land:row-start-1 land:px-2 land:pt-2">
-        <div className="rounded-2xl border border-[#e6bd69] bg-[#fff3d8]/95 px-3 py-2 shadow-lg">
-          <div className="text-[10px] font-black uppercase tracking-[.18em] text-[#7a4a1c]">
-            🚗 Car Park
+      <header className="cpk-top">
+        <div className="cpk-hud toon-card">
+          <img src={art(`neighbour-${mood}`)} alt="Neighbour" className="cpk-face" />
+          <div className="cpk-day">{CAR_PARK_THEMES[lot.theme ?? "city"]}</div>
+          <div
+            className="cpk-hearts"
+            data-testid="carpark-honks"
+            role="img"
+            aria-label={`${3 - honks} patience hearts left`}
+          >
+            {hearts.map((full, i) => (
+              <img key={i} src={art(`heart-${full ? "full" : "empty"}`)} alt="" />
+            ))}
+            {gold ? (
+              <img src={art("heart-gold")} alt="" data-gold="" data-testid="carpark-gold" />
+            ) : null}
           </div>
-          <div className="text-sm font-extrabold">Keep the neighbour smiling</div>
+          <div className="cpk-left">
+            <b>{lot.vehicles.length}</b>
+            <span>left</span>
+          </div>
         </div>
-        <button
-          type="button"
-          data-testid="carpark-help"
-          onClick={() => setShowHowto(true)}
-          disabled={phase !== "playing"}
-          aria-label="How to play"
-          className="ml-auto grid h-12 w-12 shrink-0 place-items-center"
-        >
-          <HelpDisc size={44} />
-        </button>
-        <button
-          onClick={() => setPhase(phase === "paused" ? "playing" : "paused")}
-          disabled={phase !== "playing" && phase !== "paused"}
-          aria-label="Pause"
-          className="grid h-12 w-12 shrink-0 place-items-center rounded-full border-2 border-[#e7c379] bg-[#fff3d8] text-xl shadow-lg"
-        >
-          Ⅱ
-        </button>
+        <div className="cpk-discs">
+          <button
+            type="button"
+            data-testid="carpark-help"
+            onClick={() => setShowHowto(true)}
+            disabled={phase !== "playing"}
+            aria-label="How to play"
+            className="cpk-disc h-12 w-12"
+          >
+            <HelpDisc size={42} />
+          </button>
+          <button
+            type="button"
+            onClick={() => setPhase(phase === "paused" ? "playing" : "paused")}
+            disabled={phase !== "playing" && phase !== "paused"}
+            aria-label="Pause"
+            className="cpk-disc h-12 w-12"
+          >
+            <i className="toon-card" />
+          </button>
+        </div>
       </header>
 
-      <div className="relative z-10 mx-auto mt-2 flex w-[86%] items-center justify-between rounded-2xl border border-[#e4c683] bg-[#fff5df]/95 px-2 py-1 shadow-lg land:col-start-1 land:row-start-2 land:mx-2 land:w-auto land:flex-wrap land:gap-y-1">
-        <div className="flex items-center gap-2">
-          <img
-            src={art(
-              `neighbour-${honks === 0 ? "happy" : honks === 1 ? "worried" : honks >= CAR_PARK_STRIKES ? "angry" : "annoyed"}`,
-            )}
-            alt="Neighbour"
-            className="h-10 w-10 rounded-full"
-          />
-          <span className="text-xs font-black">Patience</span>
-        </div>
+      {sosVehicle && (sosOn || saved) ? (
         <div
-          className="flex gap-1"
-          data-testid="carpark-honks"
-          aria-label={`${3 - honks} patience hearts left`}
+          className="cpk-sos toon-card"
+          data-testid="carpark-emergency"
+          data-state={saved ? "saved" : "waiting"}
+          data-left={sosLeft}
+          role="status"
         >
-          {hearts.map((full, i) => (
-            <img key={i} src={art(`heart-${full ? "full" : "empty"}`)} alt="" className="h-7 w-7" />
-          ))}
+          <span className="cpk-sos-pic">
+            <img src={art(`v-${sosVehicle.kind}`)} alt="" draggable={false} />
+          </span>
+          {saved ? (
+            <span>One honk forgiven!</span>
+          ) : (
+            <span>
+              Get the {kindOf(sosVehicle.kind).name} out in the next <b>{sosLeft}</b>
+            </span>
+          )}
+          <img src={art("heart-gold")} alt="for a golden heart" draggable={false} />
         </div>
-        <div className="text-xs font-bold">{lot.vehicles.length} left</div>
-      </div>
+      ) : null}
 
-      <section
-        ref={stage}
-        className="relative z-10 min-h-0 flex-1 overflow-hidden land:col-start-2 land:row-span-3 land:row-start-1"
-        aria-label="Shared car park puzzle"
-      >
+      <section ref={stage} className="cpk-stage" aria-label="Shared car park puzzle">
         {cell > 0 ? (
           <div
             data-testid="carpark-board"
-            className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2"
-            style={{ width: cell * lot.cols, height: cell * lot.rows }}
+            data-turned={turned ? "" : undefined}
+            className="cpk-board"
+            style={
+              {
+                "--cell": `${cell}px`,
+                width: cell * (turned ? lot.rows : lot.cols),
+                height: cell * (turned ? lot.cols : lot.rows),
+              } as CSSProperties
+            }
           >
-            {lot.vehicles.map((v) => {
-              const selected = towMode || hintId === v.id;
+            <Ground lot={turned ? turnedLot(initial) : initial} cell={cell} />
+            {asSeen(lot.vehicles).map((v) => {
+              const bumping = bump?.id === v.id;
+              const hit = bump?.into === v.id;
+              const glow = hit ? "block" : hintId === v.id ? "hint" : towMode ? "tow" : null;
+              const push = bumping ? v.dir * (bump.gap * cell + cell * 0.12) : 0;
+              const from = hit ? asSeen(lot.vehicles).find((x) => x.id === bump.id) : undefined;
               return (
                 <button
                   key={v.id}
-                  aria-label={`${v.neighbor ? "Neighbour" : "Restaurant guest"} ${v.color} ${v.length}-space vehicle, ${canLeave(lot, v.id) ? "can move" : "blocked"}`}
+                  type="button"
+                  data-kind={v.kind}
+                  data-act={bumping ? "bump" : hit ? "hit" : undefined}
+                  aria-label={`${v.neighbor ? "Neighbour's" : "Guest's"} ${kindOf(v.kind).name}, ${canLeave(lot, v.id) ? "can move" : "blocked"}`}
                   onClick={() => hitVehicle(v.id)}
-                  className={`absolute z-10 touch-manipulation ${bumpId === v.id && !reducedMotion ? "animate-[carparkBump_.16s_ease-in-out_2]" : ""}`}
-                  style={{
-                    ...vehicleBox(v, cell),
-                    padding: Math.max(1, Math.round(cell * 0.04)),
-                    ...(selected
-                      ? reducedMotion
-                        ? { filter: "drop-shadow(0 0 8px rgba(255, 229, 143, .9))" }
-                        : { animation: "carparkPulse .9s ease-in-out infinite" }
-                      : {}),
-                  }}
+                  className="cpk-car"
+                  style={
+                    {
+                      ...vehicleBox(v, cell),
+                      "--bx": `${v.axis === "h" ? push : 0}px`,
+                      "--by": `${v.axis === "v" ? push : 0}px`,
+                      "--hx": from?.axis === "h" ? from.dir : 0,
+                      "--hy": from?.axis === "v" ? from.dir : 0,
+                    } as CSSProperties
+                  }
                 >
-                  <Oriented v={v} cell={cell} />
+                  {glow ? <span className="cpk-ring" data-glow={glow} /> : null}
+                  <span className="cpk-body">
+                    <VehicleArt v={v} cell={cell} lit={sosOn} />
+                  </span>
                   {honkId === v.id ? (
-                    <img
-                      src={art("honk")}
-                      alt=""
-                      draggable={false}
-                      className="pointer-events-none absolute left-1/2 top-1/2 z-20 w-[70%] max-w-[64px] -translate-x-1/2 -translate-y-1/2"
-                    />
+                    <img src={art("honk")} alt="" draggable={false} className="cpk-honk" />
                   ) : null}
                 </button>
               );
             })}
-            {leaving.map((v) => (
-              <div
-                key={`leaving-${v.id}`}
-                data-testid="carpark-departing"
-                data-axis={v.axis}
-                data-direction={v.dir}
-                aria-hidden="true"
-                className="pointer-events-none absolute z-0"
-                style={{
-                  ...vehicleBox(v, cell),
-                  padding: Math.max(1, Math.round(cell * 0.04)),
-                  animation: "carparkDrive .44s ease-in forwards",
-                  ["--dx" as string]: `${v.axis === "h" ? v.dir * (lot.cols + 1) * cell : 0}px`,
-                  ["--dy" as string]: `${v.axis === "v" ? v.dir * (lot.rows + 1) * cell : 0}px`,
-                }}
-              >
-                <Oriented v={v} cell={cell} />
+            {asSeen(leaving).map((v, i) => {
+              const towed = leaving[i]!.towed;
+              return (
+                <div
+                  key={`leaving-${v.id}`}
+                  data-testid={towed ? "carpark-towed" : "carpark-departing"}
+                  data-axis={v.axis}
+                  data-direction={v.dir}
+                  aria-hidden="true"
+                  className={`cpk-car ${towed ? "cpk-towed" : "cpk-gone"}`}
+                  style={
+                    {
+                      ...vehicleBox(v, cell),
+                      "--dur": `${DRIVE_MS[v.length]}ms`,
+                      "--up": `${-fit.reachY}px`,
+                      "--dx": `${v.axis === "h" ? v.dir * fit.reachX : 0}px`,
+                      "--dy": `${v.axis === "v" ? v.dir * fit.reachY : 0}px`,
+                    } as CSSProperties
+                  }
+                >
+                  {towed ? <span className="cpk-shade" /> : null}
+                  <span className="cpk-body">
+                    <VehicleArt v={v} cell={cell} />
+                  </span>
+                  {towed ? (
+                    <img src={art("hook")} alt="" draggable={false} className="cpk-hook" />
+                  ) : null}
+                </div>
+              );
+            })}
+            {asSeen(leaving).map((v, i) => {
+              if (leaving[i]!.towed) return null;
+              // the dust stays where the back of the vehicle stood
+              const b = vehicleBox(v, cell);
+              const size = cell * 0.75;
+              const back = v.dir > 0 ? -size * 0.35 : v.length * cell - size * 0.65;
+              const middle = (cell - size) / 2;
+              return (
                 <img
+                  key={`dust-${v.id}`}
                   src={art("puff")}
                   alt=""
                   draggable={false}
-                  className="pointer-events-none absolute"
+                  className="cpk-dust"
                   style={{
-                    left:
-                      v.axis === "h"
-                        ? v.dir > 0
-                          ? -cell * 0.3
-                          : v.length * cell - cell * 0.7
-                        : cell / 2 - cell * 0.35,
-                    top:
-                      v.axis === "v"
-                        ? v.dir > 0
-                          ? -cell * 0.3
-                          : v.length * cell - cell * 0.7
-                        : cell / 2 - cell * 0.35,
-                    width: cell * 0.7,
-                    height: cell * 0.7,
-                    animation: "carparkPuff .38s ease-out forwards",
+                    left: b.left + (v.axis === "h" ? back : middle),
+                    top: b.top + (v.axis === "v" ? back : middle),
                   }}
                 />
-              </div>
-            ))}
-            {hintId && phase === "playing" ? (
-              <div className="pointer-events-none absolute inset-x-0 bottom-1 z-20 text-center">
-                <span className="rounded-full bg-[#fff3d9] px-3 py-1 text-xs font-bold shadow">
-                  🌟 Tap the glowing car
-                </span>
-              </div>
-            ) : null}
+              );
+            })}
           </div>
+        ) : null}
+        {hintId && phase === "playing" ? (
+          <div className="cpk-hint toon-card">Tap the glowing one</div>
         ) : null}
       </section>
 
-      <footer className="relative z-10 mx-3 mb-[max(12px,env(safe-area-inset-bottom))] rounded-2xl border border-[#dfbe7e] bg-[#fff2d7]/95 p-2 shadow-xl land:col-start-3 land:row-span-3 land:row-start-1 land:mx-2 land:mb-2 land:self-end">
-        <div className="flex items-center justify-between gap-2">
-          <button
-            data-testid="carpark-tow"
-            data-ad-rep={
-              !canTow && !towMode && towAdAvailable && carParkTowAdAvailable(save) ? "" : undefined
+      <footer className="cpk-foot">
+        <KButton
+          data-testid="carpark-tow"
+          variant={towMode ? "red" : canTow || !adTow ? "cream" : "gold"}
+          adRep={!canTow && !towMode && adTow}
+          disabled={phase !== "playing" || (!canTow && !adTow)}
+          onClick={async () => {
+            touchActivity();
+            if (canTow) {
+              setTowMode((v) => !v);
+              return;
             }
-            onClick={async () => {
-              touchActivity();
-              if (canTow) {
-                setTowMode((v) => !v);
-                return;
-              }
-              if (towAdAvailable && carParkTowAdAvailable(save) && onTowAd) {
-                const result = await onTowAd();
-                if (result === "ok") {
-                  setBonusTowUsed(false);
-                  setBonusTowAvailable(true);
-                  setTowMode(true);
-                }
-              }
-            }}
-            disabled={
-              phase !== "playing" ||
-              (!canTow && !(towAdAvailable && carParkTowAdAvailable(save) && onTowAd))
+            if (adTow && (await onTowAd!()) === "ok") {
+              setBonusTowUsed(false);
+              setBonusTowAvailable(true);
+              setTowMode(true);
             }
-            className={`min-h-12 rounded-xl border px-3 py-2 text-xs font-black shadow ${towMode ? "border-red-700 bg-red-700 text-white" : "border-[#b67d3c] bg-[#f4d49a]"}`}
-          >
-            <span className="flex items-center gap-1.5">
-              <img src={art("tow-truck")} alt="" className="h-8 w-4 object-contain" />
-              {towMode
-                ? "Choose a vehicle"
-                : canTow
-                  ? `${freeTowUsed ? "Bonus tow" : bonusTowAvailable ? "Tow ×2" : "Tow"} · costs 1★`
-                  : towAdAvailable && carParkTowAdAvailable(save)
-                    ? "Watch for extra tow"
-                    : "Tow used"}
-            </span>
-          </button>
-          <span className="rounded-xl border border-[#c49a61]/50 px-3 py-2 text-xs font-bold">
-            {honks === 0 ? "🌟 Clean run" : `${honks}/3 honks`}
+          }}
+        >
+          <span>
+            <img src={art("tow-truck")} alt="" />
+            {towMode
+              ? "Choose a vehicle"
+              : canTow
+                ? `${freeTowUsed ? "Bonus tow" : bonusTowAvailable ? "Tow ×2" : "Tow"} · costs 1★`
+                : adTow
+                  ? "Watch for extra tow"
+                  : "Tow used"}
           </span>
-        </div>
-        <p className="mt-1 text-center text-[11px] font-semibold text-[#68492d]">
-          Tap a clear vehicle to drive it out · blocked taps honk
-        </p>
-        {phase === "playing" &&
-        hasPrepCook &&
-        playerLevel >= 30 &&
-        carParkDue(save, playerLevel) ? (
-          <button
-            onClick={autoClear}
-            className="mt-1 min-h-12 w-full rounded-xl border border-[#d4b87c] bg-[#fff3dd] px-3 py-2 text-xs font-bold shadow"
-          >
-            👨‍🍳 Prep Cook clears the lot (no stars)
-          </button>
-        ) : null}
+        </KButton>
       </footer>
 
       {showHowto ? (
