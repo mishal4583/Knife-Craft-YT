@@ -285,7 +285,14 @@ export function WoodStepper({
         −
       </button>
       <span className="shop-card__value">
-        <span className="font-display text-[18px] leading-none" data-testid="stepper-value">
+        <span
+          className={cn(
+            "font-display leading-none",
+            // ("0.25", "12.5": a long number stays inside its box on a narrow card)
+            String(value).length > 3 ? "text-[15px]" : "text-[18px]",
+          )}
+          data-testid="stepper-value"
+        >
           {value}
         </span>
         {sub ? (

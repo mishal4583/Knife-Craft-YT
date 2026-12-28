@@ -1,16 +1,13 @@
 import { useState, type ReactNode } from "react";
 import type { SaveData } from "@/game/SaveManager";
 import { cn } from "@/lib/utils";
-import { formatUsd } from "@/game/business/businessCurrency";
+import { formatCost, formatUsd } from "@/game/business/businessCurrency";
 import {
   HISTORY_DAYS,
   dayHistoryOf,
   type BusinessDayRecord,
 } from "@/game/business/businessDayHistory";
 import { Art, PIcon, ProgressCard, ValuePill } from "../progress/ProgressKit";
-
-/** A cost with a minus sign, or plain zero when there was none. */
-const cost = (amount: number) => (amount > 0 ? `−${formatUsd(amount)}` : formatUsd(0));
 
 function Line({ label, value }: { label: string; value: string }) {
   return (
@@ -194,13 +191,15 @@ function DayRow({
             label="Average order"
             value={d.averageOrderValue === null ? "—" : formatUsd(d.averageOrderValue)}
           />
-          <Line label="Ingredients & packaging used" value={cost(d.goodsUsed)} />
-          <Line label="Staff wages" value={cost(d.staffWages)} />
-          <Line label="Repairs" value={cost(d.maintenance)} />
-          <Line label="Supplier fees" value={cost(d.supplierFees)} />
-          <Line label="Inspection fines" value={cost(d.inspectionFines)} />
-          {d.otherOperating ? <Line label="Other costs" value={cost(d.otherOperating)} /> : null}
-          <Line label="Total costs" value={cost(d.totalCosts)} />
+          <Line label="Ingredients & packaging used" value={formatCost(d.goodsUsed)} />
+          <Line label="Staff wages" value={formatCost(d.staffWages)} />
+          <Line label="Repairs" value={formatCost(d.maintenance)} />
+          <Line label="Supplier fees" value={formatCost(d.supplierFees)} />
+          <Line label="Inspection fines" value={formatCost(d.inspectionFines)} />
+          {d.otherOperating ? (
+            <Line label="Other costs" value={formatCost(d.otherOperating)} />
+          ) : null}
+          <Line label="Total costs" value={formatCost(d.totalCosts)} />
           <Line label="Profit" value={formatUsd(d.profit)} />
           <Line label="Waste (spoiled or thrown out)" value={formatUsd(d.waste)} />
           <Line

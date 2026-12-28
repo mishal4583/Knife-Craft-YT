@@ -215,6 +215,8 @@
   overflow-y: auto;
   overscroll-behavior: contain;
   scrollbar-width: none;
+  /* room for the slab under the last row's buttons: this box cuts what stands out of it */
+  padding-bottom: 6px;
 }
 .paige-scroll::-webkit-scrollbar {
   display: none;
@@ -294,7 +296,6 @@
 }
 .paige-nameplate[data-tone="success"] { background: linear-gradient(180deg, #a3c45e, #6a8a3a 55%, #557228); border-color: #3e5a1d; }
 .paige-nameplate[data-tone="warning"] { background: linear-gradient(180deg, #e8865a, #b4552f 55%, #9a4524); border-color: #7a2f15; }
-.paige-nameplate-art { position: absolute; inset: -6px -14px; width: calc(100% + 28px); height: calc(100% + 12px); object-fit: fill; }
 .paige-nameplate-text {
   position: relative;
   font-family: var(--font-display, serif);

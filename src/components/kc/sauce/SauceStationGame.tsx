@@ -937,7 +937,7 @@ function Round({
         </Plaque>
         <Plaque
           testId="sauce-name"
-          className="h-12 min-w-[112px] max-w-[46%] px-2 font-display text-[15px] leading-tight text-ivory"
+          className="h-12 min-w-[112px] max-w-[46%] px-3 font-display text-[15px] leading-tight text-ivory group-data-[tiny=true]/sauce:text-[12.5px]"
         >
           <span aria-hidden>{sauce.icon}</span>
           <span className="truncate">{sauce.name}</span>
@@ -1021,7 +1021,9 @@ function Round({
                     data-testid={`sauce-extra-${x.id}`}
                     className="flex items-center gap-0.5 rounded-full bg-[#f6cfc4] px-1.5 py-0.5 text-[11px] group-data-[tiny=true]/sauce:px-1 group-data-[tiny=true]/sauce:text-[10.5px] font-extrabold text-[#a8321f]"
                   >
-                    <span aria-hidden>{x.icon}</span>
+                    <span aria-hidden className="group-data-[tiny=true]/sauce:hidden">
+                      {x.icon}
+                    </span>
                     <span className="max-w-[52px] truncate group-data-[tiny=true]/sauce:min-w-0 group-data-[tiny=true]/sauce:max-w-none">
                       {x.name}
                     </span>
@@ -1167,7 +1169,7 @@ function Round({
                     />
                   ) : null}
                   {phase === "mix" && volume > 0 && omega < 0.1 && !auto ? (
-                    <span className="pointer-events-none absolute inset-x-0 bottom-1 text-center font-display text-[14px] text-white [text-shadow:0_1px_3px_rgba(0,0,0,.8)]">
+                    <span className="pointer-events-none absolute bottom-0 left-1/2 w-max -translate-x-1/2 rounded-full bg-[#2a170c]/80 px-3 py-0.5 text-center font-display text-[14px] text-ivory">
                       Circle the {toolName} in the {sauce.vessel === "pan" ? "pot" : "bowl"}
                     </span>
                   ) : null}
@@ -1204,7 +1206,7 @@ function Round({
                   aria-pressed={auto}
                   onClick={toggleAuto}
                   className={cn(
-                    "press h-12 min-w-[58px] rounded-2xl border px-2 font-display text-[14px] leading-tight",
+                    "press h-12 w-[62px] shrink-0 rounded-2xl border px-1 font-display text-[14px] leading-tight",
                     hintAt === "whisk" && !reducedMotion && "sauce-hint",
                     auto
                       ? "border-[#2f6b1f] bg-[#cde9b8] text-[#1f4a14]"

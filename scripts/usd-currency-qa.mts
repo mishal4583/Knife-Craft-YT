@@ -27,7 +27,7 @@ const memoryStore = new Map<string, string>();
 import { paidLevelReward } from "../src/game/levels/levelRewards.ts";
 import fs from "node:fs";
 import path from "node:path";
-import { dollars, formatUsd, formatUsdChange } from "../src/game/money.ts";
+import { dollars, formatCost, formatUsd, formatUsdChange } from "../src/game/money.ts";
 import { DEFAULT_SAVE, SaveManager, type SaveData } from "../src/game/SaveManager.ts";
 import { migrateMoneyToUsd, USD_SAVE_VERSION } from "../src/game/economy/usdMigration.ts";
 import { KNIFE_CATALOG } from "../src/game/knives/knifeDefinitions.ts";
@@ -74,7 +74,10 @@ const read = (rel: string) => fs.readFileSync(path.resolve(ROOT, rel), "utf8");
   for (const [cents, want] of cases)
     assert(formatUsd(cents) === want, `A: ${cents} → ${want} (got ${formatUsd(cents)})`);
   assert(
-    formatUsdChange(dollars(223)) === "+$223.00" && formatUsdChange(-dollars(350)) === "−$350.00",
+    formatUsdChange(dollars(223)) === "+$223.00" &&
+      formatUsdChange(-dollars(350)) === "−$350.00" &&
+      formatCost(dollars(37.5)) === "−$37.50" &&
+      formatCost(0) === "$0.00",
     "A2: signed changes read +$223.00 / −$350.00",
   );
   assert(
@@ -225,7 +228,7 @@ const read = (rel: string) => fs.readFileSync(path.resolve(ROOT, rel), "utf8");
     "E: Business prices are used as-is (integer cents)",
   );
   assert(
-    /export \{ formatUsd \} from "\.\.\/money";/.test(
+    /export \{ formatCost, formatUsd \} from "\.\.\/money";/.test(
       read("src/game/business/businessCurrency.ts"),
     ),
     "E2: Business screens use the same single formatter",

@@ -389,7 +389,7 @@ export function RankMedal({ rank, player }: { rank: number; player?: boolean }) 
       className={cn(
         "grid h-8 min-w-9 shrink-0 place-items-center rounded-full border px-2 font-display text-[14.5px] font-black leading-none",
         player
-          ? "border-[#b9800f] bg-[linear-gradient(180deg,#e3a93a,#bd7f14)] text-white"
+          ? "border-[#b9800f] bg-[linear-gradient(180deg,#f3c14f,#dc9c2a)] text-[#40200a]"
           : "pg-pill text-walnut-dark",
       )}
     >

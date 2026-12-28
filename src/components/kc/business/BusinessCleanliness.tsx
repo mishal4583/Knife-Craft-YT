@@ -466,7 +466,7 @@ function AreaCard({
               style={{ width: `${view.meter}%` }}
             />
           </div>
-          <p className="mt-1.5 font-ui text-[11.5px] font-bold tracking-wide text-white/90 drop-shadow">
+          <p className="mt-1.5 font-ui text-[11.5px] font-extrabold tracking-wide text-white [text-shadow:0_1px_2px_#1a0d04,0_0_5px_#1a0d04,0_0_9px_#1a0d04]">
             {view.tasks.length === 0
               ? "✨ READY FOR SERVICE"
               : `${view.tasks.length} ${view.tasks.length === 1 ? "TASK NEEDS" : "TASKS NEED"} ATTENTION`}

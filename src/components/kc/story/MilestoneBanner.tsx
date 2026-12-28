@@ -132,7 +132,7 @@ export function MilestoneBanner({
           </button>
           {/* A long card (Level 16 has a dozen lines) on a short phone (320x568) would run off the screen, so its lines scroll INSIDE the card (RULE: every screen fits 320x568; found
               2026-12-11 by tools/e2e/stories.mjs). Only a short window takes touches here; the close button stays outside this box so it is never clipped. */}
-          <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain no-scrollbar [@media(max-height:720px)]:pointer-events-auto">
+          <div className="min-h-0 flex-1 overflow-y-auto px-2 overscroll-contain no-scrollbar [@media(max-height:720px)]:pointer-events-auto">
             {grand ? (
               <p className="text-[30px] leading-none" aria-hidden>
                 🌟🍽️🌟
@@ -140,7 +140,7 @@ export function MilestoneBanner({
             ) : null}
             <p
               className={cn(
-                "font-ui font-extrabold uppercase tracking-[0.14em] text-gold",
+                "font-ui font-extrabold uppercase tracking-[0.14em] text-caramel",
                 grand ? "mt-2 text-[14.5px]" : "text-[12px]",
               )}
             >

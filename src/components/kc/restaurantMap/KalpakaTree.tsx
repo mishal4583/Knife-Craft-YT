@@ -49,6 +49,14 @@ function Tree({ lit, picture }: { lit: number; picture: "tree" | "tree-map" }) {
  */
 export function KalpakaTree({ state, wide }: { state: KalpakaState; wide: boolean }) {
   const [open, setOpen] = useState(false);
+  // the close view's pictures, once the map itself is in: the tap then opens a painted terrace, not a plain colour
+  useEffect(() => {
+    const id = setTimeout(() => {
+      for (const name of ["tree", wide ? "terrace-wide" : "terrace-tall"])
+        new Image().src = art(name);
+    }, 1500);
+    return () => clearTimeout(id);
+  }, [wide]);
   return (
     <>
       <button

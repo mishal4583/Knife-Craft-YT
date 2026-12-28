@@ -195,7 +195,7 @@ export function CityLeaderboard({ save }: { save: SaveData }) {
                   ) : row.rank <= 3 ? (
                     <Art
                       name={`storefronts/podium-${row.rank}`}
-                      className="h-12 w-14 shrink-0"
+                      className="h-11 w-12 shrink-0 max-[359px]:hidden"
                       fallback={
                         <span className="grid w-9 place-items-center text-[22px]" aria-hidden>
                           {row.rival ? row.rival.emoji : "🧑‍🍳"}
@@ -212,19 +212,19 @@ export function CityLeaderboard({ save }: { save: SaveData }) {
                     </span>
                   )}
                   <span className="min-w-0 flex-1">
-                    <span className="block truncate font-display text-[15px] leading-tight text-walnut-dark">
+                    <span className="line-clamp-2 font-display text-[15px] leading-tight text-walnut-dark">
                       {row.rival ? row.rival.name : restaurantNameOf(save)}
                     </span>
                     <span
                       className={cn(
-                        "block truncate font-ui text-[12px] font-bold leading-tight",
+                        "line-clamp-2 font-ui text-[12px] font-bold leading-tight max-[359px]:line-clamp-3",
                         row.rival ? "text-walnut/90" : "font-hand text-[15px] italic text-caramel",
                       )}
                     >
                       {row.rival ? `${row.rival.cuisine} · ${row.rival.district}` : "That's you"}
                     </span>
                   </span>
-                  <ValuePill className="shrink-0 px-2.5">
+                  <ValuePill className="shrink-0 px-2">
                     <PIcon name="icons-a/star" fallback="⭐" size={16} />
                     {pts(row.reputation)}
                   </ValuePill>

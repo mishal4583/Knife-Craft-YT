@@ -460,7 +460,7 @@
   }
   .rt-buttons {
     grid-template-columns: 1.35fr 1fr;
-    align-items: center;
+    align-items: stretch;
     padding-inline: 14px;
   }
   .rt-later:only-child {
@@ -481,7 +481,7 @@
   font-size: 23px;
 }
 [data-orient="landscape"] .rt-card--sheet .rt-later {
-  min-height: 62px;
+  min-height: 66px;
   font-size: 21px;
 }
 /* a phone on its side: smaller, and three games a line, each number standing on its picture so the words keep the room */

@@ -6,4 +6,4 @@
  * a ~$2.49/lb tomato is 249), which is exactly the wallet's own unit, so
  * Business amounts need no conversion.
  */
-export { formatUsd } from "../money";
+export { formatCost, formatUsd } from "../money";

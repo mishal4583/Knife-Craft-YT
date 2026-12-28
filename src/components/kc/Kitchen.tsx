@@ -944,7 +944,7 @@ export function Kitchen({
           </div>
           <div className="mt-1.5 flex items-center justify-between gap-2 [@media(max-height:620px)]:mt-0.5">
             <div className={`min-w-0 flex-1 ${todayUnlocked ? "" : "opacity-50"}`}>
-              <p className="line-clamp-2 max-[359px]:line-clamp-3 font-display text-[18px] max-[359px]:text-[16px] font-black leading-[1.06] text-[#392013] sm:text-[20px] landx:text-[30px] landx:[@media(max-height:620px)]:text-[22px]">
+              <p className="line-clamp-2 max-[359px]:line-clamp-4 font-display text-[18px] max-[359px]:text-[16px] font-black leading-[1.06] text-[#392013] sm:text-[20px] landx:text-[30px] landx:[@media(max-height:620px)]:text-[22px]">
                 {todayLevel.title}
               </p>
               <p
@@ -970,7 +970,7 @@ export function Kitchen({
                 <p
                   data-testid="comeback-preview"
                   data-kind={comeback.kind}
-                  className="mt-0.5 line-clamp-2 font-ui text-[12px] font-bold leading-snug text-[#8f4d1e] landx:text-[14px] [@media(max-height:700px)]:hidden"
+                  className="mt-0.5 line-clamp-3 font-ui text-[12px] font-bold leading-snug text-[#8f4d1e] landx:text-[14px] [@media(max-height:700px)]:hidden"
                 >
                   {comeback.icon} {comeback.text}
                 </p>

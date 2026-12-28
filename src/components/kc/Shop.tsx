@@ -682,10 +682,7 @@ function ProductCard({ card }: { card: Card }) {
       title={card.name}
       ring={owned ? "owned" : null}
       art={
-        <ShopItemArt
-          icon={card.visual}
-          className={cn(card.locked && "opacity-55 grayscale-[0.35]")}
-        >
+        <ShopItemArt icon={card.visual} className={cn(card.locked && "shop-stage--locked")}>
           <InfoTip label={`About ${card.name}`}>{card.description}</InfoTip>
         </ShopItemArt>
       }

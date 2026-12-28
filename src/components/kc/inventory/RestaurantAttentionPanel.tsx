@@ -118,6 +118,7 @@ export function RestaurantAttentionPanel({
               tone={row.severity}
               badge={row.severity === "urgent" ? "⛔" : "🟠"}
               action={ACTION[row.action.to]}
+              className="h-full"
               label={`${row.text}${row.severity === "urgent" ? " (urgent)" : " (low)"}. ${ACTION[row.action.to]}`}
               onClick={() => openAttentionRow(row, go)}
             >

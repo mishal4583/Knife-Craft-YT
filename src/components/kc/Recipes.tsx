@@ -105,7 +105,7 @@ export function RecipeBook({
 
         {/* Phase 4 (A8): the collection at a glance — how many pages are at each tier. */}
         <div
-          className="toon-well mx-4 mb-3 flex flex-wrap items-center justify-center gap-x-3 gap-y-1 px-3 py-2 font-display text-[14px] text-[var(--toon-ink)]"
+          className="mx-4 mb-3 flex rounded-2xl border-2 border-[#e0c08a] bg-[linear-gradient(180deg,#fffaf0,#fbeecb)] flex-wrap items-center justify-center gap-x-3 gap-y-1 px-3 py-2 font-display text-[14px] text-[var(--toon-ink)]"
           data-testid="signature-summary"
         >
           <span className="w-full text-center font-display text-[14px] uppercase tracking-[0.05em] text-[#8a5a24]">

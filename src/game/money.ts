@@ -63,6 +63,11 @@ export function formatUsdBig(cents: Cents): string {
   return cents < 0 ? `−${text}` : text;
 }
 
+/** A cost line: "−$37.50", and a plain "$0.00" when nothing was spent (never "−$0.00"). */
+export function formatCost(cents: Cents): string {
+  return formatUsd(-cents);
+}
+
 /** A signed change for rewards/ledger lines: "+$223.00", "−$350.00", "$0.00". */
 export function formatUsdChange(cents: Cents): string {
   return cents > 0 ? `+${formatUsd(cents)}` : formatUsd(cents);

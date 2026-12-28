@@ -144,7 +144,7 @@ export function MarketSecondFloor({
                 art={
                   <ShopItemArt
                     icon={<MachineArt id={d.id} fallback={d.icon} />}
-                    className={cn(locked && "opacity-60 grayscale-[0.3]")}
+                    className={cn(locked && "shop-stage--locked")}
                   >
                     <span className="flex items-center gap-1">
                       {o ? <StockPill amount={`Lv ${lvl}`} label="owned" /> : null}

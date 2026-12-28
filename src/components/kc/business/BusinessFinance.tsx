@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import type { SaveData } from "@/game/SaveManager";
 import { InfoTip } from "../common/InfoTip";
 import { cn } from "@/lib/utils";
-import { formatUsd } from "@/game/business/businessCurrency";
+import { formatCost, formatUsd } from "@/game/business/businessCurrency";
 import { lifetimeSummary } from "@/game/business/BusinessFinanceManager";
 import type { DailyPnL } from "@/game/business/BusinessFinanceManager";
 import { PIcon, ProgressCard, ValuePill } from "../progress/ProgressKit";
@@ -100,12 +100,12 @@ export function BusinessFinance({ save }: { save: SaveData }) {
           <Line
             icon={ico("icons-b/box", "📦")}
             label="Ingredients & packaging used"
-            value={`−${formatUsd(dailyAccumulator.cogs)}`}
+            value={formatCost(dailyAccumulator.cogs)}
           />
           <Line
             icon={ico("biz:icons-a/wrench", "🔧")}
             label="Repairs & supplier fees"
-            value={`−${formatUsd(todayRunningCosts)}`}
+            value={formatCost(todayRunningCosts)}
           />
           <Line
             icon={ico("icons-a/bars", "📊")}
@@ -154,7 +154,7 @@ export function BusinessFinance({ save }: { save: SaveData }) {
           <Line
             icon={ico("biz:icons-b/crossed-cutlery", "🍴")}
             label="Costs (ingredients, staff, repairs, fees, fines)"
-            value={`−${formatUsd(lifetime.cumulativeRevenue - lifetime.cumulativeOperatingProfit)}`}
+            value={formatCost(lifetime.cumulativeRevenue - lifetime.cumulativeOperatingProfit)}
           />
           <Line
             icon={ico("icons-a/bars", "📊")}
@@ -177,22 +177,22 @@ export function BusinessFinance({ save }: { save: SaveData }) {
             </summary>
             <Line
               label="Ingredients used (food cost)"
-              value={`−${formatUsd(lifetime.cumulativeCogs)}`}
+              value={formatCost(lifetime.cumulativeCogs)}
             />
             <Line
               label="Revenue after ingredients"
               value={formatUsd(lifetime.cumulativeGrossProfit)}
             />
-            <Line label="Staff pay" value={`−${formatUsd(lifetime.cumulativeLabor)}`} />
+            <Line label="Staff pay" value={formatCost(lifetime.cumulativeLabor)} />
             <Line
               label="Repairs, supplier fees & fines"
-              value={`−${formatUsd(lifetime.cumulativeOperatingCosts)}`}
+              value={formatCost(lifetime.cumulativeOperatingCosts)}
             />
             <Line
               label="Equipment bought"
               value={formatUsd(lifetime.cumulativeCapitalExpenditure)}
             />
-            <Line label="All cash spent" value={`−${formatUsd(lifetime.cumulativeCashExpenses)}`} />
+            <Line label="All cash spent" value={formatCost(lifetime.cumulativeCashExpenses)} />
             <Line
               label="Average per order"
               value={lifetime.orderCount > 0 ? formatUsd(lifetime.averageRevenuePerOrder) : "—"}
@@ -213,7 +213,7 @@ function LastDay({ pnl }: { pnl: DailyPnL }) {
   return (
     <>
       <Line icon={ico("icons-a/coins", "💰")} label="Revenue" value={formatUsd(pnl.revenue)} />
-      <Line icon={ico("icons-b/box", "📦")} label="Costs" value={`−${formatUsd(costs)}`} />
+      <Line icon={ico("icons-b/box", "📦")} label="Costs" value={formatCost(costs)} />
       <Line
         icon={ico("icons-a/bars", "📊")}
         label="Profit"
@@ -225,16 +225,16 @@ function LastDay({ pnl }: { pnl: DailyPnL }) {
           Full day breakdown ▾
         </summary>
         <Line label="Opening cash" value={formatUsd(pnl.openingCash)} />
-        <Line label="Ingredients & packaging used" value={`−${formatUsd(pnl.cogs)}`} />
-        <Line label="Staff pay" value={`−${formatUsd(pnl.staffCost)}`} />
-        <Line label="Repairs" value={`−${formatUsd(pnl.maintenanceCost)}`} />
-        <Line label="Supplier fees" value={`−${formatUsd(pnl.supplierCost)}`} />
-        <Line label="Other" value={`−${formatUsd(pnl.otherOperatingCost)}`} />
-        <Line label="Inspection fines" value={`−${formatUsd(pnl.inspectionFines)}`} />
+        <Line label="Ingredients & packaging used" value={formatCost(pnl.cogs)} />
+        <Line label="Staff pay" value={formatCost(pnl.staffCost)} />
+        <Line label="Repairs" value={formatCost(pnl.maintenanceCost)} />
+        <Line label="Supplier fees" value={formatCost(pnl.supplierCost)} />
+        <Line label="Other" value={formatCost(pnl.otherOperatingCost)} />
+        <Line label="Inspection fines" value={formatCost(pnl.inspectionFines)} />
         <Line label="Spoilage (not cash)" value={formatUsd(pnl.spoilageValue)} />
-        <Line label="Stock bought" value={`−${formatUsd(pnl.inventoryPurchaseCost)}`} />
-        <Line label="Packaging bought" value={`−${formatUsd(pnl.packagingPurchaseCost ?? 0)}`} />
-        <Line label="Equipment bought" value={`−${formatUsd(pnl.capitalExpenditure)}`} />
+        <Line label="Stock bought" value={formatCost(pnl.inventoryPurchaseCost)} />
+        <Line label="Packaging bought" value={formatCost(pnl.packagingPurchaseCost ?? 0)} />
+        <Line label="Equipment bought" value={formatCost(pnl.capitalExpenditure)} />
         <Line label="Net cash change" value={formatUsd(pnl.netCashChange)} strong />
         <Line label="Closing cash" value={formatUsd(pnl.closingCash)} strong />
       </details>
