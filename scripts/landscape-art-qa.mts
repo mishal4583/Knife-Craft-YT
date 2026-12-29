@@ -218,11 +218,10 @@ console.log("\nD. Everything else");
     "D6: the service floor and the served card's room show the stage's wide dining picture in a landscape window",
   );
   assert(
-    // RULE CHANGE (developer 2026-11-23: the landscape oven film arrived, composed from the two Gemini clips): the oven film is no longer a portrait film in the middle of a
-    // painted oven picture; the 16:9 film (oven-bread-wide.*) covers the window and the controls sit over it.
-    /oven-bread-wide\.webm/.test(read("src/components/kc/game/OvenStep.tsx")) &&
-      !/FilmBackdrop/.test(read("src/components/kc/game/OvenStep.tsx")),
-    "D7: the oven film is the full-frame 16:9 film",
+    // RULE CHANGE (developer 2026-12-29, bug document 1): the oven film is gone; the oven is a painted room, its own picture for a wide and for an upright window.
+    /room-oven-\$\{wide \? "wide" : "tall"\}/.test(read("src/components/kc/game/OvenStep.tsx")) &&
+      fs.existsSync(path.join(ROOT, "public/cook/room-oven-wide.webp")),
+    "D7: the oven has its own wide painting in a landscape window",
   );
   assert(
     // RULE CHANGE (developer 2026-11-22: "use this image as the loading screen"): the wide loading screen is the ONE finished picture loading/wide.webp (scripts/make-loading-wide.py)
@@ -241,8 +240,8 @@ console.log("\nD. Everything else");
       [1, 2, 3, 4, 5, 6].every((k) =>
         fs.existsSync(path.join(ROOT, `public/cook/k${k}-wide.webp`)),
       ) &&
-      !fs.readdirSync(path.join(ROOT, "src/assets/video")).some((f) => !/^oven-bread/.test(f)),
-    "D8: the stove has a landscape layout and a wide painted room for each of the six kitchens; the only film left is the oven's bread",
+      !fs.existsSync(path.join(ROOT, "src/assets/video")),
+    "D8: the stove has a landscape layout and a wide painted room for each of the six kitchens; no film is left",
   );
 }
 

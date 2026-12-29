@@ -86,6 +86,8 @@ ING_ATLASES = {
 }
 # Corrected single sprites (the original cell is replaced): the chili is GREEN (the name says so), the chicken is a raw BREAST.
 ING_SINGLES = {"chilli": "ingredient-green-chili.png", "chicken": "ingredient-chicken-breast.png"}
+# (the loaf of bread: make-bread-art.py, 2026-12-29; the sheet's is a round bun)
+NOT_HERE = {"bread"}
 
 
 def clean(cell: Image.Image, lo: int = LO, hi: int = HI) -> Image.Image | None:
@@ -129,7 +131,7 @@ def build_ingredients() -> int:
         for i, iid in enumerate(ids):
             if not iid:
                 continue
-            if iid in ING_SINGLES:
+            if iid in ING_SINGLES or iid in NOT_HERE:
                 continue  # the corrected sprite below replaces this cell
             col, row = i % COLS, i // COLS
             cell = atlas.crop((col * CELL, row * CELL, (col + 1) * CELL, (row + 1) * CELL))
@@ -180,7 +182,7 @@ def build_spoiled() -> int:
         atlas = Image.open(src).convert("RGBA")
         cw, ch = atlas.width // COLS, atlas.height // ROWS
         for i, iid in enumerate(ING_ATLASES[fresh_sheet]):
-            if not iid or iid in SPOILED_SKIP:
+            if not iid or iid in SPOILED_SKIP or iid in NOT_HERE:
                 continue
             col, row = i % COLS, i // COLS
             cell = atlas.crop((col * cw, row * ch, (col + 1) * cw, (row + 1) * ch))

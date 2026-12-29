@@ -27,6 +27,7 @@ import { SupplyBottle } from "./SupplyBottle";
 import { InfoTip } from "@/components/kc/common/InfoTip";
 import { ToonScene } from "@/components/kc/toon/Toon";
 import { closingRows, type ClosingRow } from "@/game/restaurant/closingChores";
+import { restaurantNameOf } from "@/game/restaurant/restaurantName";
 
 /**
  * CLOSING TIME (Unified Restaurant phase 5, behind RESTAURANT_MODE) — after
@@ -89,12 +90,17 @@ export function ClosingTime({
         data-day-light="night"
         style={{
           background:
-            "radial-gradient(circle at 82% 12%,rgba(255,244,214,0.55) 0 22px,transparent 23px),linear-gradient(180deg,rgba(14,22,62,0.86) 0%,rgba(30,24,52,0.72) 55%,rgba(48,30,24,0.62) 100%)",
+            "linear-gradient(180deg,rgba(14,22,62,0.86) 0%,rgba(30,24,52,0.72) 55%,rgba(48,30,24,0.62) 100%)",
         }}
       />
       <div className="anim-up relative m-3 flex max-h-[calc(100%-24px)] w-[calc(100%-24px)] flex-col rounded-[26px] land:max-w-[680px] toon-card">
         <div className="px-3 pt-3">
-          <ToonScene name="closing" className="!aspect-[900/240]" />
+          {/* A real night (bug document 2026-12-29, issue 8): the closed restaurant under the moon, as broad as the card, with the player's own name on its sign. */}
+          <ToonScene name="closing">
+            <span className="toon-closing-sign whitespace-nowrap" data-testid="closing-sign">
+              {restaurantNameOf(save)}
+            </span>
+          </ToonScene>
         </div>
         <div className="px-5 pb-2 pt-4">
           <p className="font-display text-[15px] uppercase tracking-[0.05em] text-walnut/90">

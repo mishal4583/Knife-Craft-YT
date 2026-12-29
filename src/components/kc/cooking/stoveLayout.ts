@@ -11,7 +11,10 @@ export type WareBox = {
   bed: Oval;
   /** The inside of the pan: food is clipped to it. */
   mouth: Oval;
-  /** The flat bottom inside: where oil and sauce run out (its front may be behind the rim). */
+  /**
+   * The lowest place inside, where oil and sauce gather. The pans are seen at a slant, so it lies near the front, and the front rim hides its near edge
+   * (developer 2026-12-29: "it is not in the depth of the pot": it lay in the middle of the opening, that is, up on the back wall).
+   */
   floor: Oval;
 };
 /**
@@ -69,21 +72,24 @@ const ART: Record<WareId, { ratio: number; bed: number[]; mouth: number[]; floor
   grill: { ratio: 460 / 720, bed: [0.5, 0.3, 0.32, 0.22], mouth: [0.5, 0.3, 0.36, 0.27] },
   pan: {
     ratio: 382 / 640,
-    bed: [0.355, 0.57, 0.235, 0.155],
-    mouth: [0.355, 0.51, 0.33, 0.285],
-    floor: [0.355, 0.57, 0.262, 0.195],
+    bed: [0.36, 0.635, 0.215, 0.14],
+    mouth: [0.355, 0.523, 0.33, 0.302],
+    // (the painted bottom: its far edge is the bright line at 0.43, its middle at 0.70)
+    floor: [0.36, 0.7, 0.265, 0.27],
   },
   wok: {
     ratio: 340 / 620,
-    bed: [0.5, 0.41, 0.25, 0.13],
-    mouth: [0.5, 0.355, 0.4, 0.325],
-    floor: [0.5, 0.45, 0.27, 0.19],
+    bed: [0.5, 0.52, 0.225, 0.12],
+    mouth: [0.5, 0.368, 0.395, 0.342],
+    // (a bowl as deep as its outside shows: its lowest point is at 0.87, and oil that stands 0.3 wide reaches this far up)
+    floor: [0.5, 0.695, 0.3, 0.266],
   },
   pot: {
     ratio: 392 / 620,
-    bed: [0.5, 0.445, 0.245, 0.09],
-    mouth: [0.5, 0.3, 0.365, 0.275],
-    floor: [0.5, 0.53, 0.325, 0.215],
+    bed: [0.5, 0.475, 0.24, 0.085],
+    mouth: [0.5, 0.303, 0.365, 0.28],
+    // (the painted bottom's far edge is the bright line at 0.34)
+    floor: [0.5, 0.6, 0.32, 0.255],
   },
   oven: { ratio: 470 / 640, bed: [0.43, 0.6, 0.19, 0.05], mouth: [0.43, 0.52, 0.3, 0.25] },
 };
@@ -231,8 +237,13 @@ export function stoveLayout(
   /** Nothing to cook: the plate is the whole job, so it is big and in the middle. */
   const cold = recipe.wares.length === 0;
   const guide = wide
-    ? { x: W / 2 - Math.min(W - 168, 780) / 2, y: 8, w: Math.min(W - 168, 780), h: 62 }
-    : { x: 10, y: small ? 58 : 66, w: W - 20, h: small ? 64 : 78 };
+    ? {
+        x: W / 2 - Math.min(W - 176, 960) / 2,
+        y: 8,
+        w: Math.min(W - 176, 960),
+        h: H < 480 ? 62 : 80,
+      }
+    : { x: 10, y: small ? 58 : 66, w: W - 20, h: small ? 68 : 86 };
   const top = guide.y + guide.h + 6;
 
   // the wooden counter in front: the plate, the bell and the trays

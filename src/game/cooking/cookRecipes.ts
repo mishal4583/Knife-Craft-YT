@@ -16,6 +16,7 @@ import {
   type WareId,
 } from "./cookLine";
 import { pantryOf } from "./dishPantry";
+import { ovenBreadOf } from "./ovenStep";
 
 export type CookMethod =
   "grill" | "pan" | "wok" | "pot" | "boil" | "fry" | "oven" | "toast" | "cold";
@@ -347,7 +348,7 @@ const CUT_LOOKS: Readonly<Record<string, readonly (readonly [cut: string, look: 
   radish: [["julienne", "radish-sticks"]],
 };
 function asCut(recipeId: string, step: CookStep): CookStep {
-  if (step.kind === "basic") return step;
+  if (step.kind === "basic" || (step.kind === "fresh" && step.base)) return step;
   if (step.food === "onion" && pantryOf(recipeId).on.pot?.[0]?.includes("batter"))
     return { ...step, look: "onion-battered" };
   const cuts = (getCampaignRecipe(recipeId)?.components ?? [])
@@ -367,12 +368,17 @@ function build(id: string, name: string, cut: readonly string[]): CookRecipe {
   const last = (w: WareId) => basics(pantry.on[w]?.[2] ?? [], w, "last");
   const dressing: CookStep[] = pantry.plate.map((b) => ({ kind: "basic", id: b, on: "plate" }));
   const bread = cut.filter((i) => BREADS.has(i));
+  // the slices as they came out of the oven (ovenStep.ts), or as they were cut on a cold board, which is not toasted
+  const baked = method === "toast" ? ovenBreadOf(id) : null;
   const base: CookStep[] = bread.map((b) => ({
     kind: "fresh",
     food: look(b),
     base: true,
+    look: `slice-${baked ?? "fresh"}`,
+    name: baked === "garlic" ? "Garlic bread" : baked ? "Toast" : "Bread",
   }));
-  const food = cut.filter((i) => !BREADS.has(i));
+  // (garlic bread: its garlic is in the butter that was spread on before the baking)
+  const food = cut.filter((i) => !BREADS.has(i) && !(baked === "garlic" && i === "garlic"));
   // (a mango beside a pan-fried fillet is a salsa, not a stew)
   const isCool = (i: string) => FRESH.has(i) || (method === "pan" && i === "mango");
   const cool = food.filter(isCool);

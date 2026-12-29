@@ -73,45 +73,448 @@
   white-space: normal;
   text-wrap: balance;
 }
+/* the strip over the stove: number, picture, words, how far (developer 2026-12-28, their first mock-up) */
 .ck-guide {
   position: absolute;
   z-index: 6;
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-areas: "pic text book" "pic far book";
   align-items: center;
-  justify-content: center;
-  gap: 7px;
-  padding: 6px 14px;
-  border-radius: 20px;
-  text-align: center;
-  pointer-events: none;
+  column-gap: 10px;
+  padding: 5px 10px 6px 8px;
+  border: 0;
+  border-radius: 24px;
+  text-align: left;
+  color: var(--toon-ink);
+  background: linear-gradient(180deg, #fffaf0, #fdf0d8 60%, #fbe4be);
+  box-shadow:
+    inset 0 0 0 1.5px #7a3e0c,
+    inset 0 0 0 4.5px #f3ae1d,
+    inset 0 0 0 6px #7a3e0c,
+    0 5px 0 #8a4a12,
+    0 10px 16px rgb(40 18 4 / 0.4);
+  cursor: pointer;
+}
+.ck-guide:active {
+  translate: 0 2px;
+}
+.ck-num {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background: var(--ck-badge) center / 100% 100% no-repeat;
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: 21px;
+  line-height: 1;
+  color: #fff6dc;
+}
+.ck-guide > .sp {
+  grid-area: pic;
+  height: calc(100% - 4px);
+  animation: ck-pop 0.28s cubic-bezier(0.2, 1.5, 0.4, 1) both;
+}
+/* upright the number sits on the picture's corner */
+.ck-guide > .ck-num {
+  grid-area: pic;
+  place-self: end start;
+  z-index: 1;
+  width: 30px;
+  height: 30px;
+  font-size: 15px;
 }
 .ck-guide-text {
+  grid-area: text;
   font-family: var(--font-display);
-  font-size: 22px;
-  line-height: 1.12;
-  color: var(--toon-ink);
+  font-size: min(21px, 5.2cqw);
+  line-height: 1.08;
+  text-wrap: balance;
+}
+.ck-progress {
+  grid-area: far;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.ck-steps {
+  display: flex;
+  flex: 1 1 auto;
+  gap: 3px;
+  max-width: 260px;
+}
+.ck-dot {
+  flex: 1 1 0;
+  height: 9px;
+  border-radius: 6px;
+  background: #e3c79a;
+  box-shadow: inset 0 0 0 1.5px #7a3e0c;
+}
+.ck-dot-done {
+  background: #4fae35;
+}
+.ck-dot-now {
+  background: #ffc02e;
+}
+.ck-pill {
+  flex: none;
+  padding: 2px 10px 3px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #a8602c, #74390f);
+  font-family: var(--font-display);
+  font-size: 13px;
+  line-height: 1.2;
+  white-space: nowrap;
+  color: #fff6dc;
+}
+.ck-book-icon {
+  grid-area: book;
+  width: 36px;
+  height: 36px;
+  object-fit: contain;
+}
+.ck-leaf {
+  display: none;
 }
 .ck-urgent {
   background: linear-gradient(180deg, #ffd9a0, #ffb45e);
   animation: ck-urge 0.5s ease-in-out infinite alternate;
 }
-.ck-steps {
+/* on its side: one line, as painted in the mock-up */
+.ck-wide .ck-guide {
+  grid-template-columns: auto auto minmax(0, 1fr) auto auto;
+  grid-template-areas: "num pic text far book";
+  column-gap: 14px;
+  padding: 6px 18px 8px 16px;
+  border-radius: 999px;
+}
+.ck-wide .ck-guide > .ck-num {
+  grid-area: num;
+  place-self: center;
+  width: 48px;
+  height: 48px;
+  font-size: 23px;
+}
+.ck-wide .ck-guide > .sp {
+  height: calc(100% + 6px);
+  margin-block: -3px;
+}
+.ck-wide .ck-guide-text {
+  font-size: 25px;
+  text-align: center;
+}
+.ck-wide .ck-progress {
+  gap: 14px;
+  padding-left: 14px;
+  border-left: 2px solid rgb(122 62 12 / 0.28);
+}
+.ck-wide .ck-steps {
+  gap: 5px;
+  max-width: none;
+}
+.ck-wide .ck-dot {
+  flex: 0 0 22px;
+  height: 11px;
+}
+.ck-wide .ck-pill {
+  padding: 5px 14px 6px;
+  font-size: 15px;
+}
+.ck-wide .ck-leaf {
+  display: block;
+  position: absolute;
+  left: -30px;
+  top: 50%;
+  width: 46px;
+  translate: 0 -50%;
+  pointer-events: none;
+}
+.ck-wide .ck-leaf-right {
+  left: auto;
+  right: -30px;
+  scale: -1 1;
+}
+@container (max-width: 1000px) {
+  .ck-wide .ck-guide-text {
+    font-size: 19px;
+  }
+  .ck-wide .ck-progress {
+    flex-direction: column;
+    gap: 4px;
+  }
+  .ck-wide .ck-steps {
+    flex: none;
+    gap: 3px;
+  }
+  .ck-wide .ck-dot {
+    flex-basis: 11px;
+    height: 9px;
+  }
+  .ck-wide .ck-pill {
+    padding: 2px 10px 3px;
+    font-size: 13px;
+  }
+}
+
+@container (max-width: 760px) {
+  .ck-wide .ck-guide {
+    column-gap: 8px;
+    padding: 6px 14px 8px 12px;
+  }
+  .ck-wide .ck-guide > .ck-num {
+    width: 32px;
+    height: 32px;
+    font-size: 18px;
+  }
+  .ck-wide .ck-guide > .sp {
+    height: 48px;
+    margin-block: 0;
+  }
+  .ck-wide .ck-guide-text {
+    font-size: 16.5px;
+  }
+  .ck-wide .ck-progress {
+    padding-left: 8px;
+  }
+  .ck-wide .ck-steps {
+    gap: 2px;
+  }
+  .ck-wide .ck-dot {
+    flex-basis: 7px;
+  }
+  .ck-wide .ck-pill {
+    font-size: 12px;
+  }
+  .ck-wide .ck-book-icon {
+    width: 28px;
+    height: 28px;
+  }
+}
+/* the smallest phones, upright */
+@container (max-width: 359px) {
+  .ck-root:not(.ck-wide) .ck-guide {
+    column-gap: 7px;
+    padding: 4px 8px 5px 7px;
+  }
+  .ck-root:not(.ck-wide) .ck-guide > .sp {
+    height: 52px;
+  }
+  .ck-root:not(.ck-wide) .ck-guide-text {
+    font-size: 15px;
+    line-height: 1.04;
+  }
+  .ck-root:not(.ck-wide) .ck-progress {
+    gap: 6px;
+  }
+  .ck-root:not(.ck-wide) .ck-steps {
+    gap: 2px;
+  }
+  .ck-root:not(.ck-wide) .ck-dot {
+    height: 8px;
+    border-radius: 3px;
+    box-shadow: none;
+  }
+  .ck-root:not(.ck-wide) .ck-pill {
+    padding: 1px 8px 2px;
+    font-size: 11.5px;
+  }
+  .ck-root:not(.ck-wide) .ck-book-icon {
+    width: 30px;
+    height: 30px;
+  }
+}
+
+/* a step as a picture (StepPicture.tsx) */
+.sp {
+  position: relative;
+  display: block;
+  flex: none;
+  height: 60px;
+  aspect-ratio: 100 / 66;
+}
+.sp img {
+  position: absolute;
+  object-fit: contain;
+}
+.sp-vessel {
+  left: 28%;
+  bottom: 0;
+  width: 72%;
+  height: 68%;
+  object-position: 50% 100%;
+}
+.sp-food {
+  left: 0;
+  top: 0;
+  width: 56%;
+  height: 72%;
+  filter: drop-shadow(0 1px 1px rgb(40 18 4 / 0.45));
+}
+.sp:not([data-move="in"]) .sp-vessel {
+  left: 8%;
+  width: 84%;
+  height: 82%;
+}
+.sp .sp-food-inside {
+  left: 30%;
+  top: 27%;
+  width: 40%;
+  height: 34%;
+}
+.sp[data-into="pan"] .sp-food-inside {
+  left: 18%;
+  top: 34%;
+}
+.sp-liquid {
+  left: 39%;
+  top: 37%;
+  width: 50%;
+  height: 24%;
+}
+.sp:not([data-move="in"]) .sp-liquid {
+  left: 21%;
+  top: 25%;
+  width: 58%;
+  height: 28%;
+}
+/* the painted marks: where each lies on the picture (a box of 100 x 66) */
+.sp .sp-mark {
+  left: 47%;
+  top: 1%;
+  width: 31%;
+}
+.sp .sp-mark[data-mark="flip"] {
+  left: 24%;
+  top: 0;
+  width: 44%;
+}
+.sp .sp-mark[data-mark="shake"] {
+  left: 24%;
+  top: 2%;
+  width: 50%;
+}
+.sp .sp-mark[data-mark="stir"] {
+  left: 26%;
+  top: 2%;
+  width: 42%;
+}
+.sp .sp-mark[data-mark="out"],
+.sp .sp-mark[data-mark="bin"] {
+  left: 54%;
+  top: 0;
+  width: 42%;
+}
+.sp .sp-mark[data-mark="ready"],
+.sp .sp-mark[data-mark="burnt"] {
+  left: 4%;
+  top: 2%;
+  width: 26%;
+}
+.sp .sp-mark[data-mark="flame"] {
+  left: 26%;
+  top: auto;
+  bottom: 0;
+  width: 46%;
+}
+.sp .sp-mark[data-mark="boil"] {
+  left: 34%;
+  top: 0;
+  width: 28%;
+}
+.sp .sp-mark[data-mark="steam"] {
+  left: 36%;
+  top: 0;
+  width: 22%;
+  opacity: 0.9;
+}
+.sp .sp-mark[data-mark="timer"] {
+  left: 70%;
+  top: 0;
+  width: 31%;
+}
+
+/* the whole recipe (RecipeCard.tsx; their second mock-up) */
+.ck-book {
+  position: absolute;
+  inset: 0;
+  z-index: 9;
+  display: grid;
+  /* (one row as high as the window: the card scrolls inside itself, never off the screen) */
+  grid-template-rows: minmax(0, 1fr);
+  place-items: center;
+  padding: 62px 12px 14px;
+  background: rgb(38 18 6 / 0.62);
+  animation: ck-fade 0.18s ease both;
+}
+.ck-book-card {
+  --cd-font: 25px;
   display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: min(100%, 440px);
+  max-height: 100%;
+  padding: 46px 16px 18px;
+}
+.ck-book-list {
+  display: grid;
   gap: 6px;
+  min-height: 0;
+  margin: 0;
+  padding: 2px;
+  overflow-y: auto;
+  touch-action: pan-y;
+  list-style: none;
 }
-.ck-dot {
-  width: 20px;
-  height: 9px;
-  border-radius: 6px;
-  background: #d8b57c;
-  border: 2px solid var(--toon-outline);
+.ck-book-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 2px 10px 2px 8px;
+  border-radius: 14px;
+  background: #fffaf0;
+  box-shadow: inset 0 0 0 1.5px #dcb77d;
+  font-family: var(--font-display);
+  font-size: 16px;
+  line-height: 1.1;
+  color: var(--toon-ink);
 }
-.ck-dot-done {
-  background: #67c94a;
+.ck-book-row .sp {
+  height: 48px;
 }
-.ck-dot-now {
-  background: #ffc94a;
+.ck-book-row .ck-num {
+  width: 34px;
+  height: 34px;
+  font-size: 16px;
+}
+.ck-book-tick {
+  flex: none;
+  width: 32px;
+  height: 32px;
+  margin: 0 1px;
+}
+.ck-book-done {
+  background: #e9f3d3;
+  box-shadow: inset 0 0 0 1.5px #9cc06a;
+}
+.ck-book-now {
+  background: linear-gradient(180deg, #ffe9a6, #ffd565);
+  box-shadow: inset 0 0 0 2.5px #d98a12;
+}
+.ck-book-close {
+  flex: none;
+  align-self: center;
+  min-width: 200px;
+}
+.ck-wide .ck-book-card {
+  width: min(100%, 760px);
+}
+.ck-wide .ck-book-list {
+  grid-auto-flow: column;
+  grid-template-rows: repeat(var(--rows), auto);
+  grid-auto-columns: minmax(0, 1fr);
 }
 .ck-tray {
   position: absolute;
@@ -285,6 +688,37 @@
   text-align: center;
   color: var(--toon-ink);
 }
+/* the card in a short window: the ribbon a little smaller, the rows closer */
+@container (max-height: 600px) {
+  .ck-book {
+    padding-top: 50px;
+  }
+  .ck-book-card {
+    --cd-w: 220px;
+    --cd-font: 21px;
+    gap: 7px;
+    padding: 36px 14px 14px;
+  }
+  .ck-book-list {
+    gap: 4px;
+  }
+}
+@container (max-height: 460px) {
+  .ck-book {
+    padding: 44px 12px 10px;
+  }
+  .ck-book-row {
+    font-size: 14.5px;
+  }
+  .ck-book-row .sp {
+    height: 33px;
+  }
+  .ck-book-row .ck-num,
+  .ck-book-tick {
+    width: 26px;
+    height: 26px;
+  }
+}
 /* a short window: the names stay on one line and leave the pictures their room */
 @container (max-height: 460px) {
   .ck-name {
@@ -293,12 +727,13 @@
     margin-top: -5px;
   }
 }
-.ck-wide .ck-guide {
-  flex-direction: row;
-  gap: 18px;
-}
 .ck-wide ~ .ck-title {
   display: none;
+}
+@keyframes ck-pop {
+  from {
+    transform: scale(0.7);
+  }
 }
 @keyframes ck-urge {
   to {

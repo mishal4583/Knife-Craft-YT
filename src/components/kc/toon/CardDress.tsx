@@ -26,6 +26,7 @@ export function DressRibbon({
   tone,
   stars,
   shine,
+  picture,
   children,
 }: {
   tone: "green" | "orange" | "gold";
@@ -33,6 +34,8 @@ export function DressRibbon({
   stars?: boolean;
   /** Shine marks over the ribbon's shoulders. */
   shine?: boolean;
+  /** Another ribbon's picture, of the same shape (the recipe card's red one). */
+  picture?: string;
   children: ReactNode;
 }) {
   return (
@@ -46,7 +49,17 @@ export function DressRibbon({
         </>
       ) : null}
       <h2 className="cd-ribbon">
-        <Dress art={`ribbon-${tone}`} className="cd-ribbon-img" />
+        {picture ? (
+          <img
+            src={picture}
+            alt=""
+            aria-hidden="true"
+            draggable={false}
+            className="cd-ribbon-img"
+          />
+        ) : (
+          <Dress art={`ribbon-${tone}`} className="cd-ribbon-img" />
+        )}
         <span className="cd-ribbon-text">
           {stars ? (
             <img src={toonArt("star-gold")} alt="" aria-hidden="true" className="cd-star" />

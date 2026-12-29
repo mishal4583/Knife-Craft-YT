@@ -225,6 +225,10 @@ function reportHealth(yt: YtGame): void {
   window.addEventListener("unhandledrejection", () => send("logWarning"));
 }
 
+/** Inside YouTube Playables (not a plain browser tab). */
+export const inPlayables = (): boolean =>
+  (window as unknown as { ytgame?: YtGame }).ytgame?.IN_PLAYABLES_ENV === true;
+
 /** Called first thing at boot (main.tsx): installs the adapter inside Playables, does nothing anywhere else. */
 export function installYouTubeBridge(): void {
   if (typeof window === "undefined" || window.bridge) return;

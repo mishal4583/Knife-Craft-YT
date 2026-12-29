@@ -44,10 +44,24 @@ SCENES = {
     "s2-recipe-header": ("recipe-wide", (1200, 420), 76), "s2-recipe-header-tall": ("recipe-tall", (900, 533), 76),
     "s4-pass-header": ("pass-wide", (1200, 420), 76), "s4-pass-header-tall": ("pass-tall", (900, 533), 76),
     "s6-supply-header": ("supply-wide", (1200, 420), 76), "s6-supply-header-tall": ("supply-tall", (900, 533), 76),
-    "s5-closing-scene": ("closing-tall", (720, 1280), 72), "s5-closing-scene-wide": ("closing-wide", (1600, 900), 72),
+    # the closing scene (s5: a sunset with the lights on) is replaced by a real night picture, one broad band of it for every window: closing_night() (bug document 2026-12-29, issue 8)
     # s7-carpark-lot is not used: the developer kept the earlier street picture (2026-12-26)
 }
 problems = []
+
+
+def closing_night():
+    """Closing time at night (`Bug Fix Assets/closing-night.png`): the broad band from the moon to the flowers. Only this: py -3 scripts/make-toon-art.py closing"""
+    im = Image.open(os.path.join("Bug Fix Assets", "closing-night.png")).convert("RGB").crop((0, 80, 2048, 800))
+    for name, w in (("closing-tall", 1000), ("closing-wide", 1600)):
+        p = os.path.join(SCN, name + ".webp")
+        im.resize((w, round(w * 720 / 2048)), Image.LANCZOS).save(p, "WEBP", quality=82, method=6)
+        print(f"scene {name:14s} {w} {os.path.getsize(p)//1024} KB")
+
+
+closing_night()
+if sys.argv[1:] == ["closing"]:
+    sys.exit()
 
 
 def cut(sheet, names, size):

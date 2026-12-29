@@ -544,8 +544,26 @@ html.kc-reduced-motion button.toon-tile {
     display: none;
   }
 }
+/* closing time: one broad night picture (2048 x 720), always as wide as the card and seen from its top; the name is written on the painted sign, so its place follows the width only */
+.toon-scene[data-scene="closing"] {
+  container-type: inline-size;
+  aspect-ratio: 2048 / 720;
+  max-height: 212px;
+  background: #0b1a55;
+}
 .toon-scene[data-scene="closing"] .toon-scene-img {
-  object-position: center 30%;
+  object-position: center top;
+}
+.toon-closing-sign {
+  position: absolute;
+  left: 69.9%;
+  top: 5.6cqw;
+  width: 33cqw;
+  transform: translate(-50%, -50%) rotate(-1.2deg);
+  font-family: var(--font-display);
+  font-size: clamp(11px, 3.9cqw, 26px);
+  line-height: 1;
+  color: #5a2c12;
 }
 .toon-scene[data-scene="trophy"] .toon-scene-img,
 .toon-scene[data-scene="recipe"] .toon-scene-img {

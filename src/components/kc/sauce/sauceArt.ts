@@ -1,4 +1,5 @@
-import { useEffect, useState, type CSSProperties } from "react";
+import { type CSSProperties, useLayoutEffect, useState } from "react";
+import { curtainFor } from "../common/sceneCurtain";
 import { SHEETS } from "./sauceSheets";
 
 /**
@@ -9,6 +10,7 @@ import { SHEETS } from "./sauceSheets";
 export const sauceUrl = (name: string) => `${import.meta.env.BASE_URL}business/sauce/${name}.webp`;
 
 const probed = new Map<string, boolean>();
+const SCENE = /backdrop|^crate-|^table$|^sink|^shelf-wood$/;
 
 /**
  * Starts fetching art files before a screen needs them (developer 2026-12-07: "the bottle is loading late"): the bottling pictures (bottles, caps, belt, jug) used to be asked for only when
@@ -32,7 +34,7 @@ export function preloadPicture(url: string): void {
 /** Whether an art file exists (one tiny probe per file, remembered). */
 export function useSauceArt(name: string): boolean {
   const [ok, setOk] = useState<boolean>(probed.get(name) ?? false);
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (probed.has(name)) {
       setOk(probed.get(name)!);
       return;
@@ -48,6 +50,8 @@ export function useSauceArt(name: string): boolean {
       if (alive) setOk(false);
     };
     img.src = sauceUrl(name);
+    // the room of the game (not a small mark that comes later): nothing is seen before it is there
+    if (SCENE.test(name)) curtainFor([img]);
     // already in the browser's memory: ready in this very render (no stand-in flash)
     if (img.complete && img.naturalWidth > 0) {
       probed.set(name, true);

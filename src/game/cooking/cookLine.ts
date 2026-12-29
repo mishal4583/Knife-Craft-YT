@@ -98,8 +98,8 @@ const FOODS = {
   mango: { name: "Mango", cookMs: 4200, goldenMs: 6000, overMs: 5000 },
   // never on the heat: these go on the plate as they are
   springonion: fresh("Spring onion"),
-  bread: fresh("Toast"),
-  baguette: fresh("Toast"),
+  bread: fresh("Bread"),
+  baguette: fresh("Baguette"),
   sashimi: fresh("Salmon"),
   "sashimi-cube": fresh("Salmon"),
   butter: fresh("Butter"),
@@ -134,10 +134,10 @@ type Basic = { name: string; add: string; dress: string };
 export const BASICS: Readonly<Record<BasicId, Basic>> = {
   oil: { name: "Oil", add: "Pour oil …", dress: "A drizzle of oil over it" },
   salt: { name: "Salt", add: "A pinch of salt …", dress: "A pinch of salt over it" },
-  soy: { name: "Soy sauce", add: "Now the soy sauce", dress: "A little soy sauce over it" },
+  soy: { name: "Soy sauce", add: "Add the soy sauce", dress: "A little soy sauce over it" },
   water: { name: "Water", add: "Fill the pot with water", dress: "" },
   stock: { name: "Stock", add: "Pour in the stock", dress: "" },
-  spice: { name: "Spice", add: "Now the spice …", dress: "" },
+  spice: { name: "Spice", add: "A spoon of spice …", dress: "" },
   // (butter that is bought and cut is an ingredient; this is the cook's own)
   butter: { name: "Pan butter", add: "Melt some butter …", dress: "A little butter on top" },
   pepper: { name: "Black pepper", add: "Black pepper …", dress: "Black pepper over it" },
@@ -152,10 +152,10 @@ export const BASICS: Readonly<Record<BasicId, Basic>> = {
     dress: "A few drops of sesame oil",
   },
   sesame: { name: "Sesame", add: "Sesame seeds …", dress: "Sesame seeds on top" },
-  oyster: { name: "Oyster sauce", add: "Now the oyster sauce", dress: "" },
+  oyster: { name: "Oyster sauce", add: "Add the oyster sauce", dress: "" },
   fishsauce: {
     name: "Fish sauce",
-    add: "Now the fish sauce",
+    add: "Add the fish sauce",
     dress: "A little fish sauce over it",
   },
   thyme: { name: "Thyme", add: "A little thyme …", dress: "Thyme on top" },
@@ -196,8 +196,10 @@ export type CookStep =
       after?: { food: CookFoodId; ms: number };
       look?: string;
     }
-  /** Goes on the plate as it is, last; a `base` (the toast) goes on it first, before anything else. */
-  | { kind: "fresh"; food: CookFoodId; base?: true; look?: string };
+  /** Goes on the plate as it is, last; a `base` (the slices of bread) goes on it first, before anything else. `name`: what those are (toast only when they were toasted). */
+  | { kind: "fresh"; food: CookFoodId; base?: true; look?: string; name?: string };
+export const foodName = (step: Exclude<CookStep, { kind: "basic" }>): string =>
+  (step.kind === "fresh" && step.name) || COOK_FOODS[step.food].name;
 /** The picture of a step's food as the player cut it (public/cook/<name>.webp): "garlic-minced", or the food's own. Looks only: no rule reads it. */
 export const pictureOf = (step: Exclude<CookStep, { kind: "basic" }>): string =>
   step.look ?? step.food;
@@ -406,7 +408,11 @@ const FIRST: Partial<Record<BasicId, string>> = {
   water: "Fill the pot with water first",
   batter: "Into the batter first",
 };
-const BASE_FIRST = "Lay the toast on the plate first";
+/** "Lay the toast on the plate" (never "toast" for bread that was not toasted). */
+const layBase = (recipe: CookRecipe, at: number): string => {
+  const s = recipe.steps[at];
+  return `Lay the ${s && s.kind !== "basic" ? foodName(s).toLowerCase() : "bread"} on the plate`;
+};
 const heating = (recipe: CookRecipe, w: WareId) =>
   boils(recipe, w)
     ? "the water is not boiling yet"
@@ -468,7 +474,8 @@ function actStep(recipe: CookRecipe, state: CookState, at: number): CookMove {
   if (s.kind === "fresh") {
     if ((state.left[at] ?? 0) <= 0) return { state, events: [] };
     const cooking = recipe.steps.some((x, i) => x.kind === "food" && (state.left[i] ?? 0) > 0);
-    if (!s.base && baseStep(recipe, state) >= 0) return hint(state, BASE_FIRST);
+    const base = baseStep(recipe, state);
+    if (!s.base && base >= 0) return hint(state, `${layBase(recipe, base)} first`);
     if (!s.base && (cooking || state.hot.length > 0))
       return hint(state, "Fresh things go on top, last");
     return {
@@ -557,8 +564,9 @@ function actItem(recipe: CookRecipe, state: CookState, id: number): CookMove {
   if (!item || item.on !== "grill") return { state, events: [] };
   if (isBurnt(item)) return toBin(state, item);
   const down = downPhase(item);
-  if (cookedThrough(item) && down !== "raw" && baseStep(recipe, state) >= 0)
-    return hint(state, BASE_FIRST);
+  const base = baseStep(recipe, state);
+  if (cookedThrough(item) && down !== "raw" && base >= 0)
+    return hint(state, `${layBase(recipe, base)} first`);
   if (cookedThrough(item) && down !== "raw")
     return {
       state: {
@@ -616,7 +624,8 @@ function actPlate(recipe: CookRecipe, state: CookState): CookMove {
     if (inPan.length) return hint(state, "Something is still missing in the pan");
     return hint(state, state.hot.length ? "Tap the food when it is golden" : "Cook the food first");
   }
-  if (baseStep(recipe, state) >= 0) return hint(state, BASE_FIRST);
+  const base = baseStep(recipe, state);
+  if (base >= 0) return hint(state, `${layBase(recipe, base)} first`);
   const items = state.hot.filter((h) => h.on === ware);
   return {
     state: {
@@ -762,7 +771,7 @@ export function guideOf(recipe: CookRecipe, state: CookState): Guide {
   const base = baseStep(recipe, state);
   if (base >= 0)
     return {
-      text: "Lay the toast on the plate",
+      text: layBase(recipe, base),
       target: { kind: "step", step: base },
       action: { kind: "step", step: base },
     };
@@ -848,8 +857,8 @@ export function guideOf(recipe: CookRecipe, state: CookState): Guide {
       )
         return {
           text: state.plate.length
-            ? `${COOK_FOODS[s.food].name} on top`
-            : `${COOK_FOODS[s.food].name} on the plate`,
+            ? `Put the ${nameOf(s.food)} on top`
+            : `Put the ${nameOf(s.food)} on the plate`,
           ...step,
         };
       continue;
@@ -869,7 +878,7 @@ export function guideOf(recipe: CookRecipe, state: CookState): Guide {
       );
       if (due) continue;
       if (first && first.heat[0] < ms) {
-        waiting ??= `Let the ${nameOf(food)} sizzle first…`;
+        waiting ??= `Let the ${nameOf(food)} ${isWet(recipe, state, s.on) ? "cook" : "sizzle"} first…`;
         continue;
       }
     }
@@ -877,7 +886,9 @@ export function guideOf(recipe: CookRecipe, state: CookState): Guide {
       text:
         s.on === "grill"
           ? `Lay the ${nameOf(s.food)} on the grill`
-          : `${COOK_FOODS[s.food].name} ${s.on === "oven" ? "on" : "into"} the ${WORD[s.on]}`,
+          : s.on === "oven"
+            ? `Lay the ${nameOf(s.food)} on the ${WORD[s.on]}`
+            : `Add the ${nameOf(s.food)} to the ${WORD[s.on]}`,
       ...step,
     };
   }

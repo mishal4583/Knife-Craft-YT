@@ -1,4 +1,5 @@
-"""
+"""NOT USED SINCE 2026-12-29: the oven is painted now (OvenStep.tsx, scripts/make-bread-art.py); running this makes a film nothing plays.
+
 Builds BOTH oven films (src/assets/video/oven-bread.* for an upright phone, oven-bread-wide.* for a landscape window) from the developer's CARTOON clip
 (developer 2026-12-24: "the players said the previous video looked very realistic and not suitable for a game"). It replaces the realistic films of make-oven-bread-video.py and
 make-oven-bread-wide-video.py: do not run those two again.

@@ -69,13 +69,14 @@
   }
 }
 
-/* on the map: left of the entrance, behind the name board and clear of the Cleaner's button; on the wide plan right of it (the map's own labels lie over the left corner) */
+/* on the map: planted in the courtyard, in its left corner (developer 2026-12-29: "place the tree properly on the ground, move the broom to the right side and use that space also"); on the
+   wide plan right of the entrance (the map's own labels lie over the left corner). The bed is wider and lower than the tree's frame, so it hangs over the frame's edges. */
 .kalp-spot {
   position: absolute;
   z-index: 13;
-  left: 4.5%;
-  bottom: max(10.5%, 74px);
-  width: 25%;
+  left: 3.8%;
+  bottom: 3%;
+  width: 30%;
   min-width: 56px;
   padding: 0;
   border-radius: 20px;
@@ -84,10 +85,20 @@
 }
 .kalp-spot[data-wide="1"] {
   left: 71%;
-  bottom: 0.6%;
-  width: 12%;
+  bottom: 2%;
+  width: 13%;
 }
-.kalp-spot::before,
+.kalp-spot:focus-visible {
+  outline: 3px solid #ffd878;
+}
+.kalp-bed {
+  position: absolute;
+  left: -10.5%;
+  top: 52.4%;
+  width: 112%;
+  max-width: none;
+  height: auto;
+}
 .kalp-stage::before {
   content: "";
   position: absolute;

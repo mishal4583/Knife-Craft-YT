@@ -86,8 +86,18 @@ function glint(ctx: Ctx, x: number, y: number, rx: number, ry: number, a: number
   ctx.restore();
 }
 
+/** Two paintings of one liquid, cold and hot: the one runs into the other as it warms up (0-1). */
+export type Looks = {
+  cold?: HTMLImageElement | undefined;
+  hot?: HTMLImageElement | undefined;
+  /** Butter's foam, over whatever is in the pan already. */
+  foam?: HTMLImageElement | undefined;
+};
+
 export type Surface = {
   picture: HTMLImageElement | undefined;
+  /** Clear liquids (water, frying oil): only the light on them is painted, and the liquid shows through. */
+  looks?: Looks;
   liquid: Liquid;
   /** The inside of the pot at its rim, and how full it is (0-1). */
   mouth: Oval;
@@ -103,6 +113,35 @@ export type Surface = {
   /** Not in a pot: exactly this round (the soup on the plate). */
   at?: Oval;
 };
+
+/** The window on clear oil: clean curved strokes that follow its far edge, thin at both ends; they slide a little as it heats. */
+function windowLight(
+  ctx: Ctx,
+  o: Oval,
+  k: number,
+  a: number,
+  t: number,
+  heat: number,
+  calm: boolean,
+) {
+  for (const [from, to, r, wide, light] of [
+    [-2.62, -1.86, 0.8, 0.075, 0.8],
+    [-1.74, -1.6, 0.8, 0.055, 0.6],
+    [-0.98, -0.6, 0.78, 0.05, 0.5],
+  ] as const) {
+    const slide = calm ? 0 : Math.sin(t / (2600 - 1200 * heat) + from) * (0.03 + 0.05 * heat);
+    ctx.beginPath();
+    for (let n = 0; n <= 32; n++) {
+      const side = n <= 16 ? n / 16 : (32 - n) / 16;
+      const at = from + slide + (to - from) * side;
+      const q = k * (r + (n <= 16 ? 0.5 : -0.5) * wide * Math.sin(side * Math.PI) ** 0.7);
+      ctx.lineTo(o.cx + Math.cos(at) * o.rx * q, o.cy + Math.sin(at) * o.ry * q);
+    }
+    ctx.closePath();
+    ctx.fillStyle = `rgba(255,252,232,${light * a})`;
+    ctx.fill();
+  }
+}
 
 /** The liquid in a pot. The pot's mouth must be the clip already: it is what hides the near edge. */
 export function drawSurface(ctx: Ctx, s: Surface) {
@@ -127,6 +166,37 @@ export function drawSurface(ctx: Ctx, s: Surface) {
   ctx.globalAlpha = seen;
   ctx.fillStyle = depth;
   ctx.fillRect(o.cx - o.rx, o.cy - o.ry, o.rx * 2, o.ry * 2);
+  // frying oil is the same clear gold as a spoon of oil: calm while it is cold, and the painted froth only plays on it once it is hot
+  const gold = s.liquid === "oil";
+  if (gold) {
+    const deep = ctx.createRadialGradient(0, 0.15, 0.1, 0, 0, 1.05);
+    deep.addColorStop(0, "rgba(204,118,6,.62)");
+    deep.addColorStop(0.6, "rgba(224,146,14,.5)");
+    deep.addColorStop(1, "rgba(250,190,52,.4)");
+    ctx.save();
+    ctx.translate(o.cx, o.cy);
+    ctx.scale(o.rx, o.ry);
+    ctx.fillStyle = deep;
+    ctx.fillRect(-1, -1, 2, 2);
+    ctx.restore();
+  }
+  if (s.looks) {
+    const { cold, hot } = s.looks;
+    const fry = clamp((s.heat - 0.35) / 0.6);
+    for (const [im, show] of [
+      [cold, (hot ? 1 - fry : 1) * (gold ? 0.14 : 1)],
+      [hot, fry * (gold ? 0.42 : 1)],
+    ] as const) {
+      if (!im || show <= 0) continue;
+      ctx.save();
+      ctx.globalAlpha = seen * show;
+      ctx.translate(o.cx, o.cy);
+      ctx.scale(o.rx, o.ry);
+      if (!s.calm) ctx.rotate(Math.sin(s.t / 1900) * 0.05 * s.heat + s.stir);
+      ctx.drawImage(im, -1, -1, 2, 2);
+      ctx.restore();
+    }
+  }
   if (s.picture) {
     // the painting (it is painted on the boil: a thin liquid shows it only as it heats up), turned in its own plane by the heat and the spoon
     const show = thick ? 1 : 0.16 + 0.74 * s.heat;
@@ -140,7 +210,7 @@ export function drawSurface(ctx: Ctx, s: Surface) {
     ctx.restore();
   }
   // the light of the room on it
-  ctx.globalAlpha = seen;
+  ctx.globalAlpha = s.looks ? 0 : seen; // (it is in the painting)
   for (const [u, v, w, h, a] of [
     [-0.5, -0.36, 0.3, 0.09, 0.42],
     [0.34, -0.5, 0.26, 0.07, 0.26],
@@ -156,6 +226,8 @@ export function drawSurface(ctx: Ctx, s: Surface) {
       thick ? a * 0.5 : a,
     );
   }
+  ctx.globalAlpha = seen;
+  if (gold) windowLight(ctx, o, 1, 0.9, s.t, s.heat, s.calm);
   // on the boil: bubbles rise, swell and burst
   if (s.heat > 0.55 && !s.calm) {
     const strong = (s.heat - 0.55) / 0.45;
@@ -291,7 +363,7 @@ export function drawSwirl(
 
 /** What lies on the bottom of a pan: its colour, how solid it is, and how much of the bottom it covers. */
 const FILMS: Partial<Record<BasicId, { c: Rgb; solid: number; size: number }>> = {
-  oil: { c: [214, 148, 22], solid: 0.44, size: 0.96 },
+  oil: { c: [214, 148, 22], solid: 0.33, size: 0.96 },
   butter: { c: [246, 200, 92], solid: 0.62, size: 0.84 },
   sesameoil: { c: [168, 86, 22], solid: 0.6, size: 0.9 },
   soy: { c: [78, 36, 14], solid: 0.8, size: 0.94 },
@@ -348,7 +420,11 @@ function puddle(ctx: Ctx, o: Oval, k: number, sway: number) {
   ctx.closePath();
 }
 
-/** Oil, melted butter or sauce on the bottom of a pan (`floor`): a clear glossy puddle, darker at its edge, that shimmers and spits little bubbles once it is hot. */
+/**
+ * Oil, melted butter or sauce on the bottom of a pan (`floor`; the front rim hides its near edge). Oil is a POOL of clear gold: the pan shows through it, it is deepest and darkest in the
+ * middle, it has the thin bright edge a liquid has where it meets the metal, the lit kitchen lies on it, and it shimmers once it is hot. (Two versions of 2026-12-29 were wrong: a yellow
+ * disc of boiling oil, then loose streaks of light with no body and no edge, which "just float around".) A sauce covers the pan.
+ */
 export function drawFilm(
   ctx: Ctx,
   floor: Oval,
@@ -356,82 +432,131 @@ export function drawFilm(
   t: number,
   heat: number,
   calm: boolean,
-  picture?: HTMLImageElement,
+  looks: Looks = {},
 ) {
-  const { c, solid, size } = film;
+  const { c, solid } = film;
   const sway = calm ? 0 : Math.sin(t / 1300) * 0.35 * heat;
+  /** 0 clear oil, 1 a sauce that covers. */
+  const covers = clamp((solid - 0.5) / 0.4);
+  const clear = 1 - covers;
+  const size = film.size;
   const milky = solid > 0.9;
   ctx.save();
-  // its edge stands up a little and throws a shade on the pan
-  puddle(ctx, { ...floor, cy: floor.cy + floor.ry * 0.035 }, size * 1.015, sway);
-  ctx.fillStyle = "rgba(14,7,2,.34)";
-  ctx.fill();
+  if (clear > 0) {
+    // the metal is darker where the pool meets it
+    ctx.lineWidth = floor.rx * 0.045;
+    ctx.strokeStyle = `rgba(22,10,0,${0.34 * clear})`;
+    puddle(ctx, floor, size * 1.012, sway);
+    ctx.stroke();
+  }
   puddle(ctx, floor, size, sway);
-  ctx.save();
   ctx.clip();
-  const g = ctx.createRadialGradient(-0.12, -0.22, 0.05, 0, 0, 1.08);
-  g.addColorStop(0, css(c, solid, milky ? 4 : 34));
-  g.addColorStop(0.72, css(c, solid, 6));
-  g.addColorStop(1, css(c, Math.min(1, solid + 0.22), -34));
   ctx.save();
   ctx.translate(floor.cx, floor.cy);
   ctx.scale(floor.rx * size, floor.ry * size);
-  ctx.fillStyle = g;
-  ctx.fillRect(-1.2, -1.2, 2.4, 2.4);
-  if (picture) {
-    ctx.globalAlpha = 0.62 + 0.28 * heat;
-    ctx.rotate(sway * 0.2);
-    ctx.drawImage(picture, -1.25, -1.25, 2.5, 2.5);
+  if (clear > 0) {
+    // clear gold: thin at the edge, deep in the middle, and the pan is seen through it
+    // (first the metal under it turns warm: gold over grey iron looks green)
+    ctx.save();
+    ctx.globalCompositeOperation = "multiply";
+    ctx.fillStyle = `rgba(255,176,84,${0.85 * clear})`;
+    ctx.fillRect(-1.1, -1.1, 2.2, 2.2);
+    ctx.restore();
+    const deep = ctx.createRadialGradient(0, 0.1, 0.1, 0, 0, 1.05);
+    deep.addColorStop(0, css(mix(c, [206, 118, 4], 0.7), solid * 1.6 * clear));
+    deep.addColorStop(0.6, css(mix(c, [226, 148, 14], 0.7), solid * 1.5 * clear));
+    deep.addColorStop(1, css(mix(c, [250, 190, 52], 0.7), solid * 1.3 * clear));
+    ctx.fillStyle = deep;
+    ctx.fillRect(-1.1, -1.1, 2.2, 2.2);
+    // the lit wall behind the stove lies on its far side
+    const wall = ctx.createLinearGradient(0, -1, 0, 0.1);
+    wall.addColorStop(0, `rgba(255,222,120,${0.4 * clear})`);
+    wall.addColorStop(1, "rgba(255,212,100,0)");
+    ctx.fillStyle = wall;
+    ctx.fillRect(-1.1, -1.1, 2.2, 1.2);
+  }
+  if (covers > 0) {
+    const g = ctx.createRadialGradient(-0.1, -0.16, 0.05, 0, 0, 1);
+    const body = solid * covers;
+    g.addColorStop(0, css(c, body, milky ? 4 : 20));
+    g.addColorStop(0.7, css(c, body, 0));
+    g.addColorStop(1, css(c, body * 0.9, -24));
+    ctx.fillStyle = g;
+    ctx.fillRect(-1.1, -1.1, 2.2, 2.2);
+  }
+  const { cold, hot, foam } = looks;
+  if ((cold || hot || foam) && covers < 1) {
+    const warm = clamp((heat - 0.25) / 0.6);
+    for (const [im, show] of [
+      // (the painted light only plays on the pool: it is not the pool)
+      [cold, 0.2 * (1 - warm)],
+      [hot, 0.42 * warm],
+      [foam, cold ? 0.55 : 0.95],
+    ] as const) {
+      if (!im || show <= 0) continue;
+      ctx.save();
+      ctx.globalAlpha *= 0.88 * show * (1 - covers);
+      // (the light slides over the oil as it heats)
+      if (!calm) {
+        ctx.rotate(Math.sin(t / 2100) * 0.07 * heat);
+        ctx.scale(1 + 0.015 * Math.sin(t / 380) * heat, 1 + 0.03 * Math.sin(t / 460) * heat);
+      }
+      ctx.drawImage(im, -1, -1, 2, 2);
+      ctx.restore();
+    }
   }
   ctx.restore();
-  // the window's light in it: soft, and it slides as the oil heats
-  for (const [u, v, w, h, a] of [
-    [-0.42, -0.4, 0.34, 0.13, 0.5],
-    [0.3, -0.52, 0.24, 0.09, 0.3],
-    [0.46, 0.3, 0.2, 0.08, 0.2],
-  ] as const) {
-    const slide = calm ? 0 : Math.sin(t / (2400 - 1100 * heat) + u * 5) * (0.02 + 0.05 * heat);
-    glint(
-      ctx,
-      floor.cx + (u + slide) * floor.rx * size,
-      floor.cy + v * floor.ry * size,
-      w * floor.rx * size,
-      h * floor.ry * size * 1.4,
-      milky ? a * 0.6 : a,
+  if (clear > 0) {
+    // the thin bright edge where it meets the metal, brightest on the far side
+    const edge = ctx.createLinearGradient(
+      0,
+      floor.cy - floor.ry * size,
+      0,
+      floor.cy + floor.ry * 0.4,
     );
+    edge.addColorStop(0, `rgba(255,240,178,${0.85 * clear})`);
+    edge.addColorStop(1, `rgba(255,214,110,${0.35 * clear})`);
+    ctx.strokeStyle = edge;
+    ctx.lineWidth = Math.max(1.6, floor.rx * 0.026);
+    puddle(ctx, floor, size * 0.995, sway);
+    ctx.stroke();
+    windowLight(ctx, floor, size, clear, t, heat, calm);
   }
-  // hot: tiny bubbles along its edge
+  // the window's light on it: soft, and it slides as it heats
+  {
+    for (const [u, v, w, h, a] of [
+      [-0.42, -0.4, 0.34, 0.13, 0.5],
+      [0.3, -0.52, 0.24, 0.09, 0.3],
+      [0.46, 0.3, 0.2, 0.08, 0.2],
+    ] as const) {
+      const slide = calm ? 0 : Math.sin(t / (2400 - 1100 * heat) + u * 5) * (0.02 + 0.05 * heat);
+      glint(
+        ctx,
+        floor.cx + (u + slide) * floor.rx * size,
+        floor.cy + v * floor.ry * size,
+        w * floor.rx * size,
+        h * floor.ry * size * 1.4,
+        clear * a * 0.4 + covers * (milky ? a * 0.6 : a),
+      );
+    }
+  }
+  // hot: a few tiny bubbles, most of them near its edge
   if (heat >= 1 && !calm)
-    for (let n = 0; n < 20; n++) {
+    for (let n = 0; n < 12; n++) {
       const p = t / 620 + noise(n, 51) * 5;
       const life = p % 1;
       const a = noise(n, Math.floor(p), 52) * Math.PI * 2;
-      const r = size * (0.62 + noise(n, Math.floor(p), 53) * 0.3);
+      const r = size * (0.56 + noise(n, Math.floor(p), 53) * 0.3);
       bubble(
         ctx,
         floor.cx + Math.cos(a) * r * floor.rx,
         floor.cy + Math.sin(a) * r * floor.ry,
-        floor.rx * (0.01 + 0.014 * noise(n, 54)) * ease(clamp(life * 2)),
+        floor.rx * (0.008 + 0.012 * noise(n, 54)) * ease(clamp(life * 2)),
         c,
         false,
         life > 0.8 ? (1 - life) * 5 : 1,
       );
     }
-  ctx.restore();
-  // (lit from the window: only the far left of its edge catches the light)
-  const lit = ctx.createLinearGradient(
-    floor.cx - floor.rx,
-    floor.cy - floor.ry,
-    floor.cx + floor.rx * 0.6,
-    floor.cy + floor.ry,
-  );
-  lit.addColorStop(0, css(c, 0.8, 84));
-  lit.addColorStop(0.45, css(c, 0.25, 40));
-  lit.addColorStop(1, css(c, 0.1, 0));
-  puddle(ctx, floor, size * 0.985, sway);
-  ctx.strokeStyle = lit;
-  ctx.lineWidth = Math.max(1, floor.ry * 0.03);
-  ctx.stroke();
   ctx.restore();
 }
 

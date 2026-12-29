@@ -1,13 +1,14 @@
 // Transformation Phase C (2026-10-25) — the interactive oven, restaurant build, Level 5
-// (Garlic Bread), in a real browser. Rebuilt 2026-11-03 for the bread FILM (oven-bread.*): the oven window is a film of the bread going in
-// and baking, raw -> golden -> burnt, the golden window is about half a second wide, no skip button. Seeds: the Server and the Cashier are
-// hired (a service needs them) and "Prepare" is now "Open for service".
-//   O1 after the cut the oven appears with the film (data-film="on"); the bread goes in and bakes.
-//   O2 it fits 320×568, 390×844 and 768×1024 (no sideways scroll, the button on screen).
+// (Garlic Bread), in a real browser. RULE CHANGE (developer 2026-12-29, bug document 1): no film any more; the oven is a painted room with the player's own slices, browning
+// through four paintings by the bake clock.
+//   O1 after the cut the oven appears with every picture in (no video): two slices for this dish, plain, and nothing bakes before the player has put the garlic butter on;
+//      then the garlic bread bakes: pale, half, golden, with the meter's thin golden window.
+//   O2 it fits 320×568, 390×844 and 768×1024 (no sideways scroll, the button on screen, the slices whole on the tray and not under the panel).
 //   O3 a double tap in the golden window takes it out once: "Golden and crisp!", then the
-//      Knife Report (the order is not served or paid by the oven).
+//      Knife Report (the order is not served or paid by the oven). O3b the bread lies golden on the plate, called by its name.
 //   O4 Serve pays once (one settlement entry), as for any dish.
-//   O5 Reduced Motion: the same bake, no sliding tray; left alone it comes out by itself.
+//   O5 Reduced Motion: the same bake, nothing moves; left alone it comes out by itself.
+//   O8 with the pictures held back nothing half-drawn is shown: no slice without its oven; the bake waits for them.
 //   O6 no console errors.
 // Prints PASS/FAIL per check and exits 1 on any failure.
 import {
@@ -20,7 +21,7 @@ import {
   readSave,
   shot,
 } from "./harness.mjs";
-import { cookDish, playToReport } from "./solver.mjs";
+import { butterBread, cookDish, cookTap, playToReport } from "./solver.mjs";
 
 const results = [];
 const check = (id, ok, detail) => {
@@ -85,7 +86,24 @@ const oven = () =>
       state: o.dataset.state,
       zone: o.dataset.zone,
       result: o.querySelector('[data-testid="oven-result"]')?.textContent ?? null,
-      film: o.dataset.film,
+      stage: Number(o.dataset.stage),
+      bread: o.dataset.bread,
+      room: (() => {
+        const im = o.querySelector('[data-testid="oven-room"]');
+        return !!im && im.complete && im.naturalWidth > 0;
+      })(),
+      slices: o.querySelectorAll('[data-testid="oven-slice"]').length,
+      // every slice whole on the screen and clear of the panel
+      clear: (() => {
+        const p = o.querySelector('[data-testid="oven-panel"]').getBoundingClientRect();
+        return [...o.querySelectorAll('[data-testid="oven-slice"]')].every((x) => {
+          const q = x.getBoundingClientRect();
+          const inside =
+            q.left >= 0 && q.right <= innerWidth && q.top >= 0 && q.bottom <= innerHeight;
+          const off = q.bottom <= p.top + 8 || q.right <= p.left + 8 || q.top >= p.bottom - 8;
+          return inside && off;
+        });
+      })(),
       video: !!o.querySelector("video"),
       skip: [...o.querySelectorAll("button")].some((x) => /skip/i.test(x.textContent)),
       window: (() => {
@@ -104,19 +122,41 @@ const untilOven = () => !!document.querySelector('[data-testid="oven-step"]');
 await boot(page, saveAt5(false));
 await startLevel5();
 const cut = await playToReport(page, { maxMs: 150000, until: untilOven });
+await page
+  .waitForFunction(
+    () => document.querySelector('[data-testid="oven-step"]')?.dataset.state === "butter",
+    { timeout: 9000 },
+  )
+  .catch(() => null);
+await sleep(900);
 const first = await oven();
 await shot(page, "oven-1-in");
+// nothing bakes by itself before the butter is on
+await sleep(1500);
+const still = await oven();
+await butterBread(page);
+await page
+  .waitForFunction(
+    () => Number(document.querySelector('[data-testid="oven-step"]')?.dataset.stage) > 0.05,
+    { timeout: 6000 },
+  )
+  .catch(() => null);
+const baking = await oven();
 check(
-  "O1 after the cut the oven appears with the bread film (a video, no skip button) and the thin golden window (about 8 % of the bar)",
+  "O1 after the cut: the painted oven with two plain slices, no video; it waits for the garlic butter, then the garlic bread bakes, with a thin golden window (about 8 % of the bar)",
   cut.stopped &&
-    !!first &&
-    first.film === "on" &&
-    first.video &&
+    first?.state === "butter" &&
+    first.room &&
+    first.slices === 2 &&
+    first.bread === "garlic" &&
+    !first.video &&
     !first.skip &&
-    first.window !== null &&
-    first.window >= 6 &&
-    first.window <= 10,
-  first,
+    still?.state === "butter" &&
+    still.stage === 0 &&
+    baking?.state === "baking" &&
+    baking.window >= 6 &&
+    baking.window <= 10,
+  { first, still, baking },
 );
 
 const sizes = {};
@@ -126,14 +166,16 @@ for (const [w, h] of [
   [768, 1024],
 ]) {
   await page.setViewport({ width: w, height: h, deviceScaleFactor: 1 });
-  await sleep(250);
+  await sleep(180);
   sizes[w] = await oven();
   await shot(page, `oven-${w}`);
 }
 await page.setViewport({ width: 430, height: 900, deviceScaleFactor: 1 });
 check(
-  "O2 the oven fits 320, 390 and 768 px: no sideways scroll, a 48 px button on screen",
-  Object.values(sizes).every((o) => o && o.overflow <= 0 && o.buttonOn !== false),
+  "O2 the oven fits 320, 390 and 768 px: no sideways scroll, a 48 px button on screen, the slices whole and clear of the panel",
+  Object.values(sizes).every(
+    (o) => o && o.state === "baking" && o.overflow <= 0 && o.buttonOn && o.clear,
+  ),
   sizes,
 );
 
@@ -163,6 +205,19 @@ await sleep(200);
 const out = await oven();
 await shot(page, "oven-3-out");
 // RULE CHANGE (developer 2026-12-24, real cooking): the baked bread is topped at the stove before the Knife Report.
+await page.waitForSelector('[data-testid="cook-step"]', { timeout: 9000 }).catch(() => null);
+await sleep(600);
+const said = await page.evaluate(
+  () => document.querySelector('[data-testid="cook-guide"]')?.textContent ?? "",
+);
+await cookTap(page);
+await sleep(900);
+await shot(page, "oven-4-plate");
+check(
+  "O3b at the stove it is called garlic bread (not toast) and is laid on the plate",
+  /Lay the garlic bread on the plate/.test(said),
+  said,
+);
 const topped = await cookDish(page);
 await page
   .waitForFunction(() => /KNIFE REPORT/i.test(document.body.innerText), { timeout: 10000 })
@@ -203,6 +258,19 @@ check(
 await boot(page, saveAt5(true));
 await startLevel5();
 await playToReport(page, { maxMs: 150000, until: untilOven });
+await page
+  .waitForFunction(
+    () => document.querySelector('[data-testid="oven-step"]')?.dataset.state === "butter",
+    { timeout: 9000 },
+  )
+  .catch(() => null);
+await butterBread(page);
+await page
+  .waitForFunction(
+    () => document.querySelector('[data-testid="oven-step"]')?.dataset.state === "baking",
+    { timeout: 3000 },
+  )
+  .catch(() => null);
 const rm0 = await oven();
 // RULE CHANGE (developer 2026-12-24, real cooking): the baked bread is topped at the stove before the Knife Report.
 const toppedAlone = await cookDish(page);
@@ -211,8 +279,8 @@ await page
   .catch(() => null);
 const rmEnd = await page.evaluate(() => /KNIFE REPORT/i.test(document.body.innerText));
 check(
-  "O5 Reduced Motion: baking at once with the painted oven (no film, no sliding tray); left alone it comes out by itself, burnt, then the Knife Report",
-  rm0?.state === "baking" && rm0.film === "off" && !rm0.video && toppedAlone && rmEnd,
+  "O5 Reduced Motion: the same painted oven; left alone it comes out by itself, burnt, then the Knife Report",
+  rm0?.state === "baking" && rm0.room && !rm0.video && toppedAlone && rmEnd,
   { rm0, rmEnd },
 );
 
@@ -226,9 +294,33 @@ await page.setViewport({
   isMobile: true,
   hasTouch: true,
 });
+// O8: the oven's own pictures are kept back from the start
+const held = [];
+page.kcHold = (q) => /room-oven|cook\/slice-/.test(q.url()) && held.push(q) > 0;
 await boot(page, saveAt5(true));
 await startLevel5();
 await playToReport(page, { maxMs: 150000, until: untilOven });
+await sleep(900);
+const bare = await oven();
+page.kcHold = null;
+for (const q of held) void q.continue();
+await page
+  .waitForFunction(
+    () => document.querySelector('[data-testid="oven-step"]')?.dataset.state === "butter",
+    { timeout: 12000 },
+  )
+  .catch(() => null);
+const come = await oven();
+check(
+  "O8 with its pictures held back the oven shows no slice and bakes nothing; both come together",
+  held.length > 0 &&
+    bare?.state === "loading" &&
+    bare.slices === 0 &&
+    come?.state === "butter" &&
+    come.slices === 2,
+  { held: held.length, bare, come },
+);
+await butterBread(page);
 await sleep(900);
 const edge = await page.evaluate(() => {
   const r = document.querySelector('[data-testid="oven-take"]')?.getBoundingClientRect();

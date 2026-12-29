@@ -181,7 +181,8 @@ export const BUSINESS_DISH_CATALOG: BusinessDish[] = [
   {
     id: "biz-garlic-bread",
     name: "Garlic Bread",
-    description: "Toasted bread rubbed with garlic — the classic Italian-American starter.",
+    description:
+      "Country bread baked with garlic butter and parsley — the classic Italian-American starter.",
     category: "Appetizer",
     cuisineId: "italian",
     sourceRecipeId: "camp-garlic-bread",

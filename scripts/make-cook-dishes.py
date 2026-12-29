@@ -4,19 +4,19 @@ THE FINISHED DISH ON THE STOVE'S PLATE (developer 2026-12-26: "the made dish als
 The same painting the guest is served (Dish Sheets Assets/DS-*.png, scripts/dish-sheets.json), made ready to stand on the counter: the plate's rim is found, a plate painted at a tilt is
 turned level, every plate gets the same size and shape in the picture (PLATE: the empty plate of the stove lies exactly under it) and the pale shadow painted under it is left out.
 public/dishes/ (the cards and the tables) is not touched.
-Run: py -3 scripts/make-cook-dishes.py   (needs Pillow, numpy, opencv)
+Run: py -3 scripts/make-cook-dishes.py [sheet ...]   (needs Pillow, numpy, opencv)
 """
 import json
 import os
+import sys
 from concurrent.futures import ProcessPoolExecutor
 
 import cv2
 import numpy as np
 from PIL import Image
 
-from cook_art import OUT, ROOT
+from cook_art import OUT, ROOT, whole_plate
 
-SRC = os.path.join(ROOT, "Dish Sheets Assets")
 CELL = 512
 SIZE = (460, 400)
 PLATE = (230, 226, 214, 158)  # the rim in the picture: middle, half width, half height (also DISH in stoveLayout.ts)
@@ -111,11 +111,14 @@ def ready(cell):
 
 
 def sheet(sh):
-    im = np.array(Image.open(os.path.join(SRC, sh["sheet"] + ".png")).convert("RGBA"))
+    im = np.array(Image.open(os.path.join(ROOT, sh.get("folder", "Dish Sheets Assets"), sh["sheet"] + ".png")).convert("RGBA"))
     rows = []
     for i, dish in enumerate(sh["dishes"]):
+        if dish["id"] in sh["newer"]:
+            continue
         r, c = divmod(i, sh["cols"])
-        pic, facts = ready(im[r * CELL : (r + 1) * CELL, c * CELL : (c + 1) * CELL].copy())
+        cell = im[r * CELL : (r + 1) * CELL, c * CELL : (c + 1) * CELL].copy()
+        pic, facts = ready(whole_plate(cell) if "folder" in sh else cell)
         pic.save(os.path.join(OUT, "dish", dish["id"] + ".webp"), quality=77, method=4)
         rows.append((dish["id"], *facts))
     return rows
@@ -124,6 +127,10 @@ def sheet(sh):
 if __name__ == "__main__":
     os.makedirs(os.path.join(OUT, "dish"), exist_ok=True)
     sheets = json.load(open(os.path.join(ROOT, "scripts", "dish-sheets.json"), encoding="utf8"))
+    for k, sh in enumerate(sheets):  # (a dish painted again: the later sheet's picture is the one)
+        sh["newer"] = {d["id"] for later in sheets[k + 1 :] for d in later["dishes"]}
+    if sys.argv[1:]:  # only these sheets
+        sheets = [sh for sh in sheets if sh["sheet"] in sys.argv[1:]]
     with ProcessPoolExecutor(5) as pool:
         rows = [r for part in pool.map(sheet, sheets) for r in part]
     folder = os.path.join(OUT, "dish")

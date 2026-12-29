@@ -1201,5 +1201,157 @@
     "emoji": "🍗"
    }
   ]
+ },
+ {
+  "sheet": "dishes-1",
+  "folder": "Bug Fix Assets",
+  "cols": 3,
+  "rows": 2,
+  "dishes": [
+   {
+    "id": "camp-garlic-bread",
+    "name": "Garlic Bread",
+    "emoji": "🍞"
+   },
+   {
+    "id": "camp-onion-rings-basket",
+    "name": "Onion Rings Basket",
+    "emoji": "🧅"
+   },
+   {
+    "id": "camp-bruschetta-for-the-house",
+    "name": "Bruschetta for the House",
+    "emoji": "🍞"
+   },
+   {
+    "id": "camp-bruschetta-trio",
+    "name": "Bruschetta Trio",
+    "emoji": "🍞"
+   },
+   {
+    "id": "camp-eggplant-antipasto",
+    "name": "Eggplant Antipasto",
+    "emoji": "🍆"
+   },
+   {
+    "id": "camp-rock-minced-garlic-herb",
+    "name": "Rock Minced Garlic",
+    "emoji": "🧄"
+   }
+  ]
+ },
+ {
+  "sheet": "dishes-2",
+  "folder": "Bug Fix Assets",
+  "cols": 3,
+  "rows": 2,
+  "dishes": [
+   {
+    "id": "camp-med-lemon-3way-a",
+    "name": "Lemon Salmon Plate",
+    "emoji": "🍋"
+   },
+   {
+    "id": "camp-latin-steak-corn",
+    "name": "Steak & Corn",
+    "emoji": "🥩"
+   },
+   {
+    "id": "camp-latin-avocado-3way-a",
+    "name": "Avocado Corn Plate",
+    "emoji": "🥑"
+   },
+   {
+    "id": "camp-med-salmon-branch",
+    "name": "Salmon, Two Ways",
+    "emoji": "🐟"
+   },
+   {
+    "id": "camp-fusion2-garlic-3way-c",
+    "name": "Garlic Steak Cup",
+    "emoji": "🧄"
+   },
+   {
+    "id": "camp-finale-nine-cuisine-sampler",
+    "name": "Nine-Kitchen Sampler",
+    "emoji": "🌍"
+   }
+  ]
+ },
+ {
+  "sheet": "dishes-3",
+  "folder": "Bug Fix Assets",
+  "cols": 3,
+  "rows": 2,
+  "dishes": [
+   {
+    "id": "camp-finale-apple-cheddar",
+    "name": "Apple & Cheddar Plate",
+    "emoji": "🧀"
+   },
+   {
+    "id": "camp-finale-onion-rings-smash",
+    "name": "Onion Rings & Smashed Garlic",
+    "emoji": "🧅"
+   },
+   {
+    "id": "camp-finale-garlic-grand-a",
+    "name": "The Last Service, Table One",
+    "emoji": "🏆"
+   },
+   {
+    "id": "camp-smashed-garlic-prep",
+    "name": "Smashed Garlic Prep",
+    "emoji": "🧄"
+   },
+   {
+    "id": "camp-simple-garden-salad",
+    "name": "Simple Garden Salad",
+    "emoji": "🥙"
+   },
+   {
+    "id": "camp-indian-onion-rings-plate",
+    "name": "Onion Rings & Garlic",
+    "emoji": "🧅"
+   }
+  ]
+ },
+ {
+  "sheet": "dishes-4",
+  "folder": "Bug Fix Assets",
+  "cols": 3,
+  "rows": 2,
+  "dishes": [
+   {
+    "id": "camp-avocado-baguette-toast",
+    "name": "Avocado Baguette Toast",
+    "emoji": "🥑"
+   },
+   {
+    "id": "camp-pomegranate-garnish",
+    "name": "Pomegranate & Parsley Garnish",
+    "emoji": "🍎"
+   },
+   {
+    "id": "camp-fusion-salmon-branch",
+    "name": "Salmon, Fusion Two Ways",
+    "emoji": "🐟"
+   },
+   {
+    "id": "camp-finale-steak-salmon-batch-a",
+    "name": "Grand Carrot Plate (Steak)",
+    "emoji": "🥩"
+   },
+   {
+    "id": "camp-finale-steak-salmon-batch-b",
+    "name": "Grand Carrot Bowl (Salmon)",
+    "emoji": "🐟"
+   },
+   {
+    "id": "camp-ribeye-herb-butter",
+    "name": "Ribeye with Parsley Butter",
+    "emoji": "🥩"
+   }
+  ]
  }
 ]

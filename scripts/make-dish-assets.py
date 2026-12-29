@@ -9,7 +9,7 @@ connected garnish are kept, so the shadow is dropped (the game draws its own). E
 
 Output: public/dishes/<recipe id>.webp (320 x 320, transparent) and src/game/dishArtFiles.ts (the set of ids that have a picture).
 Env: DS_SRC (sheet folder), DS_OUT (picture folder), DS_TS (the .ts file): for tests.
-Run:  python scripts/make-dish-assets.py   (needs Pillow, numpy, scipy)
+Run:  python scripts/make-dish-assets.py [sheet ...]   (needs Pillow, numpy, scipy)
 """
 import json
 import os
@@ -18,6 +18,8 @@ import sys
 import numpy as np
 from PIL import Image
 from scipy import ndimage
+
+from cook_art import whole_plate
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SRC = os.environ.get("DS_SRC", os.path.join(ROOT, "Dish Sheets Assets"))
@@ -35,8 +37,12 @@ problems = []
 skipped = []
 total_kb = 0
 
-for sh in sheets:
-    path = os.path.join(SRC, f"{sh['sheet']}.png")
+for k, sh in enumerate(sheets):
+    if sys.argv[1:] and sh["sheet"] not in sys.argv[1:]:
+        continue
+    # (a dish painted again: the later sheet's picture is the one)
+    newer = {d["id"] for later in sheets[k + 1 :] for d in later["dishes"]}
+    path = os.path.join(ROOT, sh["folder"], f"{sh['sheet']}.png") if "folder" in sh else os.path.join(SRC, f"{sh['sheet']}.png")
     if not os.path.exists(path):
         skipped.append(sh["sheet"])
         continue
@@ -46,8 +52,12 @@ for sh in sheets:
         problems.append(f"{sh['sheet']}: size {im.size}, expected {(cols * CELL, rows * CELL)}")
     rgba = np.asarray(im).copy()
     for i, dish in enumerate(sh["dishes"]):
+        if dish["id"] in newer:
+            continue
         r, c = divmod(i, cols)
         cell = rgba[r * CELL : (r + 1) * CELL, c * CELL : (c + 1) * CELL].copy()
+        if "folder" in sh:
+            cell = whole_plate(cell)
         al = cell[..., 3]
         # the plate's soft baked shadow is faint but reaches across the cell lines: only the SOLID dish is kept (the game draws its own shadow under it)
         core = al > CORE

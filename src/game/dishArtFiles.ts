@@ -184,6 +184,7 @@ export const DISH_ART_IDS: ReadonlySet<string> = new Set<string>([
   "camp-pumpkin-garlic-curry",
   "camp-radish-cucumber-namasu",
   "camp-radish-pear-fusion-cup",
+  "camp-ribeye-herb-butter",
   "camp-rock-minced-garlic-herb",
   "camp-salmon-avocado-plate",
   "camp-salmon-carrot-plate",

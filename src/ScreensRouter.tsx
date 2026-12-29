@@ -554,7 +554,7 @@ export function ScreensRouter({
                       <MapCleanerHire
                         save={save}
                         onHire={onHireCleaner}
-                        className="absolute bottom-24 left-3 z-20"
+                        className="absolute bottom-[158px] right-3 z-20"
                       />
                     ) : null}
                     <BottomNav active="restaurant-map" go={routeGo} />

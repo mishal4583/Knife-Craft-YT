@@ -1,4 +1,5 @@
-import { useEffect, useState } from "react";
+import { useLayoutEffect, useState } from "react";
+import { curtainFor } from "../../common/sceneCurtain";
 
 /**
  * The full-screen dishwashing art (public/dishwashing/, built by scripts/make-wash-assets.py from the Codex kit W01-W21). Each layer is used only
@@ -7,9 +8,10 @@ import { useEffect, useState } from "react";
 export const washUrl = (name: string) => `${import.meta.env.BASE_URL}dishwashing/${name}.webp`;
 
 const probed = new Map<string, boolean>();
+const SCENE = /backdrop|^crate-|^table$|^sink|^shelf-wood$/;
 export function useWashArt(name: string): boolean {
   const [ok, setOk] = useState<boolean>(probed.get(name) ?? false);
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (probed.has(name)) {
       setOk(probed.get(name)!);
       return;
@@ -25,6 +27,8 @@ export function useWashArt(name: string): boolean {
       if (alive) setOk(false);
     };
     img.src = washUrl(name);
+    // the room of the game (not a small mark that comes later): nothing is seen before it is there
+    if (SCENE.test(name)) curtainFor([img]);
     return () => {
       alive = false;
     };

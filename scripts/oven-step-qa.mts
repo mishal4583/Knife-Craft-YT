@@ -2,9 +2,9 @@
  * OVEN_STEP_QA — Transformation Phase C/D/E (developer 2026-10-25): the
  * interactive oven for the bread and baguette dishes (src/game/cooking/ovenStep.ts,
  * components/kc/game/OvenStep.tsx, Preparation.tsx, App.tsx).
- *   A. the bake: doneness over time, the golden window, the lines, the colour;
+ *   A. the bake: doneness over time, the golden window, the lines, which painting shows it;
  *   B. scope: Garlic Bread, the five Phase D bread dishes (L6, L7, L12, L15,
- *      L17) and the four Phase E baguette dishes (🥖 tray); the gratin, the
+ *      L17) and the four Phase E baguette dishes; the gratin, the
  *      Peach & Cheddar Board and every other recipe keep the cooking film;
  *   C. wiring: in the film's place (after the cut, before the Knife Report),
  *      finishes once, cleans up when interrupted, restaurant build only;
@@ -24,11 +24,14 @@ import {
   OVEN,
   BAGUETTE_TRAY_RECIPES,
   OVEN_STEP_RECIPES,
-  breadFilter,
+  bakeStage,
+  buttersFirst,
   donenessAt,
   donenessLabel,
   ovenStepFor,
-  trayItemFor,
+  ovenBreadOf,
+  servedStage,
+  sliceCount,
 } from "../src/game/cooking/ovenStep.ts";
 import { getCampaignRecipe } from "../src/game/recipes/campaignRecipes.ts";
 import { getLevel } from "../src/game/levels/LevelManager.ts";
@@ -81,13 +84,28 @@ console.log("A. The bake");
     OVEN.PLACE_MS + OVEN.BAKE_MS === 8000 &&
       OVEN.BURNT_FROM > OVEN.GOLDEN_TO &&
       OVEN.BURNT_FROM < 1,
-    "A3b: the film is 1.5 s of the bread going in plus 6.5 s of baking, and burnt comes after the golden window",
+    "A3b: 1.5 s of the slices going in plus 6.5 s of baking, and burnt comes after the golden window",
   );
   assert(
     Object.values(DONENESS_LINE).every((l) => l.length > 0 && !/\d/.test(l)),
     "A4: each result is a line, never a number",
   );
-  assert(breadFilter(0) !== breadFilter(1), "A5: the bread visibly browns");
+  // RULE CHANGE (developer 2026-12-29): four paintings by the bake clock instead of a film (and of a colour filter on an emoji).
+  const at = Array.from({ length: 101 }, (_, i) => bakeStage(i / 100));
+  assert(
+    at[0] === 0 &&
+      at[100] === 3 &&
+      at.every((v, i) => i === 0 || v >= at[i - 1]!) &&
+      bakeStage(OVEN.GOLDEN_FROM) === 2 &&
+      bakeStage(OVEN.GOLDEN_TO) === 2 &&
+      bakeStage(OVEN.GOLDEN_FROM - 0.05) < 2 &&
+      bakeStage(OVEN.BURNT_FROM) > 2.7,
+    "A5: the bread browns from pale to burnt and is the golden painting exactly in the golden window",
+  );
+  assert(
+    servedStage(0.2) === bakeStage(0.2) && servedStage(0.64) === 2 && servedStage(1) === 2,
+    "A7: it lies on the plate as brown as the player took it out; burnt bread is never served (a fresh golden slice is)",
+  );
   assert(
     DONENESS_LINE.burnt.length > 0 && DONENESS_LINE.burnt !== DONENESS_LINE.toasty,
     "A6: a burnt tray has its own line (words only)",
@@ -143,15 +161,16 @@ console.log("B. Scope");
   const parts = (id: string) => getCampaignRecipe(id)?.components.map((c) => c.ingredientId) ?? [];
   assert(
     bread.every((id) => parts(id).includes("bread") && !parts(id).includes("baguette")) &&
-      bread.every((id) => trayItemFor(id) === "🍞"),
-    "B3: the six bread dishes use bread, no baguette, and bake 🍞 on the tray",
+      bread.every((id) => ovenBreadOf(id) === (buttersFirst(id) ? "garlic" : "bread")) &&
+      bread.filter(buttersFirst).join() === "camp-garlic-bread",
+    "B3: the six bread dishes use bread, no baguette, and bake its slices (garlic bread with its garlic butter on)",
   );
   assert(
     BAGUETTE.every((id) => !!getCampaignRecipe(id) && parts(id).includes("baguette")) &&
-      BAGUETTE.every((id) => trayItemFor(id) === "🥖") &&
+      BAGUETTE.every((id) => ovenBreadOf(id) === "baguette") &&
       BAGUETTE_TRAY_RECIPES.length === BAGUETTE.length &&
       BAGUETTE_TRAY_RECIPES.every((id) => ovenStepFor(id)),
-    "B4: the four baguette dishes exist, use a baguette, and bake 🥖 on the tray",
+    "B4: the four baguette dishes exist, use a baguette, and bake slices of a baguette",
   );
   assert(
     ["camp-potato-onion-gratin-prep", "camp-peach-cheddar-board"].every(
@@ -162,9 +181,8 @@ console.log("B. Scope");
   assert(
     !ovenStepFor("camp-garden-tomato-cup") &&
       !ovenStepFor("") &&
-      trayItemFor("camp-garden-tomato-cup") === "🍞" &&
-      trayItemFor("camp-peach-cheddar-board") === "🍞",
-    "B6: other recipes (e.g. L17's batch partner) do not bake; trayItemFor defaults to 🍞",
+      all.every((id) => sliceCount(id) >= 1 && sliceCount(id) <= 4),
+    "B6: other recipes (e.g. L17's batch partner) do not bake; a baked dish has one to four slices",
   );
 }
 
@@ -183,7 +201,7 @@ console.log("C. Wiring");
   );
   assert(
     // RULE CHANGE (developer 2026-12-24): the baked bread is topped at the stove, then the Knife Report.
-    /<OvenStep[\s\S]{0,260}onDone=\{\(\) => \(cookPlan \? setCooking\("cooking"\) : cookingDone\("skipped"\)\)\}/.test(
+    /<OvenStep[\s\S]{0,460}setToast\(servedStage\(doneness\)\);\s*if \(cookPlan\) setCooking\("cooking"\);\s*else cookingDone\("skipped"\);/.test(
       prep,
     ) &&
       // RULE CHANGE (developer 2026-12-25): meat cooked whole goes back to the board to be cut (the one early return); every other dish goes to the report.
@@ -426,40 +444,42 @@ console.log("E. Nothing else moves");
   );
 }
 
-console.log("F. The bread film (developer 2026-11-03)");
+// RULE CHANGE (developer 2026-12-29, bug document 1: "the bread animation is not properly displayed sometimes ... generating images instead of video and animating images"): the film is gone.
+console.log("F. The painted oven (developer 2026-12-29)");
 {
   const view = code("src/components/kc/game/OvenStep.tsx");
-  const dir = path.join(ROOT, "src/assets/video");
-  const size = (f: string) => fs.statSync(path.join(dir, f)).size;
+  const size = (f: string) => {
+    const p = path.join(ROOT, "public/cook", `${f}.webp`);
+    return fs.existsSync(p) ? fs.statSync(p).size : Infinity;
+  };
   assert(
-    ["oven-bread.mp4", "oven-bread.webm", "oven-bread-poster.webp"].every((f) =>
-      fs.existsSync(path.join(dir, f)),
-    ) &&
-      size("oven-bread.mp4") < 500_000 &&
-      size("oven-bread.webm") < 500_000 &&
-      size("oven-bread-poster.webp") < 60_000,
-    "F1: the film is bundled in three small files (mp4 and webm under 500 KB each, a poster under 60 KB)",
+    !fs.existsSync(path.join(ROOT, "src/assets/video")) && !/<video|filter:/.test(view),
+    "F1: no film is bundled and none is played; nothing is tinted by code",
   );
   assert(
-    /<video[\s\S]*muted[\s\S]*playsInline/.test(view) &&
-      !/controls(?!List)/.test(view.replace(/controlsList="[^"]*"/, "")) &&
-      !/[Ss]kip/.test(view) &&
-      !/<video[^>]*onClick/.test(view) &&
-      !/<video[^>]*loop/.test(view),
-    "F2: a muted inline film, no controls, no skip, no tap on the film, no loop",
+    ["bread", "baguette", "garlic"].every((b) => size(`slice-${b}`) < 340_000) &&
+      ["wide", "tall"].every((w) => size(`room-oven-${w}`) < 140_000),
+    "F2: the slices of the three breads and the upright and wide oven are there, together lighter than the film",
   );
   assert(
-    /useFilm = !reducedMotion && !filmFailed/.test(view) &&
-      /setFilmFailed\(true\)/.test(view) &&
-      /data-testid="oven-tray-item"/.test(view) &&
-      /film\.currentTime = want/.test(view),
-    "F3: Reduced Motion or a film that cannot play shows the painted oven; the film follows the bake clock",
+    /im\.decode\(\)/.test(view) &&
+      /\{artIn \?/.test(view) &&
+      /if \(!artIn\) return;/.test(view) &&
+      /warmOvenArt\(/.test(code("src/components/kc/game/Preparation.tsx")),
+    "F3: the oven and its slices are fetched while the player cuts, shown together, and the bake waits for them",
   );
   assert(
     /OVEN\.GOLDEN_FROM \* 100/.test(view) &&
       /OVEN\.BURNT_FROM/.test(view) &&
-      /Take it out/.test(view),
-    "F4: the meter keeps its thin golden window and a burnt tail, with the Take it out button under the film",
+      /Take it out/.test(view) &&
+      !/[Ss]kip/.test(view),
+    "F4: the meter keeps its thin golden window and a burnt tail, with the Take it out button; no skip",
+  );
+  assert(
+    /data-calm="on"[^{]*\{\s*animation: none;/.test(
+      fs.readFileSync(path.join(ROOT, "src/components/kc/game/oven.css"), "utf8"),
+    ),
+    "F5: Reduced motion: nothing slides in or flickers",
   );
 }
 

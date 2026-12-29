@@ -1,12 +1,15 @@
 import { Component, StrictMode, type ErrorInfo, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import { startPlatform } from "@/game/PlayablesSDK";
-import { installYouTubeBridge } from "@/game/youtubeBridge";
+import { inPlayables, installYouTubeBridge } from "@/game/youtubeBridge";
 import { isChunkLoadError, reloadFresh } from "@/lib/freshReload";
 import { armBootFailsafe, finishBoot, setBootProgress, warmBootFonts } from "@/lib/bootSplash";
+import { hasFloatingBar, startUnderBar } from "@/lib/underBar";
+import { startSceneCurtain } from "@/components/kc/common/sceneCurtain";
 import { installWebTestPage } from "@/game/webTestPage";
 import { App } from "./App";
 import "./styles.css";
+import "@/components/kc/common/sceneCurtain.css";
 
 declare const __WEB_TEST_PAGE__: boolean | undefined; // vite.config.ts
 
@@ -111,6 +114,10 @@ startPlatform();
 if (typeof __WEB_TEST_PAGE__ !== "undefined" && __WEB_TEST_PAGE__) installWebTestPage();
 // The loading screen (index.html) is already on screen; the game's own code has arrived: the bar moves on (src/lib/bootSplash.ts).
 setBootProgress(0.3);
+// A browser tab on an iPhone: the screen's bottom edge runs on under Safari's floating address bar (looks only).
+if (hasFloatingBar() && !inPlayables()) startUnderBar();
+// No room, board or backdrop ever shows its things before its own picture.
+startSceneCurtain();
 warmBootFonts();
 
 const rootEl = document.getElementById("root");

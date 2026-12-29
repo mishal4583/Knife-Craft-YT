@@ -9,6 +9,7 @@ import {
   guideOf,
   isBurnt,
   isWet,
+  foodName,
   trayPictureOf,
   resultOf,
   startCooking,
@@ -24,7 +25,12 @@ import { AudioManager } from "@/game/AudioManager";
 import { PauseManager } from "@/game/PauseManager";
 import { buzz } from "@/game/haptics";
 import { useLandscape } from "@/components/kc/game/layoutMode";
+import { recipeSteps, stepDone, stepNow } from "@/game/cooking/cookSteps";
 import { cn } from "@/lib/utils";
+import { toonArt } from "../toon/Toon";
+import { RecipeCard } from "./RecipeCard";
+import { StepPicture } from "./StepPicture";
+import { pictureOfGuide } from "./stepPic";
 import { grillSpot, stoveLayout, type Box, type StoveLayout } from "./stoveLayout";
 import {
   addWord,
@@ -39,11 +45,14 @@ import {
   loadStoveArt,
   newMotion,
   sizzleOf,
+  stepArt,
   type StoveArt,
 } from "./stoveDraw";
 import "./cook.css";
 
 const BASE = import.meta.env.BASE_URL;
+/** The painted wooden number badge, for the style sheet (cook.css `.ck-num`). */
+const BADGE = `url("${new URL(stepArt("badge"), document.baseURI).href}")`;
 const PAINT_MS = 90;
 const HINT_MS = 1700;
 /** From the bell to the result. */
@@ -78,10 +87,13 @@ export function CookGame({
   recipe,
   name = recipe.name,
   kitchen,
+  toast,
   reducedMotion,
   onDone,
 }: {
   recipe: CookRecipe;
+  /** How brown the slices came out of the oven (ovenStep.ts `servedStage`): so they lie on the plate. */
+  toast?: number;
   /** What the guest calls it, when that is not the recipe's own name. */
   name?: string;
   /** Which of the six kitchens it is cooked in (1-6): the restaurant's own. Looks only. */
@@ -113,6 +125,12 @@ export function CookGame({
   const hintTimer = useRef(0);
   const [served, setServed] = useState(false);
   const pausedRef = useRef(false);
+  /** The recipe card is open: the stove stands still. */
+  const [book, setBook] = useState(false);
+  const bookRef = useRef(false);
+  bookRef.current = book;
+  const toastRef = useRef(toast);
+  toastRef.current = toast;
   const onDoneRef = useRef(onDone);
   onDoneRef.current = onDone;
 
@@ -262,7 +280,7 @@ export function CookGame({
 
   const tap = useCallback(
     (action: CookAction) => {
-      if (pausedRef.current || !readyRef.current) return;
+      if (pausedRef.current || bookRef.current || !readyRef.current) return;
       const before = stateRef.current;
       const move = act(recipe, before, action);
       stateRef.current = move.state;
@@ -299,7 +317,7 @@ export function CookGame({
     const loop = (now: number) => {
       const dt = Math.min(100, now - last);
       last = now;
-      if (!pausedRef.current && readyRef.current) {
+      if (!pausedRef.current && !bookRef.current && readyRef.current) {
         const m = motion.current;
         m.t += dt;
         const before = stateRef.current;
@@ -325,6 +343,7 @@ export function CookGame({
           state: stateRef.current,
           m: motion.current,
           calm: reducedMotion,
+          toast: toastRef.current,
         },
         size.w,
         size.h,
@@ -337,6 +356,9 @@ export function CookGame({
 
   const guide = guideOf(recipe, view);
   const at = guide.target;
+  const steps = recipeSteps(recipe);
+  const now = stepNow(recipe, view, guide);
+  const pic = pictureOfGuide(recipe, view, guide, steps[now]!);
   const battered = recipe.steps.some(
     (s, i) => s.kind === "basic" && s.id === "batter" && view.used.includes(i),
   );
@@ -364,6 +386,7 @@ export function CookGame({
     <div
       ref={rootRef}
       className={cn("ck-root", wide && "ck-wide")}
+      style={{ ["--ck-badge" as string]: BADGE }}
       data-testid="cook-game"
       data-recipe={recipe.id}
       data-ready={ready ? "1" : "0"}
@@ -378,35 +401,57 @@ export function CookGame({
       <canvas ref={roomRef} className="ck-canvas ck-room" aria-hidden="true" />
       <canvas ref={canvasRef} className="ck-canvas" aria-hidden="true" />
 
-      {/* what to do now, always */}
-      <div
-        className={cn("ck-guide toon-card", guide.urgent && "ck-urgent")}
+      {/* what to do now, always: its picture, its words and how far the dish is; a tap opens the whole recipe */}
+      <button
+        type="button"
+        className={cn("ck-guide", guide.urgent && "ck-urgent")}
         style={box(layout.guide)}
-        role="status"
         data-testid="cook-guide"
+        data-step={now + 1}
+        data-steps={steps.length}
+        aria-haspopup="dialog"
+        disabled={served}
+        onClick={() => setBook(true)}
       >
-        <span className="ck-guide-text">{hint || guide.text}</span>
-        <span className="ck-steps" aria-hidden="true">
-          {recipe.steps.map((s, i) => {
-            const done = s.kind === "basic" ? view.used.includes(i) : (view.left[i] ?? 0) === 0;
-            return (
+        <img src={stepArt("leaves")} alt="" className="ck-leaf" />
+        <img src={stepArt("leaves")} alt="" className="ck-leaf ck-leaf-right" />
+        <b className="ck-num" aria-hidden="true">
+          {now + 1}
+        </b>
+        <StepPicture
+          key={`${now}-${pic.move}`}
+          kitchen={kitchen}
+          move={pic.move}
+          into={pic.into}
+          food={pic.food}
+          liquid={pic.liquid}
+        />
+        <span className="ck-guide-text" role="status">
+          {hint || guide.text}
+        </span>
+        <span className="ck-progress">
+          <span className="ck-steps" aria-hidden="true">
+            {steps.map((s, i) => (
               <i
                 key={i}
                 className={cn(
                   "ck-dot",
-                  done && "ck-dot-done",
-                  at.kind === "step" && at.step === i && "ck-dot-now",
+                  i === now ? "ck-dot-now" : stepDone(recipe, view, s) && "ck-dot-done",
                 )}
               />
-            );
-          })}
+            ))}
+          </span>
+          <span className="ck-pill">
+            Step {now + 1} of {steps.length}
+          </span>
         </span>
-      </div>
+        <img src={stepArt("book")} alt="See the whole recipe" className="ck-book-icon" />
+      </button>
 
       {/* the trays and the basics */}
       {recipe.steps.map((s, i) => {
         const left = s.kind === "basic" ? (view.used.includes(i) ? 0 : 1) : (view.left[i] ?? 0);
-        const name = s.kind === "basic" ? BASICS[s.id].name : COOK_FOODS[s.food].name;
+        const name = s.kind === "basic" ? BASICS[s.id].name : foodName(s);
         const now = at.kind === "step" && at.step === i;
         return (
           <button
@@ -524,6 +569,16 @@ export function CookGame({
                 }
               : { left: pointAt.x + pointAt.w * 0.52, top: pointAt.y + pointAt.h * 0.46 }
           }
+        />
+      ) : null}
+
+      {book && !served ? (
+        <RecipeCard
+          recipe={recipe}
+          state={view}
+          now={now}
+          kitchen={kitchen}
+          onClose={() => setBook(false)}
         />
       ) : null}
 

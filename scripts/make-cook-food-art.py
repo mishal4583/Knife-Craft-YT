@@ -54,14 +54,14 @@ FOODS = {
     "mushroom": f("veg2", 0, M, LEAN, 4), "springonion": f("veg2", 2, S, LEAN, 4),
     "broccoli": f("wok-veg", 0), "peapod": f("wok-veg", 4), "cauliflower": f("pot-veg", 2),
     "eggplant": f("grill-veg", 0), "corn": f("grill-veg", 2), "zucchini": f("pan-veg", 2), "potato": f("pan-veg", 4),
-    # never on the heat
+    # never on the heat (the bread: make-bread-art.py)
     "cucumber": raw("fresh1", 0, 0), "cucumber-sticks": raw("fresh1", 0, 2), "lemon": raw("fresh1", 0, 4), "lime": raw("fresh1", 0, 6),
     "orange": raw("fresh1", 1, 0), "avocado": raw("fresh1", 1, 2), "basil": raw("fresh1", 1, 4), "parsley": raw("fresh1", 1, 6),
     "cilantro": raw("fresh1", 2, 0), "lettuce": raw("fresh1", 2, 2, B), "mozzarella": raw("fresh1", 2, 4), "radish-sticks": raw("fresh1", 2, 6),
     "fennel": raw("fresh1", 3, 0), "kiwi": raw("fresh1", 3, 2), "watermelon": raw("fresh1", 3, 4), "pineapple": raw("fresh1", 3, 6),
     "grapes": raw("fresh2", 0, 0), "strawberry": raw("fresh2", 0, 2), "pear": raw("fresh2", 0, 4), "apple": raw("fresh2", 0, 6),
     "pomegranate": raw("fresh2", 1, 0), "peach": raw("fresh2", 1, 2), "cheddar": raw("fresh2", 1, 4), "beetroot": raw("fresh2", 1, 6),
-    "butter": raw("fresh2", 2, 0), "bread": raw("fresh2", 2, 2, B), "baguette": raw("fresh2", 2, 4, B), "sashimi": raw("fresh2", 2, 6, B),
+    "butter": raw("fresh2", 2, 0), "sashimi": raw("fresh2", 2, 6, B),
     "sashimi-cube": raw("fresh2", 3, 0), "radish": raw("fresh2", 3, 6),
 }
 OLD = {"veg", "veg2", "strips", "fish", "pan-veg", "wok-veg", "pot-veg", "grill-veg"}  # painted with a dark outline
@@ -115,7 +115,7 @@ def whole(name, col):
 # ---------------------------------------------------------------- the cut food waiting in its tray
 TRAY = (280, 191)
 INSIDE = ((0.1, -1), (0.9, -1), (0.945, 0.56), (0.925, 0.665), (0.89, 0.69), (0.11, 0.69), (0.075, 0.665), (0.055, 0.56))  # above the tray's front rim
-BIG_PIECES = {"steak": (3, 0.62), "chicken": (3, 0.62), "salmon": (4, 0.86), "bread": (5, 0.72), "baguette": (6, 0.7), "lettuce": (7, 0.74), "sashimi": (9, 0.62)}
+BIG_PIECES = {"steak": (3, 0.62), "chicken": (3, 0.62), "salmon": (4, 0.86), "lettuce": (7, 0.74), "sashimi": (9, 0.62)}
 SMALL = {"garlic": (26, 0.7), "ginger": (30, 0.74), "springonion": (26, 0.66), "steak-strip": (10, 0.62), "chicken-strip": (10, 0.62), "salmon-strip": (10, 0.6), "carrot": (18, 0.66), "asparagus": (15, 0.72)}
 
 

@@ -14,6 +14,8 @@
  *   S. safety: a dish left alone then picked up again still finishes; the rules touch no wallet, save, stock or Math.random.
  * Run: npx tsx scripts/cook-line-qa.mts
  */
+import { BOARD_PHOTOS } from "../src/game/textures/boardPhotos";
+import { recipeSteps, stepDone, stepNow } from "../src/game/cooking/cookSteps";
 import fs from "node:fs";
 import { BUSINESS_ONLY_RECIPES, CAMPAIGN_RECIPES } from "../src/game/recipes/campaignRecipes.ts";
 import {
@@ -27,7 +29,12 @@ import { preparationStepsForRecipe } from "../src/game/service/stepsForRecipe.ts
 import { DISH_ART_IDS } from "../src/game/dishArtFiles.ts";
 import { PANTRY_IDS, pantryOf } from "../src/game/cooking/dishPantry.ts";
 import { INGREDIENTS } from "../src/game/definitions.ts";
-import { ovenStepFor } from "../src/game/cooking/ovenStep.ts";
+import {
+  buttersFirst,
+  ovenBreadOf,
+  ovenStepFor,
+  sliceCount,
+} from "../src/game/cooking/ovenStep.ts";
 import {
   BASICS,
   COOK_FOODS,
@@ -102,6 +109,8 @@ none(
       const cut = [...new Set(c.components.map((x) => x.ingredientId as string))].sort();
       const used = cookRecipe(c.id)!
         .steps.flatMap((s) => (s.kind === "basic" ? [] : [plain(s.food)]))
+        // RULE CHANGE (developer 2026-12-29, "is this dish actually like this in the real world"): garlic bread's garlic is in the butter it is baked with (OvenStep.tsx)
+        .concat(buttersFirst(c.id) ? ["garlic"] : [])
         .sort();
       return cut.join() !== used.join();
     },
@@ -400,6 +409,20 @@ none(
       /waitForStove\(/.test(scene) &&
       /paintCookedOverlay\(/.test(scene),
   );
+  const paint = fs.readFileSync("src/game/textures/cookedMeat.ts", "utf8");
+  const rails = JSON.parse(fs.readFileSync("scripts/meat-outlines.json", "utf8")) as Record<
+    string,
+    { rails: number[][] }
+  >;
+  check(
+    "M7 cooked chicken, steak and salmon are paintings on the board, in the board's own outline, laid only where the food is (bug document 2026-12-29, issue 7)",
+    (["chicken", "steak", "salmon"] as const).every(
+      (id) =>
+        fs.existsSync(`public/board/cooked-${id}.webp`) &&
+        BOARD_PHOTOS.includes(`cooked-${id}`) &&
+        rails[id]?.rails.length === 121,
+    ) && /globalCompositeOperation = "source-atop";[\s\S]*?drawImage\(im/.test(paint),
+  );
   const breadToo = [...CAMPAIGN_RECIPES, ...BUSINESS_ONLY_RECIPES]
     .filter((r) => ovenStepFor(r.id) && carvedMeats(r.id).length > 0)
     .map((r) => r.id);
@@ -556,6 +579,39 @@ none(
     "K7 the toast goes on the plate before anything else",
     guideOf(toast, startCooking(toast)).text === "Lay the toast on the plate",
   );
+  // K9-K11: bug document 2026-12-29, issue 3 ("the bread is not toasted ... but it says toasted bread, and the final dish is in baguette shape")
+  const breads = ALL.flatMap((r) =>
+    r.steps.flatMap((s) => (s.kind === "fresh" && s.base ? [{ r, s }] : [])),
+  );
+  check(
+    "K9 every bread dish lays its slices first, cut from the bread it was made with, one shape from the board to the plate",
+    breads.length === 11 &&
+      breads.every(({ r, s }) =>
+        ovenStepFor(r.id)
+          ? s.look === `slice-${ovenBreadOf(r.id)}` &&
+            (ovenBreadOf(r.id) === "baguette") === (s.food === "baguette")
+          : s.look === "slice-fresh" && s.food === "baguette",
+      ),
+  );
+  check(
+    "K10 it is called toast only when the player has toasted it",
+    breads.every(({ r, s }) =>
+      ovenStepFor(r.id)
+        ? /^(Toast|Garlic bread)$/.test(s.name ?? "")
+        : s.name === "Bread" &&
+          /^Lay the bread on the plate/.test(guideOf(r, startCooking(r)).text),
+    ),
+  );
+  check(
+    "K11 one to four slices, as many as the dish's painting has; the board, the oven and the Market show the same loaf",
+    breads.every(({ r }) => sliceCount(r.id) >= 1 && sliceCount(r.id) <= 4) &&
+      ["board/bread", "board/baguette", "business/ingredients/bread"].every((f) =>
+        fs.existsSync(`public/${f}.webp`),
+      ) &&
+      /drawBoardPhoto\(ctx, "bread"/.test(
+        fs.readFileSync("src/game/textures/breadTexture.ts", "utf8"),
+      ),
+  );
   const salad = dish("garden-tomato-cucumber");
   let p = startCooking(salad);
   check(
@@ -692,6 +748,66 @@ for (const [method, list] of methods)
       ),
     );
   }
+
+// Y: the recipe as numbered steps (developer 2026-12-28: the strip "Step 3 of 9" and the recipe card, game/cooking/cookSteps.ts)
+{
+  const ALL = PANTRY_IDS.map((id) => cookRecipe(id)!);
+  none(
+    "Y1 every dish has its steps: each thing on the counter once, one for each pan that cooks food, the bell last",
+    wrong(
+      ALL,
+      (r) => {
+        const plan = recipeSteps(r);
+        const adds = plan.flatMap((p) => (p.kind === "add" ? [p.step] : []));
+        const pans = plan.flatMap((p) => (p.kind === "cook" ? [p.ware] : []));
+        const cooks = r.wares.filter((w) => r.steps.some((s) => s.kind === "food" && s.on === w));
+        return (
+          adds.length !== r.steps.length ||
+          new Set(adds).size !== adds.length ||
+          [...pans].sort().join() !== [...cooks].sort().join() ||
+          plan.at(-1)!.kind !== "serve" ||
+          plan.filter((p) => p.kind === "serve").length !== 1
+        );
+      },
+      (r) => r.id,
+    ),
+  );
+  none(
+    "Y2 no more than 12 steps, and every line is short words that fit the strip",
+    wrong(
+      ALL,
+      (r) =>
+        recipeSteps(r).length > 12 ||
+        recipeSteps(r).some(
+          (p) => !p.text.trim() || p.text.length > 36 || /…|undefined/.test(p.text),
+        ),
+      (r) => `${r.id} ${recipeSteps(r).length}`,
+    ),
+  );
+  none(
+    "Y3 following the guide the count starts at 1, never goes back, misses no step and ends on the last",
+    wrong(
+      ALL,
+      (r) => {
+        const plan = recipeSteps(r);
+        const seen: number[] = [];
+        let s = startCooking(r);
+        while (!s.done && s.now < 180_000) {
+          const g = guideOf(r, s);
+          seen.push(stepNow(r, s, g));
+          s = run(r, g.action ? does(r, s, g.action) : s, 100);
+        }
+        return (
+          seen[0] !== 0 ||
+          seen.some((n, i) => i > 0 && (n < seen[i - 1]! || n > seen[i - 1]! + 1)) ||
+          seen.at(-1) !== plan.length - 1 ||
+          !plan.every((p) => stepDone(r, s, p))
+        );
+      },
+      (r) => r.id,
+    ),
+  );
+}
 
 // D (2026-12-24: on a landscape phone the pot's dials slid up behind the card)
 const WINDOWS: readonly (readonly [number, number])[] = [
@@ -978,7 +1094,9 @@ check(
     ),
   );
   none(
-    "L2 oil and sauce lie on the bottom of the pan, wider than the food's heap and never wider than the pan; food floats inside the pot",
+    // RULE CHANGE (developer 2026-12-29: the oil "is not in the depth of the pot as well as the pan ... just floating around"): the bottom of a pan seen at a slant lies in the front half
+    // of the opening, and the front rim hides its near edge; food stands on that bottom, between its far edge and the rim
+    "L2 oil and sauce lie in the depth of the pan: low in the opening, their near edge behind the front rim, wider than the food's heap and never wider than the pan; food floats inside the pot",
     wrong(
       rows,
       ({ ware, mouth, floor, bed }) => {
@@ -986,7 +1104,10 @@ check(
         return (
           floor.rx * 1.04 > mouth.rx ||
           floor.rx < bed.rx ||
-          floor.cy - floor.ry < mouth.cy - mouth.ry ||
+          floor.cy - floor.ry < mouth.cy - mouth.ry * 0.4 ||
+          floor.cy + floor.ry < mouth.cy + mouth.ry * 1.1 ||
+          bed.cy < floor.cy - floor.ry ||
+          bed.cy + bed.ry > mouth.cy + mouth.ry ||
           (ware === "pot" && (up.rx > mouth.rx * 0.8 || up.cy + up.ry > mouth.cy + mouth.ry))
         );
       },
@@ -1029,13 +1150,26 @@ check(
       )!.c[2] > 180,
   );
   check(
-    "L5 the shine of the oil is loaded for every dish that starts with oil or butter, and cold water is not on the boil",
-    /s\.when === "first" && \(s\.id === "oil" \|\| s\.id === "butter"\)/.test(draw) &&
-      fs.existsSync("public/cook/soup-oil.webp") &&
-      /heat: warm/.test(draw) &&
-      /0\.16 \+ 0\.74 \* s\.heat/.test(
-        fs.readFileSync("src/components/kc/cooking/stoveLiquid.ts", "utf8"),
-      ),
+    // RULE CHANGE (bug document 2026-12-29, issue 4 "the oil is not proper inside the pot"): the light on clear oil is its own painting (cold, hot, butter's foam); a spoon of oil in a
+    // pan is never the picture of a pot of boiling frying oil again
+    "L5 oil in a pan, frying oil and water have paintings of their own, cold and hot, and the pan's oil is never the frying oil",
+    ["film-oil", "film-oil-hot", "film-butter", "soup-oil", "soup-oil-hot", "soup-water"].every(
+      (f) =>
+        (fs.existsSync(`public/cook/${f}.webp`) &&
+          draw.includes(`"${f.replace("soup-water", "water")}"`)) ||
+        f === "soup-oil",
+    ) &&
+      !/film[\s\S]{0,60}soup-oil/.test(draw) &&
+      /heat: warm/.test(draw),
+  );
+  const flat = fs.readFileSync("src/components/kc/cooking/stoveLiquid.ts", "utf8");
+  check(
+    // RULE CHANGE (developer 2026-12-29: "olive oil needs to be proper and in depth of the pot, not just floating around"): the layer that faded out to nothing had no body and no edge; oil is
+    // a pool of clear gold with the thin bright edge of a liquid, and the painted light only plays on it
+    "L6 oil is a pool: it has its own bright edge, the painted light on it stays faint, and the pan shows through it",
+    /the thin bright edge where it meets the metal/.test(flat) &&
+      /\[cold, 0\.2 \* \(1 - warm\)\]/.test(flat) &&
+      filmOf([{ id: "oil", at: 0 }], 9000)!.solid < 0.5,
   );
 }
 

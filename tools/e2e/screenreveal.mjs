@@ -3,7 +3,8 @@
 //   R1 on a slow network a screen whose big picture is not there yet is held back (data-screen-reveal="waiting"), and when it is shown the
 //      picture is already loaded and decoded: content and picture appear together
 //   R2 a screen whose pictures are already in the cache is never held back
-//   R3 the wait is capped: with the picture stalled for good the screen still opens within about a second and a half
+//   R3 the wait is capped: with the picture stalled for good the screen still opens. RULE CHANGE (bug document 2026-12-29, issue 6, "everything needs to
+//      load together"): 8 seconds behind the curtain (sceneCurtain.ts), it was 1.1 s and the screen then opened without its picture
 //   R4 a screen held back still takes taps (nothing can trap the player)
 //   R5 idle warming fetches the next sections' pictures once (so R2 is the normal case)
 //   R6 no console errors
@@ -109,7 +110,7 @@ const tStall = Date.now();
 await openShortcut(page, "inventory");
 let open = null;
 let tapped = false;
-for (let i = 0; i < 80; i++) {
+for (let i = 0; i < 260; i++) {
   const s = await state(page);
   if (s.reveal === "waiting" && !tapped) {
     // R4: a tap works while the screen is held back (the Kitchen tab of the bottom bar).
@@ -128,8 +129,8 @@ for (let i = 0; i < 80; i++) {
   await sleep(50);
 }
 check(
-  "R3 with the picture stalled for good the screen still opens within about 1.8 seconds",
-  open !== null && open < 1800,
+  "R3 with the picture stalled for good the screen still opens within 8 seconds (behind the curtain, never bare)",
+  open !== null && open < 9500,
   { open },
 );
 check("R4 a held-back screen still takes taps", tapped === true, { tapped });
@@ -141,7 +142,10 @@ await cdp.send("Network.emulateNetworkConditions", {
   downloadThroughput: -1,
   uploadThroughput: -1,
 });
-const warmPage = await browser.newPage();
+await browser.close();
+// (a browser of its own: a second tab has no stand-in for the platform, and the start waited for it until it timed out)
+const second = await launch();
+const warmPage = second.page;
 await warmPage.setViewport({ width: 390, height: 844, deviceScaleFactor: 1 });
 const asked = [];
 warmPage.on("request", (r) => {
@@ -158,10 +162,10 @@ check(
 
 check(
   "R6 no console errors",
-  logs.filter((l) => /^(error|pageerror)/.test(l)).length === 0,
-  logs.slice(0, 3),
+  [...logs, ...second.logs].filter((l) => /^(error|pageerror)/.test(l)).length === 0,
+  [...logs, ...second.logs].slice(0, 3),
 );
-await browser.close();
+await second.browser.close();
 const failed = results.filter((r) => !r.ok).length;
 console.log(failed ? `\n${failed} FAILED` : "\nALL PASS");
 process.exit(failed ? 1 : 0);

@@ -1,11 +1,10 @@
-// The LANDSCAPE oven film (developer 2026-11-23: "take necessary frames from these videos because Gemini is not properly generating it and integrate the oven game properly"),
-// restaurant build, Level 5 (Garlic Bread). The 16:9 film (oven-bread-wide.*, scripts/make-oven-bread-wide-video.py) is the picture of the oven step in a landscape window:
-//   1. in a 1280x720 window the oven step shows the wide film full frame (data-film-wide="on", a playing <video> of oven-bread-wide, no skip button), the controls in a panel
-//      at the bottom right that stays clear of the loaf's middle, the "Take it out" button 48 px tall and on screen;
-//   2. the film follows the bake clock: while the zone is "golden" the film is at about 1.5 s + 0.64 x 6.5 s;
-//   3. the same panel fits 1815x867 and a phone on its side (740x360);
+// The LANDSCAPE oven (developer 2026-11-23), restaurant build. RULE CHANGE (developer 2026-12-29, bug document 1): a painted wide oven with the player's own slices, no film.
+//   1. in a 1280x720 window the oven step shows its wide painting full frame, the controls in a panel at the top right that stays clear of the slices,
+//      the "Take it out" button 48 px tall and on screen;
+//   2. what is seen is the bake clock: while the zone is "golden" the golden painting is up (stage 2);
+//   3. the same panel fits 1815x867, a phone on its side (740x360) and a very wide window (1920x540), the slices whole and clear of it;
 //   4. a double tap in the golden window takes it out once ("Golden and crisp!"), then the Knife Report;
-//   5. an upright phone (390x844) still plays the portrait film (not the wide one);
+//   5. an upright phone (390x844) shows the upright painting;
 //   6. no console errors.
 // Prints PASS/FAIL per check and exits 1 on any failure.
 import { MOVED_IN_BUSINESS, launch, boot, seedSave, sleep, shot, clickButton } from "./harness.mjs";
@@ -90,7 +89,7 @@ const oven = () =>
   page.evaluate(() => {
     const o = document.querySelector('[data-testid="oven-step"]');
     if (!o) return null;
-    const v = o.querySelector("video");
+    const room = o.querySelector('[data-testid="oven-room"]');
     const b = [...o.querySelectorAll("button")]
       .find((x) => /Take it out/.test(x.textContent))
       ?.getBoundingClientRect();
@@ -99,10 +98,20 @@ const oven = () =>
       state: o.dataset.state,
       zone: o.dataset.zone,
       result: o.querySelector('[data-testid="oven-result"]')?.textContent ?? null,
-      wide: o.dataset.filmWide === "on",
-      src: v?.currentSrc ?? null,
-      t: v ? Math.round(v.currentTime * 100) / 100 : null,
-      playing: v ? !v.paused && v.readyState >= 2 : false,
+      wide: o.dataset.wide === "on",
+      src: room?.currentSrc ?? null,
+      whole: room ? room.complete && room.naturalWidth > 0 : false,
+      video: !!o.querySelector("video"),
+      clear: [...o.querySelectorAll('[data-testid="oven-slice"]')].every((x) => {
+        const q = x.getBoundingClientRect();
+        return (
+          q.left >= 0 &&
+          q.right <= innerWidth &&
+          q.top >= 0 &&
+          q.bottom <= innerHeight &&
+          (q.right <= panel.left + 8 || q.top >= panel.bottom - 8 || q.bottom <= panel.top + 8)
+        );
+      }),
       skip: [...o.querySelectorAll("button")].some((x) => /skip/i.test(x.textContent)),
       btnH: b ? Math.round(b.height) : null,
       btnOn: b ? b.top >= 0 && b.bottom <= innerHeight && b.right <= innerWidth : null,
@@ -122,12 +131,14 @@ await sleep(1200);
 const first = await oven();
 await shot(page, "ovenwide-1-in");
 check(
-  "1 in a 1280x720 window the oven step plays the wide film full frame (no skip), the controls in a top-right panel over the flames, never over the loaf in the lower half (RULE CHANGE 2026-12-24, was bottom right), a 48 px button on screen",
+  "1 in a 1280x720 window the wide painted oven fills the frame (no video, no skip), the controls in a top-right panel, never over the slices, a 48 px button on screen",
   cut.stopped &&
     !!first &&
     first.wide &&
-    (first.src ?? "").includes("oven-bread-wide") &&
-    first.playing &&
+    (first.src ?? "").includes("room-oven-wide") &&
+    first.whole &&
+    !first.video &&
+    first.clear &&
     !first.skip &&
     first.btnH >= 47.5 &&
     first.btnOn &&
@@ -137,7 +148,7 @@ check(
   first,
 );
 
-// 2/4. the golden window: the film's time, then a double tap
+// 2/4. the golden window: the golden painting, then a double tap
 const golden = await page.evaluate(
   () =>
     new Promise((resolve) => {
@@ -145,11 +156,10 @@ const golden = await page.evaluate(
       const look = () => {
         const o = document.querySelector('[data-testid="oven-step"]');
         if (o?.dataset.zone === "golden") {
-          const v = o.querySelector("video");
           const b = [...o.querySelectorAll("button")].find((x) =>
             /Take it out/.test(x.textContent),
           );
-          const t = v ? v.currentTime : null;
+          const t = Number(o.dataset.stage);
           b?.click();
           b?.click();
           return resolve({ t });
@@ -161,11 +171,7 @@ const golden = await page.evaluate(
     }),
 );
 await shot(page, "ovenwide-2-golden");
-check(
-  "2 while the bake is golden the film is at about 1.5 s + 0.64 x 6.5 s (5.7 s)",
-  !!golden && golden.t > 5.2 && golden.t < 6.2,
-  golden,
-);
+check("2 while the bake is golden the golden painting is up", !!golden && golden.t === 2, golden);
 await sleep(300);
 const out = await oven();
 check(
@@ -193,16 +199,18 @@ const sizes = {};
 for (const [w, h] of [
   [1815, 867],
   [740, 360],
+  [1920, 540],
 ]) {
-  await toOven({ width: w, height: h });
-  await sleep(2500);
+  if (w === 1815) await toOven({ width: w, height: h });
+  else await page.setViewport({ width: w, height: h, deviceScaleFactor: 1 });
+  await sleep(w === 1815 ? 2500 : 500);
   sizes[w] = await oven();
   await shot(page, `ovenwide-${w}`);
 }
 check(
-  "3 the panel fits 1815x867 and a phone on its side (740x360): on screen, a 48 px button, no sideways scroll, the wide film",
+  "3 the panel fits 1815x867, a phone on its side (740x360) and 1920x540: on screen, a 48 px button, no sideways scroll, the slices whole and clear of it",
   Object.values(sizes).every(
-    (o) => o && o.wide && o.btnOn && o.btnH >= 47.5 && o.panelOn && o.overflow <= 0,
+    (o) => o && o.wide && o.btnOn && o.btnH >= 47.5 && o.panelOn && o.overflow <= 0 && o.clear,
   ),
   sizes,
 );
@@ -213,11 +221,8 @@ await sleep(1200);
 const upright = await oven();
 await shot(page, "ovenwide-390");
 check(
-  "5 an upright phone still plays the portrait film (not the wide one)",
-  !!upright &&
-    !upright.wide &&
-    (upright.src ?? "").includes("oven-bread") &&
-    !(upright.src ?? "").includes("wide"),
+  "5 an upright phone shows the upright painting (not the wide one)",
+  !!upright && !upright.wide && (upright.src ?? "").includes("room-oven-tall"),
   upright,
 );
 

@@ -4,6 +4,7 @@ import {
   kitchenMapImageUrl,
 } from "./kitchen/kitchenMapArt";
 import { landscapeMapArt, landscapeSecondFloorArt } from "./landscapeArt";
+import { boardPhotoUrls } from "./textures/boardPhotos";
 import { CLEAN_AREAS } from "./restaurant/cleanliness";
 import { dishArtUrl } from "./dishArt";
 import { COMMON_ART, GAME_ART, MAP_ART, ZONE_ART } from "./warmManifest";
@@ -116,7 +117,10 @@ export function sectionPictures(opts: {
 /** The small pictures the main screens (Kitchen, Market, Restaurant map, Office, Stockroom, Progress) draw: fetched when the app is idle, after the big ones. */
 export function commonPictures(): string[] {
   const base = import.meta.env.BASE_URL;
-  return [...COMMON_ART, ...MAP_ART, ...ZONE_ART].map((n) => `${base}${n}`);
+  return [
+    ...[...COMMON_ART, ...MAP_ART, ...ZONE_ART].map((n) => `${base}${n}`),
+    ...boardPhotoUrls(),
+  ];
 }
 
 /**

@@ -25,6 +25,31 @@ def trim(im, pad=2):
     return im.crop((max(0, x0 - pad), max(0, y0 - pad), min(im.width, x1 + pad), min(im.height, y1 + pad)))
 
 
+def whole_plate(cell):
+    """A dish of the 2026-12-29 sheets (Bug Fix Assets/dishes-*.png): the cutting out ate specks of the white rim. Everything inside the plate's edge is solid again, and the pale haze
+    outside it goes. `cell`: an RGBA array."""
+    import cv2
+
+    a = cell[..., 3]
+    n, marks, stats, _ = cv2.connectedComponentsWithStats((a > 200).astype("uint8"), connectivity=8)
+    big = np.isin(marks, [i for i in range(1, n) if stats[i, cv2.CC_STAT_AREA] > 60])
+    pts = np.argwhere(big)[:, ::-1].astype(np.float32)
+    hull = cv2.convexHull(pts)[:, 0]
+    line = np.concatenate([np.linspace(hull[k], hull[(k + 1) % len(hull)], 12, endpoint=False) for k in range(len(hull))]).astype(np.float32)
+    (cx, cy), (w, h), ang = cv2.fitEllipseDirect(line)
+    t = np.radians(ang)
+    y, x = np.mgrid[0 : cell.shape[0], 0 : cell.shape[1]]
+    r = np.hypot(((x - cx) * np.cos(t) + (y - cy) * np.sin(t)) / (w / 2), (-(x - cx) * np.sin(t) + (y - cy) * np.cos(t)) / (h / 2))
+    edge = np.clip((1.0 - r) * min(w, h) / 2 / 1.5 + 0.3, 0, 1) * 255
+    rgb = cell[..., :3].astype(int)
+    food = big & (rgb.max(2) - rgb.min(2) > 60) & (r >= 1)
+    out = cell.copy()
+    # (what was eaten is the rim's white)
+    out[..., :3] = np.where(((a < 128) & (r < 1.02))[..., None], np.clip(rgb, 236, 255), rgb).astype("uint8")
+    out[..., 3] = np.where(food, a, edge).astype("uint8")
+    return out
+
+
 def fit(im, w, h=None):
     k = w / im.width if h is None else min(w / im.width, h / im.height)
     return im.resize((max(1, round(im.width * k)), max(1, round(im.height * k))), Image.LANCZOS)

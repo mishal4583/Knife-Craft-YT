@@ -1,0 +1,210 @@
+/* THE OVEN (OvenStep.tsx, 2026-12-29). Everything here starts with `ov-`. The picture covers the screen with its tray always whole in view; the slices lie on it in parts of
+   the picture, so they stay on the tray at every window size. */
+.ov-root {
+  container-type: size;
+  overflow: hidden;
+  user-select: none;
+  -webkit-user-select: none;
+  background: linear-gradient(#2c1a10 55%, #9c5f2a 55%, #6d3f1a);
+}
+.ov-pic {
+  position: absolute;
+  left: calc((100cqw - var(--w)) / 2);
+  width: var(--w);
+  height: var(--h);
+}
+.ov-wide {
+  --w: max(100cqw, 177.78cqh);
+  --h: calc(var(--w) * 0.5625);
+  top: min(0px, max(100cqh - var(--h), 56cqh - var(--h) * 0.62));
+}
+/* (a very narrow window: no wider than keeps the whole tray in view; its foot is wood, and so is the ground under it) */
+.ov-tall {
+  --w: min(max(100cqw, 56.25cqh), 122cqw);
+  --h: calc(var(--w) * 1.7778);
+  top: min(0px, max(100cqh - var(--h), 50cqh - var(--h) * 0.6));
+}
+.ov-pic > img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.ov-slice {
+  position: absolute;
+  aspect-ratio: 360 / 258;
+  transform: translate(-50%, -50%);
+  animation: ov-in 0.75s cubic-bezier(0.2, 0.8, 0.3, 1) both;
+}
+/* its shade on the tray */
+.ov-slice::before {
+  content: "";
+  position: absolute;
+  inset: 34% -2% -1% 1%;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(0, 0, 0, 0.72), rgba(0, 0, 0, 0));
+}
+.ov-slice span,
+.ov-slice i {
+  position: absolute;
+  inset: 0;
+}
+.ov-slice span {
+  transition: opacity 0.6s ease;
+}
+.ov-slice i {
+  background-size: 200% 400%;
+}
+.ov-steam {
+  position: absolute;
+  left: 22%;
+  bottom: 48%;
+  width: 56%;
+  animation: ov-rise 2.1s linear infinite;
+}
+.ov-glow {
+  position: absolute;
+  inset: 0;
+  mix-blend-mode: screen;
+  background:
+    radial-gradient(ellipse 42% 16% at 50% 14%, rgba(255, 130, 30, 0.35), transparent),
+    radial-gradient(ellipse 46% 14% at 50% 90%, rgba(255, 130, 30, 0.35), transparent);
+  animation: ov-flicker 1.7s ease-in-out infinite alternate;
+}
+.ov-tall .ov-glow {
+  background:
+    radial-gradient(ellipse 40% 6% at 50% 39%, rgba(255, 130, 30, 0.4), transparent),
+    radial-gradient(ellipse 40% 5% at 50% 72%, rgba(255, 130, 30, 0.4), transparent);
+}
+.ov-head {
+  position: absolute;
+  left: 12px;
+  top: 12px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: calc(100cqw - 24px);
+  padding: 6px 16px 6px 8px;
+  border-radius: 18px;
+  border: 2px solid rgba(224, 166, 58, 0.6);
+  background: rgba(44, 26, 16, 0.86);
+  text-align: left;
+  line-height: 1.12;
+}
+.ov-head img {
+  width: 34px;
+  height: 34px;
+  object-fit: contain;
+}
+.ov-head small {
+  display: block;
+  color: #ffd36b;
+  font:
+    800 12px var(--font-ui, Nunito),
+    sans-serif;
+}
+.ov-head b {
+  display: block;
+  color: #fff6e4;
+  font:
+    400 19px var(--font-display, "Lilita One"),
+    sans-serif;
+}
+.ov-panel {
+  position: absolute;
+  left: 50%;
+  bottom: 14px;
+  width: min(calc(100cqw - 24px), 380px);
+  transform: translateX(-50%);
+  padding: 12px 14px 14px;
+  border-radius: 20px;
+  border: 2px solid rgba(224, 166, 58, 0.6);
+  background: rgba(44, 26, 16, 0.86);
+}
+.ov-root[data-wide="on"] .ov-panel {
+  left: auto;
+  right: 14px;
+  top: 12px;
+  bottom: auto;
+  width: clamp(230px, 27cqw, 340px);
+  transform: none;
+}
+.ov-root[data-wide="on"] .ov-head {
+  max-width: calc(100cqw - clamp(230px, 27cqw, 340px) - 42px);
+}
+.ov-take {
+  position: relative;
+  display: flex;
+  width: 100%;
+  min-height: 64px;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 4px 12px;
+  border-radius: 18px;
+  border: 2px solid #ffe3a0;
+  color: #fff9ec;
+  font:
+    400 19px var(--font-display, "Lilita One"),
+    sans-serif;
+  text-shadow: 0 2px 2px rgba(90, 40, 4, 0.55);
+  background: linear-gradient(#f0a437, #cf6f1d);
+  box-shadow: 0 4px 0 #8f4710;
+  touch-action: manipulation;
+}
+.ov-take::after {
+  content: "";
+  position: absolute;
+  inset: -10px;
+}
+.ov-take:active {
+  filter: brightness(0.9);
+}
+.ov-take img {
+  height: 38px;
+  width: 38px;
+  object-fit: contain;
+}
+.ov-line {
+  display: grid;
+  min-height: 64px;
+  place-items: center;
+  text-align: center;
+  color: #fff6e4;
+  font:
+    400 19px/1.15 var(--font-display, "Lilita One"),
+    sans-serif;
+}
+/* a low landscape phone: the panel must not hide the tray */
+@container (max-height: 460px) {
+  .ov-root[data-wide="on"] .ov-panel {
+    padding: 8px 12px 10px;
+  }
+}
+.ov-root[data-calm="on"] :is(.ov-slice, .ov-glow) {
+  animation: none;
+}
+@keyframes ov-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 60%) scale(1.5);
+  }
+}
+@keyframes ov-rise {
+  from {
+    transform: translateY(20%) scale(0.8);
+    clip-path: inset(0 0 0 0);
+  }
+  50% {
+    transform: translateY(-18%) scale(1);
+  }
+  to {
+    transform: translateY(-60%) scale(1.15);
+    opacity: 0;
+  }
+}
+@keyframes ov-flicker {
+  from {
+    opacity: 0.55;
+  }
+}

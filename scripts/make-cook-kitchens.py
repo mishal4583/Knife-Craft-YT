@@ -371,6 +371,8 @@ def shared():
     put(basics[8].resize((640, 470), Image.LANCZOS), "oven")
     pools = pieces(load(PAINTED, "liquids-flames.png"))
     for name, im in zip(("water", "broth", "oil", "tomato", "curry", "cream"), pools):
+        if name in ("water", "oil"):  # (since 2026-12-29 from make-liquid-art.py)
+            continue
         put(im.resize((480, 200), Image.LANCZOS), f"soup-{name}")
     flame = Image.new("RGBA", (480 * 3, 210))
     for i, im in enumerate(pools[6:]):

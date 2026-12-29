@@ -82,7 +82,7 @@ export function GameShell({ children }: { children: ReactNode; aside?: ReactNode
   return (
     <LayoutContext.Provider value={fit.landscape ? "landscape" : "portrait"}>
       <div
-        className={`fixed inset-0 overflow-hidden ${
+        className={`kc-shell fixed inset-0 overflow-hidden ${
           fit.frame
             ? "bg-[radial-gradient(120%_80%_at_50%_0%,#3E2819,#231710_70%)]"
             : "bg-[#231710]"

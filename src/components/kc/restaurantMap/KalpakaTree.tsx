@@ -71,6 +71,7 @@ export function KalpakaTree({ state, wide }: { state: KalpakaState; wide: boolea
           setOpen(true);
         }}
       >
+        <img className="kalp-bed" src={art("tree-bed")} alt="" draggable={false} />
         <Tree lit={state.lit} picture="tree-map" />
       </button>
       {open ? <KalpakaTerrace state={state} onClose={() => setOpen(false)} /> : null}

@@ -9,7 +9,7 @@
  */
 import fs from "node:fs";
 import path from "node:path";
-import { CAMPAIGN_RECIPES } from "../src/game/recipes/campaignRecipes.ts";
+import { BUSINESS_ONLY_RECIPES, CAMPAIGN_RECIPES } from "../src/game/recipes/campaignRecipes.ts";
 import { DISH_ART_IDS } from "../src/game/dishArtFiles.ts";
 import { dishArtUrl, levelDishArts } from "../src/game/dishArt.ts";
 import { NAV_ART_IDS, navArtUrl } from "../src/game/navArt.ts";
@@ -25,18 +25,25 @@ function assert(cond: unknown, msg: string, detail?: unknown) {
 }
 const ROOT = path.resolve(import.meta.dirname, "..");
 const read = (p: string) => fs.readFileSync(path.join(ROOT, p), "utf8");
-const recipes = (CAMPAIGN_RECIPES as unknown as { id: string }[]).map((r) => r.id);
+// RULE CHANGE (developer 2026-12-29, "check if this dish is actually like this in the real world"): the one dish without a picture (sold in the Business only) has its picture too
+const recipes = (
+  [...CAMPAIGN_RECIPES, ...BUSINESS_ONLY_RECIPES] as unknown as { id: string }[]
+).map((r) => r.id);
 
 console.log("A. The sheets");
 const sheets = JSON.parse(read("scripts/dish-sheets.json")) as {
   sheet: string;
+  folder?: string;
   cols: number;
   rows: number;
   dishes: { id: string }[];
 }[];
 {
-  const ids = sheets.flatMap((s) => s.dishes.map((d) => d.id));
-  const dup = ids.filter((id, i) => ids.indexOf(id) !== i);
+  // (the 24 dishes painted again on 2026-12-29 are on sheets of their own, after the first ones; the later picture is the one that ships)
+  const first = sheets.filter((s) => !s.folder).flatMap((s) => s.dishes.map((d) => d.id));
+  const again = sheets.filter((s) => s.folder).flatMap((s) => s.dishes.map((d) => d.id));
+  const ids = [...new Set([...first, ...again])];
+  const dup = [first, again].flatMap((l) => l.filter((id, i) => l.indexOf(id) !== i));
   const missing = recipes.filter((id) => !ids.includes(id));
   const unknown = ids.filter((id) => !recipes.includes(id));
   assert(
@@ -44,14 +51,16 @@ const sheets = JSON.parse(read("scripts/dish-sheets.json")) as {
       dup.length === 0 &&
       missing.length === 0 &&
       unknown.length === 0,
-    `A1: all ${recipes.length} recipes are in the manifest exactly once`,
+    `A1: all ${recipes.length} recipes are in the manifest, once a painting round`,
     { dup, missing, unknown },
   );
   assert(
-    sheets.every(
-      (s) => s.cols === 4 && s.rows === 4 && s.dishes.length <= 16 && /^DS-\d\d$/.test(s.sheet),
+    sheets.every((s) =>
+      s.folder
+        ? s.cols === 3 && s.rows === 2 && s.dishes.length === 6 && /^dishes-\d$/.test(s.sheet)
+        : s.cols === 4 && s.rows === 4 && s.dishes.length <= 16 && /^DS-\d\d$/.test(s.sheet),
     ),
-    `A2: ${sheets.length} sheets of at most 16 dishes in 4 x 4 cells`,
+    `A2: ${sheets.length} sheets, each dish in its own cell`,
   );
 }
 

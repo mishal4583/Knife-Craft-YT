@@ -1,4 +1,5 @@
-import { useEffect, useState } from "react";
+import { useLayoutEffect, useState } from "react";
+import { curtainFor } from "../../common/sceneCurtain";
 
 /**
  * Delivery Inspection's painted art files (public/business/inspection/, built by scripts/make-inspection-assets.py from the Codex kit): the
@@ -9,10 +10,11 @@ export const inspUrl = (name: string) =>
   `${import.meta.env.BASE_URL}business/inspection/${name}.webp`;
 
 const probed = new Map<string, boolean>();
+const SCENE = /backdrop|^crate-|^table$|^sink|^shelf-wood$/;
 /** Whether an art file exists (one tiny probe per file, remembered). */
 export function useArt(name: string): boolean {
   const [ok, setOk] = useState<boolean>(probed.get(name) ?? false);
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (probed.has(name)) {
       setOk(probed.get(name)!);
       return;
@@ -28,6 +30,8 @@ export function useArt(name: string): boolean {
       if (alive) setOk(false);
     };
     img.src = inspUrl(name);
+    // the room of the game (not a small mark that comes later): nothing is seen before it is there
+    if (SCENE.test(name)) curtainFor([img]);
     return () => {
       alive = false;
     };

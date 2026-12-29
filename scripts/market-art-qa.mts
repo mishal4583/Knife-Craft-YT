@@ -210,9 +210,12 @@ console.log("G. Ingredient pictures");
   const dup = cells.filter((x, i) => cells.indexOf(x) !== i);
   assert(
     [...new Set(cells)].length === all.length &&
-      dup.sort().join() === "chicken,chilli" &&
+      // RULE CHANGE (bug document 2026-12-29, issue 1): the sheet's bread is a round bun, so its cell is left out and make-bread-art.py makes the loaf
+      dup.sort().join() === "bread,chicken,chilli" &&
+      /NOT_HERE = \{"bread"\}/.test(block) &&
+      fs.existsSync("public/business/ingredients/bread.webp") &&
       /ING_SINGLES = \{[^}]*chilli[^}]*chicken/.test(block),
-    "G4: the build script covers every ingredient; only chilli and chicken appear twice (their sheet cell is replaced by the corrected green chili and chicken breast)",
+    "G4: the build script covers every ingredient; only chilli, chicken and bread appear twice (their sheet cell is replaced by the corrected green chili, chicken breast and loaf)",
     { unique: [...new Set(cells)].length, dup },
   );
   const ic = read("src/components/kc/common/IngredientIcon.tsx");

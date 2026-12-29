@@ -1,4 +1,5 @@
 import { CRATE_SKINS, cargoItem, type CrateSkin } from "@/game/business/crateCargo";
+import { curtainFor } from "../common/sceneCurtain";
 
 /**
  * Unload the Van's (Kitchen Dispatch's) painted art (Crate Dispatch folder, built by scripts/make-crate-dispatch-assets.py; the cargo's crate
@@ -73,13 +74,16 @@ export type KdArt = {
 
 export function loadKdArt(): KdArt {
   const art: KdArt = { images: {}, items: new Map() };
+  const coming: HTMLImageElement[] = [];
   for (const name of NAMES) {
     const img = new Image();
     img.onload = () => {
       art.images[name] = img;
     };
     img.src = kdUrl(name);
+    coming.push(img);
   }
+  curtainFor(coming);
   return art;
 }
 

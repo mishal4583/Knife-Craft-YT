@@ -95,8 +95,8 @@ import { ServiceFloor, type FloorMode } from "./ServiceFloor";
 import { DiningCashView } from "./DiningCashView";
 import { diningRoomUrl, warmDiningRoom } from "./diningRoomArt";
 import { AreaCleaningPrototype } from "../business/AreaCleaningPrototype";
-import { OvenStep } from "./OvenStep";
-import { ovenStepFor, trayItemFor } from "@/game/cooking/ovenStep";
+import { OvenStep, warmOvenArt } from "./OvenStep";
+import { ovenBreadOf, ovenStepFor, servedStage, sliceCount } from "@/game/cooking/ovenStep";
 import {
   MAX_PARTY,
   REACTION_FACE,
@@ -452,7 +452,8 @@ export function Preparation({
   const cookPlan = useMemo(() => cookRecipe(view.recipeId), [view.recipeId]);
   useEffect(() => {
     if (cookPlan) warmStoveArt(cookPlan, kitchenOf(kitchenSkin), landscape);
-  }, [cookPlan, kitchenSkin, landscape]);
+    if (ovenStep) warmOvenArt(ovenBreadOf(view.recipeId), landscape);
+  }, [cookPlan, kitchenSkin, landscape, ovenStep, view.recipeId]);
   // The dining room too, from the moment the order opens (the floor may come before or after the cutting).
   const roomUrl = floor ? diningRoomUrl(floor.stage, landscape, floor.mapUrl) : null;
   useEffect(() => {
@@ -696,6 +697,8 @@ export function Preparation({
   // Real cooking after every dish (developer 2026-12-24): "off", "ready" while the plate is plated, then "baking" (the bread's oven) and
   // "cooking" (the stove) once the hands have taken it away.
   const [cooking, setCooking] = useState<"off" | "ready" | "baking" | "cooking">("off");
+  /** How brown the bread came out of the oven. */
+  const [toast, setToast] = useState(2);
   /** The stars this dish was cooked with. "Prepare Again" clears them: the dish is cut AND cooked again (RULE CHANGE, developer 2026-12-27; it used to be cut only). */
   const [cooked, setCooked] = useState<CookResult | "skipped" | null>(null);
   const cookedRef = useRef(cooked);
@@ -1875,10 +1878,16 @@ export function Preparation({
 
       {cooking === "baking" ? (
         <OvenStep
-          dish={{ emoji: view.emoji, name: view.title }}
-          tray={trayItemFor(view.recipeId)}
+          name={view.title}
+          bread={ovenBreadOf(view.recipeId)}
+          count={sliceCount(view.recipeId)}
           reducedMotion={!!floor?.reducedMotion}
-          onDone={() => (cookPlan ? setCooking("cooking") : cookingDone("skipped"))}
+          onDone={(doneness) => {
+            // (it lies on the plate just as brown as it came out)
+            setToast(servedStage(doneness));
+            if (cookPlan) setCooking("cooking");
+            else cookingDone("skipped");
+          }}
         />
       ) : null}
 
@@ -1887,6 +1896,7 @@ export function Preparation({
           kitchen={kitchenOf(kitchenSkin)}
           recipe={cookPlan}
           name={view.title}
+          {...(ovenStep ? { toast } : {})}
           reducedMotion={!!floor?.reducedMotion}
           onPause={() => {
             bridge.pauseGame();

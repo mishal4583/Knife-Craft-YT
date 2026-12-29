@@ -1,9 +1,11 @@
 /**
  * COOKED MEAT ON THE BOARD (developer 2026-12-25: meat that is cooked whole is cut afterwards, and must look cooked while it is cut).
- * The raw picture is painted as always, then browned here, inside its own shape; every piece is cut from that canvas, so the slices and the plate carry the crust.
+ * RULE CHANGE (bug document 2026-12-29, issue 7, "make the grilled chicken more realistic"): the cooked meat is a painting (public/board/cooked-*.webp, scripts/make-cooked-meat-art.py), laid
+ * inside the raw food's own shape; every piece is cut from that canvas, so the slices and the plate carry the crust. Until the painting is here the raw picture is browned by code.
  * A cut opens the cooked inside: white chicken, a rosy steak, pale flaky salmon. Looks only: no cut rule, score or price reads this.
  */
 import type { IngredientDefinition, IngredientId } from "../definitions";
+import { BOARD_PHOTOS, boardPhoto, type BoardPhoto } from "./boardPhotos";
 
 type Stops = [number, string][];
 type Cooked = {
@@ -26,10 +28,10 @@ const COOKED: Partial<Record<IngredientId, Cooked>> = {
     marks: "bars",
     mark: "rgba(92,42,14,0.66)",
     face: {
-      px: 8,
+      px: 4.5,
       stops: [
-        [0, "#FFF6E6"],
-        [0.7, "#FBE6C8"],
+        [0, "#FFF3E0"],
+        [0.6, "#F8DDB6"],
         [1, "rgba(226,158,78,0)"],
       ],
     },
@@ -42,7 +44,7 @@ const COOKED: Partial<Record<IngredientId, Cooked>> = {
     marks: "bars",
     mark: "rgba(38,18,10,0.72)",
     face: {
-      px: 9,
+      px: 5.5,
       stops: [
         [0, "#DB8672"],
         [0.55, "#C06E54"],
@@ -59,7 +61,7 @@ const COOKED: Partial<Record<IngredientId, Cooked>> = {
     marks: "patches",
     mark: "rgba(120,48,12,0.62)",
     face: {
-      px: 8,
+      px: 5,
       stops: [
         [0, "#FFD9C0"],
         [0.7, "#FBB994"],
@@ -85,11 +87,38 @@ export function asCooked(food: IngredientDefinition): IngredientDefinition {
   };
 }
 
-/** Browns the whole raw picture on its canvas. */
-export function paintCookedOverlay(ctx: CanvasRenderingContext2D, id: IngredientId): void {
+/** The painting of this meat when it is cooked. */
+export const cookedPhoto = (id: IngredientId): BoardPhoto | undefined =>
+  BOARD_PHOTOS.find((p) => p === `cooked-${id}`);
+/** How far the paintings reach past the food's outline, above and below (`SPARE` in scripts/make-cooked-meat-art.py). */
+const PHOTO_SPARE = 1.06;
+
+/** Turns the raw picture on its canvas into the cooked one. `rx`, `ry`: the food's half width and half height there, round the canvas's middle. */
+export function paintCookedOverlay(
+  ctx: CanvasRenderingContext2D,
+  id: IngredientId,
+  rx: number,
+  ry: number,
+): void {
   const c = COOKED[id];
   if (!c) return;
   const { width: w, height: h } = ctx.canvas;
+  const name = cookedPhoto(id);
+  const im = name && boardPhoto(name);
+  if (im) {
+    ctx.save();
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.globalCompositeOperation = "source-atop";
+    ctx.imageSmoothingQuality = "high";
+    // (the food's own colour under the painting's edge, so no raw pink shows there)
+    ctx.fillStyle = c.depth.mid;
+    ctx.fillRect(0, 0, w, h);
+    const x = rx * 1.004;
+    const y = ry * PHOTO_SPARE;
+    ctx.drawImage(im, w / 2 - x, h / 2 - y, x * 2, y * 2);
+    ctx.restore();
+    return;
+  }
   ctx.save();
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   // (only where the food is)

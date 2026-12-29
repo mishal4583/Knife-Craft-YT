@@ -16,6 +16,7 @@
  * entirely crust, with score-line and mottling detail instead of an
  * exposed interior.
  */
+import { drawBoardPhoto } from "./boardPhotos";
 
 function taperH(
   x: number,
@@ -110,6 +111,13 @@ export function paintBreadTexture(
   tracePath(0);
   ctx.clip();
 
+  // The painted loaf (developer 2026-12-29); what is drawn below stands in for it until the picture is there.
+  if (drawBoardPhoto(ctx, "bread", cx, cy, rx, rBig)) {
+    ctx.restore();
+    edge(ctx, rBig, tracePath);
+    return;
+  }
+
   // Faint mottled bake variation — real crust is never a flat gradient.
   for (let i = 0; i < 9; i++) {
     const jx = seededJitter(i * 3.3);
@@ -152,6 +160,11 @@ export function paintBreadTexture(
   tracePath(-ctx.lineWidth * 0.7);
   ctx.stroke();
 
+  edge(ctx, rBig, tracePath);
+}
+
+/** The thin dark line round the crust. */
+function edge(ctx: CanvasRenderingContext2D, rBig: number, tracePath: (pad: number) => void): void {
   ctx.strokeStyle = "rgba(90,58,26,0.35)";
   ctx.lineWidth = Math.max(1.4, rBig * 0.06);
   ctx.beginPath();

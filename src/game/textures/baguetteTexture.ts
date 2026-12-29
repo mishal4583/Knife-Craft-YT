@@ -9,6 +9,7 @@
  * scoring slashes as tilted lens shapes in the upper crust only.
  */
 import { traceCapsulePath } from "../ingredientShapes";
+import { drawBoardPhoto } from "./boardPhotos";
 
 export function baguetteTextureSize(
   rx: number,
@@ -46,6 +47,12 @@ export function paintBaguetteTexture(
   ctx.save();
   sil();
   ctx.clip();
+
+  // The painted baguette (developer 2026-12-29); what is drawn below stands in for it until the picture is there.
+  if (drawBoardPhoto(ctx, "baguette", cx, cy, rx, capR)) {
+    ctx.restore();
+    return;
+  }
 
   const bake = ctx.createLinearGradient(cx, cy + capR * 0.18, cx, cy + capR);
   bake.addColorStop(0, "rgba(109,60,17,0)");

@@ -3,6 +3,7 @@
  * (scripts/make-cook-kitchens.py, make-cook-food-art.py, make-cook-dishes.py; the six painted kitchens of 2026-12-27). Reads the rules' state (game/cooking/cookLine.ts), never changes it.
  */
 import { dishArtUrl } from "@/game/dishArt";
+import { sliceCount } from "@/game/cooking/ovenStep";
 import {
   COOK_FOODS,
   HOT_MS,
@@ -48,6 +49,14 @@ import {
 
 const BASE = import.meta.env.BASE_URL;
 export const cookUrl = (name: string) => `${BASE}cook/${name}.webp`;
+/** The painted marks of the cooking steps (scripts/make-cook-steps-art.py): arrows, small signs, and the pieces of the strip and the recipe card. */
+export const STEP_ART = [
+  ...["in", "flip", "shake", "stir", "out", "bin"],
+  ...["timer", "boil", "flame", "steam", "ready", "burnt"],
+  ...["ribbon", "badge", "book", "leaves"],
+] as const;
+export type StepArtName = (typeof STEP_ART)[number];
+export const stepArt = (name: StepArtName) => cookUrl(`step-${name}`);
 export const basicUrl = (id: BasicId) => cookUrl(`basic-${id}`);
 /** The finished dish on its plate: the very painting the guest is served, or null for a dish without one (and for meat that is still to be cut). */
 export const finishedUrl = (recipe: CookRecipe): string | null =>
@@ -102,8 +111,6 @@ const HEAPS: Readonly<Record<string, readonly [cell: number, heap: number, size:
   zucchini: [112, 6, 0.16],
   potato: [112, 8, 0.15],
   // only ever on the plate
-  bread: [150, 3, 0.36],
-  baguette: [150, 3, 0.32],
   sashimi: [150, 6, 0.24],
   "sashimi-cube": [112, 5, 0.18],
   lettuce: [150, 4, 0.27],
@@ -174,12 +181,17 @@ export const stovePictures = (
       "flame",
       ...(recipe.wares.includes("oven") ? ["oven"] : []),
       ...(recipe.liquid ? [`soup-${recipe.liquid}`] : []),
-      // the painted shine of the oil or butter in a pan
-      ...(recipe.steps.some(
-        (s) => s.kind === "basic" && s.when === "first" && (s.id === "oil" || s.id === "butter"),
-      )
-        ? ["soup-oil"]
-        : []),
+      ...(recipe.liquid === "oil" ? ["soup-oil-hot"] : []),
+      // the light on the oil in a pan, cold and hot, and butter that foams
+      ...recipe.steps.flatMap((s) =>
+        s.kind !== "basic" || s.on === "pot" || s.on === "plate"
+          ? []
+          : s.id === "butter"
+            ? ["film-butter"]
+            : filmOf([{ id: s.id, at: 0 }], 9000)
+              ? ["film-oil", "film-oil-hot"]
+              : [],
+      ),
       // (a cream soup is stock until the cream goes in)
       ...(recipe.liquid === "cream" ? ["soup-broth"] : []),
       ...recipe.steps.flatMap((s) => (s.kind === "basic" ? [] : [pictureOf(s)])),
@@ -203,6 +215,7 @@ export function warmStoveArt(recipe: CookRecipe, kitchen: number, wide: boolean)
   for (const url of [
     ...stovePictures(recipe, kitchen, wide).map((p) => p.url),
     ...trays,
+    ...STEP_ART.map(stepArt),
     kitchenUrl(kitchen, "tray"),
     kitchenUrl(kitchen, "bell"),
   ])
@@ -794,6 +807,9 @@ function drawAdded(
     ctx.restore();
   });
 }
+/** The middle of what is seen of the pool on a pan's bottom: the front rim hides the rest. */
+const poolMiddle = ({ floor, mouth }: Pick<WareBox, "floor" | "mouth">) =>
+  (floor.cy - floor.ry + Math.min(floor.cy + floor.ry, mouth.cy + mouth.ry)) / 2;
 /** Oil, water, soy, stock, salt or spice going in: the bottle tips over the pan (or the plate). */
 function drawPours(
   ctx: CanvasRenderingContext2D,
@@ -861,7 +877,7 @@ function drawPours(
     const deep = p.ware === "pot" && m.filled !== null;
     const land = {
       x: mx - w * 0.16,
-      y: deep && "mouth" in box ? afloat(box.mouth, 1).cy : box.bed.cy,
+      y: deep ? afloat(box.mouth, 1).cy : "floor" in box ? poolMiddle(box) : box.bed.cy,
     };
     const run = clamp((q - 0.22) / 0.12);
     const wide = w * (look.wide ? 0.15 : 0.075);
@@ -889,6 +905,8 @@ export type StoveScene = {
   m: StoveMotion;
   /** Reduced motion: no hops, sparks or shaking. */
   calm: boolean;
+  /** How brown the slices of bread are (0 as cut, 2 golden; ovenStep.ts). */
+  toast?: number | undefined;
 };
 
 function drawGrill({ ctx, art, state, m, calm, recipe }: StoveScene, box: WareBox) {
@@ -972,6 +990,8 @@ function drawGrill({ ctx, art, state, m, calm, recipe }: StoveScene, box: WareBo
 
 /** Food in water or a sauce goes soft and shiny, not brown. */
 const stewed = (recipe: CookRecipe) => !!recipe.liquid && recipe.liquid !== "oil";
+const oily = (added: readonly { id: BasicId; at: number }[], t: number) =>
+  added.some((a) => a.id !== "butter" && filmOf([a], t));
 const boiled = (brown: number) => (brown <= 2 ? brown * 0.55 : 1.1 + (brown - 2) * 1.9);
 
 function drawPan({ ctx, art, state, m, calm, recipe }: StoveScene, ware: WareId, box: WareBox) {
@@ -1030,21 +1050,32 @@ function drawPan({ ctx, art, state, m, calm, recipe }: StoveScene, ware: WareId,
     wet !== "cream" ? 1 : creamAt === undefined ? 0 : clamp((m.t - creamAt - 300) / 1500);
   const film = level < 1 ? filmOf(added, m.t) : null;
   if (film && ware !== "oven")
-    drawFilm(
-      ctx,
-      box.floor,
-      film,
-      m.t,
-      warm,
-      calm,
-      film.solid < 0.75 ? art["soup-oil"] : undefined,
-    );
+    drawFilm(ctx, box.floor, film, m.t, warm, calm, {
+      // (what has run out over the pan already)
+      ...(oily(added, m.t) ? { cold: art["film-oil"], hot: art["film-oil-hot"] } : {}),
+      ...(added.some((a) => a.id === "butter" && filmOf([a], m.t))
+        ? { foam: art["film-butter"] }
+        : {}),
+    });
   if (wet && level > 0) {
     const surface = { mouth, level, t: m.t, heat: warm, stir, calm };
     if (wet === "cream" && creamy < 1)
       drawSurface(ctx, { ...surface, liquid: "broth", picture: art["soup-broth"] });
     if (creamy > 0)
-      drawSurface(ctx, { ...surface, liquid: wet, picture: art[`soup-${wet}`], alpha: creamy });
+      drawSurface(ctx, {
+        ...surface,
+        liquid: wet,
+        alpha: creamy,
+        ...(wet === "oil" || wet === "water"
+          ? {
+              picture: undefined,
+              looks: {
+                cold: art[`soup-${wet}`],
+                hot: wet === "oil" ? art["soup-oil-hot"] : undefined,
+              },
+            }
+          : { picture: art[`soup-${wet}`] }),
+      });
     // (on the sauce, under the food)
     for (const a of added)
       if (PALE.has(a.id) && wet !== "cream")
@@ -1096,7 +1127,10 @@ function drawPan({ ctx, art, state, m, calm, recipe }: StoveScene, ware: WareId,
       }
     : film && film.solid > 0.7
       ? { c: film.c, hide: (film.solid - 0.4) * 0.9 }
-      : null;
+      : film && ware !== "oven" && oily(added, m.t)
+        ? // (it stands in the oil, not on it)
+          { c: film.c, hide: 0.34 }
+        : null;
   type Bit = { y: number; draw: () => void };
   const bits: Bit[] = [];
   const count = toss?.n ?? 0;
@@ -1235,14 +1269,95 @@ const ON_TOP: ReadonlySet<CookFoodId> = new Set([
   "chilli",
   "butter",
 ]);
-/** Where the toasts lie, and where up to six things are arranged round a plate (parts of its size, from its middle). */
-const TOASTS = [
-  [-0.17, -0.09],
-  [0.17, -0.07],
-  [0, 0.13],
-];
+/** The slices of bread on the plate, by how many the dish has (ovenStep.ts `sliceCount`): how broad, and where (parts of its size, from its middle). */
+const SLICES: Readonly<Record<number, readonly [w: number, at: readonly [number, number][]]>> = {
+  1: [0.6, [[0, 0]]],
+  2: [
+    0.54,
+    [
+      [-0.1, -0.12],
+      [0.07, 0.1],
+    ],
+  ],
+  3: [
+    0.36,
+    [
+      [-0.17, -0.1],
+      [0.17, -0.08],
+      [0, 0.14],
+    ],
+  ],
+  4: [
+    0.31,
+    [
+      [-0.15, -0.15],
+      [0.17, -0.12],
+      [-0.17, 0.1],
+      [0.13, 0.14],
+    ],
+  ],
+};
+/** On a board the bread lies at the back, and the rest before it, not on it. */
+const AT_THE_BACK: typeof SLICES = {
+  2: [
+    0.33,
+    [
+      [-0.13, -0.16],
+      [0.13, -0.13],
+    ],
+  ],
+  4: [
+    0.27,
+    [
+      [-0.21, -0.11],
+      [-0.06, -0.17],
+      [0.09, -0.15],
+      [0.22, -0.07],
+    ],
+  ],
+};
+const BESIDE: ReadonlySet<string> = new Set([
+  "camp-family-antipasto-for-two",
+  "camp-peach-cheddar-board",
+]);
+/** One slice, from the oven's own pictures (two looks across, four stages down; `slice-fresh` is never toasted). */
+const SLICE = { w: 360, h: 258 };
+function drawSlice(
+  ctx: CanvasRenderingContext2D,
+  im: HTMLImageElement | undefined,
+  look: number,
+  brown: number,
+  x: number,
+  y: number,
+  w: number,
+) {
+  if (!im) return;
+  const h = (w * SLICE.h) / SLICE.w;
+  shadow(ctx, x + w * 0.02, y + h * 0.2, w * 0.52, h * 0.42, 0.4);
+  const last = im.height < SLICE.h * 2 ? 0 : 3;
+  const low = Math.min(last, Math.floor(brown));
+  const cell = (stage: number) =>
+    ctx.drawImage(
+      im,
+      (look % 2) * SLICE.w,
+      stage * SLICE.h,
+      SLICE.w,
+      SLICE.h,
+      x - w / 2,
+      y - h / 2,
+      w,
+      h,
+    );
+  cell(low);
+  if (low < last && brown - low > 0.02) {
+    ctx.save();
+    ctx.globalAlpha *= brown - low;
+    cell(low + 1);
+    ctx.restore();
+  }
+}
 
-function drawPlate({ ctx, art, state, m, layout, recipe, calm }: StoveScene) {
+function drawPlate({ ctx, art, state, m, layout, recipe, calm, toast: brownness }: StoveScene) {
   const b = layout.plate;
   const bowl = recipe.bowl === true;
   shadow(ctx, b.x + b.w * 0.52, b.y + b.h * 0.86, b.w * 0.56, b.h * 0.26, 0.55);
@@ -1269,12 +1384,17 @@ function drawPlate({ ctx, art, state, m, layout, recipe, calm }: StoveScene) {
   const cy = b.y + b.h * 0.48;
   const cold = recipe.wares.length === 0;
   const grilled = recipe.wares.includes("grill");
-  const toast = recipe.steps.some((s) => s.kind === "fresh" && s.base);
+  const beside = BESIDE.has(recipe.id);
+  const bread = recipe.steps.some((s) => s.kind === "fresh" && s.base);
+  /** What goes on the plate goes on the slices. */
+  const toast = bread && !beside;
+  const slices = sliceCount(recipe.id);
+  const [sliceW, sliceAt] = (beside ? AT_THE_BACK : SLICES)[slices] ?? SLICES[3]!;
   const soft = stewed(recipe);
   /** What is laid round the plate: everything on a cold dish, the sides of a grilled one, the fresh things beside a cooked one. */
   const round = (step: number) => {
     const s = recipe.steps[step];
-    if (!s || s.kind === "basic" || toast) return false;
+    if (!s || s.kind === "basic" || toast || (s.kind === "fresh" && s.base)) return false;
     if (s.kind === "fresh") return !ON_TOP.has(s.food) || (cold && recipe.steps.length <= 3);
     return grilled && !COOK_FOODS[s.food].turns;
   };
@@ -1299,7 +1419,7 @@ function drawPlate({ ctx, art, state, m, layout, recipe, calm }: StoveScene) {
     (n, s) => n + (s.kind === "food" && COOK_FOODS[s.food].turns ? s.count : 0),
     0,
   );
-  let slices = 0;
+  let laidMeat = 0;
   const seen = new Map<number, number>();
   state.plate.forEach((p, k) => {
     const look = lookAt(recipe, p.step, p.food);
@@ -1314,7 +1434,7 @@ function drawPlate({ ctx, art, state, m, layout, recipe, calm }: StoveScene) {
     const heat = p.quality >= 1 ? 2 : p.quality > 0.5 ? 2.2 : 2.45;
     const brown = p.fresh ? 0 : soft ? boiled(heat) : heat;
     if (COOK_FOODS[p.food].turns) {
-      const n = slices++;
+      const n = laidMeat++;
       const at = place(
         cx + b.w * ((n - (meats - 1) / 2) * 0.12 - (places.length ? 0.05 : 0)),
         cy + b.h * (-0.1 + n * 0.05),
@@ -1326,19 +1446,20 @@ function drawPlate({ ctx, art, state, m, layout, recipe, calm }: StoveScene) {
     seen.set(p.step, again + 1);
     const base = recipe.steps[p.step];
     if (base?.kind === "fresh" && base.base) {
-      TOASTS.forEach(([u, v], n) => {
-        const at = place(cx + b.w * u!, cy + b.h * v!);
-        drawPiece(ctx, art, look, n, 0, at.x, at.y, b.w * s.size);
+      // as brown as the player took them out
+      sliceAt.forEach(([u, v], n) => {
+        const at = place(cx + b.w * u, cy + b.h * v);
+        drawSlice(ctx, art[look], n, brownness ?? 2, at.x, at.y, b.w * sliceW);
       });
       return;
     }
     if (toast) {
-      // the topping, a little on every toast
-      for (let n = 0; n < 9; n++) {
-        const [u, v] = TOASTS[n % 3]!;
+      // the topping, a little on every slice
+      for (let n = 0; n < Math.max(9, slices * 3); n++) {
+        const [u, v] = sliceAt[n % sliceAt.length]!;
         const at = place(
-          cx + b.w * (u! + (noise(k, n, 21) - 0.5) * 0.13),
-          cy + b.h * (v! - 0.01 + (noise(k, n, 22) - 0.5) * 0.12),
+          cx + b.w * (u + (noise(k, n, 21) - 0.5) * sliceW * 0.5),
+          cy + b.h * (v - 0.03 + (noise(k, n, 22) - 0.5) * sliceW * 0.36),
         );
         const w = b.w * Math.min(0.13, s.size * 0.8);
         drawPiece(ctx, art, look, n, brown, at.x, at.y, w, (noise(k, n, 23) - 0.5) * 1.4);

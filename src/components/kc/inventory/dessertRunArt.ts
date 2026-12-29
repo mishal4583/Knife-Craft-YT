@@ -5,6 +5,7 @@
  */
 
 import pointerHand from "@/assets/ui/pointer-hand.webp";
+import { curtainFor } from "../common/sceneCurtain";
 
 const NAMES = [
   "backdrop",
@@ -87,13 +88,16 @@ export function dessertPicture(art: RunArt | null, path: string): HTMLImageEleme
 
 export function loadRunArt(): RunArt {
   const art: RunArt = { images: {}, sheets: new Map(), desserts: new Map() };
+  const coming: HTMLImageElement[] = [];
   for (const name of NAMES) {
     const img = new Image();
     img.onload = () => {
       art.images[name] = img;
     };
     img.src = artUrl(name);
+    coming.push(img);
   }
+  curtainFor(coming);
   const hand = new Image();
   hand.onload = () => {
     art.hand = hand;

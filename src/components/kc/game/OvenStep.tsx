@@ -3,28 +3,65 @@ import { cn } from "@/lib/utils";
 import {
   DONENESS_LINE,
   OVEN,
-  breadFilter,
+  bakeStage,
   donenessAt,
   donenessLabel,
   type Doneness,
-  type TrayItem,
+  type OvenBread,
 } from "@/game/cooking/ovenStep";
 import { AudioManager } from "@/game/AudioManager";
 import { PauseManager } from "@/game/PauseManager";
+import { basicUrl, cookUrl, stepArt } from "../cooking/stoveDraw";
 import { useLandscape } from "./layoutMode";
-import ovenWebm from "@/assets/video/oven-bread.webm";
-import ovenMp4 from "@/assets/video/oven-bread.mp4";
-import ovenPoster from "@/assets/video/oven-bread-poster.webp";
-// Both films are the CARTOON loaf since 2026-12-24 (developer: "the previous video looked very realistic and not suitable for a game"), cut from one clip by
-// scripts/make-oven-bread-cartoon-video.py: this one 16:9, the upright one its middle 3:2; 8.0 s, silent, 1.5 s going in, then the 6.5 s bake from pale through golden to burnt.
-import ovenWideWebm from "@/assets/video/oven-bread-wide.webm";
-import ovenWideMp4 from "@/assets/video/oven-bread-wide.mp4";
-import ovenWidePoster from "@/assets/video/oven-bread-wide-poster.webp";
+import "./oven.css";
 
-/** The film runs on its own clock; if it drifts further than this from the bake, it is moved back (seconds). */
-const FILM_DRIFT_S = 0.25;
-/** No film frame played this long after the oven opened: show the painted oven instead (the bake never waits for it). */
-const FILM_START_TIMEOUT_MS = 3000;
+/** Nothing is drawn before all its pictures are in; a line that is too slow gets the oven anyway after this long. */
+const ART_WAIT_MS = 6000;
+
+/** The pictures of one bake: the open oven and the slices (garlic bread also as plain bread, before the butter). */
+const ovenArt = (bread: OvenBread, wide: boolean): string[] => [
+  cookUrl(`room-oven-${wide ? "wide" : "tall"}`),
+  cookUrl(`slice-${bread}`),
+  ...(bread === "garlic" ? [cookUrl("slice-bread")] : []),
+];
+/** Fetched while the player is still cutting (Preparation.tsx). */
+export function warmOvenArt(bread: OvenBread, wide: boolean): void {
+  for (const url of ovenArt(bread, wide)) new Image().src = url;
+}
+
+/** Where the slices lie on the tray (across, towards the viewer) and how broad each is, in parts of the tray; by how many there are. */
+const LIE: Readonly<Record<number, { w: number; at: readonly (readonly [number, number])[] }>> = {
+  1: { w: 0.5, at: [[0.5, 0.5]] },
+  2: {
+    w: 0.42,
+    at: [
+      [0.27, 0.42],
+      [0.73, 0.58],
+    ],
+  },
+  3: {
+    w: 0.32,
+    at: [
+      [0.17, 0.4],
+      [0.5, 0.62],
+      [0.83, 0.4],
+    ],
+  },
+  4: {
+    w: 0.29,
+    at: [
+      [0.2, 0.22],
+      [0.68, 0.22],
+      [0.34, 0.78],
+      [0.83, 0.78],
+    ],
+  },
+};
+/** The empty tray in each painted oven, in parts of the picture: its far edge and its near edge (left, right, y). */
+const TRAY = {
+  wide: { far: [0.225, 0.79, 0.47], near: [0.135, 0.875, 0.77] },
+  tall: { far: [0.19, 0.82, 0.555], near: [0.1, 0.91, 0.668] },
+} as const;
 
 /**
  * "TAKE IT OUT" (bug report 2026-11-29: "sometimes it does not respond to a touch at the edge of the button and the bread becomes late"). Two things
@@ -32,7 +69,17 @@ const FILM_START_TIMEOUT_MS = 3000;
  * lift landed outside it and the tap was lost. This button answers the moment it is TOUCHED, never moves, is taller, and its touch area reaches
  * 10 px past what is drawn. A keyboard (a click with no pointer) still works; the oven takes only the first answer.
  */
-function TakeItOut({ ready, onTake }: { ready: boolean; onTake: () => void }) {
+function TakeItOut({
+  ready,
+  onTake,
+  id = "oven-take",
+  children,
+}: {
+  ready: boolean;
+  onTake: () => void;
+  id?: string;
+  children: React.ReactNode;
+}) {
   const take = () => {
     if (!ready) return;
     AudioManager.playSfx("tap");
@@ -41,7 +88,7 @@ function TakeItOut({ ready, onTake }: { ready: boolean; onTake: () => void }) {
   return (
     <button
       type="button"
-      data-testid="oven-take"
+      data-testid={id}
       disabled={!ready}
       onPointerDown={(e) => {
         if (e.button !== 0) return;
@@ -51,70 +98,75 @@ function TakeItOut({ ready, onTake }: { ready: boolean; onTake: () => void }) {
         // (a pointer's click has already been answered on its way down)
         if (e.detail === 0) take();
       }}
-      className={cn(
-        "relative min-h-16 w-full touch-manipulation select-none rounded-2xl border border-walnut-dark/40 px-6 font-ui text-[16px] font-extrabold tracking-wide text-ivory shadow-soft",
-        "bg-[linear-gradient(170deg,var(--color-gold),var(--color-copper))] after:absolute after:-inset-2.5 after:content-[''] active:brightness-90",
-        !ready && "opacity-45",
-      )}
+      className={cn("ov-take", !ready && "opacity-45")}
     >
-      🧤 Take it out
+      {children}
     </button>
   );
 }
 
 /**
- * The oven (Transformation Phase C, ovenStep.ts): the tray slides in, the
- * bread browns, and the player takes it out — ideally in the golden window.
- * Presentation only: `onDone` hands back to Preparation, which shows the Knife
- * Report exactly as after the cooking film. The doneness picks a line, never
- * the grade, the score or the pay.
+ * The oven (Transformation Phase C, ovenStep.ts): the player's slices go in, brown, and the player takes them out, ideally in the golden window.
+ * Presentation only: `onDone` hands back to Preparation, which goes on to the stove. The doneness picks a line and how brown the bread lies on the plate,
+ * never the grade, the score or the pay.
  *
- *  - placing (the tray slides in) → baking (doneness rises) → done (the line);
- *  - "Take it out" (or the bake ending by itself) finishes once; a second tap
- *    does nothing;
- *  - Reduced Motion: no sliding or glow, the same bake and button.
+ *  - placing (the slices slide onto the tray) → for garlic bread, butter (the player spreads the garlic butter) → baking (doneness rises) → done (the line);
+ *  - "Take it out" (or the bake ending by itself) finishes once; a second tap does nothing;
+ *  - Reduced Motion: no sliding, steam or flicker, the same bake and button.
  *
- * Developer 2026-11-03: the oven window is a FILM of the bread baking (oven-bread.*): raw at first, gradually cooking, golden, and at the end
- * burnt, with the meter and "Take it out" under it. The film follows the bake clock (it is moved back if it drifts), so the golden frame
- * is on screen exactly while the golden window is open. No skip button, no tap-to-skip. If the film cannot play (an error, no frame in 3 s)
- * or the player prefers reduced motion, the painted oven with the emoji tray is shown instead and the bake plays the same.
+ * RULE CHANGE (developer 2026-12-29, bug document 1): painted pictures, no film. The slices are the bread that was cut (country loaf or baguette), as many as the
+ * served dish has, in four paintings that fade into each other by the bake clock: what is seen IS the clock, so the golden bread is there exactly in the golden window.
  */
 export function OvenStep({
-  dish,
-  tray,
+  name,
+  bread,
+  count,
   reducedMotion,
   onDone,
 }: {
-  dish: { emoji: string; name: string };
-  /** What sits on the tray (`trayItemFor`): bread slices or a baguette. */
-  tray: TrayItem;
+  name: string;
+  bread: OvenBread;
+  count: number;
   reducedMotion: boolean;
-  onDone: () => void;
+  /** `doneness`: 0-1, as the bread came out. */
+  onDone: (doneness: number) => void;
 }) {
-  const [state, setState] = useState<"placing" | "baking" | "done">(
-    reducedMotion ? "baking" : "placing",
-  );
+  const wide = useLandscape();
+  const [artIn, setArtIn] = useState(false);
+  const [buttered, setButtered] = useState(bread !== "garlic");
+  const [state, setState] = useState<"placing" | "butter" | "baking" | "done">("placing");
   const [doneness, setDoneness] = useState(0);
   const [result, setResult] = useState<Doneness | null>(null);
-  const filmRef = useRef<HTMLVideoElement | null>(null);
-  const [filmFailed, setFilmFailed] = useState(false);
-  const useFilm = !reducedMotion && !filmFailed;
-  // A landscape window (developer 2026-11-23, replacing the 2026-11-20 portrait film in the middle of a painted oven picture): the 16:9 oven film IS the picture,
-  // covering the window, with the title top left and the meter and "Take it out" in a panel at the top right, over the flames: the cartoon loaf (2026-12-24) fills the lower half and must not be covered.
-  const wide = useLandscape();
   const finished = useRef(false);
   const onDoneRef = useRef(onDone);
   onDoneRef.current = onDone;
 
+  // All the pictures together, then the oven is shown and the slices go in.
+  useEffect(() => {
+    let on = true;
+    const show = () => on && setArtIn(true);
+    void Promise.all(
+      ovenArt(bread, wide).map((url) => {
+        const im = new Image();
+        im.src = url;
+        return im.decode().catch(() => {});
+      }),
+    ).then(show);
+    const late = window.setTimeout(show, ART_WAIT_MS);
+    return () => {
+      on = false;
+      window.clearTimeout(late);
+    };
+  }, [bread, wide]);
+
   const takeOut = (d: number) => {
     if (finished.current) return;
     finished.current = true;
-    filmRef.current?.pause(); // the bread stays as it was when the player took it out
     const label = donenessLabel(d);
     setResult(label);
     setState("done");
     AudioManager.playSfx("bell");
-    doneTimer.current = window.setTimeout(() => onDoneRef.current(), OVEN.RESULT_MS);
+    doneTimer.current = window.setTimeout(() => onDoneRef.current(d), OVEN.RESULT_MS);
   };
   const doneTimer = useRef<number | null>(null);
   const takeOutRef = useRef(takeOut);
@@ -123,16 +175,19 @@ export function OvenStep({
   const donenessRef = useRef(0);
 
   useEffect(() => {
+    if (!artIn) return;
     // A fresh bake per mount (React StrictMode mounts twice in development).
     finished.current = false;
     let raf = 0;
     const placed = window.setTimeout(
       () => {
-        setState((s) => (s === "placing" ? "baking" : s));
-        // Only unpaused time bakes (deep check 2026-11-27: Playgama asks gameplay to stop during its pause: an ad, the player switching away),
-        // and the film waits with it.
+        if (!buttered) {
+          setState("butter");
+          return;
+        }
+        setState("baking");
+        // Only unpaused time bakes (deep check 2026-11-27: Playgama asks gameplay to stop during its pause: an ad, the player switching away).
         let baked = 0;
-        let filmHeld = false;
         let last = performance.now();
         const tick = (now: number) => {
           if (finished.current) return;
@@ -142,25 +197,13 @@ export function OvenStep({
           const d = donenessAt(baked);
           donenessRef.current = d;
           setDoneness(d);
-          // The film's own time for this doneness: the way in, then the bake.
-          const film = filmRef.current;
-          if (film && !film.error) {
-            if (away && !film.paused) {
-              film.pause();
-              filmHeld = true;
-            } else if (!away && filmHeld) {
-              filmHeld = false;
-              void film.play().catch(() => {});
-            }
-            const want = (OVEN.PLACE_MS + d * OVEN.BAKE_MS) / 1000;
-            if (Math.abs(film.currentTime - want) > FILM_DRIFT_S) film.currentTime = want;
-          }
           if (d >= 1) return takeOutRef.current(1);
           raf = requestAnimationFrame(tick);
         };
         raf = requestAnimationFrame(tick);
       },
-      reducedMotion ? 0 : OVEN.PLACE_MS,
+      // (the butter was spread on slices that are in already)
+      reducedMotion ? 0 : buttered && bread === "garlic" ? 700 : OVEN.PLACE_MS,
     );
     return () => {
       // Interrupted (a restart, leaving): nothing fires afterwards.
@@ -171,222 +214,120 @@ export function OvenStep({
     };
     // One bake per mount.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [artIn, buttered]);
 
-  // The film starts with the oven; if it cannot play, the painted oven takes over (nothing else changes).
-  useEffect(() => {
-    if (reducedMotion) return;
-    const film = filmRef.current;
-    if (!film) return;
-    let playing = false;
-    const onPlaying = () => {
-      playing = true;
-    };
-    const onError = () => setFilmFailed(true);
-    film.addEventListener("playing", onPlaying);
-    film.addEventListener("error", onError);
-    film.muted = true;
-    void film.play().catch(() => setFilmFailed(true));
-    const giveUp = window.setTimeout(() => {
-      if (!playing) setFilmFailed(true);
-    }, FILM_START_TIMEOUT_MS);
-    return () => {
-      window.clearTimeout(giveUp);
-      film.removeEventListener("playing", onPlaying);
-      film.removeEventListener("error", onError);
-    };
-    // The wide and the upright film are different <video> elements: a window turned while baking starts the other one from the bake clock.
-  }, [reducedMotion, wide]);
-
-  const filmVideo = wide ? (
-    <video
-      ref={filmRef}
-      className="h-full w-full object-cover object-[50%_75%]"
-      muted
-      playsInline
-      preload="auto"
-      poster={ovenWidePoster}
-      disablePictureInPicture
-      controlsList="nodownload noremoteplayback"
-      data-testid="oven-film-wide"
-    >
-      <source src={ovenWideWebm} type="video/webm" />
-      <source src={ovenWideMp4} type="video/mp4" />
-    </video>
-  ) : (
-    <video
-      ref={filmRef}
-      className="h-full w-full object-cover"
-      muted
-      playsInline
-      preload="auto"
-      poster={ovenPoster}
-      disablePictureInPicture
-      controlsList="nodownload noremoteplayback"
-    >
-      <source src={ovenWebm} type="video/webm" />
-      <source src={ovenMp4} type="video/mp4" />
-    </video>
-  );
   const zone = donenessLabel(doneness);
-  const glow = state === "baking" && !reducedMotion ? 0.25 + doneness * 0.55 : 0.2;
-  const meter = (
-    <div className="w-full">
-      <div className="relative h-4 overflow-hidden rounded-full bg-ivory/15">
-        <div
-          className="absolute inset-y-0 bg-[#5a1f10]/55"
-          style={{ left: `${OVEN.BURNT_FROM * 100}%`, right: 0 }}
-        />
-        <div
-          className="absolute inset-y-0 bg-gold/80"
-          style={{
-            left: `${OVEN.GOLDEN_FROM * 100}%`,
-            width: `${(OVEN.GOLDEN_TO - OVEN.GOLDEN_FROM) * 100}%`,
-          }}
-          data-testid="oven-window"
-        />
-        <div
-          className="absolute inset-y-0 left-0 rounded-full bg-[linear-gradient(90deg,#f5deb3,#d99a3a,#7a3e12)]"
-          style={{ width: `${Math.round(doneness * 1000) / 10}%` }}
-          data-testid="oven-doneness"
-        />
-      </div>
-      <div className="relative mt-1 h-4 font-ui text-[11px] font-bold text-ivory/80">
-        <span className="absolute left-0">Pale</span>
-        <span
-          className="absolute -translate-x-1/2 text-gold"
-          style={{ left: `${((OVEN.GOLDEN_FROM + OVEN.GOLDEN_TO) / 2) * 100}%` }}
-        >
-          Golden
-        </span>
-        <span className="absolute right-0">Burnt</span>
-      </div>
-    </div>
-  );
-  if (wide && useFilm)
-    return (
-      <div
-        className="absolute inset-0 z-[55] overflow-hidden bg-walnut-dark text-center"
-        data-testid="oven-step"
-        data-state={state}
-        data-zone={result ?? zone}
-        data-film="on"
-        data-film-wide="on"
-        role="dialog"
-        aria-label={`Baking ${dish.name}`}
-      >
-        <div className="absolute inset-0" aria-hidden="true" data-testid="oven-film">
-          {filmVideo}
-        </div>
-        <div className="absolute inset-x-0 top-0 bg-gradient-to-b from-walnut-dark/80 to-transparent px-6 pb-8 pt-5 text-left">
-          <p className="font-ui text-[11px] font-extrabold uppercase tracking-[0.2em] text-gold">
-            🔥 Into the oven
-          </p>
-          <p className="font-display text-[20px] font-extrabold leading-tight text-ivory">
-            {dish.emoji} {dish.name}
-          </p>
-        </div>
-        <div
-          className="absolute right-5 top-5 flex w-[clamp(200px,24vw,320px)] flex-col items-center gap-2 rounded-[20px] border-2 border-[#e0a63a]/60 bg-walnut-dark/75 p-3 shadow-lift backdrop-blur-sm"
-          data-testid="oven-panel"
-        >
-          {meter}
-          {state === "done" && result ? (
-            <p className="anim-pop font-hand text-[22px] text-ivory" data-testid="oven-result">
-              {DONENESS_LINE[result]}
-            </p>
-          ) : (
-            <TakeItOut
-              ready={state === "baking"}
-              onTake={() => takeOutRef.current(donenessRef.current)}
-            />
-          )}
-        </div>
-      </div>
-    );
+  const stage = bakeStage(doneness);
+  const { far, near } = TRAY[wide ? "wide" : "tall"];
+  const lie = LIE[count] ?? LIE[3]!;
+  const spots = lie.at.map(([u, v]) => {
+    const l = far[0] + (near[0] - far[0]) * v;
+    const r = far[1] + (near[1] - far[1]) * v;
+    return { x: l + (r - l) * u, y: far[2] + (near[2] - far[2]) * v, w: (r - l) * lie.w };
+  });
+  const layers = (from: OvenBread, at: number, look: number) => {
+    const low = Math.min(3, Math.floor(at));
+    const part = at - low;
+    return [0, 1, 2, 3].map((s) => (
+      <i
+        key={s}
+        style={{
+          backgroundImage: `url("${cookUrl(`slice-${from}`)}")`,
+          backgroundPosition: `${look * 100}% ${(s * 100) / 3}%`,
+          opacity: s === low ? 1 : s === low + 1 ? part : 0,
+        }}
+      />
+    ));
+  };
+
   return (
     <div
-      className="absolute inset-0 z-[55] flex flex-col items-center justify-center gap-4 bg-walnut-dark/[0.97] px-5 backdrop-blur-sm text-center"
+      className="ov-root absolute inset-0 z-[55]"
       data-testid="oven-step"
-      data-state={state}
+      data-state={artIn ? state : "loading"}
       data-zone={result ?? zone}
-      data-film={useFilm ? "on" : "off"}
+      data-bread={bread}
+      data-stage={stage.toFixed(2)}
+      data-wide={wide ? "on" : "off"}
+      data-calm={reducedMotion ? "on" : "off"}
       role="dialog"
-      aria-label={`Baking ${dish.name}`}
+      aria-label={`Baking ${name}`}
     >
-      <p className="font-ui text-[11px] font-extrabold uppercase tracking-[0.2em] text-gold">
-        🔥 Into the oven
-      </p>
-      <p className="font-display text-[20px] font-extrabold leading-tight text-ivory">
-        {dish.emoji} {dish.name}
-      </p>
-      {useFilm ? (
-        // The film of the bread baking (3:2, so the whole loaf is in view to the end; no controls, no skip).
-        <div
-          className="relative w-full max-w-[420px] overflow-hidden rounded-[22px] border-4 border-[#2b211b] bg-[#1d1410] shadow-lift"
-          style={{ aspectRatio: "3 / 2", maxHeight: "44vh" }}
-          aria-hidden="true"
-          data-testid="oven-film"
-        >
-          {filmVideo}
-        </div>
-      ) : (
-        /* The painted oven (when the film cannot play, or Reduced Motion): its window, the glow, the tray and the bread. */
-        <div
-          className="relative w-full max-w-[300px] overflow-hidden rounded-[22px] border-4 border-[#2b211b] bg-[#3a2a20] p-3 shadow-lift"
-          aria-hidden="true"
-        >
-          <div className="relative h-[130px] overflow-hidden rounded-[14px] border-2 border-black/40 bg-[#1d1410]">
+      {artIn ? (
+        <div className={wide ? "ov-pic ov-wide" : "ov-pic ov-tall"} aria-hidden="true">
+          <img
+            src={cookUrl(`room-oven-${wide ? "wide" : "tall"}`)}
+            alt=""
+            draggable={false}
+            data-testid="oven-room"
+          />
+          {spots.map(({ x, y, w }, i) => (
             <div
-              className="absolute inset-0"
+              key={i}
+              className="ov-slice"
+              data-testid="oven-slice"
               style={{
-                background: `radial-gradient(ellipse at 50% 85%, rgba(255,140,40,${glow}), transparent 70%)`,
-                transition: reducedMotion ? undefined : "background 300ms linear",
-              }}
-            />
-            <div
-              className="absolute inset-x-4 bottom-4 flex h-[46px] items-center justify-center gap-2 rounded-[6px] border-2 border-[#8c8c8c] bg-[#5b5b5b]"
-              style={{
-                transform: state === "placing" && !reducedMotion ? "translateX(-120%)" : "none",
-                transition: reducedMotion ? undefined : `transform ${OVEN.PLACE_MS}ms ease-out`,
+                left: `${x * 100}%`,
+                top: `${y * 100}%`,
+                width: `${w * 100}%`,
+                animationDelay: `${i * 170}ms`,
               }}
             >
-              {[0, 1, 2].map((i) => (
-                <span
-                  key={i}
-                  className="text-[28px] leading-none"
-                  style={{ filter: breadFilter(doneness) }}
-                  data-testid="oven-tray-item"
-                >
-                  {tray}
-                </span>
-              ))}
+              {bread === "garlic" ? (
+                <>
+                  <span style={{ opacity: buttered ? 0 : 1 }}>{layers("bread", 0, i % 2)}</span>
+                  <span style={{ opacity: buttered ? 1 : 0 }}>
+                    {layers("garlic", stage, i % 2)}
+                  </span>
+                </>
+              ) : (
+                <span>{layers(bread, stage, i % 2)}</span>
+              )}
+              {state === "baking" && !reducedMotion && stage > 0.7 ? (
+                <img
+                  className="ov-steam"
+                  src={cookUrl(stage > 2.35 ? "smoke" : "steam")}
+                  alt=""
+                  draggable={false}
+                  style={{
+                    opacity: Math.min(0.75, (stage - 0.7) * 0.6),
+                    animationDelay: `${-i * 700}ms`,
+                  }}
+                />
+              ) : null}
             </div>
-          </div>
+          ))}
+          <div className="ov-glow" />
         </div>
-      )}
-      {/* Doneness: the bar, its very thin golden window and the burnt tail. */}
-      <div className="w-full max-w-[300px]">
-        <div className="relative h-4 overflow-hidden rounded-full bg-ivory/15">
+      ) : null}
+      <div className="ov-head">
+        <img src={stepArt("timer")} alt="" draggable={false} />
+        <p>
+          <small>Into the oven</small>
+          <b>{name}</b>
+        </p>
+      </div>
+      <div className="ov-panel" data-testid="oven-panel">
+        <div className="relative h-4 w-full overflow-hidden rounded-full bg-ivory/20">
           <div
-            className="absolute inset-y-0 bg-[#5a1f10]/55"
+            className="absolute inset-y-0 bg-[#5a1f10]/70"
             style={{ left: `${OVEN.BURNT_FROM * 100}%`, right: 0 }}
-          />
-          <div
-            className="absolute inset-y-0 bg-gold/80"
-            style={{
-              left: `${OVEN.GOLDEN_FROM * 100}%`,
-              width: `${(OVEN.GOLDEN_TO - OVEN.GOLDEN_FROM) * 100}%`,
-            }}
-            data-testid="oven-window"
           />
           <div
             className="absolute inset-y-0 left-0 rounded-full bg-[linear-gradient(90deg,#f5deb3,#d99a3a,#7a3e12)]"
             style={{ width: `${Math.round(doneness * 1000) / 10}%` }}
             data-testid="oven-doneness"
           />
+          <div
+            className="absolute inset-y-0 border-x-2 border-[#fff3c4] bg-gold/70"
+            style={{
+              left: `${OVEN.GOLDEN_FROM * 100}%`,
+              width: `${(OVEN.GOLDEN_TO - OVEN.GOLDEN_FROM) * 100}%`,
+            }}
+            data-testid="oven-window"
+          />
         </div>
-        <div className="relative mt-1 h-4 font-ui text-[11px] font-bold text-ivory/70">
+        <div className="relative mb-1 mt-1 h-4 w-full font-ui text-[12px] font-bold text-ivory">
           <span className="absolute left-0">Pale</span>
           <span
             className="absolute -translate-x-1/2 text-gold"
@@ -396,19 +337,25 @@ export function OvenStep({
           </span>
           <span className="absolute right-0">Burnt</span>
         </div>
-      </div>
-      {state === "done" && result ? (
-        <p className="anim-pop font-hand text-[22px] text-ivory" data-testid="oven-result">
-          {DONENESS_LINE[result]}
-        </p>
-      ) : (
-        <div className="w-full max-w-[300px]">
+        {state === "done" && result ? (
+          <p className="ov-line anim-pop" data-testid="oven-result">
+            {DONENESS_LINE[result]}
+          </p>
+        ) : !buttered ? (
+          <TakeItOut id="oven-butter" ready={state === "butter"} onTake={() => setButtered(true)}>
+            <img src={basicUrl("butter")} alt="" draggable={false} />
+            Spread the garlic butter
+          </TakeItOut>
+        ) : (
           <TakeItOut
             ready={state === "baking"}
             onTake={() => takeOutRef.current(donenessRef.current)}
-          />
-        </div>
-      )}
+          >
+            <img src={stepArt("out")} alt="" draggable={false} />
+            Take it out
+          </TakeItOut>
+        )}
+      </div>
     </div>
   );
 }

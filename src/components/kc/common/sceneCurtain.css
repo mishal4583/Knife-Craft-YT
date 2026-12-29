@@ -1,0 +1,32 @@
+/* The curtain over a room whose picture is still on its way (sceneCurtain.ts). */
+.kc-curtain {
+  position: absolute;
+  inset: 0;
+  z-index: 2147482000;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+  background: radial-gradient(120% 80% at 50% 40%, #4a2f1c, #2b1a0e 72%);
+  transition: opacity 0.2s ease-out;
+}
+.kc-curtain.kc-curtain-up {
+  opacity: 0;
+}
+.kc-curtain img {
+  width: min(56%, 260px);
+  height: auto;
+  animation: kc-curtain-in 0.5s ease-out both;
+}
+@keyframes kc-curtain-in {
+  from {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .kc-curtain img {
+    animation: none;
+  }
+}
+html.kc-reduced-motion .kc-curtain img {
+  animation: none;
+}

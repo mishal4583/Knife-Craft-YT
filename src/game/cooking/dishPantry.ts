@@ -30,7 +30,7 @@ const DISHES: Readonly<Record<string, Line>> = {
   "halved-potato-bowl": ["Buttered potatoes and carrots", "pot: water | salt; plate: butter thyme"],
   "smashed-garlic-prep": ["Garlic paste", "plate: salt oil"],
   "simple-garden-salad": ["Garden salad, vinaigrette", "plate: vinegar mustard oil"],
-  "garlic-bread": ["Garlic bread", "plate: butter salt"],
+  "garlic-bread": ["Garlic bread", "plate: salt"],
   "bruschetta-trio": ["Bruschetta al pomodoro", "plate: oil salt"],
   "tomato-basil-toast": ["Bruschetta al pomodoro", "plate: oil salt"],
   "mushroom-bruschetta": ["Bruschetta ai funghi", "pan: oil | salt thyme | butter"],

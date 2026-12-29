@@ -10,6 +10,7 @@ export function CookStep({
   recipe,
   name,
   kitchen,
+  toast,
   reducedMotion,
   onPause,
   onLetCook,
@@ -19,6 +20,8 @@ export function CookStep({
   name: string;
   /** The restaurant's kitchen, 1-6. */
   kitchen: number;
+  /** How brown the bread came out of the oven. */
+  toast?: number;
   reducedMotion: boolean;
   onPause: () => void;
   /** "Let the cook do it": only on a level the player has finished before. */
@@ -31,12 +34,13 @@ export function CookStep({
         recipe={recipe}
         name={name}
         kitchen={kitchen}
+        {...(toast === undefined ? {} : { toast })}
         reducedMotion={reducedMotion}
         onDone={onDone}
       />
     ),
     // eslint-disable-next-line react-hooks/exhaustive-deps -- one dish, one stove: a new callback must not touch what is on the heat
-    [recipe, name, kitchen, reducedMotion],
+    [recipe, name, kitchen, toast, reducedMotion],
   );
   return (
     <div

@@ -78,11 +78,24 @@ export async function cookTap(page) {
   return at.id;
 }
 
+/** Garlic bread waits in the oven's mouth until its garlic butter is on (2026-12-29); any other bread, or none: nothing to do. */
+export const butterBread = (page) =>
+  page.evaluate(() => {
+    const b = document.querySelector('[data-testid="oven-butter"]');
+    if (b && !b.disabled) b.click();
+    return !!b;
+  });
+
 /** Waits for the stove (it opens when the bread is out of the oven, or after the last cut) and cooks the dish through. False if it never opened. */
 export async function cookDish(page, { waitMs = 15000, maxMs = 60000 } = {}) {
-  const up = await page
-    .waitForSelector('[data-testid="cook-step"]', { timeout: waitMs })
-    .catch(() => null);
+  const from = Date.now();
+  let up = null;
+  while (!up && Date.now() - from < waitMs) {
+    await butterBread(page);
+    up = await page
+      .waitForSelector('[data-testid="cook-step"]', { timeout: 500 })
+      .catch(() => null);
+  }
   const end = Date.now() + maxMs;
   while (up && Date.now() < end && (await page.$('[data-testid="cook-step"]'))) {
     await cookTap(page);
@@ -190,6 +203,7 @@ export async function playToReport(
       return o ? { state: o.dataset.state, zone: o.dataset.zone } : null;
     });
     if (oven) {
+      if (oven.state === "butter") await butterBread(page);
       if (oven.state === "baking" && oven.zone === "golden") {
         log.push("oven");
         await page.evaluate(() =>

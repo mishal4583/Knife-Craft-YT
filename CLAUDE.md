@@ -349,10 +349,11 @@ Release zip: the CONTENTS of `dist/` →
   **Meat (RULE CHANGE, developer 2026-12-25):** as the real recipe does it. Cooked whole (grill, pan-fried salmon): the player cuts everything else, cooks, then cuts the COOKED meat. Cut first (stir-fry, curry, sashimi):
   the stove shows it in the pieces it was cut into. Meat is never whole at the stove after it was cut (`cook-line-qa` M).
   **Prepare Again (RULE CHANGE, developer 2026-12-27):** cuts AND cooks the plate again, with new cooking stars.
-- **Clips:** the only bundled video is the oven's bread film (`OvenStep.tsx`, `src/assets/video/oven-bread.*`,
-  the developer's cartoon clip through `scripts/make-oven-bread-cartoon-video.py` since 2026-12-24 (players: the
-  first film was too realistic for a game: a clip shown in the game must look drawn); no skip button, no AI logo). A tap can't skip the plating in
-  its first 1.2 s.
+- **Clips (RULE CHANGE, developer 2026-12-29, "generating images instead of video and animating images"):** the game has NO bundled video any more. The oven is a painted room with the player's own
+  slices browning in four painted stages (`OvenStep.tsx`). A tap can't skip the plating in its first 1.2 s.
+- **Bread (developer 2026-12-29):** one shape a bread from the board to the served plate (country loaf or baguette), and a dish says "toast" only when the player toasted it (`cook-line-qa` K9-K11).
+- **Everything appears together (developer 2026-12-29):** no room, board or backdrop shows its things before its own picture: `common/sceneCurtain.ts` watches the whole page by itself. A screen
+  that draws its room on a canvas, or adds its backdrop once loaded, calls `curtainFor(...)`; one with its own waiting picture carries `data-own-wait`. A new screen or game is added to `tools/e2e/scenefirst.mjs`.
 - **Coaching** (`src/game/coaching.ts`): only on the first play of a level
   that teaches the technique. It never commits a cut or touches scoring.
 - **Knives:** every knife is drawn by `scenes/knifeProfile.ts`. The cut

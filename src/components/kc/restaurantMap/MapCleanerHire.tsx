@@ -38,7 +38,7 @@ export function MapCleanerHire({
   const hours = slots[0]!.hours;
   const wage = slots[0]!.wage;
   return (
-    <div className={cn("flex flex-col items-start gap-1.5", className)} data-testid="map-cleaners">
+    <div className={cn("flex flex-col items-end gap-1.5", className)} data-testid="map-cleaners">
       {open ? (
         <div
           className="rounded-2xl border border-walnut-dark/30 bg-ivory/95 p-2 shadow-lift"

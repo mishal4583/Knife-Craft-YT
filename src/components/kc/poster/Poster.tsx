@@ -53,6 +53,7 @@ export function Poster({
     <div
       className="kc-poster"
       data-testid="poster"
+      data-own-wait=""
       data-poster={data.id}
       data-tint={data.tint}
       role="dialog"

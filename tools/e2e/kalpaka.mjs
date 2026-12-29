@@ -92,6 +92,28 @@ for (const size of SIZES) {
     { w: Math.round(a.w), h: Math.round(a.h), over: map.over, hit: map.hit, label: map.label },
   );
   await shot(page, `kalpaka-map${DONE}-${size}`);
+  // the broom stands on the right now (developer 2026-12-29): its tray opens inside the window, and the tree keeps the left corner to itself
+  await page.evaluate(() => document.querySelector('[data-testid="map-cleaners-button"]')?.click());
+  await sleep(250);
+  const broom = await page.evaluate(() => {
+    const q = (t) => document.querySelector(`[data-testid="${t}"]`)?.getBoundingClientRect();
+    const [b, t] = [q("map-cleaners-button"), q("map-cleaners-tray")];
+    return b && t
+      ? { right: b.left > innerWidth / 2, tray: [t.left, t.top, t.right, t.bottom].map(Math.round) }
+      : null;
+  });
+  check(
+    `${size} 1b the broom is on the right and its tray opens on screen`,
+    !!broom &&
+      broom.right &&
+      broom.tray[0] >= 0 &&
+      broom.tray[1] >= 0 &&
+      broom.tray[2] <= width &&
+      broom.tray[3] <= height,
+    broom,
+  );
+  await shot(page, `kalpaka-broom-${size}`);
+  await page.evaluate(() => document.querySelector('[data-testid="map-cleaners-button"]')?.click());
   await page.mouse.click((a.l + a.r) / 2, (a.t + a.b) / 2);
   await page.waitForSelector(OPEN, { timeout: 5000 }).catch(() => {});
   await sleep(900);

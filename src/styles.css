@@ -1075,6 +1075,22 @@ html.kc-reduced-motion [data-bar-fill] {
   summary {
     touch-action: manipulation;
   }
+  /* A browser tab on an iPhone (src/lib/underBar.ts): Safari's address bar floats over the page. The game keeps the window above it and is no `fixed` layer there (Safari paints a flat
+     strip beside one); its bottom edge runs on under the bar. The page itself never scrolls. */
+  html.kc-under-bar {
+    overflow: hidden;
+  }
+  .kc-under-bar-strip {
+    position: absolute;
+    left: 0;
+    top: calc(var(--kc-shell-h, 100dvh) - 2px);
+    width: 100%;
+    height: calc(100lvh - var(--kc-shell-h, 100dvh) + 2px);
+    pointer-events: none;
+  }
+  html.kc-under-bar-look * {
+    pointer-events: auto !important;
+  }
   /* The cutting canvas owns every gesture on it (no scroll/zoom stealing a swipe). */
   canvas {
     touch-action: none;
@@ -1087,6 +1103,14 @@ html.kc-reduced-motion [data-bar-fill] {
   .overflow-auto {
     overscroll-behavior: contain;
   }
+}
+
+/* (after the utilities: it takes the place of the shell's `fixed inset-0`) */
+html.kc-under-bar .kc-shell {
+  position: absolute;
+  inset: 0 auto auto 0;
+  width: 100%;
+  height: var(--kc-shell-h, 100dvh);
 }
 
 /* Settings → Reduced motion (audit 2026-10-08): the same calm versions as the

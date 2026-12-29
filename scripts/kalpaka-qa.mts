@@ -105,6 +105,7 @@ console.log("C. Pictures");
   const names = [
     "tree",
     "tree-map",
+    "tree-bed",
     "lamp-lit",
     "lamp-dark",
     "tassel",
@@ -118,8 +119,9 @@ console.log("C. Pictures");
       : Infinity,
   );
   check(
-    "C1 all eight are there, 450 KB together at most, and the map's own four under 70 KB",
-    kb.reduce((a, b) => a + b, 0) <= 450 && kb[1]! + kb[2]! + kb[3]! + kb[4]! <= 70,
+    // RULE CHANGE (developer 2026-12-29, "place the tree properly on the ground"): the map's tree stands in a stone bed of its own (tree-bed) and is drawn larger
+    "C1 all nine are there, 500 KB together at most, and the map's own five under 115 KB",
+    kb.reduce((a, b) => a + b, 0) <= 500 && kb[1]! + kb[2]! + kb[3]! + kb[4]! + kb[5]! <= 115,
     kb.map(Math.round),
   );
 }

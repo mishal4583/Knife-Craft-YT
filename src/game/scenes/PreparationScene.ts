@@ -254,6 +254,7 @@ import { mushroomTextureSize, paintMushroomTexture } from "../textures/mushroomT
 import { pepperTextureSize, paintPepperTexture } from "../textures/pepperTexture";
 import { zucchiniTextureSize, paintZucchiniTexture } from "../textures/zucchiniTexture";
 import { breadTextureSize, paintBreadTexture } from "../textures/breadTexture";
+import { BOARD_PHOTOS, onBoardPhoto, type BoardPhoto } from "../textures/boardPhotos";
 import { strawberryTextureSize, paintStrawberryTexture } from "../textures/strawberryTexture";
 import { appleTextureSize, paintAppleTexture } from "../textures/appleTexture";
 import { orangeTextureSize, paintOrangeTexture } from "../textures/orangeTexture";
@@ -331,7 +332,7 @@ import { turnipTextureSize, paintTurnipTexture } from "../textures/turnipTexture
 import { chickenTextureSize, paintChickenTexture } from "../textures/chickenTexture";
 import { steakTextureSize, paintSteakTexture } from "../textures/steakTexture";
 import { salmonTextureSize, paintSalmonTexture } from "../textures/salmonTexture";
-import { asCooked, cookedCrumb, paintCookedOverlay } from "../textures/cookedMeat";
+import { asCooked, cookedCrumb, cookedPhoto, paintCookedOverlay } from "../textures/cookedMeat";
 // New-ingredient integration pack — Ginger/Green Chili/Cilantro/Green Onion/Lime
 import { gingerTextureSize, paintGingerTexture, gingerLeavesAt } from "../textures/gingerTexture";
 import { chilliTextureSize, paintChilliTexture } from "../textures/chilliTexture";
@@ -1126,6 +1127,7 @@ export class PreparationScene extends Phaser.Scene {
   private queuedTap: { x: number; y: number } | null = null;
   private paused = false;
   private unsubscribePause?: () => void;
+  private photoWait: (() => void) | undefined;
   /** Cut feel, Step 2 (the ladder): the tier the combo has reached, the glow's eased opacity, its image, and whether the dish is done (the ladder is off from plating on). */
   private escTier = 0;
   /** The halo's anticipation strength (it eases in and out). */
@@ -1330,12 +1332,14 @@ export class PreparationScene extends Phaser.Scene {
     feelHudShow(); // the feel lab's panel (only with ?feelHud)
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
       this.unsubscribePause?.();
+      this.photoWait?.();
       feelHudHide();
       AudioManager.setMusicSwell(0, 0);
       AudioManager.stopFeverLoop();
     });
     this.events.once(Phaser.Scenes.Events.DESTROY, () => {
       this.unsubscribePause?.();
+      this.photoWait?.();
       feelHudHide();
       AudioManager.setMusicSwell(0, 0);
       AudioManager.stopFeverLoop();
@@ -2725,9 +2729,16 @@ export class PreparationScene extends Phaser.Scene {
     // Phase 3 (D): a special variant's look, painted over the ingredient's
     // own texture inside its silhouette — the pieces (cut from this
     // canvas) and so the plate carry it.
-    if (this.steps[this.stepIndex]?.cooked) paintCookedOverlay(tex.context, this.ingredientId);
+    const cooked = !!this.steps[this.stepIndex]?.cooked;
+    if (cooked) paintCookedOverlay(tex.context, this.ingredientId, this.ingRx, this.ingRy);
     if (this.variantHere()) paintVariantOverlay(tex.context, this.variant!);
     tex.refresh();
+    // A food with a painted picture that is still on its way: it is painted over the moment it arrives (pieces and all, as after a resize).
+    this.photoWait?.();
+    const photo = cooked
+      ? cookedPhoto(this.ingredientId)
+      : BOARD_PHOTOS.find((p): p is BoardPhoto => p === this.ingredientId);
+    this.photoWait = photo ? onBoardPhoto(photo, () => this.onScaleResize()) : undefined;
     this.ingredientCanvas = tex.canvas;
     this.ingredientSourceOriginWorld = { x: this.ingCx - w / 2, y: this.ingCy - h / 2 };
   }

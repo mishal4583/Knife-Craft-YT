@@ -816,6 +816,13 @@ console.log("E. Wiring");
       // RULE CHANGE (developer 2026-12-18, every mini game played before Level 15): it opens at Level 14, so the constant and its doc comment may differ too.
       .filter((l) => !/^[+-]export const DESSERT_RUN_FIRST_LEVEL = (14|18|20);\r?$/.test(l))
       .filter((l) => !/^[+-]\/\*\* The first level Dessert Run opens at/.test(l))
+      // RULE CHANGE (bug document 2026-12-29, issue 6, "everything needs to load together"): its pictures are waited for behind the curtain; no rule of the game changes.
+      .filter(
+        (l) =>
+          !/^\+(import \{ curtainFor \} from "\.\.\/common\/sceneCurtain";| {2}const coming: HTMLImageElement\[\] = \[\];| {4}coming\.push\(img\);| {2}curtainFor\(coming\);)\r?$/.test(
+            l,
+          ),
+      )
       .join("\n");
   } catch {
     lines = "git unavailable";

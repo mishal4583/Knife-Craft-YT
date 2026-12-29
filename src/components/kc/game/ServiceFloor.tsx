@@ -163,6 +163,7 @@ export function ServiceFloor(props: Parameters<typeof FloorScene>[0]) {
     <div
       className="sf absolute inset-0 z-[65] flex flex-col bg-walnut-dark [container-type:size]"
       data-testid="service-floor-loading"
+      data-own-wait=""
       data-wide={wide ? "" : undefined}
       role="status"
       aria-label="Opening the dining room"
@@ -347,6 +348,7 @@ function FloorScene({
     <div
       className="sf absolute inset-0 z-[65] flex flex-col bg-walnut-dark [container-type:size]"
       data-testid="service-floor"
+      data-own-wait=""
       data-wide={wide ? "" : undefined}
       data-mode={mode}
       data-state={state}

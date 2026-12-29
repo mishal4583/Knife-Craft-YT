@@ -33,6 +33,8 @@ const check = (id, ok, detail) => {
   console.log(`${ok ? "PASS" : "FAIL"} ${id}`, detail === undefined ? "" : JSON.stringify(detail));
 };
 const { browser, page, logs } = await launch();
+// (the development server sends some 470 files one by one: its first page takes about a minute)
+page.setDefaultNavigationTimeout(120_000);
 const CASES = [
   ["B1", "camp-avocado-baguette-toast", "Avocado Baguette Toast", ["baguette", "avocado", "lemon"]],
   ["B2", "camp-baguette-rounds", "Baguette Rounds", ["baguette"]],
@@ -108,7 +110,8 @@ const oven = () =>
     return {
       state: o.dataset.state,
       title: o.getAttribute("aria-label"),
-      tray: [...o.querySelectorAll('[data-testid="oven-tray-item"]')].map((x) => x.textContent),
+      bread: o.dataset.bread,
+      slices: o.querySelectorAll('[data-testid="oven-slice"]').length,
       clip: !!document.querySelector("video"),
       buttonOn: b ? b.top >= 0 && b.bottom <= innerHeight && b.height >= 47.5 : null,
       overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
@@ -117,7 +120,8 @@ const oven = () =>
 const untilOven = () => !!document.querySelector('[data-testid="oven-step"]');
 const settlements = (s) =>
   (s?.economyLedger ?? []).filter((e) => e.category === "campaign-settlement");
-const baguetteTray = (o) => !!o && o.tray.length === 3 && o.tray.every((t) => t === "🥖");
+// RULE CHANGE (developer 2026-12-29): painted slices of the baguette, no emoji
+const baguetteTray = (o) => !!o && o.bread === "baguette" && o.slices >= 3;
 
 for (const [id, swap, dish, food] of CASES) {
   await boot(page, saveAt(food));
