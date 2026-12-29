@@ -8,6 +8,7 @@ import { ShortfallOffer } from "./ads/ShortfallOffer";
 import { InfoTip, Points, StatChip } from "./common/InfoTip";
 import { cn } from "@/lib/utils";
 import type { SaveData } from "@/game/SaveManager";
+import type { MarketNeeds } from "@/game/restaurant/marketNeeds";
 import { formatUsdBig as formatUsd } from "@/game/money";
 import { notEnoughMoneyText } from "@/game/economy/wallet";
 import { restaurantLevelOf } from "@/game/restaurant/restaurantMenu";
@@ -44,11 +45,14 @@ import { FloorStaffFace } from "@/components/kc/common/FloorStaffFace";
  */
 export function MarketSecondFloor({
   save,
+  urgent,
   onAction,
   setNotice,
   go,
 }: {
   save: SaveData;
+  /** The machine or Floor Server the next service cannot start without (marketNeeds.ts). */
+  urgent: MarketNeeds["required"];
   onAction: (action: SecondFloorAction) => FloorResult;
   setNotice: (text: string) => void;
   go: (s: ScreenId) => void;
@@ -140,6 +144,7 @@ export function MarketSecondFloor({
                 key={d.id}
                 data-floor-machine={d.id}
                 ring={o ? "owned" : null}
+                urgent={urgent.some((x) => x.kind === "machine" && x.id === d.id)}
                 title={d.name}
                 art={
                   <ShopItemArt
@@ -247,6 +252,7 @@ export function MarketSecondFloor({
               <ShopCard
                 key={role}
                 data-floor-staff={role}
+                urgent={role === "server" && urgent.some((x) => x.kind === "server")}
                 title={def.name}
                 art={
                   <ShopItemArt

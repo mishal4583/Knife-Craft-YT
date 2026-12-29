@@ -1058,6 +1058,8 @@ const MUSIC_TRACK: Record<MoodName, AudioId> = {
 export type SfxName =
   | "festGrill"
   | "festFry"
+  | "festTimer"
+  | "festTimerFast"
   | "festPour"
   | "tap"
   | "coin"
@@ -1185,6 +1187,9 @@ export const SFX: Record<SfxName, readonly Part[]> = {
     { id: "bubble", at: 0.11, gain: 0.34, rate: 1.55 },
     { id: "bubble", at: 0.23, gain: 0.28, rate: 1.4 },
   ],
+  // developer 2026-12-29: food past its best (two beeps of a kitchen timer), and food about to burn (four quick ones)
+  festTimer: [{ id: "timer-beep", gain: 0.42 }],
+  festTimerFast: [{ id: "timer-fast", gain: 0.55 }],
   festPour: [
     { id: "bottle", gain: 0.4, rate: 1.1 },
     { id: "glass", at: 0.14, gain: 0.28, rate: 1.05 },

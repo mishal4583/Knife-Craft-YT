@@ -204,7 +204,7 @@ export function DailyMaintenance({
   return (
     <div className="relative h-full w-full overflow-hidden bg-cream">
       <div className="absolute inset-0 bg-[radial-gradient(90%_50%_at_50%_0%,rgba(216,168,78,0.25),transparent_60%)]" />
-      <LandscapeBackdrop section="equipment" wash="page" />
+      <LandscapeBackdrop section="maintenance" wash="page" />
       <div className="relative h-full overflow-y-auto no-scrollbar pb-24">
         <ScreenHeader
           title="🌅 Daily Maintenance"

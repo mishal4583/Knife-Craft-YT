@@ -49,7 +49,7 @@ JOBS = [
     ("v2/S07-tab-condiments", "tab-condiments", 0.375, 86),
     ("v2/S08-tab-others", "tab-others", 0.375, 86),
     ("B01-backdrop-bottling", "bottle-backdrop", 0.65, 72),
-    ("C01-sauce-shelf", "shelf-backdrop", 0.65, 72),
+    # (C01, the first shelf, was replaced on 2026-12-29: make-bugs2-art.py shelf)
     ("M02-bowl-back", "bowl-back", 0.6, 84),
     ("M04-bowl-mask", "bowl-mask", 0.6, 90),
     ("v2/S01-pot-copper", "pan-back", 0.6, 86),

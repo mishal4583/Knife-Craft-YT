@@ -106,6 +106,8 @@ while (Date.now() < until) {
     if (!d || d.served === "1") return "served";
     if (d.target === "step")
       return document.querySelector(".ck-tray.ck-now")?.dataset.testid ?? null;
+    if (d.target === "finish")
+      return document.querySelector(".ck-touch-now")?.dataset.testid ?? null;
     if (d.target === "item") return `cook-item-${d.targetId}`;
     if (d.target === "ware") return `cook-ware-${d.targetId}`;
     return d.target === "plate" ? "cook-plate" : d.target === "bell" ? "cook-bell" : null;

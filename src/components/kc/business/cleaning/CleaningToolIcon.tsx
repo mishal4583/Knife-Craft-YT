@@ -178,7 +178,7 @@ export function CleaningToolIcon({ tool, size = 24 }: { tool: CleaningToolId; si
     return (
       <span
         aria-hidden
-        className="inline-grid place-items-center leading-none"
+        className="inline-grid place-content-center place-items-center leading-none"
         style={{ width: size, height: size, fontSize: size * 0.92 }}
       >
         {look.emoji}

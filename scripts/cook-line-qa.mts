@@ -19,11 +19,14 @@ import { recipeSteps, stepDone, stepNow } from "../src/game/cooking/cookSteps";
 import fs from "node:fs";
 import { BUSINESS_ONLY_RECIPES, CAMPAIGN_RECIPES } from "../src/game/recipes/campaignRecipes.ts";
 import {
+  CUT_LOOKS,
   carveSteps,
   carvedMeats,
   cookMethodOf,
   cookRecipe,
+  lastCuts,
   type CookMethod,
+  finishingRecipe,
 } from "../src/game/cooking/cookRecipes.ts";
 import { preparationStepsForRecipe } from "../src/game/service/stepsForRecipe.ts";
 import { DISH_ART_IDS } from "../src/game/dishArtFiles.ts";
@@ -49,6 +52,7 @@ import {
   pictureOf,
   trayPictureOf,
   plateComplete,
+  foodOnPlate,
   resultOf,
   startCooking,
   tick,
@@ -65,6 +69,13 @@ import {
   ringsASide,
   stoveLayout,
 } from "../src/components/kc/cooking/stoveLayout.ts";
+import {
+  finishText,
+  finishTool,
+  garnishOf,
+  garnishPicture,
+} from "../src/game/cooking/finishing.ts";
+import { plateSpots } from "../src/components/kc/cooking/plateSpots.ts";
 import { afloat, filmOf, surfaceOf } from "../src/components/kc/cooking/stoveLiquid.ts";
 
 let failed = 0;
@@ -1045,10 +1056,14 @@ check(
   const draw = fs.readFileSync("src/components/kc/cooking/stoveDraw.ts", "utf8");
   const px: Record<string, number> = { S: 80, M: 112, B: 150 };
   const cell = new Map(
-    [...script.matchAll(/"([a-z-]+)": (?:f|raw)\("[\w-]+", \d+(?:, \d+)?(?:, ([SMB]))?/g)].map(
-      (m) => [m[1]!, px[m[2] ?? "M"]!],
-    ),
+    [
+      ...script.matchAll(
+        /"([a-z-]+)": (?:\{\*\*)?(?:f|raw)\("[\w-]+", \d+(?:, \d+)?(?:, ([SMB]))?/g,
+      ),
+    ].map((m) => [m[1]!, px[m[2] ?? "M"]!]),
   );
+  // (one food cut two ways: three pieces of each, in the usual cell)
+  for (const m of script.matchAll(/"([a-z-]+-two)": \("/g)) cell.set(m[1]!, px["M"]!);
   const drawn = [...draw.matchAll(/^ {2}"?([a-z-]+)"?: \[(\d+), \d+, [\d.]+\],/gm)].map((m) => [
     m[1]!,
     Number(m[2]),
@@ -1211,6 +1226,199 @@ check(
   "S4 the rules import no wallet, save, ledger or stock and never call Math.random",
   !/Math\.random|SaveManager|wallet|Ledger|inventory/i.test(src),
 );
+
+// N (developer 2026-12-29, bug list 2, 6: "the carrot is cut in chop but the final dish is not chopped"): every cut of every food has a picture of its own, and the finished dish shows it
+{
+  const OWN = /^(steak|chicken|salmon|sashimi|bread|baguette)/; // (meat and bread are cut and shown by their own rules: K, M)
+  const used = ALL.flatMap((r) =>
+    r.steps.flatMap((s) => (s.kind === "basic" || OWN.test(s.food) ? [] : [{ id: r.id, s }])),
+  );
+  const cutsOf = new Map<string, Set<string>>();
+  const missing: string[] = [];
+  const other: string[] = [];
+  for (const { id, s } of used) {
+    if (s.kind === "basic") continue;
+    const cut = lastCuts(id, s.food);
+    const look = CUT_LOOKS[s.food]?.[cut];
+    if (!look) missing.push(`${id}: ${s.food} ${cut}`);
+    else {
+      const shown = s.look ?? s.food;
+      // (three salads are made with red onion, as their paintings show: the same rings, pink)
+      if (
+        ![
+          look,
+          `${look}-raw`,
+          "onion-battered",
+          ...(look === "onion" ? ["onion-pink"] : []),
+        ].includes(shown)
+      )
+        other.push(`${id}: ${shown}, not ${look}`);
+      (cutsOf.get(s.food) ?? cutsOf.set(s.food, new Set()).get(s.food)!).add(cut);
+    }
+  }
+  check(
+    "N1 every cut of every food in every dish has its picture (CUT_LOOKS)",
+    !missing.length,
+    missing,
+  );
+  check("N2 the stove shows that picture", !other.length, other);
+  // two cuts may share a picture only where the pieces are the same: chopped and diced onion, chopped and minced garlic, asparagus in short pieces, potato in cubes
+  const SAME = new Set([
+    "onion chop dice",
+    "garlic chop rockMince",
+    "asparagus chop slice",
+    "potato dice dice+chop",
+  ]);
+  const shared = [...cutsOf].flatMap(([food, cuts]) => {
+    const by = new Map<string, string[]>();
+    for (const c of [...cuts].sort())
+      by.set(CUT_LOOKS[food]![c]!, [...(by.get(CUT_LOOKS[food]![c]!) ?? []), c]);
+    return [...by.values()].filter((c) => c.length > 1).map((c) => `${food} ${c.join(" ")}`);
+  });
+  check(
+    "N3 two different cuts of a food never look the same",
+    shared.every((x) => SAME.has(x)),
+    shared,
+  );
+  const files = Object.values(CUT_LOOKS).flatMap((c) => Object.values(c));
+  const noFile = files
+    .flatMap((f) => [f, `tray-${f}`])
+    .filter((f) => !fs.existsSync(`public/cook/${f}.webp`));
+  check("N4 every one of these pictures is there, loose and in its tray", !noFile.length, noFile);
+  // every one of the 222 dishes was compared with its painting by eye (docs/planning/DISH-MATCH-AUDIT-2026-12-29.md); the 150 that did not match are on the sheets plates-01 to -13
+  const sheets = JSON.parse(fs.readFileSync("scripts/dish-sheets.json", "utf8")) as {
+    sheet: string;
+    dishes: { id: string }[];
+  }[];
+  const again = sheets.filter((s) => s.sheet.startsWith("plates-")).flatMap((s) => s.dishes);
+  check(
+    "N5 the 150 dishes whose painting did not show their cuts are painted again",
+    new Set(again.map((d) => d.id)).size === 150,
+    again.length,
+  );
+}
+
+// V: the last touches (RULE CHANGE, developer 2026-12-29: "without even garnishing or something it goes to this … add a garnish button before the bell is clicked")
+{
+  const ALL = PANTRY_IDS.map((id) => cookRecipe(id)!);
+  const plain = ALL.filter((r) => garnishOf(r.id) === null);
+  none(
+    "V1 every dish has its own garnish, read off its painting; the seven whose painting has none are named",
+    [
+      ...ALL.filter((r) => garnishOf(r.id) === undefined).map((r) => r.id),
+      // RULE CHANGE (developer 2026-12-29, "analyse the screenshot if it is fixed properly"): the mango chutney's painting shows no herb, so none is asked for
+      ...(plain.length === 7 ? [] : [`${plain.length} without`]),
+    ],
+  );
+  none(
+    // RULE CHANGE (developer 2026-12-29, "a logical explanation for this change"): toast is arranged before it is garnished, like every other plate
+    "V2 food on the plate is tossed, stirred, threaded or arranged, then garnished; toast is arranged; meat that is cut afterwards is finished after that cut",
+    ALL.filter((r) => {
+      const at = finishingRecipe(r.id);
+      const moves = (at ?? r).finish ?? [];
+      const bread = r.steps.some((s) => s.kind === "fresh" && s.base);
+      const garnish = garnishOf(r.id) ? ["garnish"] : [];
+      return (
+        !!at !== !!r.carve ||
+        (!!r.carve && !!r.finish) ||
+        moves.slice(1).join() !== garnish.join() ||
+        moves[0] === "garnish" ||
+        (bread && moves[0] !== "arrange")
+      );
+    }).map((r) => r.id),
+  );
+  none(
+    "V3 the bell waits for them; the taps cannot fail and change nothing but the plate's looks",
+    ALL.filter((r) => {
+      let s = startCooking(r);
+      while (!foodOnPlate(r, s) && s.now < 180_000) {
+        const g = guideOf(r, s);
+        if (g.action) s = does(r, s, g.action);
+        s = run(r, s, 100);
+      }
+      const full = JSON.stringify([s.plate, resultOf(s)]);
+      for (const move of r.finish ?? []) {
+        if (does(r, s, { kind: "bell" }).done) return true;
+        const g = guideOf(r, s);
+        if (g.target.kind !== "finish" || g.text !== finishText(r.id, move)) return true;
+        s = does(r, s, g.action!);
+      }
+      return (
+        guideOf(r, s).target.kind !== "bell" ||
+        !does(r, s, { kind: "bell" }).done ||
+        JSON.stringify([s.plate, resultOf(s)]) !== full
+      );
+    }).map((r) => r.id),
+  );
+  const later = ALL.flatMap((r) => finishingRecipe(r.id) ?? []);
+  none(
+    "V4 after the meat is cut the plate comes back full, the meat in the pieces it was cut into, and only the last touches are left",
+    later
+      .filter((r) => {
+        const s = startCooking(r);
+        return (
+          !foodOnPlate(r, s) ||
+          guideOf(r, s).target.kind !== "finish" ||
+          r.steps.some(
+            (x) => x.kind !== "basic" && /^(steak|chicken|salmon)$/.test(pictureOf(x)),
+          ) ||
+          !r.steps.some(
+            (x) => x.kind !== "basic" && /^(steak|chicken|salmon)-(slice|cube)$/.test(pictureOf(x)),
+          )
+        );
+      })
+      .map((r) => r.id),
+  );
+  const art = [
+    ...new Set(
+      [...ALL, ...later].flatMap((r) => [
+        ...(r.finish ?? []).map((m) =>
+          m === "garnish" ? garnishPicture(garnishOf(r.id)!) : finishTool(m),
+        ),
+        ...r.steps.flatMap((s) =>
+          s.kind === "basic" ? [] : [pictureOf(s), `tray-${pictureOf(s)}`],
+        ),
+      ]),
+    ),
+  ];
+  none(
+    "V5 every garnish, tool and cut has its picture",
+    art.filter((f) => !fs.existsSync(`public/cook/${f}.webp`)),
+  );
+  // the toss turns the player's plate into the painted dish still without its garnish (developer 2026-12-29); then the garnish falls and nothing else changes
+  const patch = (id: string) => `public/cook/dish/bare/${id}.webp`;
+  none(
+    "V7 every garnished dish has its painting without the garnish, and the garnish itself, in one file of 460 x 800",
+    ALL.filter((r) => garnishOf(r.id)).flatMap((r) => {
+      if (!fs.existsSync(patch(r.id))) return [r.id];
+      const head = fs.readFileSync(patch(r.id)).subarray(0, 30);
+      const alpha = head.toString("latin1", 12, 16) === "VP8X" && (head[20]! & 16) > 0;
+      const [w, h] = [head.readUIntLE(24, 3) + 1, head.readUIntLE(27, 3) + 1];
+      return alpha && w === 460 && h === 800 ? [] : [`${r.id} ${w}x${h}`];
+    }),
+  );
+  const size = (look: string) => (/minced|smashed/.test(look) ? 0.13 : 0.17);
+  none(
+    "V6 every piece ends inside the rim, each food shows several pieces, and it is the same every time",
+    [...ALL, ...later]
+      .filter((r) => r.finish?.[0] && r.finish[0] !== "garnish")
+      .filter((r) => {
+        const spots = plateSpots(r, r.finish![0]!, size, 158 / 214);
+        const few = r.steps.some(
+          (s, i) =>
+            s.kind !== "basic" &&
+            s.food !== "butter" &&
+            spots.filter((p) => p.step === i).length < 2,
+        );
+        return (
+          few ||
+          spots.some((p) => Math.hypot(p.x / 0.5, p.y / 0.5) > 1) ||
+          JSON.stringify(spots) !== JSON.stringify(plateSpots(r, r.finish![0]!, size, 158 / 214))
+        );
+      })
+      .map((r) => r.id),
+  );
+}
 
 console.log(failed ? `\nCOOK_LINE_QA: ${failed} FAILED` : "\nCOOK_LINE_QA: ALL PASS");
 process.exit(failed ? 1 : 0);

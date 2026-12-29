@@ -132,67 +132,31 @@ def butter(im, part):
     save(plain, f"{part}-garlicbutter", 88)
 
 
-# a slice of cheddar on each of the two looks of a baguette slice (parts of its cell): leaning as the bread does, one corner over the crust
-SLAB = (
-    ((0.23, 0.44), (0.60, 0.16), (0.82, 0.40), (0.46, 0.78)),
-    ((0.24, 0.46), (0.62, 0.15), (0.84, 0.38), (0.47, 0.77)),
-)
-
-
-def cheddar(cell, look, stage):
-    """One slice of bread with its cheddar, at one stage of the bake."""
-    out = np.array(cell).astype(float)
-    # (melting: it spreads, its corners go round, its edge runs)
-    grow = (1.0, 1.05, 1.16, 1.14)[stage]
-    round_ = (2.2, 7, 13, 13)[stage]
-    pts = [(x * W, y * H) for x, y in SLAB[look]]
-    cx, cy = np.mean(pts, axis=0)
-    drop = (0, 2, 6, 6)[stage]
-    pts = [(cx + (x - cx) * grow, cy + (y - cy) * grow + (drop if y > cy else 0)) for x, y in pts]
-    m = soft(pts, (W, H), round_)
-    if stage:
-        edge = blur(m, 7) + rough((W, H), 26, 11 + look) * (0.16, 0.34, 0.34)[stage - 1]
-        m = np.clip((edge - 0.46) * 9, 0, 1)
-    on = blur((out[..., 3] > 200).astype(float), 1.5)
-    # it hangs over the crust a little, never into the air
-    down = np.maximum.reduce([np.roll(on, s, axis=0) for s in range(0, 5)])
-    m = m * np.clip(down * 1.4 - 0.2, 0, 1)
-    thick = (7, 6, 4, 4)[stage]
-    side = np.maximum.reduce([np.roll(m, s, axis=0) for s in range(thick + 1)]) * np.clip(down * 1.4 - 0.2, 0, 1)
-    shade = np.roll(np.roll(blur(side, 5), 7, axis=0), 3, axis=1)
-    rgb = out[..., :3] * (1 - 0.5 * shade[..., None] * np.array([0.8, 0.95, 1.0]))
-    col = np.array([(249, 172, 46), (250, 170, 40), (247, 160, 32), (150, 74, 22)][stage], float)
-    dark = np.array([(205, 118, 18), (208, 116, 18), (206, 108, 14), (70, 32, 12)][stage], float)
-    y, x = np.mgrid[0:H, 0:W]
-    lit = 1.07 - 0.17 * ((x / W) * 0.4 + (y / H) * 0.6)
-    grain = rough((W, H), 7, 31 + look) * 0.05 + rough((W, H), 40, 41 + look) * (0.05, 0.09, 0.16, 0.4)[stage]
-    top = col * (lit + grain)[..., None]
-    # light along the upper edge, shade along the lower: a slab at first, a melted pool later
-    r = (2.2, 4, 7, 7)[stage]
-    soft_m = blur(m, r)
-    relief = np.roll(soft_m, 2, axis=0) - np.roll(soft_m, -2, axis=0)
-    top = top - relief[..., None] * (110, 130, 190, 90)[stage]
-    if stage == 2:
-        # it shines, and has browned a little in spots
-        shine = blur(np.clip(rough((W, H), 30, 71 + look) * 5 - 1.35, 0, 1) * np.clip(soft_m * 3 - 2, 0, 1), 2)
-        top = top * (1 - 0.6 * shine[..., None]) + np.array([255, 233, 168]) * 0.6 * shine[..., None]
-    if stage >= 2:
-        spots = blur(np.clip(rough((W, H), 16, 91 + look) * 6 - (1.9, 0.6)[stage - 2], 0, 1) * m, 1.6)[..., None]
-        top = top * (1 - 0.5 * spots) + np.array([(176, 88, 20), (44, 22, 12)][stage - 2]) * 0.5 * spots
-    rgb = rgb * (1 - side[..., None]) + dark * side[..., None]
-    rgb = rgb * (1 - m[..., None]) + top * m[..., None]
-    alpha = np.maximum(out[..., 3], side * 255)
-    return Image.fromarray(np.dstack([np.clip(rgb, 0, 255), alpha]).astype("uint8"), "RGBA")
+def crusty(look):
+    """The painted cheddar toast (Bug Fix 2 Assets/cheddar-bread-stages.png, developer 2026-12-29: "place the cheddar properly on the bread"): the cheese covers the slice to its crust.
+    Four stages of one slice, cut with one box, so that nothing moves while it bakes."""
+    sheet = np.array(load(ROOT, "Bug Fix 2 Assets", "cheddar-bread-stages.png"))
+    sheet[..., 3] = np.clip((sheet[..., 3].astype(int) - 40) * 1.3, 0, 255).astype("uint8")
+    cells = [sheet[look * 512 : look * 512 + 512, s * 512 : s * 512 + 512] for s in range(4)]
+    solid = np.maximum.reduce([c[..., 3] for c in cells]) > 60
+    y, x = np.nonzero(cv2.erode(solid.astype("uint8"), np.ones((5, 5), "uint8")))
+    box = (x.min() - 3, y.min() - 3, x.max() + 4, y.max() + 4)
+    return [Image.fromarray(c, "RGBA").crop(box) for c in cells]
 
 
 def crostini():
     plain = load(OUT, "slice-baguette.webp")
+    painted = [crusty(0), crusty(1)]
     out = Image.new("RGBA", plain.size)
     small = Image.new("RGBA", (CELL * 2, CELL))
     for look in range(2):
         for stage in range(4):
             box = (look * W, stage * H, look * W + W, stage * H + H)
-            one = cheddar(plain.crop(box), look, stage)
+            # (where the plain slice lies, and as broad: the cheese goes on, the bread stays)
+            x0, y0, x1, y1 = plain.crop((look * W, 0, look * W + W, H)).getchannel("A").point(lambda v: 255 if v > 60 else 0).getbbox()
+            pic = fit(painted[look][stage], x1 - x0, H)
+            one = Image.new("RGBA", (W, H))
+            one.paste(pic, ((x0 + x1 - pic.width) // 2, max(0, min(H - pic.height, (y0 + y1 - pic.height) // 2))))
             out.paste(one, box[:2])
             if stage == 2:
                 s = fit(one, CELL - 6)

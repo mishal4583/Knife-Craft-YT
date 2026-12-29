@@ -2035,7 +2035,16 @@ function CityRankBadge({ save }: { save: SaveData }) {
       </div>
       <div className="mt-1.5 flex items-center gap-x-1.5 gap-y-1 [@media(min-width:480px)]:flex-wrap [@media(max-height:699px)]:hidden">
         <RankUpChip bar={bar} trim />
-        <RivalPill crown={bar.state === "top"} testid="kitchen-rank-line" className="max-w-full">
+        <RivalPill
+          crown={bar.state === "top"}
+          testid="kitchen-rank-line"
+          className={cn(
+            "max-w-full",
+            // (a long name on a phone's narrow plate: the whole name, without its little picture)
+            (bar.nextName ?? "").length > 10 &&
+              "max-[479px]:px-2 max-[479px]:tracking-tight max-[479px]:[&>:first-child]:hidden",
+          )}
+        >
           {bar.state === "chase" || bar.state === "close" ? bar.nextName : bar.line}
         </RivalPill>
       </div>

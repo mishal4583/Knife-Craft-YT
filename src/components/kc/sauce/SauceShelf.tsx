@@ -10,20 +10,29 @@ import {
   madeCount,
   masteredCount,
   pinsOf,
+  roundsLeft,
 } from "@/game/business/sauceStation";
-import { Art, Plaque, SortButton } from "@/components/kc/inventory/sort/SortParts";
+import { Art, Plaque } from "@/components/kc/inventory/sort/SortParts";
+import { KButton } from "../common/primitives";
+import { useLandscape } from "../game/layoutMode";
+import { toonArt } from "../toon/Toon";
 import { sauceUrl, useSauceArt } from "./sauceArt";
 import { SauceIcon, Sprite } from "./SauceParts";
 
-/** Where the cubbies are on the painted shelf (shares of its width / height): the six column centres, the first cubby's floor and the row step. */
-const COL_X = [0.121, 0.272, 0.423, 0.574, 0.724, 0.875] as const;
-const SHELF_BOTTOM = 0.357;
-const ROW_STEP = 0.138;
+/**
+ * The two painted cabinets (scripts/make-bugs2-art.py `shelf`): the picture's size, the middle of the first cubby, the step to the next column and row, the board a bottle stands on
+ * (the top of the brass plate) and the size of a cubby. All in pixels of the picture.
+ */
+const CABINET = {
+  wide: { w: 1091, h: 982, cols: 6, x: 197, dx: 139.6, y: 276, dy: 163.7, cw: 130, ch: 160 },
+  tall: { w: 988, h: 1475, cols: 4, x: 222, dx: 181.5, y: 312, dy: 180.2, cw: 164, ch: 168 },
+} as const;
 
 /**
- * THE SAUCE SHELF (developer 2026-11-08): the collection of the 24 sauces. A sauce stands in colour on the shelf once the player has made it with three
- * stars; one that is unlocked but not mastered is a dim bottle; one not unlocked yet is a locked tag (no level number: the level system is hidden, scripts/service-loop-qa.mts U1). Also the Saucier pins. Read-only:
- * it never changes the save. Without the painted shelf, a wooden board stands in.
+ * THE SAUCE SHELF (developer 2026-11-08): the collection of the 24 sauces. A sauce stands in colour on the shelf once the player has made it; one that is unlocked but not made is a
+ * grey bottle; one not unlocked yet is a jar with a padlock (no level number: the level system is hidden, scripts/service-loop-qa.mts U1). Also the Saucier pins. Read-only: it never
+ * changes the save. RULE CHANGE (developer 2026-12-29, bug list 2, 5, their mock-up): a cabinet in a painted kitchen; "Done" leaves to where the player came from, and "Make a
+ * sauce" is there only while a sauce can be made now.
  */
 export function SauceShelf({
   save,
@@ -36,40 +45,43 @@ export function SauceShelf({
   onPlay: () => void;
   onExit: () => void;
 }) {
-  const art = useSauceArt("shelf-backdrop");
+  const wide = useLandscape();
+  const form = wide ? "wide" : "tall";
+  const c = CABINET[form];
+  useSauceArt(`shelf-backdrop-${form}`); // (the curtain waits for the room and its cabinet)
+  useSauceArt(`shelf-cabinet-${form}`);
   const [pick, setPick] = useState<number | null>(null);
-  const pins = pinsOf(save);
-  const n = madeCount(save);
-  const gold = masteredCount(save);
+  const station = isSauceStationOpen(playerLevel);
+  const canMake = station && roundsLeft(save, playerLevel) > 0;
   const sel = pick !== null ? SAUCES[pick]! : null;
+  const pc = (v: number, of: number) => `${(v / of) * 100}%`;
   return (
     <div
-      className="absolute inset-0 z-[100] select-none overflow-hidden bg-[linear-gradient(180deg,#5b3a22,#3a2417)]"
-      style={{ containerType: "size" }}
+      className="absolute inset-0 z-[100] select-none overflow-hidden bg-[#e9c795] bg-cover bg-center"
+      style={{
+        containerType: "size",
+        backgroundImage: `url(${sauceUrl(`shelf-backdrop-${form}`)})`,
+      }}
       data-testid="sauce-shelf"
-      data-mastered={n}
+      data-mastered={madeCount(save)}
     >
-      {/* the painted shelf, fitted (never cropped) so the slots below sit exactly in its cubbies */}
       <div
-        className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2"
+        className="absolute left-1/2 -translate-x-1/2 bg-[length:100%_100%] drop-shadow-[0_10px_14px_rgba(60,30,8,0.45)]"
         style={{
-          width: "min(100cqw, 56.25cqh)",
-          aspectRatio: "702 / 1248",
-          ...(art
-            ? {
-                backgroundImage: `url(${sauceUrl("shelf-backdrop")})`,
-                backgroundSize: "100% 100%",
-              }
-            : { background: "linear-gradient(180deg,#7a4a26,#4a2c16)" }),
+          // the cabinet's foot may stand behind the buttons, its cubbies never do
+          height: wide
+            ? "min(calc((100cqh - 96px) / 0.755), 88cqh, 104cqw)"
+            : `min(calc((100cqh - 186px) / 0.86), ${(96 * c.h) / c.w}cqw)`,
+          top: wide ? "min(8cqh, 44px)" : "58px",
+          aspectRatio: `${c.w} / ${c.h}`,
+          backgroundImage: `url(${sauceUrl(`shelf-cabinet-${form}`)})`,
         }}
         data-testid="sauce-shelf-board"
       >
         {SAUCES.map((s, i) => {
-          const open = isSauceStationOpen(playerLevel) && playerLevel >= s.unlock;
+          const open = station && playerLevel >= s.unlock;
           const made = isMade(save, s.id);
           const got = isMastered(save, s.id);
-          const col = i % 6;
-          const row = Math.floor(i / 6);
           return (
             <button
               key={s.id}
@@ -79,29 +91,35 @@ export function SauceShelf({
               onClick={() => setPick(i)}
               aria-label={`${s.name}: ${got ? "mastered" : made ? "made, not mastered yet" : open ? "not made yet" : "locked, keep cooking to unlock it"}`}
               className={cn(
-                "press absolute flex -translate-x-1/2 items-end justify-center rounded-lg",
-                pick === i && "bg-[#ffd25a]/25 ring-2 ring-[#ffd25a]",
+                "press absolute flex -translate-x-1/2 justify-center rounded-t-[40%] rounded-b-lg",
+                pick === i && "bg-[#ffd25a]/30 ring-2 ring-[#ffd25a]",
               )}
               style={{
-                left: `${COL_X[col]! * 100}%`,
-                bottom: `${(1 - (SHELF_BOTTOM + row * ROW_STEP)) * 100}%`,
-                width: "14.5%",
-                height: "10.6%",
+                left: pc(c.x + (i % c.cols) * c.dx, c.w),
+                top: pc(c.y - c.ch * 0.8 + Math.floor(i / c.cols) * c.dy, c.h),
+                width: pc(c.cw, c.w),
+                height: pc(c.ch, c.h),
               }}
             >
-              {open ? (
-                <SauceIcon index={i} emoji={s.icon} grey={!made} stand />
-              ) : (
-                <span className="relative flex h-[88%] items-center justify-center">
-                  <Sprite sheet="slot-states" index={1} emoji="🔒" className="h-full" />
-                </span>
-              )}
+              {/* it stands on the cubby's board, over the brass plate */}
+              <span className="absolute inset-x-0 bottom-[20%] top-[8%] flex items-end justify-center">
+                {open ? (
+                  <SauceIcon index={i} emoji={s.icon} grey={!made} stand />
+                ) : (
+                  <img
+                    src={sauceUrl("shelf-locked")}
+                    alt=""
+                    draggable={false}
+                    className="h-[92%] w-auto"
+                  />
+                )}
+              </span>
               {got ? (
                 <Sprite
                   sheet="mastered"
                   index={0}
-                  emoji="★"
-                  className="absolute -right-1 -top-1 h-[34%]"
+                  className="absolute right-0 top-0 h-[38%]"
+                  style={{ aspectRatio: "0.78" }}
                 />
               ) : null}
             </button>
@@ -109,7 +127,7 @@ export function SauceShelf({
         })}
       </div>
 
-      <div className="absolute inset-x-0 top-0 flex items-center gap-2 px-3 pt-3">
+      <div className="absolute inset-x-0 top-0 flex items-start justify-between px-3 pt-2">
         <button
           type="button"
           onClick={onExit}
@@ -120,46 +138,103 @@ export function SauceShelf({
           <Art name="hud-round" className="absolute inset-0 h-full w-full object-fill" />
           <span className="relative">←</span>
         </button>
-        <Plaque className="h-12 min-w-0 flex-1 font-display text-[20px] font-extrabold text-ivory">
-          Sauce Shelf
-        </Plaque>
+        <h2
+          className="absolute left-1/2 top-1 aspect-[640/273] w-[clamp(134px,42cqw,212px)] -translate-x-1/2 bg-[length:100%_100%] font-display text-[clamp(16px,5.2cqw,25px)] leading-none text-[#fff3d6] [text-shadow:0_2px_2px_rgba(50,20,4,0.8)]"
+          style={{ backgroundImage: `url(${sauceUrl("shelf-sign")})` }}
+        >
+          <span className="absolute inset-x-0 top-[62%] -translate-y-1/2 whitespace-nowrap text-center">
+            Sauce Shelf
+          </span>
+        </h2>
         <Plaque
           testId="sauce-shelf-count"
           className="h-12 min-w-[84px] px-2 font-display text-[17px] tabular-nums text-ivory"
         >
-          🍾 {n}/{SAUCES.length}
+          <SauceIcon index={0} emoji="" className="h-7" />
+          {madeCount(save)}/{SAUCES.length}
         </Plaque>
       </div>
 
-      <div className="absolute inset-x-3 bottom-3 grid gap-2">
+      <div
+        className={cn(
+          "absolute inset-x-0 bottom-0 mx-auto grid items-center gap-2 px-3 pb-3",
+          wide
+            ? "max-w-[1040px] grid-cols-[minmax(0,1fr)_minmax(0,auto)]"
+            : "max-w-[560px] grid-cols-1",
+        )}
+      >
         <div
-          className="rounded-2xl bg-[#f7edd7]/92 p-2 text-center font-ui"
+          className="toon-card flex min-h-12 rounded-2xl items-center justify-center gap-2 px-3 py-1 text-center font-ui"
           data-testid="sauce-shelf-info"
         >
           {sel ? (
-            <p className="text-[13.5px] font-extrabold text-walnut-dark">
-              {sel.icon} {sel.name}
-              <span className="block text-[12px] font-bold text-walnut/90">
-                {isMastered(save, sel.id)
-                  ? "Mastered with three stars"
-                  : isMade(save, sel.id)
-                    ? "Made. Make it again with three stars to master it"
-                    : isSauceStationOpen(playerLevel) && playerLevel >= sel.unlock
-                      ? "Make it once to put it on the shelf"
-                      : "Locked. Keep cooking to unlock it"}
-              </span>
-            </p>
+            <>
+              <SauceIcon
+                index={pick!}
+                emoji={sel.icon}
+                grey={!isMade(save, sel.id)}
+                className="h-9"
+              />
+              <p className="text-[14px] font-extrabold leading-tight text-walnut-dark">
+                {sel.name}
+                <span className="block text-[12.5px] font-bold text-walnut/90">
+                  {isMastered(save, sel.id)
+                    ? "Mastered with three stars"
+                    : isMade(save, sel.id)
+                      ? "Made. Three stars master it"
+                      : station && playerLevel >= sel.unlock
+                        ? "Make it once to put it on the shelf"
+                        : "Locked. Keep cooking to unlock it"}
+                </span>
+              </p>
+            </>
           ) : (
-            <p className="text-[13px] font-bold text-walnut/90">
-              Tap a bottle · 🥇 {gold} mastered · 🎖️ {pins}/{MAX_PINS} pins
+            <p className="flex flex-wrap items-center justify-center gap-x-2 text-[13.5px] font-bold text-walnut-dark">
+              <span>
+                {canMake || !station ? "Tap a bottle" : "A new sauce after your next level"}
+              </span>
+              <span className="inline-flex items-center gap-1">
+                <img src={toonArt("medal")} alt="" className="h-6 w-6 object-contain" />
+                {masteredCount(save)} mastered
+              </span>
+              <span className="inline-flex items-center gap-1">
+                <Sprite sheet="pins" index={0} className="h-6" />
+                {pinsOf(save)}/{MAX_PINS} pins
+              </span>
             </p>
           )}
         </div>
-        {isSauceStationOpen(playerLevel) ? (
-          <SortButton onClick={onPlay} testId="sauce-shelf-play">
-            Make a sauce
-          </SortButton>
-        ) : null}
+        <div className="flex gap-2">
+          {canMake ? (
+            <>
+              <KButton
+                variant="cream"
+                className="min-h-12 flex-1 px-5"
+                onClick={onExit}
+                data-testid="sauce-shelf-done"
+              >
+                Done
+              </KButton>
+              <KButton
+                variant="green"
+                className="min-h-12 flex-[2] whitespace-nowrap px-6"
+                onClick={onPlay}
+                data-testid="sauce-shelf-play"
+              >
+                Make a sauce
+              </KButton>
+            </>
+          ) : (
+            <KButton
+              variant="green"
+              className="min-h-12 min-w-[min(240px,100%)] flex-1 px-8"
+              onClick={onExit}
+              data-testid="sauce-shelf-done"
+            >
+              Done ✓
+            </KButton>
+          )}
+        </div>
       </div>
     </div>
   );

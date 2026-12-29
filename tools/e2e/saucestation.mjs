@@ -464,29 +464,27 @@ check(
   { shelf, bitCount, madeCount },
 );
 await shot(page, "sauce-9-shelf");
+await page.setViewport({ width: 1366, height: 700, deviceScaleFactor: 1 });
+await sleep(900);
+await shot(page, "sauce-9-shelf-wide");
+await page.setViewport({ width: 430, height: 900, deviceScaleFactor: 1 });
+await sleep(500);
 
-// S9b: the shelf's play button, with this level's sauce made, opens the "made" card: no second round, no ad
-let madeCard = null;
-if (await page.evaluate(() => !!document.querySelector('[data-testid="sauce-shelf-play"]'))) {
-  await tap(page, '[data-testid="sauce-shelf-play"]');
-  await sleep(1200);
-  madeCard = await page.evaluate(() => ({
-    text: document.querySelector('[data-testid="sauce-made"]')?.innerText ?? null,
-    round: !!document.querySelector('[data-testid="sauce-station"]'),
-    ad: !!document.querySelector('[data-testid="sauce-ad"]'),
-  }));
-  await shot(page, "sauce-9b-made");
-  await tap(page, '[data-testid="sauce-made"] [data-testid="sauce-shelf-btn"]');
-  await sleep(900);
-}
+// S9b (RULE CHANGE, developer 2026-12-29: "it shows make a sauce button again there is no done button"): with this level's sauce made the shelf offers Done and nothing to make
+const shelfButtons = await page.evaluate(() => ({
+  play: !!document.querySelector('[data-testid="sauce-shelf-play"]'),
+  done:
+    document.querySelector('[data-testid="sauce-shelf-done"]')?.getBoundingClientRect().height ?? 0,
+  info: document.querySelector('[data-testid="sauce-shelf-info"]')?.textContent ?? "",
+}));
 check(
-  "S9b with this level's sauce made the station says so: no second round and no ad",
-  /This level.s sauce is made/.test(madeCard?.text ?? "") && !madeCard.round && !madeCard.ad,
-  madeCard,
+  "S9b with this level's sauce made the shelf has a Done button and no 'Make a sauce', and says when the next one comes",
+  !shelfButtons.play && shelfButtons.done >= 47 && /after your next level/.test(shelfButtons.info),
+  shelfButtons,
 );
 
-// S10: Done -> Inventory, no chip (the level's one sauce is made)
-await tap(page, '[data-testid="sauce-shelf-back"]');
+// S10: Done -> back where the player came from (here the Inventory), no chip (the level's one sauce is made)
+await tap(page, '[data-testid="sauce-shelf-done"]');
 await sleep(1000);
 const chip2 = await page.evaluate(
   () => document.querySelector('[data-testid="sauce-station-chip"]')?.textContent?.trim() ?? null,

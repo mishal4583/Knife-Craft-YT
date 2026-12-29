@@ -20,7 +20,10 @@ export function LandscapeBackdrop({
   const landscape = useLandscape();
   if (!landscape) return null;
   return (
-    <div aria-hidden className="pointer-events-none absolute inset-0 -z-0 overflow-hidden">
+    <div
+      aria-hidden
+      className={`pointer-events-none absolute inset-0 -z-0 overflow-hidden ${wash === "page" ? "kc-page-room" : ""}`}
+    >
       <img
         src={art ?? landscapeSectionArt(section)}
         alt=""

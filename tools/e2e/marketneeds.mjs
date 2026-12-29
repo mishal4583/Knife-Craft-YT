@@ -3,7 +3,8 @@
 //   2. Ingredients: a "Needed for today" group comes first; each card says how much to buy
 //      ("📌 Needed today · buy …") and its quantity is preset to that amount;
 //   3. Daily Check → Tonight's close → Restock › on the tissues opens the Market on that card,
-//      highlighted "📌 Needed tonight · buy 1 pack", with 1 pack preset;
+//      highlighted "📌 Needed today · buy 1 pack", with 1 pack preset (RULE CHANGE, developer 2026-11-29, dailySupplies.ts:
+//      with no tissues the service cannot open, so they are needed today, not tonight; restaurant-market-needs-qa N2);
 //   4. that section lists its needed items first, and "Buy everything needed" buys them all
 //      (one ledger entry each) — then nothing is left needed there;
 //   5. fits at 320 / 390; no page errors.
@@ -147,9 +148,9 @@ const tissue = await page.$eval('[data-supply="tissues"]', (c) => ({
 }));
 await shot(page, "market-needs-tissues-390");
 check(
-  "3 Restock › on the tissues opens the Market on that card: '📌 Needed tonight · buy 1 pack', 1 pack preset",
-  tissue.needed === "tonight" &&
-    /📌 Needed tonight · buy 1 pack/.test(tissue.note) &&
+  "3 Restock › on the tissues opens the Market on that card: '📌 Needed today · buy 1 pack', 1 pack preset",
+  tissue.needed === "today" &&
+    /📌 Needed today · buy 1 pack/.test(tissue.note) &&
     // "📦 0 / 1" (have / need) since the short-copy pass (2026-10-23; was "Need 1, have 0 · …").
     /📦 0 \/ 1/.test(tissue.note) &&
     tissue.packs === "1" &&

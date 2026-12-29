@@ -9,6 +9,8 @@
  *  - OVEN: a tray under the top heat; it bakes by itself. A PLATE-ONLY dish has no cookware at all: arrange, dress, send.
  *  - Nothing raw is ever served. Burnt food goes in the bin and its tray fills again: it costs time, never stock or money, so a dish can always be finished.
  */
+import { finishText, type FinishMove } from "./finishing";
+
 export type WareId = "grill" | "pan" | "wok" | "pot" | "oven";
 /** The free kitchen basics: never bought, never run out. Which dish takes which: dishPantry.ts. */
 export type BasicId =
@@ -235,6 +237,10 @@ export type CookRecipe = {
   bowl?: true;
   /** Meat that is cooked whole here and cut on the board afterwards (cookRecipes.ts). */
   carve?: readonly string[];
+  /** The last touches between the food on the plate and the bell (finishing.ts). None at the stove for a dish whose meat is cut afterwards: they come after that cut. */
+  finish?: readonly FinishMove[];
+  /** The plate after the meat was cut: everything is cooked and on it already, only the last touches are left (cookRecipes.ts `finishingRecipe`). */
+  plated?: true;
 };
 
 export type CookPhase = "raw" | "golden" | "over" | "burnt";
@@ -274,6 +280,8 @@ export type CookState = {
   /** Times a pan was left until it stuck. */
   stuck: number;
   tosses: number;
+  /** How many of the last touches are done (`CookRecipe.finish`). */
+  finished: number;
   /** The bell was rung. */
   done: boolean;
 };
@@ -283,6 +291,8 @@ export type CookAction =
   | { kind: "item"; id: number }
   | { kind: "toss"; ware: WareId }
   | { kind: "plate" }
+  /** The next last touch: toss, arrange, garnish. */
+  | { kind: "finish" }
   | { kind: "bell" };
 
 export type CookEvent =
@@ -298,6 +308,7 @@ export type CookEvent =
   | { type: "fresh"; food: CookFoodId; step: number }
   | { type: "binned"; item: HotItem }
   | { type: "hot"; ware: WareId }
+  | { type: "finish"; move: FinishMove }
   | { type: "served" }
   | { type: "hint"; text: string };
 
@@ -387,22 +398,34 @@ export const qualityOf = (i: HotItem): number =>
 export function startCooking(recipe: CookRecipe): CookState {
   const left: Record<number, number> = {};
   recipe.steps.forEach((s, i) => {
-    if (s.kind === "food") left[i] = s.count;
-    else if (s.kind === "fresh") left[i] = 1;
+    if (s.kind === "food") left[i] = recipe.plated ? 0 : s.count;
+    else if (s.kind === "fresh") left[i] = recipe.plated ? 0 : 1;
   });
   return {
     now: 0,
     warm: Object.fromEntries(recipe.wares.map((w) => [w, isPan(w) ? 0 : HOT_MS])),
-    used: [],
+    used: recipe.plated ? recipe.steps.flatMap((s, i) => (s.kind === "basic" ? [i] : [])) : [],
     simmer: 0,
     left,
     hot: [],
     still: Object.fromEntries(recipe.wares.map((w) => [w, 0])),
-    plate: [],
+    plate: recipe.plated
+      ? recipe.steps.flatMap((s, step) =>
+          s.kind === "basic"
+            ? []
+            : Array.from({ length: s.kind === "food" ? s.count : 1 }, () => ({
+                step,
+                food: s.food,
+                quality: 1,
+                fresh: s.kind === "fresh",
+              })),
+        )
+      : [],
     nextId: 1,
     binned: 0,
     stuck: 0,
     tosses: 0,
+    finished: 0,
     done: false,
   };
 }
@@ -459,8 +482,15 @@ export const readyPan = (recipe: CookRecipe, state: CookState): WareId | null =>
     );
   }) ?? null;
 
+/** The last touch that is due (finishing.ts), once all the food is on the plate. */
+export const finishDue = (recipe: CookRecipe, state: CookState): FinishMove | null =>
+  foodOnPlate(recipe, state) ? (recipe.finish?.[state.finished] ?? null) : null;
 /** Everything but the bell is done. */
 export const plateComplete = (recipe: CookRecipe, state: CookState): boolean =>
+  foodOnPlate(recipe, state) && state.finished >= (recipe.finish?.length ?? 0);
+
+/** All the food and its dressing are on the plate. */
+export const foodOnPlate = (recipe: CookRecipe, state: CookState): boolean =>
   state.hot.length === 0 &&
   Object.values(state.left).every((n) => n === 0) &&
   recipe.steps.every((s, i) => s.kind !== "basic" || s.on !== "plate" || state.used.includes(i));
@@ -633,6 +663,7 @@ function actToss(state: CookState, ware: WareId): CookMove {
 function actPlate(recipe: CookRecipe, state: CookState): CookMove {
   const ware = readyPan(recipe, state);
   if (!ware) {
+    if (finishDue(recipe, state)) return actFinish(recipe, state);
     if (plateComplete(recipe, state)) return act(recipe, state, { kind: "bell" });
     const inPan = state.hot.filter((h) => isPan(h.on));
     const raw = inPan.find((h) => !cookedThrough(h));
@@ -655,6 +686,13 @@ function actPlate(recipe: CookRecipe, state: CookState): CookMove {
   };
 }
 
+function actFinish(recipe: CookRecipe, state: CookState): CookMove {
+  const move = finishDue(recipe, state);
+  return move
+    ? { state: { ...state, finished: state.finished + 1 }, events: [{ type: "finish", move }] }
+    : hint(state, "The food goes on the plate first");
+}
+
 const plural = (f: CookFoodId) => f !== "asparagus" && /s$/.test(COOK_FOODS[f].name);
 
 /** One tap. */
@@ -669,10 +707,17 @@ export function act(recipe: CookRecipe, state: CookState, action: CookAction): C
       return actToss(state, action.ware);
     case "plate":
       return actPlate(recipe, state);
+    case "finish":
+      return actFinish(recipe, state);
     case "bell":
       return plateComplete(recipe, state)
         ? { state: { ...state, done: true }, events: [{ type: "served" }] }
-        : hint(state, "The plate is not finished yet");
+        : hint(
+            state,
+            finishDue(recipe, state)
+              ? `${finishText(recipe.id, finishDue(recipe, state)!)} first`
+              : "The plate is not finished yet",
+          );
   }
 }
 
@@ -763,6 +808,7 @@ export type Guide = {
     | { kind: "item"; id: number }
     | { kind: "ware"; ware: WareId }
     | { kind: "plate" }
+    | { kind: "finish" }
     | { kind: "bell" }
     | { kind: "wait" };
   /** The tap to make (null while there is nothing to do but watch). */
@@ -912,6 +958,13 @@ export function guideOf(recipe: CookRecipe, state: CookState): Guide {
       ...step,
     };
   }
+  const last = finishDue(recipe, state);
+  if (last)
+    return {
+      text: finishText(recipe.id, last),
+      target: { kind: "finish" },
+      action: { kind: "finish" },
+    };
   if (plateComplete(recipe, state))
     return {
       text: recipe.carve ? "Ring the bell, then cut the meat" : "Ring the bell!",

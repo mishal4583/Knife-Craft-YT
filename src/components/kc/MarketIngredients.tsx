@@ -14,7 +14,7 @@ import {
 import { inventoryMenuOf } from "@/game/restaurant/restaurantMenu";
 import { useTabOpen } from "./navLevel";
 import { restaurantQuote } from "@/game/restaurant/restaurantEconomy";
-import { marketNeeds, needsFirst, type MarketNeed } from "@/game/restaurant/marketNeeds";
+import { isUrgent, marketNeeds, needsFirst, type MarketNeed } from "@/game/restaurant/marketNeeds";
 import { NeedNote } from "./MarketSupplies";
 import { supplierPriceNote } from "@/game/restaurant/restaurantBackOffice";
 import { getSelectedSupplierId } from "@/game/economy/SupplierManager";
@@ -347,6 +347,7 @@ export function MarketIngredients({
                     data-ingredient={id}
                     data-needed={needs[id]?.when}
                     ring={focused ? "focus" : needs[id] ? "need" : null}
+                    urgent={isUrgent(needs[id])}
                     title={def.name}
                     art={
                       <ShopItemArt

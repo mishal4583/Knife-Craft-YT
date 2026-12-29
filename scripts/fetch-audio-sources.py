@@ -89,6 +89,7 @@ FILES = [
     ("feel", "567938.mp3", "https://cdn.freesound.org/previews/567/567938_2019171-hq.mp3", "Seamless Shimmer Loop.wav, BaDoink (Freesound, CC0)", "https://freesound.org/people/BaDoink/sounds/567938/"),
     ("feel", "245645.mp3", "https://cdn.freesound.org/previews/245/245645_1038806-hq.mp3", "Cartoon Pop (Clean), unfa (Freesound, CC0)", "https://freesound.org/people/unfa/sounds/245645/"),
     ("feel", "683096.mp3", "https://cdn.freesound.org/previews/683/683096_6253486-hq.mp3", "Woosh, florianreichelt (Freesound, CC0)", "https://freesound.org/people/florianreichelt/sounds/683096/"),
+    ("feel", "242006.mp3", "https://cdn.freesound.org/previews/242/242006_4363393-hq.mp3", "microwave beep.wav, photogtony (Freesound, CC0)", "https://freesound.org/people/photogtony/sounds/242006/"),
     # developer 2026-12-27: the Car Park's engine, scooter and siren. Freesound CC0 (each page read for its public-domain-zero link and author on 2026-12-27).
     ("feel", "175836.mp3", "https://cdn.freesound.org/previews/175/175836_2507638-hq.mp3", "Car starting up and pulling away.wav, amthomas101 (Freesound, CC0)", "https://freesound.org/people/amthomas101/sounds/175836/"),
     ("feel", "450702.mp3", "https://cdn.freesound.org/previews/450/450702_612689-hq.mp3", "scooters pass by slow and medium speed.flac, kyles (Freesound, CC0)", "https://freesound.org/people/kyles/sounds/450702/"),

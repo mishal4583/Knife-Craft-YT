@@ -67,6 +67,9 @@ EXTRA = {
     "car-go": ([(175836, 6.2, 1.3, 1.0, 0.0, 1.0)], 0.8, 700, 60, 64),
     "scooter-go": ([(450702, 23.9, 1.1, 1.0, 0.0, 1.0)], 0.8, 500, 80, 64),
     "siren-hello": ([(393662, 0.0, 1.1, 1.0, 0.0, 1.0)], 0.7, 300, 10, 64),
+    # developer 2026-12-29 (bug list 2, 4: "add alert sound when the fries or patty is about to burn"): a microwave's timer, two beeps, and three quicker and higher ones
+    "timer-beep": ([(242006, 0.45, 0.13, 1.0, 0.0, 1.0), (242006, 0.45, 0.13, 1.0, 0.2, 1.0)], 0.6, 20, 4, 96),
+    "timer-fast": ([(242006, 0.45, 0.09, 1.18, k * 0.12, 1.0) for k in range(4)], 0.6, 20, 4, 96),
     "peek-out": ([(683096, 0.3, 0.3, 1.0, 0.0, 1.0)], 0.8, 160, 60, 96),
 }
 # (the slash and impact peaks differ on purpose: the three recordings sat about 6-7 dB apart in loudness, so each is levelled to the same loudness, not the same peak)

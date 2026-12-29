@@ -35,7 +35,7 @@ import {
   walkFrames,
   walkMs,
 } from "../src/game/restaurant/serviceFloor.ts";
-import { ambientDiners } from "../src/game/restaurant/ambientDiners.ts";
+import { ambientDiners, ambientVisits, VISIT_TURNS } from "../src/game/restaurant/ambientDiners.ts";
 
 const ROOT = path.resolve(import.meta.dirname, "..");
 const read = (f: string) => fs.readFileSync(path.resolve(ROOT, f), "utf8");
@@ -238,8 +238,48 @@ console.log("F. The wide dining room's other diners (developer 2026-11-20)");
     bad,
   );
   assert(
-    /\{wide\s*\?\s*ambientDiners\(stage\)/.test(read("src/components/kc/game/ServiceFloor.tsx")),
+    // (RULE CHANGE, developer 2026-12-29: the chairs are fixed, the guests in them come and go: `ambientVisits`)
+    /\{wide\s*\?\s*ambientVisits\(stage, partySeat\.turn/.test(
+      read("src/components/kc/game/ServiceFloor.tsx"),
+    ),
     "F2: the diners are drawn by the wide dining room only (presentation, no order, save or money)",
+  );
+  // F3 (bug list 2, 2: "this grandmother is sitting there for at least 4 serves and not leaving or ordering anything")
+  const wrong: string[] = [];
+  for (const st of stages) {
+    const chairs = ambientDiners(st).length;
+    const visits = new Map<string, { look: string; turns: Set<number>; states: string[] }>();
+    for (let t = 0; t < 60; t++)
+      for (const deliver of [false, true]) {
+        const now = ambientVisits(st, t, deliver);
+        if (new Set(now.map((v) => v.look)).size !== now.length) wrong.push(`${st} ${t}: twins`);
+        for (const v of now) {
+          const seen = visits.get(v.visitId) ?? { look: v.look, turns: new Set(), states: [] };
+          if (seen.look !== v.look) wrong.push(`${st} ${t}: ${v.visitId} became somebody else`);
+          seen.turns.add(t);
+          if (seen.states.at(-1) !== v.state) seen.states.push(v.state);
+          visits.set(v.visitId, seen);
+          if (v.plate.x < 4 || v.plate.x > 96 || v.plate.y < 12 || v.plate.y > v.at.y)
+            wrong.push(`${st}: a plate off the tables ${v.plate.x},${v.plate.y}`);
+        }
+      }
+    for (const [id, v] of visits) {
+      if (v.turns.size > VISIT_TURNS) wrong.push(`${st}: ${id} stays ${v.turns.size} orders`);
+      if (v.turns.size === VISIT_TURNS && v.states.join() !== "ordered,eating,done")
+        wrong.push(`${st}: ${id} ${v.states}`);
+    }
+    // the next guest of a chair is another person
+    for (let i = 0; i < chairs; i++) {
+      const line = [...visits].filter(([id]) => id.startsWith(`diner-${st}-${i}-`));
+      if (line.some(([, v], k) => k > 0 && line[k - 1]![1].look === v.look))
+        wrong.push(`${st}: chair ${i} gets the same guest twice running`);
+      if (line.length < 15) wrong.push(`${st}: chair ${i} has only ${line.length} guests`);
+    }
+  }
+  assert(
+    wrong.length === 0 && VISIT_TURNS === 3,
+    "F3: every extra guest orders, eats, finishes and goes within 3 orders, then somebody else takes the chair; no twins",
+    wrong.slice(0, 6),
   );
 }
 

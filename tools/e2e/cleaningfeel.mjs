@@ -171,18 +171,20 @@ check(
 await shot(page, "cleaningfeel-1-grease");
 
 // One fast pass (wide rows) leaves grease behind.
-const one = await rasterPass(null, { step: 30, stride: 40 });
+// (the first pass may already reach a milestone: every pass is watched, 2026-12-29)
+const seen = { fx: 0, streak: false, toasts: new Set() };
+const watch = (s) => {
+  seen.fx = Math.max(seen.fx, s.fx);
+  seen.streak ||= s.streak;
+  if (s.toast) seen.toasts.add(s.toast);
+};
+const one = await rasterPass(watch, { step: 30, stride: 40 });
 check("2a one quick pass doesn't lift the grease", !one.spotless && one.pct < 90, {
   pct: one.pct,
   left: one.left,
 });
 
-const seen = { fx: 0, streak: false, toasts: new Set() };
-const done = await scrubUntilSpotless((s) => {
-  seen.fx = Math.max(seen.fx, s.fx);
-  seen.streak ||= s.streak;
-  if (s.toast) seen.toasts.add(s.toast);
-});
+const done = await scrubUntilSpotless(watch);
 check(
   "2b particles, a streak and a milestone toast while scrubbing",
   seen.fx > 0 && seen.streak && seen.toasts.size > 0,
@@ -277,7 +279,12 @@ await shot(page, "cleaningfeel-5-320");
 /* ── 7. Fresh dirt after a clean: the same task, one clean later, looks different ── */
 await page.setViewport({ width: 390, height: 844, deviceScaleFactor: 1 });
 const dirtPixels = () =>
-  page.evaluate(() => document.querySelector('[data-testid="cleaning-dirt"]')?.toDataURL() ?? "");
+  // (2026-12-29: every stain is its own small canvas)
+  page.evaluate(() =>
+    [...document.querySelectorAll('[data-testid="cleaning-dirt"] canvas')]
+      .map((c) => c.style.left + c.style.top + c.toDataURL())
+      .join("|"),
+  );
 await boot(page, saveWith(["floor"], {}, 4));
 await openTask("floor");
 const firstLook = await dirtPixels();

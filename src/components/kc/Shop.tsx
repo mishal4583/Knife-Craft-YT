@@ -3,7 +3,7 @@ import { MarketSecondFloor } from "./MarketSecondFloor";
 import { useUnlockText } from "./navLevel";
 import { ShopItemArt } from "./common/ShopItemArt";
 import { BuyButton, PricePill, ShopCard, ShopLine } from "./market/ShopCard";
-import { marketNeeds } from "@/game/restaurant/marketNeeds";
+import { isUrgent, marketNeeds } from "@/game/restaurant/marketNeeds";
 import type { SecondFloorAction } from "./restaurantMap/SecondFloorView";
 import type { FloorResult } from "@/game/restaurant/secondFloor";
 import { RESTAURANT_MODE } from "@/game/config/restaurantMode";
@@ -345,21 +345,27 @@ export function Shop({
   const cards = cardsFor(category);
   // How many items each section needs for today / tonight (restaurant build): a badge on its tab.
   // …and, in gold, how many it needs for the next levels when nothing is due today.
-  const [needCount, soonCount] = useMemo(() => {
+  const [needCount, soonCount, required] = useMemo(() => {
     const counts: Partial<Record<ShopCategory, number>> = {};
     const soon: Partial<Record<ShopCategory, number>> = {};
-    if (!RESTAURANT_MODE) return [counts, soon];
+    if (!RESTAURANT_MODE) return [counts, soon, []];
     const needs = marketNeeds(save, planLevelId);
     for (const n of Object.values(needs.ingredients))
-      if (n && n.when !== "soon") counts.ingredients = (counts.ingredients ?? 0) + 1;
+      if (isUrgent(n)) counts.ingredients = (counts.ingredients ?? 0) + 1;
     for (const [id, n] of Object.entries(needs.supplies)) {
       const section = getSupplyItem(id as SupplyId)?.section;
       if (!n || !section) continue;
-      if (n.when !== "soon") counts[section] = (counts[section] ?? 0) + 1;
+      if (isUrgent(n)) counts[section] = (counts[section] ?? 0) + 1;
       // (on the food day the counters open tomorrow: nothing "soon" calls the player to them, supplyDay.ts)
       else if (!isFoodDay(save)) soon[section] = (soon[section] ?? 0) + 1;
     }
-    return [counts, soon];
+    // (a knife, a board, a machine or a Floor Server the next service cannot start without)
+    for (const { kind } of needs.required) {
+      const tab: ShopCategory =
+        kind === "knife" ? "knives" : kind === "board" ? "boards" : "second-floor";
+      counts[tab] = (counts[tab] ?? 0) + 1;
+    }
+    return [counts, soon, needs.required];
   }, [save, planLevelId]);
 
   function cardsFor(c: ShopCategory): Card[] {
@@ -633,6 +639,7 @@ export function Shop({
           ) : category === "second-floor" && secondFloorAction ? (
             <MarketSecondFloor
               save={save}
+              urgent={required}
               onAction={secondFloorAction}
               setNotice={setNotice}
               go={go}
@@ -647,7 +654,11 @@ export function Shop({
           ) : (
             <div className="grid grid-cols-2 gap-3 max-[359px]:grid-cols-1 land:grid-cols-3">
               {cards.map((card) => (
-                <ProductCard key={card.id} card={card} />
+                <ProductCard
+                  key={card.id}
+                  card={card}
+                  urgent={required.some((x) => x.id === card.id)}
+                />
               ))}
             </div>
           )}
@@ -674,13 +685,14 @@ function EmojiVisual({ emoji }: { emoji: string }) {
   return <span aria-hidden>{emoji}</span>;
 }
 
-function ProductCard({ card }: { card: Card }) {
+function ProductCard({ card, urgent }: { card: Card; urgent: boolean }) {
   const { action } = card;
   const owned = action.kind === "equipped" || action.kind === "owned";
   return (
     <ShopCard
       title={card.name}
       ring={owned ? "owned" : null}
+      urgent={urgent}
       art={
         <ShopItemArt icon={card.visual} className={cn(card.locked && "shop-stage--locked")}>
           <InfoTip label={`About ${card.name}`}>{card.description}</InfoTip>

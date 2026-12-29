@@ -481,6 +481,10 @@ html.kc-reduced-motion .kc-fever-vignette {
     inset 0 0 0 1.5px rgba(255, 219, 130, 0.35),
     0 4px 10px rgba(30, 12, 2, 0.4);
 }
+/* A full-screen job over a screen (the cleaning, AreaCleaningPrototype.tsx): what it covers is not painted meanwhile. */
+[data-covered] > :not([data-covers]) {
+  visibility: hidden;
+}
 /* THE KITCHEN'S CARDS (developer 2026-12-25, their mock-up): off-white and gold. The gift, the next kitchen, the next customer. */
 .kc-page-sheet {
   position: absolute;
@@ -489,16 +493,22 @@ html.kc-reduced-motion .kc-fever-vignette {
 }
 @media (min-height: 520px) and (min-width: 1200px) {
   .kc-page-sheet {
-    inset: 0 auto 0 50%;
+    /* RULE CHANGE (developer 2026-12-29, bug list 2, 1): a page with rounded corners lying in its painted room, as in their mock-ups */
+    inset: 5px auto 5px 50%;
     width: calc(var(--kc-col) + 28px);
     transform: translateX(-50%);
-    border: solid #e0a63a;
-    border-width: 0 4px;
+    border: 4px solid #e0a63a;
+    border-radius: 26px;
     background: linear-gradient(180deg, #fffcf3 0%, #fff5de 60%, #fdeccb 100%);
     box-shadow:
       0 0 0 2px #8a4f1c,
       inset 0 0 0 2px #fffdf6,
       0 0 26px rgba(40, 18, 4, 0.55);
+  }
+  /* the page's list scrolls under its frame, never over it */
+  .kc-page-room + .overflow-y-auto {
+    height: calc(100% - 22px);
+    margin-block: 11px;
   }
 }
 .kc-gift {
@@ -1252,6 +1262,43 @@ html.kc-reduced-motion .kc-fx {
     0 0 0 2px #e0a24a,
     0 6px 14px rgba(40, 20, 8, 0.35);
 }
+/* URGENT (developer 2026-12-29, their mock-up): the red ribbon hangs over the top edge, the card glows gold. It stands still: nothing to switch off under Reduced motion. */
+:has(> .shop-card--urgent) > .shop-card {
+  /* (room for the ribbon; its neighbours come down with it, so a row keeps one line) */
+  margin-top: 20px;
+}
+.shop-card--urgent {
+  background: linear-gradient(180deg, #ffd95e, #f0a01e 45%, #c9700f);
+  border-color: #a85a08;
+  box-shadow:
+    0 0 0 2px #ffe98a,
+    0 0 16px 5px rgba(255, 190, 40, 0.75),
+    0 6px 14px rgba(40, 20, 8, 0.35);
+}
+.shop-card--urgent .shop-card__plank {
+  margin-top: 13px;
+}
+.shop-card__urgent {
+  position: absolute;
+  z-index: 3;
+  top: -12px;
+  left: 50%;
+  display: grid;
+  width: 116px;
+  height: 25px;
+  padding: 0 10px 0 26px;
+  place-items: center;
+  transform: translateX(-50%);
+  background: center / 100% 100% no-repeat;
+  color: #fff6df;
+  font-family: var(--font-display, "Lilita One", sans-serif);
+  font-size: 14px;
+  line-height: 1;
+  letter-spacing: 0.06em;
+  text-shadow: 0 1px 1px rgba(70, 8, 2, 0.8);
+  text-transform: uppercase;
+  pointer-events: none;
+}
 .shop-card__inner {
   position: relative;
   display: flex;
@@ -1949,6 +1996,15 @@ html.kc-reduced-motion .kc-clean-sheen {
   }
   [data-orient="landscape"] .kc-banner > img {
     object-position: center;
+  }
+}
+
+/* The stockroom runs across the whole page (developer 2026-12-29, their mock-up of the Inventory). */
+@media (min-height: 520px) {
+  [data-orient="landscape"] .kc-banner.kc-banner--page {
+    height: clamp(150px, 25vh, 240px) !important;
+    aspect-ratio: auto;
+    max-width: none !important;
   }
 }
 

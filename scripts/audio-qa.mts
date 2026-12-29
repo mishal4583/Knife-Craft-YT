@@ -136,7 +136,8 @@ console.log("S. Effects");
     names.join() ===
       "tap,coin,till,bell,plate,delivery,lightsOff,squeak,levelComplete,story,sortPick,sortPlace,sortWrong,sortCombo,sortTick,carHorn," +
         "crateGrab,crateSlide,crateOut,crateRocket,crateSmash,crateFreeze,crateUndo,runSend,runPick,runDrop,runServe," +
-        "sauceLiquid,sauceSpice,sauceJar,sauceProduce,festGrill,festFry,festPour,sauceWhisk,sauceBottle,gameWin,gameLose," +
+        "sauceLiquid,sauceSpice,sauceJar,sauceProduce,festGrill,festFry,festTimer,festTimerFast,festPour,sauceWhisk,sauceBottle,gameWin,gameLose," +
+        // (RULE CHANGE, developer 2026-12-29: the festival's kitchen timer, two effects from one new CC0 recording)
         "festGo,festPatience,festInstant,festSelect,festHot,festPrize,festChampion,festRivalAhead," +
         // RULE CHANGE (developer 2026-12-27): the Car Park's six (car, scooter, bus or lorry, bump, crane, siren), three of them new CC0 recordings
         "carDrive,carScoot,carHeavy,carBump,carTow,carSiren" &&
@@ -685,6 +686,8 @@ console.log("Z. Mini-game sounds");
       "festRivalAhead",
       "festGrill",
       "festFry",
+      "festTimer",
+      "festTimerFast",
       "festPour",
       "sortCombo",
       "crateFreeze",

@@ -1,7 +1,7 @@
 /**
  * CLEANING_FX — the cleaning mini-game's feel: soap suds where a sponge works,
- * dust puffs behind a broom, water drops from a mop, scraped flakes, and a
- * burst of sparkles with a shine ring when a stain is gone. Drawn on its own
+ * dust puffs behind a broom, water drops from a mop, scraped flakes, and
+ * soft round glints with a shine ring when a stain is gone. Drawn on its own
  * canvas over the dirt in scene coordinates; one animation loop that runs
  * only while something is alive and stops when the last particle fades.
  * Seeded (no Math.random). Off entirely under Reduced Motion.
@@ -223,18 +223,17 @@ export class CleaningFx {
           ctx.fillRect(-p.size, -p.size * 0.6, p.size * 2, p.size * 1.2);
           break;
         case "spark": {
-          const s = p.size * Math.sin(Math.PI * Math.min(1, t * 1.4 + 0.15));
-          ctx.rotate(p.rot);
+          // a soft round glint of light on the clean top, never a drawn star
+          const s = p.size * 1.5 * Math.sin(Math.PI * Math.min(1, t * 1.4 + 0.15));
+          const light = p.hue ? "255, 226, 140" : "255, 255, 246";
+          const g = ctx.createRadialGradient(0, 0, 0, 0, 0, Math.max(0.1, s));
+          g.addColorStop(0, `rgba(${light}, 1)`);
+          g.addColorStop(0.3, `rgba(${light}, 0.75)`);
+          g.addColorStop(1, `rgba(${light}, 0)`);
           ctx.globalAlpha = Math.min(1, fade * 1.6);
-          ctx.fillStyle = p.hue ? "rgba(255, 222, 120, 1)" : "rgba(255, 255, 250, 1)";
+          ctx.fillStyle = g;
           ctx.beginPath();
-          for (let k = 0; k < 8; k++) {
-            const rr = k % 2 ? s * 0.28 : s;
-            const a = (k / 8) * Math.PI * 2;
-            if (k) ctx.lineTo(Math.cos(a) * rr, Math.sin(a) * rr);
-            else ctx.moveTo(rr, 0);
-          }
-          ctx.closePath();
+          ctx.arc(0, 0, Math.max(0.1, s), 0, Math.PI * 2);
           ctx.fill();
           break;
         }

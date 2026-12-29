@@ -397,9 +397,16 @@ export type PartySeat = {
   arriving: boolean;
   /** The party that walks out as this one comes in (fresh only). */
   leaving: Party | null;
+  /** Which order of the kitchen this is, counted since the game was opened, and the dishes of it and the three before it, newest first: the room's other guests come, eat and
+   * go by them (ambientDiners.ts `ambientVisits`). */
+  turn: number;
+  recent: readonly PartyDish[];
 };
 
 let party: Party | null = null;
+/** Never set back by `resetParties`: a new service does not bring yesterday's guests back to their chairs. */
+let turns = 0;
+let recentDishes: readonly PartyDish[] = [];
 const partyByOrder = new Map<string, PartySeat>();
 
 /**
@@ -418,6 +425,8 @@ export function seatInParty(
 ): PartySeat {
   const known = partyByOrder.get(orderId);
   if (known) return known;
+  const turn = turns++;
+  const recent = (recentDishes = [dish, ...recentDishes].slice(0, 4));
   if (solo) {
     const alone: PartySeat = {
       party: {
@@ -435,6 +444,8 @@ export function seatInParty(
       slot: 0,
       arriving: true,
       leaving: null,
+      turn,
+      recent,
     };
     partyByOrder.set(orderId, alone);
     return alone;
@@ -450,7 +461,7 @@ export function seatInParty(
     fresh.orderIds[free] = orderId;
     fresh.dishes[free] = dish;
     fresh.at = now;
-    seat = { party: fresh, slot: free, arriving: false, leaving: null };
+    seat = { party: fresh, slot: free, arriving: false, leaving: null, turn, recent };
   } else {
     const size = partySizeFor(orderId, waiting.length);
     const next: Party = {
@@ -465,7 +476,7 @@ export function seatInParty(
       left: false,
       at: now,
     };
-    seat = { party: next, slot: 0, arriving: true, leaving: fresh };
+    seat = { party: next, slot: 0, arriving: true, leaving: fresh, turn, recent };
     party = next;
   }
   partyByOrder.set(orderId, seat);

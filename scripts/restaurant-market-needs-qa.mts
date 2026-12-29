@@ -32,12 +32,17 @@ import {
   restaurantSuppliesOf,
 } from "../src/game/restaurant/serviceSupplies.ts";
 import {
+  isUrgent,
   marketNeeds,
   needsFirst,
   planningLevelId,
   type MarketNeed,
 } from "../src/game/restaurant/marketNeeds.ts";
 import { marketPlanFor } from "../src/game/restaurant/marketPlan.ts";
+
+import { toolNeedFor } from "../src/game/restaurant/requiredTools.ts";
+
+import { freshRestaurantSave } from "./restaurantCampaignSim.mts";
 
 let failures = 0;
 function assert(cond: unknown, msg: string, detail?: unknown) {
@@ -337,6 +342,64 @@ console.log("B. The two gallon bottles (developer 2026-12-15)");
     !marketNeeds(atLevel(1)).supplies["dish-soap"],
     "B3: before the service supplies apply, the bottles are not asked for",
   );
+}
+
+console.log(
+  'R. 2026-12-29: "add urgent mark and add glow for the urgently required … all those items"',
+);
+{
+  // one rule for the red ribbon and for the number on the tab: what the next service, its guests or tonight asks for
+  const n = marketNeeds(atLevel(40));
+  const all = [...Object.values(n.ingredients), ...Object.values(n.supplies)];
+  assert(
+    all.some((x) => isUrgent(x)) &&
+      all.every((x) => isUrgent(x) === (x!.when !== "soon")) &&
+      !isUrgent(undefined),
+    "R1: urgent = today, today's guests or tonight; never what only later levels need",
+  );
+  // bought: the mark goes
+  const plan = servicePlanFor(
+    atLevel(40),
+    LEVELS.find((l) => l.id === "level-40")!,
+  )!;
+  const stocked = structuredClone(atLevel(40)) as SaveData;
+  for (const r of [...plan.check.rows])
+    stocked.business.inventory[r.ingredientId] = {
+      ...(stocked.business.inventory[r.ingredientId] ?? { averageCostPerUnit: 0, freshness: 100 }),
+      quantity: 9999,
+    } as never;
+  assert(
+    plan.check.rows.every((r) => !isUrgent(marketNeeds(stocked).ingredients[r.ingredientId])),
+    "R2: with enough in the fridge the mark is gone",
+  );
+  // the knife, board, machine or Floor Server the service cannot start without
+  const own = freshRestaurantSave();
+  const rich: SaveData = { ...own, credits: 10_000_000, levelProgress: atLevel(9).levelProgress };
+  const tool = toolNeedFor(rich, 9);
+  const asked = servicePlanFor(
+    rich,
+    LEVELS.find((l) => l.id === "level-9")!,
+  )?.toolNeed;
+  assert(
+    !!tool &&
+      asked?.id === tool.id &&
+      JSON.stringify(marketNeeds(rich).required) ===
+        JSON.stringify([{ kind: tool.kind, id: tool.id }]) &&
+      marketNeeds(atLevel(5)).required.length === 0,
+    "R3: a required board or knife is marked too, exactly when the Pre-Service Check asks for it",
+    { tool: tool?.id, asked: asked?.id, required: marketNeeds(rich).required },
+  );
+  // every section draws it
+  const cards = {
+    MarketIngredients: /urgent=\{isUrgent\(needs\[id\]\)\}/,
+    MarketSupplies: /urgent=\{isUrgent\(needs\[item\.id\]\)\}/,
+    MarketSecondFloor: /urgent=\{urgent\.some[\s\S]*urgent=\{role === "server" && urgent\.some/,
+    Shop: /urgent=\{required\.some\(\(x\) => x\.id === card\.id\)\}/,
+  };
+  const without = Object.entries(cards)
+    .filter(([f, re]) => !re.test(read(`src/components/kc/${f}.tsx`)))
+    .map(([f]) => f);
+  assert(!without.length, "R4: every Market section shows the mark", without);
 }
 
 console.log(failures ? `\nMARKET NEEDS QA: ${failures} FAILURE(S)` : "\nMARKET NEEDS QA: ALL PASS");

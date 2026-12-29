@@ -904,7 +904,7 @@ export function ToolInBowl({
           data-held="0"
           data-tilt="0"
           className="pointer-events-none absolute z-10 w-auto select-none"
-          style={{ height: "74%", ...rest }}
+          style={{ height: "66%", ...rest }}
         />
       ) : (
         <span

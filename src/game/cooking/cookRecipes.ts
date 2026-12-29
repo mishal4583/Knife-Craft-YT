@@ -17,6 +17,7 @@ import {
 } from "./cookLine";
 import { pantryOf } from "./dishPantry";
 import { bakedOn, ovenBreadOf } from "./ovenStep";
+import { finishMoves } from "./finishing";
 
 export type CookMethod =
   "grill" | "pan" | "wok" | "pot" | "boil" | "fry" | "oven" | "toast" | "cold";
@@ -324,39 +325,97 @@ const freshSteps = (ids: readonly string[], look: Look): CookStep[] =>
 const warmFirst = (s: CookStep): number => (s.kind === "fresh" && s.warm ? 0 : 1);
 
 /**
- * THE CUT SHOWS IN THE PAN (2026-12-27): a food looks at the stove as the player has just cut it. Garlic that was minced is minced, not slices. For each food the cuts that have a
- * picture of their own, the first that the dish uses; any other cut shows the food's own picture. Looks only: names, times and rules stay the food's.
+ * THE CUT SHOWS IN THE PAN (2026-12-27; RULE CHANGE, developer 2026-12-29, "the carrot is cut in chop but the final dish is not chopped"): a food looks at the stove and on the plate
+ * as the player has just cut it. EVERY cut of every food is listed here with its picture (public/cook/<look>.webp); a cut that is not listed fails cook-line-qa N. The key is the last
+ * cuts of the food, without the peeling and halving that came before them; "slice+dice" is one food cut two ways. Looks only: names, times and rules stay the food's.
  */
-const CUT_LOOKS: Readonly<Record<string, readonly (readonly [cut: string, look: string])[]>> = {
-  garlic: [
-    ["smash", "garlic-smashed"],
-    ["rockMince", "garlic-minced"],
-    ["chop", "garlic-minced"],
-  ],
-  ginger: [["rockMince", "ginger-minced"]],
-  onion: [
-    ["rings", "onion"],
-    ["chop", "onion-chopped"],
-    ["dice", "onion-chopped"],
-  ],
-  pepper: [
-    ["julienne", "pepper"],
-    ["dice", "pepper-diced"],
-  ],
-  tomato: [["dice", "tomato-diced"]],
-  cabbage: [["slice", "cabbage-shredded"]],
-  carrot: [["julienne", "carrot-sticks"]],
-  cucumber: [["julienne", "cucumber-sticks"]],
-  radish: [["julienne", "radish-sticks"]],
+export const CUT_LOOKS: Readonly<Record<string, Readonly<Record<string, string>>>> = {
+  apple: { julienne: "apple-sticks", radial: "apple" },
+  artichoke: { slice: "artichoke" },
+  asparagus: { chop: "asparagus", slice: "asparagus" },
+  avocado: { halve: "avocado-half", slice: "avocado" },
+  basil: { chiffonade: "basil-ribbons", chop: "basil-chopped" },
+  beetroot: { slice: "beetroot" },
+  broccoli: { chop: "broccoli" },
+  butter: { slice: "butter" },
+  cabbage: { chop: "cabbage", slice: "cabbage-shredded" },
+  carrot: {
+    slice: "carrot-rounds",
+    chop: "carrot-chunks",
+    dice: "carrot-cubes",
+    julienne: "carrot-sticks",
+  },
+  cauliflower: { chop: "cauliflower" },
+  celery: { julienne: "celery" },
+  cheddar: { slice: "cheddar" },
+  chilli: { slice: "chilli" },
+  cilantro: { chop: "cilantro" },
+  coconut: { chop: "coconut" },
+  corn: { slice: "corn" },
+  cucumber: { slice: "cucumber", julienne: "cucumber-sticks" },
+  eggplant: { slice: "eggplant", dice: "eggplant-cubes" },
+  fennel: { slice: "fennel" },
+  garlic: { chop: "garlic-minced", rockMince: "garlic-minced", smash: "garlic-smashed" },
+  ginger: { julienne: "ginger", rockMince: "ginger-minced" },
+  grapes: { slice: "grapes" },
+  greenbean: { chop: "greenbean" },
+  kiwi: { slice: "kiwi" },
+  lemon: { radial: "lemon" },
+  lettuce: { chiffonade: "lettuce", chop: "lettuce-chopped" },
+  lime: { radial: "lime" },
+  mango: { dice: "mango", slice: "mango-slice" },
+  mozzarella: { slice: "mozzarella" },
+  mushroom: { slice: "mushroom" },
+  onion: {
+    rings: "onion",
+    slice: "onion-sliced",
+    chop: "onion-chopped",
+    dice: "onion-chopped",
+    "slice+dice": "onion-two",
+  },
+  orange: { radial: "orange" },
+  parsley: { chiffonade: "parsley-ribbons", chop: "parsley" },
+  peach: { slice: "peach" },
+  peapod: { slice: "peapod" },
+  pear: { julienne: "pear-sticks", slice: "pear" },
+  pepper: { julienne: "pepper", dice: "pepper-diced", "julienne+dice": "pepper-two" },
+  pineapple: { dice: "pineapple" },
+  pomegranate: { halve: "pomegranate" },
+  potato: { peel: "potato-peeled", halve: "potato-half", dice: "potato", "dice+chop": "potato" },
+  pumpkin: { dice: "pumpkin" },
+  radish: { slice: "radish", julienne: "radish-sticks" },
+  spinach: { chop: "spinach", chiffonade: "spinach-ribbons" },
+  springonion: { slice: "springonion" },
+  strawberry: { slice: "strawberry" },
+  sweetpotato: { dice: "sweetpotato" },
+  tofu: { dice: "tofu" },
+  tomato: { slice: "tomato", dice: "tomato-diced", "dice+slice": "tomato-two" },
+  turnip: { dice: "turnip", halve: "turnip-half" },
+  watermelon: { dice: "watermelon" },
+  zucchini: { slice: "zucchini", julienne: "zucchini-sticks" },
 };
+/** How a dish's food was cut in the end: "chop", or "slice+dice" when it was cut two ways. */
+export function lastCuts(recipeId: string, food: string): string {
+  const all = [
+    ...new Set(
+      (getCampaignRecipe(recipeId)?.components ?? [])
+        .filter((c) => c.ingredientId === food)
+        .map((c) => c.technique as string),
+    ),
+  ];
+  const cut = all.filter((c) => c !== "peel");
+  const last = cut.filter((c) => c !== "halve");
+  return (last.length ? last : cut.length ? cut : all).join("+");
+}
 function asCut(recipeId: string, step: CookStep): CookStep {
   if (step.kind === "basic" || (step.kind === "fresh" && step.base)) return step;
   if (step.food === "onion" && pantryOf(recipeId).on.pot?.[0]?.includes("batter"))
     return { ...step, look: "onion-battered" };
-  const cuts = (getCampaignRecipe(recipeId)?.components ?? [])
-    .filter((c) => c.ingredientId === step.food)
-    .map((c) => c.technique as string);
-  const look = CUT_LOOKS[step.food]?.find(([cut]) => cuts.includes(cut))?.[1];
+  let look = CUT_LOOKS[step.food]?.[lastCuts(recipeId, step.food)];
+  // (rings in lemon or a masala dressing: red onion, as their paintings show)
+  if (look === "onion" && RED_ONION.has(recipeId)) look = "onion-pink";
+  // (leaves that never see the heat stay crisp)
+  if (look === "spinach-ribbons" && step.kind === "fresh") look = "spinach-ribbons-raw";
   return look && look !== step.food ? { ...step, look } : step;
 }
 
@@ -403,7 +462,15 @@ function build(id: string, name: string, cut: readonly string[]): CookRecipe {
     wares,
     steps: [...steps, ...dressing].map((s) => asCut(id, s)),
     ...more,
-    ...(carve.length ? { carve } : {}),
+    ...(carve.length
+      ? { carve }
+      : {
+          finish: finishMoves(id, {
+            bread: base.length > 0,
+            bowl: more.bowl === true,
+            carved: false,
+          }),
+        }),
   });
 
   switch (method) {
@@ -541,6 +608,11 @@ function build(id: string, name: string, cut: readonly string[]): CookRecipe {
   }
 }
 
+const RED_ONION: ReadonlySet<string> = new Set([
+  "camp-pickled-onion-rings",
+  "camp-indian-onion-batch-a",
+  "camp-indian-onion-batch-b",
+]);
 const made = new Map<string, CookRecipe>();
 /** How this dish is cooked, or null for a dish the kitchen does not know. */
 export function cookRecipe(id: string): CookRecipe | null {
@@ -551,6 +623,46 @@ export function cookRecipe(id: string): CookRecipe | null {
   const cut = [...new Set(recipe.components.map((c) => c.ingredientId as string))];
   const one = build(id, recipe.name, cut);
   made.set(id, one);
+  return one;
+}
+
+const finishing = new Map<string, CookRecipe | null>();
+/**
+ * The plate of a dish whose meat was cooked whole and has now been cut (developer 2026-12-29): everything lies on it, the meat in the pieces it was cut into, and
+ * the player arranges and garnishes it. Null for every other dish: those are finished at the stove.
+ */
+export function finishingRecipe(id: string): CookRecipe | null {
+  if (finishing.has(id)) return finishing.get(id)!;
+  const cooked = cookRecipe(id);
+  const cuts = getCampaignRecipe(id)?.components ?? [];
+  const one: CookRecipe | null = !cooked?.carve
+    ? null
+    : {
+        id,
+        name: cooked.name,
+        ...(cooked.real ? { real: cooked.real } : {}),
+        wares: [],
+        plated: true,
+        finish: finishMoves(id, { bread: false, bowl: false, carved: true }),
+        steps: cooked.steps.flatMap((s): CookStep[] => {
+          // (what was sprinkled in the pan is in the food by now)
+          if (s.kind === "basic") return s.on === "plate" ? [s] : [];
+          if (s.kind !== "food" || !cooked.carve!.includes(s.food)) return [s];
+          const mine = cuts.filter((c) => c.ingredientId === s.food).map((c) => c.technique);
+          // (halved and then cut further: what is left is the last cut)
+          const last = mine.filter((c) => c !== "halve" || mine.length === 1);
+          const ways = new Set(last.map((c) => (c === "dice" ? "cube" : "strip")));
+          return [...ways].map((way) => ({
+            kind: "food",
+            food: known(`${s.food}-${way}`),
+            on: s.on,
+            count: 1,
+            // (a slice off the cooked meat shows its inside)
+            ...(way === "strip" ? { look: `${s.food}-slice` } : {}),
+          }));
+        }),
+      };
+  finishing.set(id, one);
   return one;
 }
 

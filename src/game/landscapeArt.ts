@@ -17,7 +17,8 @@ export type LandscapeSection =
   | "suppliers"
   | "menu"
   | "operations"
-  | "equipment";
+  | "equipment"
+  | "maintenance";
 
 const base = () => import.meta.env?.BASE_URL ?? "./";
 

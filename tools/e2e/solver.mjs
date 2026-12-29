@@ -66,9 +66,11 @@ export async function cookTap(page) {
         ? document.querySelector(".ck-now")
         : target === "item" || target === "ware"
           ? document.querySelector(`[data-testid="cook-${target}-${targetId}"]`)
-          : target === "plate" || target === "bell"
-            ? document.querySelector(`[data-testid="cook-${target}"]`)
-            : null;
+          : target === "finish"
+            ? document.querySelector(".ck-touch-now")
+            : target === "plate" || target === "bell"
+              ? document.querySelector(`[data-testid="cook-${target}"]`)
+              : null;
     if (!el) return null;
     const r = el.getBoundingClientRect();
     return { id: el.dataset.testid, x: r.left + r.width * 0.45, y: r.top + r.height * 0.45 };

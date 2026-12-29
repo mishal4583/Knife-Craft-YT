@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from "react";
+import { Fragment, useEffect, useId, useRef, useState } from "react";
 import type { KitchenMapArtStage } from "@/game/kitchen/kitchenMapArt";
 import {
   REACTION_FACE,
@@ -31,7 +31,7 @@ import { DiningRoomPicture } from "./DiningRoomPicture";
 import { diningRoomUrl, useDiningRoomReady } from "./diningRoomArt";
 import type { QualityLabel } from "@/types/game";
 import { GuestPoses } from "../restaurantMap/GuestPoses";
-import { ambientDiners } from "@/game/restaurant/ambientDiners";
+import { ambientVisits } from "@/game/restaurant/ambientDiners";
 import { dishArtUrl } from "@/game/dishArt";
 import { OrderArrivalCard } from "./OrderArrivalCard";
 import { CustomerBust } from "@/components/kc/common/CustomerBust";
@@ -369,18 +369,75 @@ function FloorScene({
         <div className="sf-view" aria-hidden="true" style={roomSize(g, stage)}>
           <DiningRoomPicture stage={stage} wide={wide} mapUrl={mapUrl} />
           <div className="sf-dim" />
-          {/* The room's other diners (wide plan only, ambientDiners.ts): one guest in the front chair of about half the other tables. */}
+          {/* The room's other diners (wide plan only, ambientDiners.ts): one guest in the front chair of about half the other tables.
+              Each is on a visit of their own: ordered, eating, done, gone, and then somebody else (developer 2026-12-29). */}
           {wide
-            ? ambientDiners(stage).map((d) => (
-                <div key={d.id} className="sf-layer" data-testid="floor-diner" style={at(d.at, g)}>
-                  <div className="sf-diner sf-pose-sit">
-                    <GuestPoses
-                      {...lookFor(d.id)}
-                      seat={{ chair: d.chair, spot: d.at, cell: g.cell(stage), aspect: g.aspect }}
-                    />
-                  </div>
-                </div>
-              ))
+            ? ambientVisits(stage, partySeat.turn, mode === "deliver")
+                // (never the twin of somebody at the party's table)
+                .filter((d) => !party.looks.some((l) => lookFor(l).look === d.look))
+                .map((d) => {
+                  const ate = partySeat.recent[d.back + 1] ?? partySeat.recent.at(-1);
+                  return (
+                    <Fragment key={d.visitId}>
+                      {d.state === "ordered" ? null : (
+                        <div
+                          className="sf-layer"
+                          data-testid="floor-diner-plate"
+                          style={at(d.plate, g)}
+                        >
+                          {d.state === "eating" && ate ? (
+                            <PlateFace
+                              emoji={ate.emoji}
+                              id={ate.id}
+                              className="sf-plate sf-plate--diner"
+                            />
+                          ) : (
+                            <span className="sf-plate sf-plate--art sf-plate--diner sf-plate--empty">
+                              <img
+                                src={`${import.meta.env.BASE_URL}cook/plate.webp`}
+                                alt=""
+                                className="sf-plate-img"
+                                draggable={false}
+                              />
+                            </span>
+                          )}
+                        </div>
+                      )}
+                      <div
+                        className="sf-layer"
+                        data-testid="floor-diner"
+                        data-visit={d.visitId}
+                        data-look={d.look}
+                        data-state={d.state}
+                        style={at(d.at, g)}
+                      >
+                        <div className="sf-diner sf-pose-sit">
+                          <GuestPoses
+                            {...lookFor(d.visitId)}
+                            look={d.look}
+                            seat={{
+                              chair: d.chair,
+                              spot: d.at,
+                              cell: g.cell(stage),
+                              aspect: g.aspect,
+                            }}
+                          />
+                        </div>
+                        {d.state === "ordered" && ate ? (
+                          <div className="sf-bubble sf-bubble--small">
+                            <div className="sf-bubble-body">
+                              <DishPic
+                                recipeId={ate.id ?? ""}
+                                emoji={ate.emoji}
+                                className="sf-bubble-dish sf-bubble-dish--small"
+                              />
+                            </div>
+                          </div>
+                        ) : null}
+                      </div>
+                    </Fragment>
+                  );
+                })
             : null}
           {/* Plates of the members already served stay on the table. */}
           {spots.map((s, i) =>

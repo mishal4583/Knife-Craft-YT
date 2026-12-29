@@ -102,6 +102,7 @@ async function step() {
     const kind = g.dataset.target;
     if (kind === "wait") return null;
     if (kind === "step") return document.querySelector(".ck-now")?.dataset.testid ?? null;
+    if (kind === "finish") return document.querySelector(".ck-touch-now")?.dataset.testid ?? null;
     if (kind === "item") return `cook-item-${g.dataset.targetId}`;
     if (kind === "ware") return `cook-ware-${g.dataset.targetId}`;
     return `cook-${kind}`;

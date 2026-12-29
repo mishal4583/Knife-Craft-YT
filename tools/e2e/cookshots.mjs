@@ -1,6 +1,6 @@
 /**
  * Pictures of the stove for the eye (no assertions): cooks dishes of the try-out by the guide and photographs them half cooked, on the plate, and served.
- * Run: KC_YOUTUBE_STANDIN=1 KC_SHOTS=4,5,6 KC_SIZE=390x844 KC_KITCHENS=1,6 node tools/e2e/cookshots.mjs     -> tools/e2e/out/cookshot-<dish>-k<kitchen>-<size>-<n>.png
+ * Run: KC_YOUTUBE_STANDIN=1 KC_SHOTS=4,5,6 KC_SIZE=390x844 KC_KITCHENS=1,6 node tools/e2e/cookshots.mjs     (KC_FINISH=1: also every moment of finishing the plate) -> tools/e2e/out/cookshot-<dish>-k<kitchen>-<size>-<n>.png
  */
 import {
   launch,
@@ -60,9 +60,11 @@ for (const [dish, kitchen] of dishes.flatMap((d) => kitchens.map((k) => [d, k]))
             ? `cook-item-${d.targetId}`
             : d.target === "ware"
               ? `cook-ware-${d.targetId}`
-              : d.target === "plate" || d.target === "bell"
-                ? `cook-${d.target}`
-                : "";
+              : d.target === "finish"
+                ? document.querySelector(".ck-touch-now")?.dataset.testid
+                : d.target === "plate" || d.target === "bell"
+                  ? `cook-${d.target}`
+                  : "";
       const trays = [...document.querySelectorAll(".ck-tray")].filter(
         (t) => t.dataset.left !== "0",
       );
@@ -78,6 +80,19 @@ for (const [dish, kitchen] of dishes.flatMap((d) => kitchens.map((k) => [d, k]))
       full = true;
       await sleep(700);
       await pic();
+    }
+    // KC_FINISH=1: every moment between the last food and the bell (the button, the spoon at work, the plate without its garnish, the garnish falling)
+    if (process.env.KC_FINISH && at.target === "finish" && at.id) {
+      await sleep(500);
+      await pic();
+      const garnish = await page.$eval(q(at.id), (el) => /garnish/i.test(el.textContent));
+      await page.$eval(q(at.id), (el) =>
+        el.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, button: 0 })),
+      );
+      await sleep(garnish ? 60 : 480);
+      await pic();
+      await sleep(garnish ? 600 : 900);
+      continue;
     }
     if (at.id) {
       await page.evaluate((id) => {

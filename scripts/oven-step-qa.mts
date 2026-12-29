@@ -38,7 +38,7 @@ import {
   sliceCount,
 } from "../src/game/cooking/ovenStep.ts";
 import { getCampaignRecipe } from "../src/game/recipes/campaignRecipes.ts";
-import { cookRecipe } from "../src/game/cooking/cookRecipes.ts";
+import { cookRecipe, finishingRecipe } from "../src/game/cooking/cookRecipes.ts";
 import { recipeSteps } from "../src/game/cooking/cookSteps.ts";
 import { boardName } from "../src/game/restaurant/levelChecklist.ts";
 import { getLevel } from "../src/game/levels/LevelManager.ts";
@@ -242,9 +242,14 @@ console.log("G. As the real recipe does it (developer 2026-12-29: 'fix the bread
   );
   assert(
     OVEN_STEP_RECIPES.every(
-      (id) => beforeBaking(id).length + recipeSteps(cookRecipe(id)!).length <= 9,
+      (id) =>
+        beforeBaking(id).length +
+          recipeSteps(cookRecipe(id)!).filter((s) => s.kind !== "finish").length <=
+          9 && recipeSteps(cookRecipe(id)!).filter((s) => s.kind === "finish").length <= 2,
     ),
-    "G5: at most eight things to do and the bell",
+    // RULE CHANGE (developer 2026-12-29, bug document 2: "add a garnish button before the bell is clicked"): the garnish is one tap more
+    // and (same day, "a logical explanation for this change") the toast is arranged before it
+    "G5: at most eight things to do, then arranging, the garnish and the bell",
   );
   assert(
     [...Object.values(TRAY_TEXT), ...Object.values(BAKE_TEXT)].every((t) => t.length <= 32) &&
@@ -256,6 +261,10 @@ console.log("G. As the real recipe does it (developer 2026-12-29: 'fix the bread
   assert(
     boardName("bread" as never) === "Baked loaf",
     "G7: on the board it is called a baked loaf, so nobody waits for it to be baked first",
+  );
+  assert(
+    OVEN_STEP_RECIPES.every((id) => finishingRecipe(id) === null),
+    "G8: no oven dish is cut after cooking, so none has a second finishing plate",
   );
 }
 
@@ -279,9 +288,10 @@ console.log("C. Wiring");
     ) &&
       // RULE CHANGE (developer 2026-12-25): meat cooked whole goes back to the board to be cut (the one early return); every other dish goes to the report.
       // An oven dish never has such meat (cook-line-qa M6), so its bread is always followed by the report.
-      /const cookingDone = [\s\S]{0,120}setCooked\(result\);\s*setCooking\("off"\);\s*if \(carving\.current\) \{[^}]*bridge\.meatCooked\(browned\(\)\);\s*return;\s*\}\s*setPhase\("result"\);/.test(
+      /const cookingDone = [\s\S]{0,120}setCooked\(result\);\s*setCooking\("off"\);\s*if \(carving\.current\) \{[^}]*bridge\.meatCooked\(browned\(\)\);\s*return;\s*\}\s*if \(result !== "skipped" && finishPlan\) \{\s*setCooking\("finishing"\);\s*return;\s*\}\s*setPhase\("result"\);/.test(
         prep,
       ),
+    // RULE CHANGE (developer 2026-12-29): a dish whose meat is cut last has its plate finished after that cut (finishPlan; never an oven dish: G8).
     "C2: when the tray is out the toast is topped at the stove, and the Knife Report follows",
   );
   assert(
@@ -296,10 +306,11 @@ console.log("C. Wiring");
     "C4: the oven is on in the restaurant build only",
   );
   assert(
-    // RULE CHANGE (bug report 2026-11-29): the oven has its own button (it answers on touch); it is off until the bake has started
-    /ready=\{state === "baking"\}/.test(view) &&
-      /disabled=\{!ready\}/.test(view) &&
-      /if \(!ready\) return;/.test(view),
+    // RULE CHANGE (bug document 2, 2026-12-29: "had to click it twice to work"): "Take it out" is not on the screen until the bread is baking; before, it stood there dead and
+    // swallowed taps. So no button of the oven is ever disabled (in the browser: ovenstep.mjs O9).
+    /state === "placing" \? \(\s*<p className="ov-line" data-testid="oven-wait">[\s\S]{0,80}<\/p>\s*\) : \(\s*<TakeItOut onTake=\{\(at\) => takeOutRef\.current\(donenessWhen\(at\)\)\}>/.test(
+      view,
+    ) && !/disabled/.test(view.replace(/\/\*[\s\S]*?\*\//g, "")),
     "C5: the tray can't come out before it is in",
   );
 }

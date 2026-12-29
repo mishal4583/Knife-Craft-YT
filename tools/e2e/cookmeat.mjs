@@ -86,6 +86,19 @@ const money = (s) => [
   Object.values(s.business.inventory ?? {}).reduce((n, x) => n + (x.quantity ?? 0), 0),
 ];
 const play = async (o) => playToReport(page, { geom: await geometryFromCanvas(page), ...o });
+/** The last touches still to do on the finishing plate ("arrange,garnish"), or null when it is not there. */
+const finishing = async () => {
+  await page
+    .waitForSelector('[data-testid="cook-game"][data-ready="1"]', { timeout: 6000 })
+    .catch(() => null);
+  await sleep(300);
+  return page.evaluate(
+    () =>
+      [...document.querySelectorAll('[data-testid^="cook-touch-"][data-done="0"]')]
+        .map((e) => e.dataset.testid.replace("cook-touch-", ""))
+        .join() || null,
+  );
+};
 const stoveUp = () => !!document.querySelector('[data-testid="cook-step"]');
 const stoveGone = () => !document.querySelector('[data-testid="cook-step"]');
 
@@ -141,7 +154,16 @@ for (const n of levels) {
       if (cuts === 1) await pic("plate");
       if (await stove()) break;
     }
-    check(`M1 level ${n} ${dish}: cooked whole, then cut, then the report`, await up(), { cuts });
+    // RULE CHANGE (developer 2026-12-29): the cut meat goes back on its plate, which is arranged and garnished before the bell
+    const last = await finishing();
+    if (last) await pic("finish");
+    await play({ until: stoveGone, maxMs: 30000 });
+    await sleep(900);
+    check(
+      `M1 level ${n} ${dish}: cooked whole, then cut, then the plate finished, then the report`,
+      (await up()) && last === "arrange,garnish",
+      { cuts, last },
+    );
     if (n === levels[0]) {
       await pic("report");
       await clickButton(page, /^(?:Prepare Again|↻ Prepare Again|Retry|Try again)/i);
@@ -152,15 +174,15 @@ for (const n of levels) {
       await play({ until: stoveGone, maxMs: 60000 });
       await sleep(700);
       const early = await up();
-      if (!early) await play({ maxMs: 60000 });
+      if (!early) await play({ maxMs: 60000, until: stoveUp });
+      const last2 = await finishing();
+      await play({ until: stoveGone, maxMs: 30000 });
+      await sleep(900);
       if (!(await up())) await pic("again");
       check(
         `M3 level ${n}: cooked again, then cut, then the report`,
-        (await up()) && again && !early,
-        {
-          again,
-          early,
-        },
+        (await up()) && again && !early && !!last2,
+        { again, early, last2 },
       );
     }
   }

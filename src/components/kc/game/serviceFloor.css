@@ -271,11 +271,6 @@
   pointer-events: none;
 }
 
-.sf .sf-plate--empty {
-  opacity: 0.85;
-  font-size: 14px;
-}
-
 /* Parties (developer 2026-10-26): the other members' orders, smaller, so a table of 4 fits at
    320 px; a served member's plate; the cash left on the table. */
 .sf .sf-bubble--small {
@@ -289,6 +284,11 @@
 .sf .sf-plate--small {
   width: 6.5%;
   font-size: 15px;
+}
+/* an extra guest's plate: their tables lie farther back */
+.sf .sf-plate--diner {
+  width: calc(var(--box, 9%) * 0.36);
+  font-size: 11px;
 }
 .sf .sf-cash {
   z-index: 5;

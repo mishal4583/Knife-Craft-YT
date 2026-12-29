@@ -9,6 +9,7 @@
 //   O4 Serve pays once (one settlement entry), as for any dish.
 //   O5 Reduced Motion: the same bake, nothing moves; left alone it comes out by itself.
 //   O8 with the pictures held back nothing half-drawn is shown: no slice without its oven; the bake waits for them.
+//   O9 no button is ever dead, and "Take it out" is there only when it works (bug document 2).
 //   O6 no console errors.
 // Prints PASS/FAIL per check and exits 1 on any failure.
 import {
@@ -134,7 +135,26 @@ await shot(page, "oven-1-in");
 // nothing bakes by itself before the butter is on
 await sleep(1500);
 const still = await oven();
+const watching = page.evaluate(
+  () =>
+    new Promise((resolve) => {
+      const seen = { frames: 0, dead: [], early: 0 };
+      const end = performance.now() + 9000;
+      const look = () => {
+        const o = document.querySelector('[data-testid="oven-step"]');
+        seen.frames++;
+        for (const b of o?.querySelectorAll("button") ?? [])
+          if (b.disabled && !seen.dead.includes(b.textContent)) seen.dead.push(b.textContent);
+        const take = o?.querySelector('[data-testid="oven-take"]');
+        if (take && o.dataset.state !== "baking") seen.early++;
+        if ((take && o.dataset.state === "baking") || performance.now() > end) return resolve(seen);
+        requestAnimationFrame(look);
+      };
+      look();
+    }),
+);
 await butterBread(page);
+const watched = await watching;
 await page
   .waitForFunction(
     () => Number(document.querySelector('[data-testid="oven-step"]')?.dataset.stage) > 0.05,
@@ -142,6 +162,12 @@ await page
   )
   .catch(() => null);
 const baking = await oven();
+// O9 (bug document 2, 2026-12-29: "had to click it twice to work"): "Take it out" is never there before it works, and no button of the oven is ever dead
+check(
+  "O9 from the tray to the oven no button is ever dead, and 'Take it out' comes only when the bread is baking",
+  watched.frames > 20 && watched.dead.length === 0 && watched.early === 0,
+  watched,
+);
 check(
   "O1 after the cut: the tray on the counter with two plain slices, no video; it waits for the garlic butter, then in the oven the garlic bread bakes, with a thin golden window (about 8 % of the bar)",
   cut.stopped &&
@@ -321,7 +347,8 @@ check(
   { held: held.length, bare, come },
 );
 await butterBread(page);
-await sleep(900);
+await page.waitForSelector('[data-testid="oven-take"]', { timeout: 6000 }).catch(() => null);
+await sleep(200);
 const edge = await page.evaluate(() => {
   const r = document.querySelector('[data-testid="oven-take"]')?.getBoundingClientRect();
   return r ? { x: r.left + 8, y: r.bottom + 6, h: Math.round(r.height) } : null;

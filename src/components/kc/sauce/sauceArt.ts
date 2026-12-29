@@ -10,7 +10,7 @@ import { SHEETS } from "./sauceSheets";
 export const sauceUrl = (name: string) => `${import.meta.env.BASE_URL}business/sauce/${name}.webp`;
 
 const probed = new Map<string, boolean>();
-const SCENE = /backdrop|^crate-|^table$|^sink|^shelf-wood$/;
+const SCENE = /backdrop|^shelf-cabinet|^crate-|^table$|^sink|^shelf-wood$/;
 
 /**
  * Starts fetching art files before a screen needs them (developer 2026-12-07: "the bottle is loading late"): the bottling pictures (bottles, caps, belt, jug) used to be asked for only when

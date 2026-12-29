@@ -693,22 +693,22 @@ export function InventoryScreen({
 
         <div className="space-y-3 px-4">
           <section
-            className="kc-banner relative isolate h-[104px] overflow-hidden rounded-[18px] border border-walnut/20 bg-walnut-dark shadow-soft sm:h-[116px]"
+            className="kc-banner kc-banner--page relative isolate h-[104px] overflow-hidden rounded-[18px] border border-walnut/20 bg-walnut-dark shadow-soft sm:h-[116px]"
             aria-label="Restaurant stockroom"
-            style={{ "--kc-ratio": 1080 / 483, "--kc-short-h": "64px" } as CSSProperties}
+            style={{ "--kc-ratio": 3, "--kc-short-h": "64px" } as CSSProperties}
           >
             <img
               src={`${import.meta.env.BASE_URL}inventory/stockroom-banner.webp`}
               alt=""
               aria-hidden="true"
-              className="absolute inset-0 h-full w-full select-none object-cover object-[center_54%]"
+              className="absolute inset-0 h-full w-full select-none object-cover"
               draggable={false}
             />
             <div
-              className="absolute inset-0 bg-gradient-to-r from-walnut-dark/90 via-walnut-dark/60 to-transparent"
+              className="absolute inset-0 bg-[radial-gradient(42%_70%_at_50%_50%,rgba(35,17,7,0.82),rgba(35,17,7,0.5)_60%,transparent)]"
               aria-hidden="true"
             />
-            <div className="relative flex h-full max-w-[76%] flex-col justify-center px-3.5 text-ivory sm:px-4">
+            <div className="relative flex h-full flex-col items-center justify-center px-3.5 text-center text-ivory sm:px-4">
               <h2 className="font-display text-[17px] font-black leading-tight sm:text-[19px]">
                 Restaurant stockroom
               </h2>

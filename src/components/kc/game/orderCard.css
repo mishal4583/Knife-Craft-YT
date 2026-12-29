@@ -87,6 +87,10 @@
   transform: translateX(-50%);
   filter: drop-shadow(0 0.15em 0.2em rgba(0, 0, 0, 0.35));
 }
+/* (a seated guest's heading can take two lines, "MIA'S ORDER · TABLE OF 4": the hat stands on the ribbon's edge, never on the words) */
+.oc-banner:has(.oc-bust) .oc-hat {
+  top: -3em;
+}
 .oc-sprig {
   position: absolute;
   top: -0.5em;

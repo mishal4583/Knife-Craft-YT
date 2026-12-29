@@ -348,6 +348,8 @@ Release zip: the CONTENTS of `dist/` →
   **Painted, not cartoon (RULE CHANGE, developer 2026-12-26):** the stove is the painted kitchen of the player's own tier (six), food looks as it was cut, and the full plate becomes the served dish's own painting.
   **Meat (RULE CHANGE, developer 2026-12-25):** as the real recipe does it. Cooked whole (grill, pan-fried salmon): the player cuts everything else, cooks, then cuts the COOKED meat. Cut first (stir-fry, curry, sashimi):
   the stove shows it in the pieces it was cut into. Meat is never whole at the stove after it was cut (`cook-line-qa` M).
+  **Finishing and matching (RULE CHANGE, developer 2026-12-29):** the player tosses or arranges the plate and adds the dish's own garnish before the bell lights (two taps that cannot fail; no stars, pay or stock); the stove shows every food in the cut the player made, and the
+  finished painting shows those same cuts. Toast is arranged too, and the toss itself turns the plate into the painted dish still WITHOUT its garnish; the garnish then falls and nothing else changes. A new dish needs its place in `scripts/dish-garnish.json` (then `make-dish-bare.py`), its garnish in `finishing.ts`, a picture for each cut and a painting that matches (`cook-line-qa` N, V).
   **Prepare Again (RULE CHANGE, developer 2026-12-27):** cuts AND cooks the plate again, with new cooking stars.
 - **Clips (RULE CHANGE, developer 2026-12-29, "generating images instead of video and animating images"):** the game has NO bundled video any more. The oven is a painted room with the player's own
   slices browning in four painted stages (`OvenStep.tsx`). A tap can't skip the plating in its first 1.2 s.

@@ -127,7 +127,9 @@ const untilOven = () => !!document.querySelector('[data-testid="oven-step"]');
 
 // ---------- wide window ----------
 const cut = await toOven({ width: 1280, height: 720 });
-await sleep(1200);
+// (2026-12-29: "Take it out" comes when the bread is baking, no longer dead on the screen while the tray slides in)
+await page.waitForSelector('[data-testid="oven-take"]', { timeout: 6000 }).catch(() => null);
+await sleep(200);
 const first = await oven();
 await shot(page, "ovenwide-1-in");
 check(

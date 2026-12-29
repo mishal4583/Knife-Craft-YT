@@ -959,6 +959,40 @@ img.fest-inline,
 .fest-badge-over {
   animation: fest-bob 0.22s ease-in-out infinite alternate;
 }
+/* The food burns in a moment (developer 2026-12-29): the timer's fast beeps, and a red ring round that pan or fryer. */
+.fest-badge.fest-badge-last {
+  width: 48px;
+  height: 48px;
+  animation-duration: 0.13s;
+}
+/* (beside the meat, over the bare plate of the grill: above it stands the next ring's lock and its words) */
+.fest-onring .fest-badge.fest-badge-last {
+  top: 26%;
+  right: -34px;
+}
+.fest-alarm {
+  position: absolute;
+  inset: -6px;
+  border-radius: 22px;
+  border: 4px solid #ff4a1f;
+  box-shadow:
+    0 0 14px 4px rgba(255, 90, 20, 0.75),
+    inset 0 0 12px 2px rgba(255, 120, 30, 0.55);
+  pointer-events: none;
+  z-index: 2;
+  animation: fest-alarm 0.28s ease-in-out infinite alternate;
+}
+.fest-onring .fest-alarm {
+  border-radius: 50%;
+}
+@keyframes fest-alarm {
+  from {
+    opacity: 0.35;
+  }
+  to {
+    opacity: 1;
+  }
+}
 .fest-smoke {
   position: absolute;
   left: 10%;

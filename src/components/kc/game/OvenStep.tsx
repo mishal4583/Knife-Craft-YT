@@ -244,37 +244,41 @@ function CounterScene({
  * did that: it answered only when the finger LIFTED, and the shared press effect shrank and dropped the button under a finger on its edge, so the
  * lift landed outside it and the tap was lost. This button answers the moment it is TOUCHED, never moves, is taller, and its touch area reaches
  * 10 px past what is drawn. A keyboard (a click with no pointer) still works; the oven takes only the first answer.
+ *
+ * 2026-12-29 (bug list 2, 8: "had to click twice to work"): it stood there, dead, for the 1.5 s the tray takes to slide in, and every tap in that time was lost. Now "Take it
+ * out" is there only when it works, no button on this screen is ever disabled, and it says WHEN it was touched (`at`, the page's own clock): a browser that is late with the
+ * event does not make golden bread toasty.
  */
 function TakeItOut({
-  ready,
+  dim = false,
   onTake,
   id = "oven-take",
   children,
 }: {
-  ready: boolean;
-  onTake: () => void;
+  /** The last step is still moving. */
+  dim?: boolean;
+  onTake: (at: number) => void;
   id?: string;
   children: React.ReactNode;
 }) {
-  const take = () => {
-    if (!ready) return;
+  const take = (at: number) => {
     AudioManager.playSfx("tap");
-    onTake();
+    onTake(at);
   };
   return (
     <button
       type="button"
       data-testid={id}
-      disabled={!ready}
+      data-moving={dim ? "1" : "0"}
       onPointerDown={(e) => {
         if (e.button !== 0) return;
-        take();
+        take(e.timeStamp);
       }}
       onClick={(e) => {
         // (a pointer's click has already been answered on its way down)
-        if (e.detail === 0) take();
+        if (e.detail === 0) take(e.timeStamp);
       }}
-      className={cn("ov-take", !ready && "opacity-45")}
+      className={cn("ov-take", dim && "opacity-60")}
     >
       {children}
     </button>
@@ -345,17 +349,32 @@ export function OvenStep({
     };
   }, [bread, before, kitchen, wide]);
 
+  /** A tap while the last step is still moving: kept, and done as soon as that step has ended (only a tap near its end, so that a double tap is not two steps). */
+  const early = useRef(false);
+  const busySince = useRef(0);
+  const moving = reducedMotion ? 200 : TRAY_MS;
   useEffect(() => {
     if (!busy) return;
-    const t = window.setTimeout(() => setBusy(false), reducedMotion ? 200 : TRAY_MS);
+    busySince.current = performance.now();
+    early.current = false;
+    const t = window.setTimeout(() => {
+      setBusy(false);
+      if (early.current) dressRef.current();
+    }, moving);
     return () => window.clearTimeout(t);
-  }, [busy, reducedMotion]);
+  }, [busy, dressed, moving]);
   const next = before[dressed];
   const dress = () => {
     if (!next) return setState("placing");
     AudioManager.playSfx(TRAY_SOUND[next]);
     setDressed(dressed + 1);
     setBusy(true);
+  };
+  const dressRef = useRef(dress);
+  dressRef.current = dress;
+  const tapTray = () => {
+    if (!busy) dress();
+    else if (performance.now() - busySince.current > moving * 0.35) early.current = true;
   };
 
   const takeOut = (d: number) => {
@@ -370,8 +389,13 @@ export function OvenStep({
   const doneTimer = useRef<number | null>(null);
   const takeOutRef = useRef(takeOut);
   takeOutRef.current = takeOut;
-  // the bake as of this very frame, for a tap that lands between two renders
-  const donenessRef = useRef(0);
+  /** The bake's own clock as of the last frame: how long it has baked, and when that was. */
+  const clock = useRef({ baked: 0, last: 0 });
+  /** How done the bread was at the moment of the touch: the frame it was seen in, not the one in which the browser got round to it. */
+  const donenessWhen = (at: number) => {
+    const { baked, last } = clock.current;
+    return donenessAt(baked + Math.min(50, Math.max(-400, at - last)));
+  };
 
   const inOven = artIn && state !== "tray";
   useEffect(() => {
@@ -390,8 +414,8 @@ export function OvenStep({
           const away = PauseManager.isPaused();
           if (!away) baked += Math.max(0, now - last);
           last = now;
+          clock.current = { baked, last };
           const d = donenessAt(baked);
-          donenessRef.current = d;
           setDoneness(d);
           if (d >= 1) return takeOutRef.current(1);
           raf = requestAnimationFrame(tick);
@@ -527,15 +551,16 @@ export function OvenStep({
             {DONENESS_LINE[result]}
           </p>
         ) : onTray ? (
-          <TakeItOut key="tray" id="oven-next" ready={artIn && !busy} onTake={dress}>
+          <TakeItOut key="tray" id="oven-next" dim={busy} onTake={tapTray}>
             <img src={iconOf(next)} alt="" draggable={false} />
             {next ? TRAY_BUTTON[next] : "Into the oven"}
           </TakeItOut>
+        ) : state === "placing" ? (
+          <p className="ov-line" data-testid="oven-wait">
+            In it goes…
+          </p>
         ) : (
-          <TakeItOut
-            ready={state === "baking"}
-            onTake={() => takeOutRef.current(donenessRef.current)}
-          >
+          <TakeItOut onTake={(at) => takeOutRef.current(donenessWhen(at))}>
             <img src={stepArt("out")} alt="" draggable={false} />
             Take it out
           </TakeItOut>

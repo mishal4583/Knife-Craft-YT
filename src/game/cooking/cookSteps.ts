@@ -10,6 +10,7 @@ import {
   type Guide,
   type WareId,
 } from "./cookLine";
+import { finishText, type FinishMove } from "./finishing";
 
 /**
  * THE RECIPE AS NUMBERED STEPS (developer 2026-12-28: "make the instructions for cooking proper with images and steps counting"). One list for the strip over the
@@ -21,6 +22,8 @@ export type RecipeStep =
   | { kind: "add"; step: number; text: string; wet: boolean }
   /** What is in this pan is cooked, and comes out of it. */
   | { kind: "cook"; ware: WareId; text: string; wet: boolean }
+  /** A last touch on the full plate (finishing.ts); `at`: its place among them. */
+  | { kind: "finish"; move: FinishMove; at: number; text: string }
   | { kind: "serve"; text: string };
 
 const cookText = (recipe: CookRecipe, ware: WareId): string => {
@@ -68,6 +71,9 @@ export function recipeSteps(recipe: CookRecipe): readonly RecipeStep[] {
     }
     s = tick(recipe, s, 100).state;
   }
+  recipe.finish?.forEach((move, at) =>
+    plan.push({ kind: "finish", move, at, text: finishText(recipe.id, move) }),
+  );
   plan.push({
     kind: "serve",
     text: recipe.carve ? "Ring the bell, then cut the meat" : "Ring the bell",
@@ -89,6 +95,7 @@ function emptied(recipe: CookRecipe, state: CookState, ware: WareId): boolean {
 
 export function stepDone(recipe: CookRecipe, state: CookState, step: RecipeStep): boolean {
   if (step.kind === "serve") return state.done;
+  if (step.kind === "finish") return state.finished > step.at;
   if (step.kind === "cook") return emptied(recipe, state, step.ware);
   return recipe.steps[step.step]!.kind === "basic"
     ? state.used.includes(step.step)

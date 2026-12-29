@@ -141,6 +141,8 @@ export type GameEvent =
   | { type: "arrive"; seat: number; id: number }
   | { type: "cooking"; cooker: CookerId; slot: number }
   | { type: "ready"; cooker: CookerId; slot: number }
+  /** Food past its best (`last`: it burns in a moment): the kitchen timer beeps. */
+  | { type: "warn"; cooker: CookerId; slot: number; last: boolean }
   | { type: "burnt"; cooker: CookerId; slot: number }
   | { type: "placed"; plate: number; item: FoodId }
   | { type: "delivered"; seat: number }

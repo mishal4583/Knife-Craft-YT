@@ -10,6 +10,7 @@ import {
   isBurnt,
   isWet,
   foodName,
+  foodOnPlate,
   trayPictureOf,
   resultOf,
   startCooking,
@@ -26,6 +27,13 @@ import { PauseManager } from "@/game/PauseManager";
 import { buzz } from "@/game/haptics";
 import { useLandscape } from "@/components/kc/game/layoutMode";
 import { recipeSteps, stepDone, stepNow } from "@/game/cooking/cookSteps";
+import {
+  finishLabel,
+  finishText,
+  finishTool,
+  garnishOf,
+  garnishPicture,
+} from "@/game/cooking/finishing";
 import { cn } from "@/lib/utils";
 import { toonArt } from "../toon/Toon";
 import { RecipeCard } from "./RecipeCard";
@@ -39,6 +47,9 @@ import {
   drawRoom,
   drawStove,
   finishDish,
+  touch,
+  TOSS_PLATE_MS,
+  atWork,
   finishedUrl,
   isPoured,
   kitchenUrl,
@@ -256,6 +267,11 @@ export function CookGame({
           case "binned":
             AudioManager.playSfx("crateUndo");
             break;
+          case "finish":
+            touch(m, e.move, reducedMotion);
+            AudioManager.playSfx("sortPlace");
+            buzz(14);
+            break;
           case "served":
             setHint("");
             AudioManager.playSfx("bell");
@@ -270,9 +286,9 @@ export function CookGame({
             break;
         }
       }
-      // everything is on the plate: it becomes the dish the guest will get
+      // the last touch is on it: it becomes the dish the guest will get
       if (finishedUrl(recipe) && !after.done && guideOf(recipe, after).target.kind === "bell")
-        finishDish(m, L.plate, reducedMotion, recipe.wares.length > 0);
+        finishDish(m, L.plate, reducedMotion, recipe.wares.length > 0 || !!recipe.plated);
     },
     [recipe, reducedMotion],
   );
@@ -329,6 +345,10 @@ export function CookGame({
           setView(move.state);
         }
         const loud = sizzleOf(move.state);
+        // the spoon through the food on the plate
+        const spoon = m.finish.at(-1);
+        if (spoon && spoon.move !== "garnish" && m.t >= spoon.at && m.t < spoon.at + TOSS_PLATE_MS)
+          AudioManager.washStroke("stir", 0.6);
         // (boiling water is quieter than a hot pan)
         if (loud > 0)
           AudioManager.washStroke("sizzle", loud * (recipe.liquid === "water" ? 0.4 : 1));
@@ -354,33 +374,50 @@ export function CookGame({
     return () => cancelAnimationFrame(frame);
   }, [recipe, reducedMotion, size.w, size.h, take]);
 
-  const guide = guideOf(recipe, view);
+  /** The spoon is still going round: the guide stays with it, and asks for the garnish when it is done (a tap before that is kept). */
+  const busy = !reducedMotion && !view.done && view.finished > 0 && atWork(motion.current);
+  const shown = busy ? { ...view, finished: 0 } : view;
+  const guide = guideOf(recipe, shown);
   const at = guide.target;
   const steps = recipeSteps(recipe);
-  const now = stepNow(recipe, view, guide);
-  const pic = pictureOfGuide(recipe, view, guide, steps[now]!);
+  const now = stepNow(recipe, shown, guide);
+  const pic = pictureOfGuide(recipe, shown, guide, steps[now]!);
   const battered = recipe.steps.some(
     (s, i) => s.kind === "basic" && s.id === "batter" && view.used.includes(i),
   );
-  const pointAt: Box | null = !ready
-    ? null
-    : at.kind === "step"
-      ? layout.trays[at.step]!
-      : at.kind === "plate"
-        ? layout.plate
-        : at.kind === "bell"
-          ? layout.bell
-          : at.kind === "ware"
-            ? layout.wares[at.ware]!.art
-            : at.kind === "item"
-              ? (() => {
-                  const item = view.hot.find((h) => h.id === at.id);
-                  const w = layout.wares.grill;
-                  if (!item || !w) return null;
-                  const p = grillSpot(w, item.spot);
-                  return { x: p.x - 30, y: p.y - 30, w: 60, h: 60 };
-                })()
-              : null;
+  const moves = recipe.finish ?? [];
+  /** All the food is on the plate: the empty trays make room for the last touches. */
+  const finishing = moves.length > 0 && foodOnPlate(recipe, view);
+  const touchBoxes = moves.map((_, i): Box => {
+    const { x, y, w, h } = layout.finish;
+    const gap = 12;
+    const bw = Math.min(230, (w - gap * (moves.length - 1)) / moves.length);
+    const bh = Math.min(h, 118);
+    const all = bw * moves.length + gap * (moves.length - 1);
+    return { x: x + (w - all) / 2 + i * (bw + gap), y: y + (h - bh) / 2, w: bw, h: bh };
+  });
+  const pointAt: Box | null =
+    !ready || busy
+      ? null
+      : at.kind === "step"
+        ? layout.trays[at.step]!
+        : at.kind === "finish"
+          ? touchBoxes[view.finished]!
+          : at.kind === "plate"
+            ? layout.plate
+            : at.kind === "bell"
+              ? layout.bell
+              : at.kind === "ware"
+                ? layout.wares[at.ware]!.art
+                : at.kind === "item"
+                  ? (() => {
+                      const item = view.hot.find((h) => h.id === at.id);
+                      const w = layout.wares.grill;
+                      if (!item || !w) return null;
+                      const p = grillSpot(w, item.spot);
+                      return { x: p.x - 30, y: p.y - 30, w: 60, h: 60 };
+                    })()
+                  : null;
 
   return (
     <div
@@ -436,7 +473,7 @@ export function CookGame({
                 key={i}
                 className={cn(
                   "ck-dot",
-                  i === now ? "ck-dot-now" : stepDone(recipe, view, s) && "ck-dot-done",
+                  i === now ? "ck-dot-now" : stepDone(recipe, shown, s) && "ck-dot-done",
                 )}
               />
             ))}
@@ -449,7 +486,7 @@ export function CookGame({
       </button>
 
       {/* the trays and the basics */}
-      {recipe.steps.map((s, i) => {
+      {(finishing ? [] : recipe.steps).map((s, i) => {
         const left = s.kind === "basic" ? (view.used.includes(i) ? 0 : 1) : (view.left[i] ?? 0);
         const name = s.kind === "basic" ? BASICS[s.id].name : foodName(s);
         const now = at.kind === "step" && at.step === i;
@@ -486,6 +523,42 @@ export function CookGame({
           </button>
         );
       })}
+
+      {/* the last touches: toss or arrange, then the garnish (developer 2026-12-29) */}
+      {finishing && !served
+        ? moves.map((move, i) => {
+            const done = i < view.finished;
+            const g = garnishOf(recipe.id);
+            return (
+              <button
+                key={move}
+                type="button"
+                className={cn(
+                  "ck-touch toon-card press",
+                  i === shown.finished && "ck-touch-now",
+                  i < shown.finished && "ck-touch-done",
+                )}
+                style={box(touchBoxes[i]!)}
+                data-testid={`cook-touch-${move}`}
+                data-done={done ? "1" : "0"}
+                aria-label={finishText(recipe.id, move)}
+                {...press(() =>
+                  i <= view.finished && !done ? tap({ kind: "finish" }) : undefined,
+                )}
+              >
+                <img
+                  src={cookUrl(move === "garnish" && g ? garnishPicture(g) : finishTool(move))}
+                  alt=""
+                  draggable={false}
+                />
+                <b>{finishLabel(move)}</b>
+                {i < shown.finished ? (
+                  <img src={stepArt("ready")} alt="" className="ck-touch-tick" />
+                ) : null}
+              </button>
+            );
+          })
+        : null}
 
       {/* the pans */}
       {recipe.wares.map((w) => {
@@ -560,10 +633,10 @@ export function CookGame({
           draggable={false}
           className="ck-hand"
           style={
-            at.kind === "step"
+            at.kind === "step" || at.kind === "finish"
               ? // (over the food in the tray: its name stays free)
                 {
-                  left: pointAt.x + pointAt.w * 0.54,
+                  left: pointAt.x + pointAt.w * (at.kind === "finish" ? 0.72 : 0.54),
                   top: pointAt.y + pointAt.h - 20 - Math.min(58, pointAt.h * 0.6),
                   width: Math.min(58, pointAt.h * 0.6),
                 }

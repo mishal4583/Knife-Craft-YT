@@ -353,7 +353,7 @@
   height: 72%;
   filter: drop-shadow(0 1px 1px rgb(40 18 4 / 0.45));
 }
-.sp:not([data-move="in"]) .sp-vessel {
+.sp:not([data-move="in"], [data-move="garnish"]) .sp-vessel {
   left: 8%;
   width: 84%;
   height: 82%;
@@ -604,6 +604,58 @@
 .ck-now .ck-name {
   background: #ffcf4d;
 }
+/* the last touches on the plate: toss or arrange, then the garnish (CookGame.tsx) */
+.ck-touch {
+  position: absolute;
+  z-index: 4;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 3px;
+  padding: 6px 8px 8px;
+  border-radius: 20px;
+  opacity: 0.72;
+  transition: opacity 0.2s ease;
+}
+.ck-touch > img:first-child {
+  min-height: 0;
+  flex: 1 1 0;
+  max-width: 78%;
+  object-fit: contain;
+  filter: drop-shadow(0 3px 3px rgba(40, 18, 4, 0.4));
+}
+.ck-touch b {
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: 15px;
+  line-height: 1.05;
+  text-align: center;
+  color: #4a2a12;
+}
+.ck-touch-now {
+  opacity: 1;
+  box-shadow:
+    0 5px 0 #c98f4e,
+    0 0 0 3px #ffcf4d,
+    0 0 18px 4px rgb(255 194 58 / 0.75);
+}
+.ck-touch-now > img:first-child {
+  animation: ck-lift 0.6s ease-in-out infinite alternate;
+}
+.ck-touch-tick {
+  position: absolute;
+  right: 6px;
+  top: 4px;
+  width: 26px;
+}
+.sp .sp-tool {
+  left: 34%;
+  top: 0;
+  width: 58%;
+  height: 74%;
+}
+
 .ck-hit {
   position: absolute;
   z-index: 3;

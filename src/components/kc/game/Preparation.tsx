@@ -74,7 +74,7 @@ import { CutResultPanel } from "./CutResultPanel";
 import { KnifeReport } from "./KnifeReport";
 import { CookStep } from "../cooking/CookStep";
 import { kitchenOf, warmStoveArt } from "../cooking/stoveDraw";
-import { carveSteps, carvedMeats, cookRecipe } from "@/game/cooking/cookRecipes";
+import { carveSteps, carvedMeats, cookRecipe, finishingRecipe } from "@/game/cooking/cookRecipes";
 import type { CookResult } from "@/game/cooking/cookLine";
 import { taughtTechniques, showsBeginnerHint, COACH_TEXT, CUT_WAYS } from "@/game/coaching";
 import { GameAdButton } from "@/components/kc/ads/GameAdButton";
@@ -456,8 +456,11 @@ export function Preparation({
   const ovenStep = !!ovenCooking && ovenStepFor(view.recipeId);
   /** How the dish is cooked at the stove (cookRecipes.ts); null only for a dish the kitchen does not know. */
   const cookPlan = useMemo(() => cookRecipe(view.recipeId), [view.recipeId]);
+  /** The plate of a dish whose meat is cut last (null for every other dish). */
+  const finishPlan = useMemo(() => finishingRecipe(view.recipeId), [view.recipeId]);
   useEffect(() => {
     if (cookPlan) warmStoveArt(cookPlan, kitchenOf(kitchenSkin), landscape);
+    if (finishPlan) warmStoveArt(finishPlan, kitchenOf(kitchenSkin), landscape);
     if (ovenStep)
       warmOvenArt(
         ovenBreadOf(view.recipeId),
@@ -465,7 +468,7 @@ export function Preparation({
         kitchenOf(kitchenSkin),
         landscape,
       );
-  }, [cookPlan, kitchenSkin, landscape, ovenStep, view.recipeId]);
+  }, [cookPlan, finishPlan, kitchenSkin, landscape, ovenStep, view.recipeId]);
   // The dining room too, from the moment the order opens (the floor may come before or after the cutting).
   const roomUrl = floor ? diningRoomUrl(floor.stage, landscape, floor.mapUrl) : null;
   useEffect(() => {
@@ -708,7 +711,10 @@ export function Preparation({
   const [rewardCoins, setRewardCoins] = useState(0);
   // Real cooking after every dish (developer 2026-12-24): "off", "ready" while the plate is plated, then "baking" (the bread's oven) and
   // "cooking" (the stove) once the hands have taken it away.
-  const [cooking, setCooking] = useState<"off" | "ready" | "baking" | "cooking">("off");
+  // "finishing": the meat was cut after the stove, and the plate is arranged and garnished now (developer 2026-12-29).
+  const [cooking, setCooking] = useState<"off" | "ready" | "baking" | "cooking" | "finishing">(
+    "off",
+  );
   /** How brown the bread came out of the oven. */
   const [toast, setToast] = useState(2);
   /** The stars this dish was cooked with. "Prepare Again" clears them: the dish is cut AND cooked again (RULE CHANGE, developer 2026-12-27; it used to be cut only). */
@@ -741,6 +747,10 @@ export function Preparation({
       bridge.meatCooked(browned());
       return;
     }
+    if (result !== "skipped" && finishPlan) {
+      setCooking("finishing");
+      return;
+    }
     setPhase("result");
   };
   const cookIsCutting = cookBusyRef.current || !!service?.prepCook?.auto;
@@ -750,7 +760,7 @@ export function Preparation({
     cookNow();
   }, [stoveFirst, floorMode, phase, cookIsCutting]);
   // At the stove nobody in the dining room loses patience (developer 2026-12-24).
-  const atTheStove = cooking === "baking" || cooking === "cooking";
+  const atTheStove = cooking === "baking" || cooking === "cooking" || cooking === "finishing";
   // Phase 2 (developer 2026-10-30): cleaning the board is other work — the door clock waits.
   const cleaningBoard = cleanupOffered && phase === "prep";
   const onOtherWork = service?.onOtherWork;
@@ -1058,7 +1068,9 @@ export function Preparation({
         if (orderChaos.current === "inspection")
           setInspection(specialsRef.current?.inspect?.() ?? null);
         // The player cooks the dish, then the Knife Report.
-        if (cookedRef.current || (!ovenStep && !cookPlan)) {
+        if (cookedRef.current && cookedRef.current !== "skipped" && finishPlan)
+          setCooking("finishing");
+        else if (cookedRef.current || (!ovenStep && !cookPlan)) {
           setCooking("off");
           setPhase("result");
         } else setCooking(ovenStep ? "baking" : "cooking");
@@ -1918,6 +1930,23 @@ export function Preparation({
           }}
           {...(service?.replay ? { onLetCook: () => cookingDone("skipped") } : {})}
           onDone={cookingDone}
+        />
+      ) : null}
+
+      {cooking === "finishing" && finishPlan ? (
+        <CookStep
+          kitchen={kitchenOf(kitchenSkin)}
+          recipe={finishPlan}
+          name={view.title}
+          reducedMotion={!!floor?.reducedMotion}
+          onPause={() => {
+            bridge.pauseGame();
+            levelPaused();
+          }}
+          onDone={() => {
+            setCooking("off");
+            setPhase("result");
+          }}
         />
       ) : null}
 

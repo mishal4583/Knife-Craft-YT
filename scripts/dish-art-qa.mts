@@ -41,9 +41,15 @@ const sheets = JSON.parse(read("scripts/dish-sheets.json")) as {
 {
   // (the 24 dishes painted again on 2026-12-29 are on sheets of their own, after the first ones; the later picture is the one that ships)
   const first = sheets.filter((s) => !s.folder).flatMap((s) => s.dishes.map((d) => d.id));
-  const again = sheets.filter((s) => s.folder).flatMap((s) => s.dishes.map((d) => d.id));
-  const ids = [...new Set([...first, ...again])];
-  const dup = [first, again].flatMap((l) => l.filter((id, i) => l.indexOf(id) !== i));
+  const again = sheets
+    .filter((s) => s.folder === "Bug Fix Assets")
+    .flatMap((s) => s.dishes.map((d) => d.id));
+  // (and the 150 whose painting did not show what was cut: bug list 2, 6, the evening of the same day)
+  const third = sheets
+    .filter((s) => s.folder === "Bug Fix 2 Assets")
+    .flatMap((s) => s.dishes.map((d) => d.id));
+  const ids = [...new Set([...first, ...again, ...third])];
+  const dup = [first, again, third].flatMap((l) => l.filter((id, i) => l.indexOf(id) !== i));
   const missing = recipes.filter((id) => !ids.includes(id));
   const unknown = ids.filter((id) => !recipes.includes(id));
   assert(
@@ -56,9 +62,11 @@ const sheets = JSON.parse(read("scripts/dish-sheets.json")) as {
   );
   assert(
     sheets.every((s) =>
-      s.folder
-        ? s.cols === 3 && s.rows === 2 && s.dishes.length === 6 && /^dishes-\d$/.test(s.sheet)
-        : s.cols === 4 && s.rows === 4 && s.dishes.length <= 16 && /^DS-\d\d$/.test(s.sheet),
+      s.folder === "Bug Fix 2 Assets"
+        ? s.cols === 4 && s.rows === 3 && s.dishes.length <= 12 && /^plates-\d\d$/.test(s.sheet)
+        : s.folder
+          ? s.cols === 3 && s.rows === 2 && s.dishes.length === 6 && /^dishes-\d$/.test(s.sheet)
+          : s.cols === 4 && s.rows === 4 && s.dishes.length <= 16 && /^DS-\d\d$/.test(s.sheet),
     ),
     `A2: ${sheets.length} sheets, each dish in its own cell`,
   );

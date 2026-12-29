@@ -421,7 +421,10 @@ export function ScreensRouter({
   // routine step or a chip it leaves where it always did.
   const fromKitchen = useRef(false);
   const routeGo = (destination: ScreenId) => {
-    fromKitchen.current = screen === "kitchen" && isMiniGameScreen(destination);
+    // (the Sauce Station and its shelf are one visit: going between them keeps the way back; bug list 2, 5)
+    const sauce = (s: ScreenId) => s === "sauce-station" || s === "sauce-shelf";
+    if (!(sauce(screen) && sauce(destination)))
+      fromKitchen.current = screen === "kitchen" && isMiniGameScreen(destination);
     setMapReturnAvailable(false);
     go(destination);
   };
@@ -640,7 +643,7 @@ export function ScreensRouter({
                       save={save}
                       playerLevel={restaurantLevelOf(save.levelProgress)}
                       onPlay={() => routeGo("sauce-station")}
-                      onExit={() => routeGo("inventory")}
+                      onExit={() => leaveTo("inventory")}
                     />
                   </div>
                 </Suspense>

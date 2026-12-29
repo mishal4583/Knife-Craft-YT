@@ -40,7 +40,12 @@ export function BulkPresets({
           >
             <CrateIcon size={22} full={i === 0} />
             <span className="shop-card__tile-words">
-              <span className="font-display text-walnut-dark">
+              <span
+                className={cn(
+                  "font-display text-walnut-dark",
+                  label.length > 9 && "max-[639px]:text-[10.5px]",
+                )}
+              >
                 {q} {label}
               </span>
               {d > 0 ? (

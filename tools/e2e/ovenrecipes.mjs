@@ -135,7 +135,7 @@ for (const id of ids) {
     // R6 (2026-12-29, as the real recipe does it): what goes on before the oven, step by step on the counter
     const said = [];
     for (let k = 0; k < STEPS[id].length; k++) {
-      await page.waitForSelector('[data-testid="oven-next"]:not([disabled])', { timeout: 9000 });
+      await page.waitForSelector('[data-testid="oven-next"][data-moving="0"]', { timeout: 9000 });
       said.push(await page.$eval('[data-testid="oven-guide"]', (e) => e.innerText));
       await shot(page, `bread-${id}-1-tray-${k}`);
       await page.click('[data-testid="oven-next"]');

@@ -1049,6 +1049,16 @@ console.log("P. The Sauce Shelf shows every sauce made (developer 2026-11-17)");
     shelf.includes("grey={!made}") && shelf.includes("stand") && shelf.includes('"made"'),
     "P7: the shelf stands a made sauce in colour (grey only when not made yet), cut to its painted pixels",
   );
+  // developer 2026-12-29, bug list 2, 5
+  const router = read("src/ScreensRouter.tsx");
+  assert(
+    /const canMake = station && roundsLeft\(save, playerLevel\) > 0/.test(shelf) &&
+      /\{canMake \? \([\s\S]*?sauce-shelf-play[\s\S]*?\) : \(/.test(shelf) &&
+      (shelf.match(/data-testid="sauce-shelf-done"/g) ?? []).length === 2 &&
+      /<SauceShelf[\s\S]*?onExit=\{\(\) => leaveTo\("inventory"\)\}/.test(router) &&
+      /if \(!\(sauce\(screen\) && sauce\(destination\)\)\)/.test(router),
+    "P8: the shelf always has Done, 'Make a sauce' only while one can be made, and Done goes back to where the player came from",
+  );
 }
 
 console.log("Q. 2026-11-17: the bowl shows only what has been poured");

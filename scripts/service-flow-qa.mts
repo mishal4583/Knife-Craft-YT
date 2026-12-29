@@ -243,7 +243,9 @@ const prep = fs.readFileSync(
 check(
   "A5 cleaning the board and cooking at the stove (RULE CHANGE, developer 2026-12-24) are other work",
   /const cleaningBoard = cleanupOffered && phase === "prep";/.test(prep) &&
-    /const atTheStove = cooking === "baking" \|\| cooking === "cooking";/.test(prep) &&
+    /const atTheStove = cooking === "baking" \|\| cooking === "cooking" \|\| cooking === "finishing";/.test(
+      prep,
+    ) &&
     /onOtherWork\?\.\(cleaningBoard \|\| atTheStove\)/.test(prep),
 );
 const skip = app.slice(

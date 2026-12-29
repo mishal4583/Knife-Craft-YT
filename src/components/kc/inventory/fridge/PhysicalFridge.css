@@ -609,7 +609,7 @@
 .kcf-tag__days {
   font-size: 10px;
   font-weight: 900;
-  color: color-mix(in oklab, var(--color-walnut) 90%, transparent);
+  color: var(--color-walnut);
 }
 .kcf-tag__fresh {
   display: block;
@@ -630,7 +630,7 @@
   background: #fde9d6;
 }
 .kcf-item--warn .kcf-tag__days {
-  color: var(--kcf-red);
+  color: color-mix(in oklab, var(--kcf-red) 82%, #3a1408);
 }
 .kcf-item--warn .kcf-tag__fresh > span {
   background: linear-gradient(180deg, #f0a35a, #d9702f);

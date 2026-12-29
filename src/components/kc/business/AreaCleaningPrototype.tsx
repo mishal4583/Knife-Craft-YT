@@ -219,7 +219,7 @@ export function AreaCleaningPrototype({
   onComplete: () => void;
 }) {
   useEscapeClose(onClose);
-  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const canvasRef = useRef<HTMLDivElement>(null);
   const fxCanvasRef = useRef<HTMLCanvasElement>(null);
   const cursorRef = useRef<HTMLSpanElement>(null);
   const fxRef = useRef<CleaningFx | null>(null);
@@ -229,7 +229,17 @@ export function AreaCleaningPrototype({
   const finishedRef = useRef(false);
   const progressRef = useRef(0);
   const timersRef = useRef(new Set<number>());
-  const rafRef = useRef(0);
+  const pctTimerRef = useRef(0);
+  const cursorRafRef = useRef(0);
+  const cursorAtRef = useRef({ x: 0, y: 0 });
+  const rectRef = useRef<{
+    left: number;
+    top: number;
+    width: number;
+    height: number;
+    kx: number;
+    ky: number;
+  } | null>(null);
   const movesRef = useRef(0);
   const [portalTarget, setPortalTarget] = useState<HTMLElement | null>(null);
   const [gameViewport, setGameViewport] = useState({ width: 540, height: 960 });
@@ -273,8 +283,6 @@ export function AreaCleaningPrototype({
       wear: new Float64Array(marks.length),
       pointsLeft: stains.map((s) => marks.filter((m) => m.stain === s.id).length),
       cleared: new Uint8Array(stains.length),
-      alpha: new Float64Array(stains.length).fill(1),
-      fading: new Map<number, number>(),
       sprites: [] as HTMLCanvasElement[],
       streak: { count: 0, at: -Infinity },
       best: 0,
@@ -309,8 +317,12 @@ export function AreaCleaningPrototype({
     measure();
     const observer = new ResizeObserver(measure);
     observer.observe(target);
+    // The screen under this one is not painted while the room is cleaned (styles.css `data-covered`): the Kitchen's steam, lamps and slow zoom went on behind it, and in Firefox
+    // that took most of every frame (developer 2026-12-29; measured with tools/e2e/wipesmooth.mjs: the slowest frames 99 ms, now 13).
+    target.dataset["covered"] = "";
     return () => {
       observer.disconnect();
+      delete target.dataset["covered"];
     };
   }, []);
 
@@ -318,10 +330,18 @@ export function AreaCleaningPrototype({
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!portalTarget || !canvas) return;
-    canvas.width = dimensions.width;
-    canvas.height = dimensions.height;
-    play.sprites = stains.map(paintStain);
-    draw();
+    // Every stain is its own small picture lying on the room (developer 2026-12-29, bug list 2, 3: "frame drop while wiping the dirt", Firefox): a stroke repaints only the stain
+    // under the sponge. They used to be drawn together on one canvas as big as the room, and Firefox painted and sent all of it again on every move.
+    play.sprites = stains.map((s) => {
+      const sprite = paintStain(s);
+      const reach = stainReach(s);
+      const at = (v: number, total: number) => `${(v / total) * 100}%`;
+      sprite.style.cssText = `position:absolute;pointer-events:none;left:${at(s.x - reach, dimensions.width)};top:${at(s.y - reach, dimensions.height)};width:${at(reach * 2, dimensions.width)};height:${at(reach * 2, dimensions.height)};opacity:${strengthOpacity(s.strength)}`;
+      if (!reduced) sprite.style.transition = "opacity 260ms linear";
+      return sprite;
+    });
+    canvas.replaceChildren(...play.sprites);
+    canvas.dataset["cleared"] = "0";
     setGuide(nextGuide(activeToolRef.current));
     const fxCanvas = fxCanvasRef.current;
     if (fxCanvas && !reduced)
@@ -330,13 +350,15 @@ export function AreaCleaningPrototype({
     return () => {
       fxRef.current?.dispose();
       fxRef.current = null;
-      cancelAnimationFrame(rafRef.current);
-      rafRef.current = 0;
+      cancelAnimationFrame(cursorRafRef.current);
+      cursorRafRef.current = 0;
+      window.clearTimeout(pctTimerRef.current);
+      pctTimerRef.current = 0;
       timers.forEach((id) => window.clearTimeout(id));
       timers.clear();
       window.clearTimeout(idleRef.current);
     };
-    // draw reads refs only; the stains are fixed for this cleaning.
+    // the stains are fixed for this cleaning.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [portalTarget, stains, play, reduced]);
 
@@ -355,38 +377,6 @@ export function AreaCleaningPrototype({
       setGuide(g);
       if (g && g.tool !== activeToolRef.current) setSuggest(g.tool);
     }, 3500);
-  }
-
-  function draw() {
-    const canvas = canvasRef.current;
-    const ctx = canvas?.getContext("2d");
-    if (!canvas || !ctx) return;
-    ctx.clearRect(0, 0, canvas.width, canvas.height);
-    stains.forEach((s, i) => {
-      const sprite = play.sprites[i];
-      const a = play.alpha[i]!;
-      if (!sprite || a <= 0) return;
-      const reach = stainReach(s);
-      ctx.globalAlpha = a * strengthOpacity(s.strength);
-      ctx.drawImage(sprite, s.x - reach, s.y - reach);
-    });
-    ctx.globalAlpha = 1;
-    canvas.dataset["cleared"] = String(play.cleared.reduce((n, c) => n + c, 0));
-  }
-
-  // One frame loop for redraws and for stains fading out once they're gone.
-  function requestDraw() {
-    if (rafRef.current) return;
-    rafRef.current = requestAnimationFrame(function frame(t) {
-      rafRef.current = 0;
-      for (const [i, start] of play.fading) {
-        const a = 1 - (t - start) / 260;
-        play.alpha[i] = Math.max(0, a);
-        if (a <= 0) play.fading.delete(i);
-      }
-      draw();
-      if (play.fading.size) rafRef.current = requestAnimationFrame(frame);
-    });
   }
 
   /** Wear a stain where the brush passed: it fades there in proportion to the scrub. */
@@ -420,22 +410,29 @@ export function AreaCleaningPrototype({
     if (play.cleared[index]) return;
     play.cleared[index] = 1;
     const t = performance.now();
-    if (reduced) play.alpha[index] = 0;
-    else play.fading.set(index, t);
+    const sprite = play.sprites[index];
+    if (sprite) sprite.style.opacity = "0"; // (it fades by its own transition)
+    if (canvasRef.current)
+      canvasRef.current.dataset["cleared"] = String(play.cleared.reduce((n, c) => n + c, 0));
     play.streak = nextStreak(play.streak, t);
     play.best = Math.max(play.best, play.streak.count);
     setStreak(play.streak.count);
     const s = stains[index]!;
     fxRef.current?.sparkle(s.x, s.y, play.streak.count);
     setStainsLeft(stains.length - play.cleared.reduce((n, c) => n + c, 0));
-    requestDraw();
   }
 
   function setPct(pct: number) {
     const from = progressRef.current;
     if (pct === from) return;
     progressRef.current = pct;
-    setProgress(pct);
+    // the bar and its number follow five times a second: a new picture of the whole screen for every percent cost more than the wiping itself
+    if (pct >= 100) setProgress(pct);
+    else if (!pctTimerRef.current)
+      pctTimerRef.current = window.setTimeout(() => {
+        pctTimerRef.current = 0;
+        setProgress(progressRef.current);
+      }, 200);
     const m = milestoneCrossed(from, pct);
     // No cheer once the finale has started: "Spotless!" is the last word.
     if (m != null && pct < 100 && !completeRef.current) {
@@ -494,19 +491,31 @@ export function AreaCleaningPrototype({
     );
   }
 
-  const scrubAt = (event: PointerEvent<HTMLCanvasElement>, from: Point | null) => {
+  /** Where the room lies on the screen. */
+  const measure = (canvas: HTMLElement) => {
+    const r = canvas.getBoundingClientRect();
+    return (rectRef.current = {
+      left: r.left,
+      top: r.top,
+      width: r.width,
+      height: r.height,
+      kx: r.width > 0 ? canvas.offsetWidth / r.width : 1,
+      ky: r.height > 0 ? canvas.offsetHeight / r.height : 1,
+    });
+  };
+
+  const scrubAt = (event: PointerEvent<HTMLDivElement>, from: Point | null) => {
     const canvas = canvasRef.current;
     if (!canvas || completeRef.current) return;
-    const rect = canvas.getBoundingClientRect();
+    // (measured once a stroke: asking the page for it on every move made it lay itself out again each time)
+    const rect = (from && rectRef.current) || measure(canvas);
     const current = {
       x: ((event.clientX - rect.left) / rect.width) * dimensions.width,
       y: ((event.clientY - rect.top) / rect.height) * dimensions.height,
     };
     // The tool sits in the stage's own (layout) pixels, but the pointer is in screen pixels: when GameShell scales the whole game to the window (a wide or a big window) the two differ,
     // and the sponge drifted away from the finger by the scale (developer 2026-12-07). Convert by the canvas' layout size over its drawn size.
-    const toLayoutX = rect.width > 0 ? canvas.offsetWidth / rect.width : 1;
-    const toLayoutY = rect.height > 0 ? canvas.offsetHeight / rect.height : 1;
-    moveCursor((event.clientX - rect.left) * toLayoutX, (event.clientY - rect.top) * toLayoutY);
+    moveCursor((event.clientX - rect.left) * rect.kx, (event.clientY - rect.top) * rect.ky);
     const start = from ?? current;
     const stroke = from ? Math.hypot(current.x - from.x, current.y - from.y) : null;
     const amount = scrubAmount(stroke);
@@ -533,7 +542,6 @@ export function AreaCleaningPrototype({
         carve(index, start, current, radius, amount / stains[index]!.toughness);
         if (play.pointsLeft[index]! <= 0) clearStain(index);
       }
-      requestDraw();
       fxRef.current?.scrub(
         activeTool,
         current.x,
@@ -565,15 +573,26 @@ export function AreaCleaningPrototype({
 
   /** The tool follows the finger, rocking as it scrubs. */
   function moveCursor(x: number, y: number) {
-    const el = cursorRef.current;
-    if (!el) return;
-    movesRef.current++;
-    const tilt = reduced ? -12 : -12 + Math.sin(movesRef.current * 0.9) * 14;
-    el.style.opacity = "1";
-    el.style.transform = `translate(${x}px, ${y}px) translate(-35%, -75%) rotate(${tilt}deg)`;
+    cursorAtRef.current = { x, y };
+    // once a frame, however many moves a quick mouse sends
+    if (cursorRafRef.current) return;
+    const show = () => {
+      cursorRafRef.current = 0;
+      const el = cursorRef.current;
+      if (!el || completeRef.current) return;
+      // it rocks while it scrubs, and lies still while the mouse only carries it
+      if (activePointerRef.current !== null) movesRef.current++;
+      const tilt = reduced ? -12 : -12 + Math.sin(movesRef.current * 0.9) * 14;
+      const p = cursorAtRef.current;
+      el.style.opacity = "1";
+      el.style.transform = `translate3d(${p.x}px, ${p.y}px, 0) translate(-35%, -75%) rotate(${tilt}deg)`;
+    };
+    if (cursorRef.current?.style.opacity === "1")
+      cursorRafRef.current = requestAnimationFrame(show);
+    else show();
   }
 
-  const handleDown = (event: PointerEvent<HTMLCanvasElement>) => {
+  const handleDown = (event: PointerEvent<HTMLDivElement>) => {
     if (event.button !== 0 || !event.isPrimary || completeRef.current) return;
     event.preventDefault();
     activePointerRef.current = event.pointerId;
@@ -582,17 +601,31 @@ export function AreaCleaningPrototype({
     setScrubbing(true);
     scrubAt(event, null);
   };
-  const handleMove = (event: PointerEvent<HTMLCanvasElement>) => {
+  const handleMove = (event: PointerEvent<HTMLDivElement>) => {
+    // The tool is always in the hand (developer 2026-12-29, bug list 2, 3): with a mouse it goes along before and after the rub as well.
+    if (activePointerRef.current === null && event.pointerType === "mouse" && canvasRef.current) {
+      const rect = rectRef.current ?? measure(canvasRef.current);
+      moveCursor((event.clientX - rect.left) * rect.kx, (event.clientY - rect.top) * rect.ky);
+      return;
+    }
     if (activePointerRef.current !== event.pointerId) return;
     event.preventDefault();
     scrubAt(event, lastPointRef.current);
   };
-  const handleUp = (event: PointerEvent<HTMLCanvasElement>) => {
+  const handleUp = (event: PointerEvent<HTMLDivElement>) => {
     if (activePointerRef.current !== event.pointerId) return;
     activePointerRef.current = null;
     lastPointRef.current = null;
     setScrubbing(false);
-    if (cursorRef.current) cursorRef.current.style.opacity = "0";
+    // (lifted, it lies where it was: it does not vanish between two rubs)
+  };
+  const handleOut = () => {
+    if (activePointerRef.current === null && cursorRef.current)
+      cursorRef.current.style.opacity = "0";
+  };
+  /** The mouse came back, or the window changed while it was away: the room is measured again. */
+  const handleOver = () => {
+    if (activePointerRef.current === null) rectRef.current = null;
   };
 
   const selectTool = (next: CleaningToolId) => {
@@ -603,11 +636,13 @@ export function AreaCleaningPrototype({
   };
 
   const roomTest = ROOM_CLEANING_TESTS.find((entry) => entry.area === area);
-  const shine = progress / 100;
+  // in four steps: this lies over the whole room, so every change of it paints the whole room again
+  const shine = phase === "play" ? Math.floor(progress / 25) / 4 : 1;
   const pctOf = (v: number, total: number) => `${(v / total) * 100}%`;
   const modal = (
     <div
-      className="absolute inset-0 z-[100] flex min-h-0 items-stretch justify-stretch overflow-hidden bg-[#1b100a]/90 p-0"
+      className="absolute inset-0 z-[100] flex min-h-0 items-stretch justify-stretch overflow-hidden bg-[#1b100a] p-0"
+      data-covers=""
       style={{ touchAction: "none", overscrollBehavior: "contain" }}
       role="presentation"
       onMouseDown={(event) => {
@@ -617,7 +652,7 @@ export function AreaCleaningPrototype({
       <section
         // Landscape: the room on the left at full height; the title, tools and progress in a
         // column on the right.
-        className="relative mx-auto flex h-full w-full max-w-[560px] min-h-0 flex-col overflow-hidden bg-[#fff3d9] shadow-[0_24px_90px_rgba(0,0,0,.5)] ring-1 ring-[#d5a65a] land:grid land:max-w-none land:grid-cols-[minmax(0,1fr)_232px] land:grid-rows-[auto_minmax(0,1fr)]"
+        className="relative mx-auto flex h-full w-full max-w-[560px] min-h-0 flex-col overflow-hidden bg-[#fff3d9] shadow-[0_24px_90px_rgba(0,0,0,.5)] ring-1 ring-[#d5a65a] land:grid land:max-w-none land:grid-cols-[minmax(0,1fr)_clamp(232px,15.2%,300px)] land:grid-rows-[auto_minmax(0,1fr)]"
         data-orient-scene={orient}
         style={{ maxHeight: stageHeightLimit }}
         role="dialog"
@@ -641,7 +676,7 @@ export function AreaCleaningPrototype({
               {roomWide ? roomTest?.title : (copy?.title ?? `Clean the ${roomTitle.toLowerCase()}`)}
             </h2>
             {/* The instruction is the status line under the room in portrait (one place, so the room gets the height); the side column has room for it. */}
-            <p className="mt-0.5 hidden truncate font-ui text-[12px] font-semibold text-walnut/90 land:block">
+            <p className="mt-0.5 hidden font-ui text-[12.5px] font-semibold leading-snug text-walnut/90 land:line-clamp-3">
               {roomWide
                 ? roomTest?.subtitle
                 : (copy?.instruction ?? `Scrub the dirt in the ${roomTitle.toLowerCase()}.`)}
@@ -679,11 +714,11 @@ export function AreaCleaningPrototype({
             alt=""
             aria-hidden
             className="pointer-events-none absolute inset-0 h-full w-full scale-110 select-none object-cover"
-            style={{ filter: "brightness(0.7) saturate(0.9)" }}
             decoding="async"
             draggable={false}
             data-testid="cleaning-backdrop"
           />
+          <span className="pointer-events-none absolute inset-0 bg-[#1b100a]/35" aria-hidden />
           {/* Centred by layout, on its own still layer, with no filter or blur over the painting: on an iPhone a
               half-pixel transform and a live filter made the room shiver while the guide pulsed (developer 2026-11-06). */}
           <div
@@ -710,14 +745,17 @@ export function AreaCleaningPrototype({
               data-testid="cleaning-dim"
               aria-hidden
             />
-            <canvas
+            <div
               ref={canvasRef}
-              className="absolute inset-0 h-full w-full touch-none overscroll-contain"
+              role="img"
+              className="absolute inset-0 h-full w-full touch-none overflow-hidden overscroll-contain"
               style={{ touchAction: "none", overscrollBehavior: "contain" }}
               onPointerDown={handleDown}
               onPointerMove={handleMove}
               onPointerUp={handleUp}
               onPointerCancel={handleUp}
+              onPointerEnter={handleOver}
+              onPointerLeave={handleOut}
               onLostPointerCapture={handleUp}
               data-testid="cleaning-dirt"
               data-stains={stains.length}
@@ -750,10 +788,11 @@ export function AreaCleaningPrototype({
             {/* The tool in the hand follows the finger, rocking as it scrubs. */}
             <span
               ref={cursorRef}
-              className="pointer-events-none absolute left-0 top-0 leading-none opacity-0 drop-shadow-[0_3px_3px_rgba(40,20,5,.45)]"
+              // (while the pulsing guide shows its own tool at rest, the lifted one is not drawn a second time)
+              className={`pointer-events-none absolute left-0 top-0 leading-none opacity-0 [will-change:transform] ${guide && phase === "play" && !scrubbing ? "invisible" : ""}`}
               aria-hidden
             >
-              <CleaningToolIcon tool={cleaningTool.id} size={46} />
+              <CleaningToolIcon tool={cleaningTool.id} size={orient === "landscape" ? 64 : 52} />
             </span>
             {streak >= 2 && phase === "play" ? (
               <span
@@ -803,6 +842,16 @@ export function AreaCleaningPrototype({
 
         {/* Tools and progress, below the room. */}
         <div className="relative z-20 shrink-0 border-t border-[#dfc79e]/80 bg-[linear-gradient(0deg,rgba(255,243,217,1),rgba(255,247,230,.98))] px-2.5 pb-[max(.375rem,env(safe-area-inset-bottom))] pt-1.5 land:col-start-2 land:row-start-2 land:flex land:min-h-0 land:flex-col land:justify-end land:overflow-y-auto land:border-l land:border-t-0">
+          {/* Wide: the tool in the hand, large, in the free middle of the column. */}
+          <div
+            className="hidden min-h-0 flex-1 place-items-center land:grid [@media(max-height:519px)]:!hidden"
+            data-testid="cleaning-tool-large"
+            aria-hidden
+          >
+            <span className="grid h-40 w-40 place-items-center rounded-full border-[3px] border-[#e0a63a] bg-[radial-gradient(circle,#fffdf6_35%,#ffeec4)] shadow-[0_4px_0_#cf9d62,0_10px_18px_-4px_rgba(34,18,8,.4)]">
+              <CleaningToolIcon tool={cleaningTool.id} size={104} />
+            </span>
+          </div>
           {availableTools.length > 1 ? (
             <div
               className="mb-1.5 flex justify-center gap-1.5"
@@ -890,7 +939,7 @@ export function AreaCleaningPrototype({
             <CleanerHelp
               area={area}
               onHired={onClose}
-              className="mx-auto mt-1.5 w-full max-w-[340px]"
+              className="hh-column mx-auto mt-1.5 w-full max-w-[340px]"
             />
           )}
         </div>

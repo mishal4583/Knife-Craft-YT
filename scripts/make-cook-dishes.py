@@ -15,7 +15,7 @@ import cv2
 import numpy as np
 from PIL import Image
 
-from cook_art import OUT, ROOT, whole_plate
+from cook_art import OUT, ROOT, on_grid, whole_plate
 
 CELL = 512
 SIZE = (460, 400)
@@ -111,7 +111,8 @@ def ready(cell):
 
 
 def sheet(sh):
-    im = np.array(Image.open(os.path.join(ROOT, sh.get("folder", "Dish Sheets Assets"), sh["sheet"] + ".png")).convert("RGBA"))
+    im = Image.open(os.path.join(ROOT, sh.get("folder", "Dish Sheets Assets"), sh["sheet"] + ".png")).convert("RGBA")
+    im = np.array(on_grid(im, sh["cols"], sh["rows"], len(sh["dishes"])) if sh["sheet"].startswith("plates-") else im)
     rows = []
     for i, dish in enumerate(sh["dishes"]):
         if dish["id"] in sh["newer"]:

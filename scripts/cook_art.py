@@ -50,6 +50,34 @@ def whole_plate(cell):
     return out
 
 
+def on_grid(im, cols, rows, count, cell=512):
+    """A sheet whose plates do not keep to their cells (Bug Fix 2 Assets/plates-*.png, 2026-12-29): every plate is found by its own shape and laid in the middle of its cell."""
+    import cv2
+
+    a = np.asarray(im)
+    solid = cv2.morphologyEx((a[..., 3] > 170).astype("uint8"), cv2.MORPH_CLOSE, np.ones((9, 9), "uint8"))
+    # (some rims touch: the hearts of the plates are apart)
+    heart = (cv2.distanceTransform(solid, cv2.DIST_L2, 5) > 70).astype("uint8")
+    n, marks, stats, mid = cv2.connectedComponentsWithStats(heart, connectivity=4)
+    big = sorted((i for i in range(1, n) if stats[i, cv2.CC_STAT_AREA] > 4000), key=lambda i: mid[i][1])
+    assert len(big) == count, (len(big), count)
+    across = 1 + max(sum(abs(mid[i][1] - mid[j][1]) < 120 for j in big if j != i) for i in big)
+    order = [i for r in range(0, count, across) for i in sorted(big[r : r + across], key=lambda i: mid[i][0])]
+    near = np.stack([cv2.distanceTransform((marks != i).astype("uint8"), cv2.DIST_L2, 5) for i in order])
+    mine = near.argmin(0)
+    out = Image.new("RGBA", (cols * cell, rows * cell))
+    for k, i in enumerate(order):
+        own = (mine == k) & (near[k] < 110)
+        one = a.copy()
+        one[~own] = 0
+        y, x = np.nonzero(own & (a[..., 3] > 170))
+        p = Image.fromarray(one).crop((max(0, x.min() - 4), max(0, y.min() - 4), min(im.width, x.max() + 5), min(im.height, y.max() + 5)))
+        if max(p.size) > cell - 6:
+            p = fit(p, cell - 6, cell - 6)
+        out.paste(p, (k % cols * cell + (cell - p.width) // 2, k // cols * cell + (cell - p.height) // 2))
+    return out
+
+
 def fit(im, w, h=None):
     k = w / im.width if h is None else min(w / im.width, h / im.height)
     return im.resize((max(1, round(im.width * k)), max(1, round(im.height * k))), Image.LANCZOS)

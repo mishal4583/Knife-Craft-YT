@@ -37,6 +37,8 @@ export type StoveLayout = {
   wares: Partial<Record<WareId, WareBox>>;
   plate: Box;
   bell: Box;
+  /** Where the buttons of the last touches stand, once the trays are empty (finishing.ts). */
+  finish: Box;
   trays: Box[];
   /** The cloth under the plate. */
   mat: Box;
@@ -373,6 +375,10 @@ export function stoveLayout(
         edge,
         wide ? ringsASide(kitchen) : 1,
       );
+  const first = trays[0]!;
+  const finish = wide
+    ? { x: 14, y: counter + 6, w: bell.x - 28, h: H - counter - 12 }
+    : { x: 8, y: first.y, w: W - 16, h: H - first.y - 8 };
   const mat = {
     x: plate.x - plate.w * MAT.side,
     y: plate.y - plate.h * MAT.top,
@@ -384,6 +390,7 @@ export function stoveLayout(
     wares,
     plate,
     bell,
+    finish,
     trays,
     mat,
     line: { back, edge, counter, scale, left, spare },

@@ -51,9 +51,15 @@ export type MarketNeeds = {
   levelNumber: number | null;
   ingredients: Partial<Record<IngredientId, MarketNeed>>;
   supplies: Partial<Record<SupplyId, MarketNeed>>;
+  /** What the next service cannot start without that is no food or supply: a knife or board (requiredTools.ts), a machine or Floor Server (requiredUpgrades.ts). */
+  required: readonly { kind: "knife" | "board" | "machine" | "server"; id: string }[];
 };
 
-const EMPTY: MarketNeeds = { levelNumber: null, ingredients: {}, supplies: {} };
+/** URGENT (developer 2026-12-29, bug list 2, 7): the next service, its guests or tonight's close asks for it. What only later levels need is not. The Market's red mark and the
+ *  numbers on its tabs read this one rule. */
+export const isUrgent = (need: MarketNeed | undefined): boolean => !!need && need.when !== "soon";
+
+const EMPTY: MarketNeeds = { levelNumber: null, ingredients: {}, supplies: {}, required: [] };
 
 const packsFor = (id: SupplyId, missingUnits: number) =>
   Math.max(1, Math.ceil(missingUnits / Math.max(1, getSupplyItem(id)?.packSize ?? 1)));
@@ -91,7 +97,17 @@ export function marketNeeds(save: SaveData, levelId?: string | null): MarketNeed
   if (!level) return EMPTY;
   const plan = servicePlanFor(save, level);
   if (!plan) return EMPTY;
-  const out: MarketNeeds = { levelNumber: plan.levelNumber, ingredients: {}, supplies: {} };
+  const upgrade = plan.upgradeNeed?.upgrade;
+  const out: MarketNeeds = {
+    levelNumber: plan.levelNumber,
+    ingredients: {},
+    supplies: {},
+    required: [
+      ...(plan.toolNeed ? [{ kind: plan.toolNeed.kind, id: plan.toolNeed.id }] : []),
+      // (a kitchen is not sold in the Market)
+      ...(upgrade && upgrade.kind !== "kitchen" ? [{ kind: upgrade.kind, id: upgrade.id }] : []),
+    ],
+  };
 
   // With money to spare the amounts are three days of food (stockDays.ts): what is short is bought once, not again tomorrow.
   const short =

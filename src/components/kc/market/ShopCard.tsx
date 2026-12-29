@@ -1,6 +1,7 @@
 import type { HTMLAttributes, ReactNode, Ref } from "react";
 import { cn } from "@/lib/utils";
 import { AudioManager } from "@/game/AudioManager";
+import { toonArt } from "../toon/Toon";
 
 /**
  * SHOP_CARD — the Market's product card (developer 2026-10-22: "make the
@@ -165,6 +166,7 @@ export function ShopCard({
   art,
   children,
   ring = null,
+  urgent = false,
   className,
   ref,
   ...rest
@@ -176,6 +178,8 @@ export function ShopCard({
   children: ReactNode;
   /** A focused card (ring-2) or one needed today. */
   ring?: "focus" | "need" | "owned" | null;
+  /** The next service cannot do without it (marketNeeds.ts isUrgent): a red ribbon over a steady gold glow (developer 2026-12-29, their mock-up). */
+  urgent?: boolean;
 } & Omit<HTMLAttributes<HTMLElement>, "title"> &
   Record<`data-${string}`, string | number | boolean | undefined>) {
   return (
@@ -187,10 +191,20 @@ export function ShopCard({
         ring === "focus" && "ring-2 ring-copper/80",
         ring === "need" && "ring-1 ring-copper/60 shop-card--need",
         ring === "owned" && "shop-card--owned",
+        urgent && "shop-card--urgent",
         className,
       )}
+      data-urgent={urgent || undefined}
     >
       <LeafDefs />
+      {urgent ? (
+        <span
+          className="shop-card__urgent"
+          style={{ backgroundImage: `url(${toonArt("urgent-ribbon")})` }}
+        >
+          Urgent
+        </span>
+      ) : null}
       <div className="shop-card__inner">
         <div className="shop-card__plank">
           <Leaf className="shop-card__leaf shop-card__leaf--l" />
@@ -221,7 +235,15 @@ export function PricePill({ price, per }: { price: string; per?: string | undefi
         {price}
       </span>
       {per ? (
-        <span className="font-ui text-[12px] font-bold leading-none text-walnut/90">/ {per}</span>
+        <span
+          className={cn(
+            "font-ui font-bold leading-none text-walnut/90",
+            // (a long unit, "/ watermelon", on a phone's narrow card)
+            per.length > 8 ? "text-[12px] max-[639px]:text-[10.5px]" : "text-[12px]",
+          )}
+        >
+          / {per}
+        </span>
       ) : null}
     </div>
   );

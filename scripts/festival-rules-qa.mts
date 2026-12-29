@@ -333,6 +333,30 @@ console.log("C. The counter");
     slotPhase(def, sim.state.cookers.grill![0]!) === "over",
     "C11: left too long it is overcooked",
   );
+  {
+    // developer 2026-12-29 ("add alert sound when the fries or patty is about to burn"): the timer beeps once past the best, once just before it burns, never for drinks
+    const seen: string[] = [];
+    let at = sim.state;
+    for (let ms = 0; ms < def.overMs + 400; ms += 50) {
+      const step = tick(sim.round, at, 50);
+      at = step.state;
+      for (const e of step.events)
+        if (e.type === "warn" || (e.type === "burnt" && e.cooker === "grill"))
+          seen.push(e.type === "warn" ? `warn${e.last ? "!" : ""}` : e.type);
+    }
+    let first = 0;
+    let fresh = new Sim(withOrders([{ items: [dish("patty")] }])).wait(500).tray("patty").state;
+    for (let ms = 0; ms < cook + def.readyMs + 200; ms += 50) {
+      const step = tick(sim.round, fresh, 50);
+      fresh = step.state;
+      first += step.events.filter((e) => e.type === "warn" && !e.last).length;
+    }
+    assert(
+      seen.join() === "warn!,burnt" && first === 1,
+      "C11b: one warning when the food is past its best, one more just before it burns, and only then burnt",
+      { seen, first },
+    );
+  }
   sim.wait(def.overMs);
   assert(
     slotPhase(def, sim.state.cookers.grill![0]!) === "burnt" &&

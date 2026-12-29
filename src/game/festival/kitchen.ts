@@ -97,6 +97,11 @@ export function slotPhase(def: CookerDef, slot: NonNullable<Slot>): SlotPhase {
   return "burnt";
 }
 
+/** The last part of the overcooked time: the food burns in a moment, and the timer beeps fast. */
+export const LAST_WARNING = 0.45;
+export const burnsSoon = (def: CookerDef, slot: NonNullable<Slot>): boolean =>
+  slotPhase(def, slot) === "over" && slotProgress(def, slot) <= LAST_WARNING;
+
 /** How far a spot is: cooking progress 0-1, or how much of the ready / overcooked window is left. */
 export function slotProgress(def: CookerDef, slot: NonNullable<Slot>): number {
   const cook = def.cookMs[slot.item] ?? 1;
@@ -559,6 +564,11 @@ export function tick(round: RoundConfig, state: RoundState, ms: number): Step {
             burntNow++;
             events.push({ type: "burnt", cooker: def.id, slot: i });
           }
+        }
+        if (after === "over") {
+          const last = burnsSoon(def, moved);
+          if (before !== "over" || (last && !burnsSoon(def, slot)))
+            events.push({ type: "warn", cooker: def.id, slot: i, last });
         }
         return moved;
       }),

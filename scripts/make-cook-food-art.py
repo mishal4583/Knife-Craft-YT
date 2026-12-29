@@ -16,9 +16,9 @@ from functools import lru_cache
 
 import cv2
 import numpy as np
-from PIL import Image, ImageChops, ImageDraw, ImageFilter
+from PIL import Image, ImageChops, ImageDraw, ImageEnhance, ImageFilter
 
-from cook_art import CODEX, FEST, OUT, PAINTED, box_of, column, fit, grid, lay, load, save, trim
+from cook_art import CODEX, FEST, OUT, PAINTED, ROOT, box_of, column, fit, grid, lay, load, save, trim
 
 ONLY = set(sys.argv[1:])
 TURNED = ((0, 0), (0, 1), (-38, 0))  # loose pieces lie any way round
@@ -50,7 +50,7 @@ FOODS = {
     "spinach": f("cuts2", 6), "carrot": f("veg", 0, M, TURNED), "carrot-sticks": f("cuts3", 0),
     "asparagus": f("cuts3", 2, M, TURNED), "pumpkin": f("cuts3", 4), "sweetpotato": f("cuts3", 6),
     "celery": f("root-veg", 0), "turnip": f("root-veg", 2), "artichoke": f("root-veg", 4), "chilli": f("root-veg", 6),
-    "greenbean": f("extra-veg", 2, flat=0.8), "mango": f("extra-veg", 4, flat=0.76), "coconut": f("extra-veg", 6, flat=0.8),
+    "greenbean": f("extra-veg", 2, flat=0.8), "mango": f("extra-veg", 4, flat=0.76), "coconut": {**f("extra-veg", 6, flat=0.8), "peeled": True},
     "mushroom": f("veg2", 0, M, LEAN, 4), "springonion": f("veg2", 2, S, LEAN, 4),
     "broccoli": f("wok-veg", 0), "peapod": f("wok-veg", 4), "cauliflower": f("pot-veg", 2),
     "eggplant": f("grill-veg", 0), "corn": f("grill-veg", 2), "zucchini": f("pan-veg", 2), "potato": f("pan-veg", 4),
@@ -60,16 +60,31 @@ FOODS = {
     "cilantro": raw("fresh1", 2, 0), "lettuce": raw("fresh1", 2, 2, B), "mozzarella": raw("fresh1", 2, 4), "radish-sticks": raw("fresh1", 2, 6),
     "fennel": raw("fresh1", 3, 0), "kiwi": raw("fresh1", 3, 2), "watermelon": raw("fresh1", 3, 4), "pineapple": raw("fresh1", 3, 6),
     "grapes": raw("fresh2", 0, 0), "strawberry": raw("fresh2", 0, 2), "pear": raw("fresh2", 0, 4), "apple": raw("fresh2", 0, 6),
-    "pomegranate": raw("fresh2", 1, 0), "peach": raw("fresh2", 1, 2), "cheddar": raw("fresh2", 1, 4), "beetroot": raw("fresh2", 1, 6),
+    "pomegranate": {**raw("fresh2", 1, 0), "only": 1}, "peach": raw("fresh2", 1, 2), "cheddar": raw("fresh2", 1, 4), "beetroot": raw("fresh2", 1, 6),
     "butter": raw("fresh2", 2, 0), "sashimi": raw("fresh2", 2, 6, B),
     "sashimi-cube": raw("fresh2", 3, 0), "radish": raw("fresh2", 3, 6),
 }
+# 2026-12-29 (bug list 2, 6: the finished dish must show what was cut): a picture for every cut the player makes. CUT_LOOKS in cookRecipes.ts says which cut shows which.
+FOODS |= {
+    "onion-pink": {**f("grill-veg", 6, M, TURNED), "looks": 1, "tint": (255, 186, 196)},
+    "onion": {**f("grill-veg", 6, M, TURNED), "looks": 1},  # (rings only: its second painting is a half-moon)
+    "onion-sliced": f("pieces-3", 4), "celery": f("pieces-3", 6), "turnip": f("pieces-3", 2), "spinach-ribbons": f("pieces-3", 0),
+    "carrot-rounds": f("pieces-1", 0), "carrot-chunks": f("pieces-1", 2), "carrot-cubes": f("pieces-1", 4), "peapod": f("pieces-1", 6),
+    "potato-peeled": f("pieces-2", 0), "potato-half": f("pieces-2", 2), "turnip-half": f("pieces-2", 4), "eggplant-cubes": f("pieces-2", 6),
+    "apple-sticks": raw("pieces-fresh", 0, 0, flat=1), "apple": raw("pieces-fresh", 0, 2, flat=1), "pear-sticks": raw("pieces-fresh", 0, 4, flat=1), "pear": raw("pieces-fresh", 0, 6, flat=1),
+    "zucchini-sticks": raw("pieces-fresh", 1, 0, flat=1), "basil-ribbons": raw("pieces-fresh", 1, 2, flat=1), "parsley-ribbons": raw("pieces-fresh", 1, 4, flat=1),
+    "spinach-ribbons-raw": raw("pieces-fresh", 1, 6, flat=1), "lettuce-chopped": raw("pieces-fresh", 2, 0, B, flat=1), "avocado-half": raw("pieces-fresh", 2, 2, flat=1),
+    "mango-slice": raw("pieces-fresh", 2, 4, flat=1), "cheddar": raw("pieces-fresh", 3, 6, flat=1),
+    "basil-chopped": {**raw("cuts2", 0, 6), "light": 1.22},  # (chopped leaves, painted as spinach; basil is the brighter green)
+}
+# one food cut two ways in one dish: three pieces of each
+TWO = {"onion-two": ("onion-sliced", "onion-chopped"), "pepper-two": ("pepper", "pepper-diced"), "tomato-two": ("tomato", "tomato-diced")}
 OLD = {"veg", "veg2", "strips", "fish", "pan-veg", "wok-veg", "pot-veg", "grill-veg"}  # painted with a dark outline
 
 
 @lru_cache(None)
 def sheet_of(name):
-    im = load(CODEX if name in OLD else PAINTED, f"{name}-sheet.png")
+    im = load(ROOT, "Bug Fix 2 Assets", f"{name}.png") if name.startswith("pieces-") else load(CODEX if name in OLD else PAINTED, f"{name}-sheet.png")
     a = np.array(im)
     a[:, :, 3] = np.clip((a[:, :, 3].astype(int) - 50) * 1.5, 0, 255).astype("uint8")  # (a faint haze between the pieces)
     if name in OLD:
@@ -91,15 +106,51 @@ def together(stages):
     return [im.crop(box) for im in stages]
 
 
+def no_skin(im):
+    """Coconut without the brown skin on its back: the shell came off, and the skin with it."""
+    a = np.array(im)
+    hsv = cv2.cvtColor(a[:, :, :3], cv2.COLOR_RGB2HSV).astype(np.float32)
+    skin = (hsv[..., 2] < 178) & (hsv[..., 1] > 45)
+    skin = cv2.GaussianBlur(cv2.dilate(skin.astype(np.float32), np.ones((3, 3))), (0, 0), 1.0)[..., None]
+    shade = np.clip(178 + hsv[..., 2:3] * 0.24, 0, 232)
+    white = np.concatenate([shade, shade * 0.985, shade * 0.955], -1)
+    a[:, :, :3] = (a[:, :, :3] * (1 - skin) + white * skin).astype("uint8")
+    return Image.fromarray(a, "RGBA")
+
+
 def food(name):
     d = FOODS[name]
     sheet = sheet_of(d["sheet"])
     if "row" in d:
         boxes = grid(sheet, 8)[d["row"]][d["col"] : d["col"] + 2]
         looks = [[flat(trim(sheet.crop((x0 - 4, y0 - 4, x1 + 4, y1 + 4))), d["flat"])] for x0, y0, x1, y1 in boxes]
+        if "only" in d:  # (a pomegranate goes on the plate as its seeds, not as halves)
+            looks = [looks[d["only"]]] * 2
     else:
-        looks = [together([flat(im, d["flat"]) for im in column(sheet, d["cols"], d["col"] + i)]) for i in range(2)]
-    save(lay(looks, (d["cell"], d["cell"]), d["turns"]), name, 88)
+        looks = [together([flat(im, d["flat"]) for im in column(sheet, d["cols"], d["col"] + i)]) for i in range(d.get("looks", 2))] * (3 - d.get("looks", 2))
+    if d.get("peeled"):
+        looks = [[no_skin(im) if r < 3 else im for r, im in enumerate(stages)] for stages in looks]
+    out = lay(looks, (d["cell"], d["cell"]), d["turns"])
+    if "tint" in d:  # (red onion rings in a salad: only the raw row)
+        out = out.crop((0, 0, out.width, d["cell"]))
+        a = np.array(out).astype(np.float32)
+        a[:, :, :3] *= np.array(d["tint"]) / 255
+        out = Image.fromarray(a.astype("uint8"), "RGBA")
+    if "light" in d:
+        alpha = out.getchannel("A")
+        out = ImageEnhance.Brightness(out).enhance(d["light"])
+        out.putalpha(alpha)
+    save(out, name, 88)
+
+
+def two(name):
+    a, b = (load(OUT, n + ".webp") for n in TWO[name])
+    h = min(a.height, b.height)
+    out = Image.new("RGBA", (M * 6, h))
+    for i in range(6):
+        out.paste((a if i % 2 == 0 else b).crop((i * M, 0, (i + 1) * M, h)), (i * M, 0))
+    save(out, name, 88)
+    heap(name, (M, M), 7)
 
 
 def whole(name, col):
@@ -116,7 +167,7 @@ def whole(name, col):
 TRAY = (280, 191)
 INSIDE = ((0.1, -1), (0.9, -1), (0.945, 0.56), (0.925, 0.665), (0.89, 0.69), (0.11, 0.69), (0.075, 0.665), (0.055, 0.56))  # above the tray's front rim
 BIG_PIECES = {"steak": (3, 0.62), "chicken": (3, 0.62), "salmon": (4, 0.86), "lettuce": (7, 0.74), "sashimi": (9, 0.62)}
-SMALL = {"garlic": (26, 0.7), "ginger": (30, 0.74), "springonion": (26, 0.66), "steak-strip": (10, 0.62), "chicken-strip": (10, 0.62), "salmon-strip": (10, 0.6), "carrot": (18, 0.66), "asparagus": (15, 0.72)}
+SMALL = {"garlic": (26, 0.7), "ginger": (30, 0.74), "springonion": (26, 0.66), "steak-strip": (10, 0.62), "chicken-strip": (10, 0.62), "salmon-strip": (10, 0.6), "carrot": (18, 0.66), "apple-sticks": (9, 0.8), "pear-sticks": (9, 0.8), "potato-peeled": (5, 0.95), "potato-half": (6, 0.9), "avocado-half": (5, 0.95), "asparagus": (15, 0.72)}
 
 
 def heap(name, cell, seed):
@@ -157,6 +208,9 @@ if __name__ == "__main__":
         sheet_of(n)
     with ThreadPoolExecutor(5) as pool:
         list(pool.map(one, [(i, n) for i, n in enumerate(names) if not ONLY or n in ONLY]))
+    for name in TWO:
+        if not ONLY or name in ONLY:
+            two(name)
     if not ONLY:
         for name, w in (("steam_wisp", 160), ("cooking_smoke", 200)):
             save(fit(trim(load(FEST, "00_shared", "effects", name + ".png")), w), "steam" if w == 160 else "smoke", 80)

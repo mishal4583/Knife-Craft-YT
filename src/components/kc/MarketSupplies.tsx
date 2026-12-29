@@ -13,7 +13,13 @@ import { BULK_MAX_PACKS, bulkDiscountFor } from "@/game/restaurant/bulkBuying";
 import { BulkPresets } from "./BulkPresets";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { suppliesSoldToday } from "@/game/restaurant/supplyDay";
-import { marketNeeds, needLabel, needsFirst, type MarketNeed } from "@/game/restaurant/marketNeeds";
+import {
+  isUrgent,
+  marketNeeds,
+  needLabel,
+  needsFirst,
+  type MarketNeed,
+} from "@/game/restaurant/marketNeeds";
 import { Badge, KButton, Panel } from "./common/primitives";
 import { cn } from "@/lib/utils";
 import { InfoTip, StatChip } from "./common/InfoTip";
@@ -354,6 +360,7 @@ export function MarketSupplies({
               data-supply={item.id}
               data-needed={needs[item.id]?.when}
               ring={item.id === focusItem?.id ? "focus" : needs[item.id] ? "need" : null}
+              urgent={isUrgent(needs[item.id])}
               title={item.name}
               art={
                 <ShopItemArt icon={<SupplyIcon id={item.id} fallback={item.icon} />}>

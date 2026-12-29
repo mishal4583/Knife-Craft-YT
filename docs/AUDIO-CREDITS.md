@@ -137,6 +137,14 @@ Three recordings, all **Freesound CC0 uploads** (the site's own high-quality pre
 | `scooter-go` | scooters pass by slow and medium speed.flac | kyles | https://freesound.org/people/kyles/sounds/450702/ |
 | `siren-hello` | WaHi Siren Blast short.mp3 | chripei | https://freesound.org/people/chripei/sounds/393662/ |
 
+## The festival's kitchen timer (developer 2026-12-29)
+
+One recording, a **Freesound CC0 upload** (the site's own high-quality preview file); the page was read on 2026-12-29 for its public-domain-zero link and author. Cut by `scripts/make-feel-audio.py`.
+
+| Game file | Freesound sound | Author | Licence page |
+| --- | --- | --- | --- |
+| `timer-beep`, `timer-fast` | microwave beep.wav (a kitchen microwave's timer) | photogtony | https://freesound.org/people/photogtony/sounds/242006/ |
+
 ## Stings and effects of the cut feel (developer 2026-12-22)
 
 Fifteen files from **Freesound CC0 uploads** (the site's own high-quality preview files), each page read on 2026-12-22 for its public-domain-zero link and author; candidates that were CC BY, CC BY-NC or synthesised by code (Qvantor's packs, Assetsmith's generated swing) were left out, so every one is a real recording. `scripts/fetch-audio-sources.py` fetches them and `scripts/make-feel-audio.py` cuts, layers (the two wood knocks are one recording twice, the second a little higher; the two bell notes are two recordings in a row), levels and encodes them; the Fever loop is crossfaded at its seam. Played by `AudioManager` (`playWordSting`, `playPerfectTing`, `playGoldenJackpot`, `playSlash`, `playImpact`, `playPeek`, `startFeverLoop`, and the recorded rise under `playFeverStart`), all quiet, never over the knife's own sound. No sound is made in code (`audio-qa` Y1).

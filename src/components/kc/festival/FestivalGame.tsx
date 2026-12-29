@@ -45,6 +45,7 @@ import {
   openDishes,
   plateTaker,
   resultOf,
+  burnsSoon,
   slotPhase,
   slotProgress,
   addPowerCharge,
@@ -483,6 +484,7 @@ export function FestivalGame({
           );
         } else if (e.type === "delivered") AudioManager.playSfx("sortPlace");
         else if (e.type === "ready") AudioManager.playSfx("sortTick");
+        else if (e.type === "warn") AudioManager.playSfx(e.last ? "festTimerFast" : "festTimer");
         else if (e.type === "burnt") AudioManager.playSfx("sortWrong");
         else if (e.type === "placed") AudioManager.playSfx("sortPick");
         else if (e.type === "cooking")
@@ -771,6 +773,7 @@ export function FestivalGame({
     const slot = view.cookers[cooker]?.[i] ?? null;
     const phaseNow = slot ? slotPhase(def, slot) : null;
     const progress = slot ? slotProgress(def, slot) : 0;
+    const last = !!slot && burnsSoon(def, slot);
     const machine = cooker === "drink" ? def.perSlot![i]! : null;
     const name = machine
       ? `${FOOD_NAMES[machine]} machine`
@@ -801,8 +804,13 @@ export function FestivalGame({
         {slot && phaseNow === "ready" ? (
           <img src={festivalUrl(UI_ART.ready)} alt="" className="fest-badge fest-badge-ready" />
         ) : null}
+        {last ? <span aria-hidden="true" className="fest-alarm" data-testid="fest-alarm" /> : null}
         {slot && phaseNow === "over" ? (
-          <img src={festivalUrl(UI_ART.warning)} alt="" className="fest-badge fest-badge-over" />
+          <img
+            src={festivalUrl(UI_ART.warning)}
+            alt=""
+            className={`fest-badge fest-badge-over${last ? " fest-badge-last" : ""}`}
+          />
         ) : null}
         {slot && phaseNow === "burnt" ? (
           <>

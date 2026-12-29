@@ -19,7 +19,7 @@ import numpy as np
 from PIL import Image
 from scipy import ndimage
 
-from cook_art import whole_plate
+from cook_art import on_grid, whole_plate
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SRC = os.environ.get("DS_SRC", os.path.join(ROOT, "Dish Sheets Assets"))
@@ -48,6 +48,8 @@ for k, sh in enumerate(sheets):
         continue
     im = Image.open(path).convert("RGBA")
     cols, rows = sh["cols"], sh["rows"]
+    if sh["sheet"].startswith("plates-"):
+        im = on_grid(im, cols, rows, len(sh["dishes"]))
     if im.size != (cols * CELL, rows * CELL):
         problems.append(f"{sh['sheet']}: size {im.size}, expected {(cols * CELL, rows * CELL)}")
     rgba = np.asarray(im).copy()

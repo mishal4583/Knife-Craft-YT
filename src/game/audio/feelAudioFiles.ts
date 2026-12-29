@@ -37,6 +37,8 @@ export const FEEL_AUDIO_FILES = {
   "car-go": { file: "audio/car-go.mp3", seconds: 1.3 },
   "scooter-go": { file: "audio/scooter-go.mp3", seconds: 1.1 },
   "siren-hello": { file: "audio/siren-hello.mp3", seconds: 1.1 },
+  "timer-beep": { file: "audio/timer-beep.mp3", seconds: 0.33 },
+  "timer-fast": { file: "audio/timer-fast.mp3", seconds: 0.44 },
   "peek-out": { file: "audio/peek-out.mp3", seconds: 0.3 },
   "fever-loop": { file: "audio/fever-loop.mp3", seconds: 4.4, loop: true },
 } as const;
