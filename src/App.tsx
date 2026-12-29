@@ -274,6 +274,7 @@ import {
   withRushCleared,
 } from "@/game/restaurant/dinnerRush";
 import { diningRoomUrl, warmDiningRoom } from "@/components/kc/game/diningRoomArt";
+import { giftCardPictures } from "@/components/kc/ads/giftCardArt";
 import { commonPictures, sectionPictures, warmPictures, whenIdle } from "@/game/preloadArt";
 import { SECOND_FLOOR_FROM_LEVEL } from "@/game/config/earlyLevels";
 import {
@@ -970,6 +971,10 @@ export function App() {
     if (!warmReady) return;
     const offs: (() => void)[] = [];
     const timers: number[] = [];
+    // (the daily gift opens by itself on the first quiet Kitchen: its card's pictures come first; both cards together are about 100 KB)
+    const gifted = saveRef.current;
+    if (gifted && dailyGiftDue(gifted, restaurantLevelOf(gifted.levelProgress), new Date()) > 0)
+      warmPictures([...giftCardPictures("gift"), ...giftCardPictures("added")], "auto");
     // (a new player's warming starts 15 s later: the Market and the map are needed only after Level 1; load audit 2026-12-17)
     const later = (fn: () => void, fallbackMs?: number) => {
       if (!warmNewPlayer) offs.push(whenIdle(fn, fallbackMs));

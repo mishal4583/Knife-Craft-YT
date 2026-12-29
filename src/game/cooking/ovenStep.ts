@@ -42,16 +42,57 @@ export const BAGUETTE_TRAY_RECIPES: readonly string[] = [
   "camp-baguette-crostini-prep",
 ];
 
-/** The slices on the tray (public/cook/slice-<name>.webp): of the bread that was cut, and for garlic bread with the garlic butter on, as it is really baked. */
-export type OvenBread = "bread" | "baguette" | "garlic";
+/**
+ * BEFORE THE OVEN (RULE CHANGE, developer 2026-12-29: "fix the bread logic ... check the proper recipe and preparation and fix all the bread dishes"). The loaf comes from
+ * the baker ready baked; it is sliced, and its slices go into the oven a second time. What the real recipe puts on them first is done here, by the player, on the tray on the
+ * kitchen counter (never inside the hot oven, as it was):
+ *  - garlic bread: the garlic is mashed into soft butter, the butter is spread, then it bakes;
+ *  - crostini (baguette rounds): olive oil first, so that they turn crisp; with cheddar, the cheese goes on too and melts;
+ *  - bruschetta and toast: nothing. They are toasted plain; garlic, topping and oil come on the warm toast (cookRecipes.ts).
+ */
+export type TrayStep = "mash" | "spread" | "oil" | "cheddar";
+const BEFORE_BAKING: Readonly<Record<string, readonly TrayStep[]>> = {
+  "camp-garlic-bread": ["mash", "spread"],
+  "camp-baguette-rounds": ["oil"],
+  "camp-baguette-crostini-prep": ["oil"],
+  "camp-baguette-cheddar-rounds": ["oil", "cheddar"],
+};
+const NOTHING: readonly TrayStep[] = [];
+export const beforeBaking = (recipeId: string): readonly TrayStep[] =>
+  BEFORE_BAKING[recipeId] ?? NOTHING;
+/** What was cut for the dish and is baked on the bread, so it is not put on again at the stove. */
+export const bakedOn = (recipeId: string): readonly string[] =>
+  beforeBaking(recipeId).flatMap((s) => (s === "mash" ? ["garlic"] : s === "cheddar" ? [s] : []));
+
+export const TRAY_TEXT: Readonly<Record<TrayStep, string>> = {
+  mash: "Mash the garlic into the butter",
+  spread: "Spread the garlic butter",
+  oil: "Olive oil on the slices",
+  cheddar: "Lay the cheddar on",
+};
+
+/** The slices on the tray (public/cook/slice-<name>.webp): of the bread that was cut, with the garlic butter or the cheddar on when they are baked with it. */
+export type OvenBread = "bread" | "baguette" | "garlic" | "cheddar";
 export const ovenBreadOf = (recipeId: string): OvenBread =>
-  buttersFirst(recipeId)
+  beforeBaking(recipeId).includes("spread")
     ? "garlic"
-    : BAGUETTE_TRAY_RECIPES.includes(recipeId)
-      ? "baguette"
-      : "bread";
-/** Garlic bread is buttered before it is baked: the player spreads the garlic butter on the slices in the oven's mouth. */
-export const buttersFirst = (recipeId: string): boolean => recipeId === "camp-garlic-bread";
+    : beforeBaking(recipeId).includes("cheddar")
+      ? "cheddar"
+      : BAGUETTE_TRAY_RECIPES.includes(recipeId)
+        ? "baguette"
+        : "bread";
+/** The same slices before anything was put on them. */
+export const plainBread = (bread: OvenBread): OvenBread =>
+  bread === "garlic" ? "bread" : bread === "cheddar" ? "baguette" : bread;
+/** What the player waits for at the oven. */
+export const BAKE_TEXT: Readonly<Record<OvenBread, string>> = {
+  bread: "Toast until golden",
+  baguette: "Toast until golden",
+  garlic: "Bake again until golden",
+  cheddar: "Bake until the cheddar melts",
+};
+/** One step on the tray (the garlic going in, the oil running over the slices) before the next button answers. */
+export const TRAY_MS = 1100;
 
 /** How many slices are baked and laid on the plate: as many as the served dish's painting shows (public/dishes/). */
 const SLICES: Readonly<Record<string, number>> = {

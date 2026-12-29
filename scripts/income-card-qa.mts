@@ -154,5 +154,49 @@ assert(
 const fonts = [...css.matchAll(/font-size:\s*([\d.]+)px/g)].map((m) => Number(m[1]));
 assert(Math.min(...fonts) >= 12.5, "C7 no text under 12.5 px", Math.min(...fonts));
 
+console.log("D. the Daily Gift and the Added card are the mock-ups of 2026-12-29 (GiftCard.tsx)");
+const gift = read("src/components/kc/ads/GiftCard.tsx");
+const giftCss = read("src/components/kc/ads/giftCard.css");
+const giftArt = read("src/components/kc/ads/giftCardArt.ts");
+assert(
+  /giftLook = state\.kind === "daily_gift" && !done/.test(sheet) &&
+    /dressed = giftLook \|\| done/.test(sheet) &&
+    /title: "Daily Gift"/.test(sheet),
+  "D1 the daily gift and every Added card wear the new dress; the other offers keep the income card",
+);
+const pieces = [...new Set([...giftArt.matchAll(/"([a-z-]+)"/g)].map((m) => m[1]!))].filter(
+  (n) => n !== "rays",
+);
+const noPiece = pieces.filter((n) => !fs.existsSync(`public/toon/gift-${n}.webp`));
+assert(pieces.length === 13 && noPiece.length === 0, "D2 all 13 painted pieces exist", noPiece);
+const drawn = [...gift.matchAll(/name="([a-z-]+)"/g)].map((m) => m[1]!);
+assert(
+  drawn.length > 8 && drawn.every((n) => pieces.includes(n)),
+  "D3 every piece the cards draw is on the list that is fetched ahead (nothing pops in)",
+  drawn.filter((n) => !pieces.includes(n)),
+);
+assert(
+  !/\p{Extended_Pictographic}/u.test(gift.replace(/\/\*[\s\S]*?\*\//g, "")),
+  "D4 no emoji on the two cards: the flame, the coins and the present are painted",
+);
+const giftClasses = [
+  ...giftCss.replace(/\/\*[\s\S]*?\*\//g, "").matchAll(/(?:^|[}\n,])\s*\.([a-zA-Z_][\w-]*)/g),
+].map((m) => m[1]!);
+assert(
+  giftClasses.length > 40 &&
+    giftClasses.every((c) => c.startsWith("gf-") || c === "kc-reduced-motion"),
+  "D5 every rule starts at a `gf-` class (css-scope-qa)",
+  giftClasses.filter((c) => !c.startsWith("gf-")),
+);
+assert(
+  /\.gf-x\s*\{[^}]*width:\s*5[6-9]px[^}]*height:\s*5[6-9]px/.test(giftCss) &&
+    /\.gf-card \.ab-btn\s*\{[^}]*min-height:\s*5[6-9]px/.test(giftCss) &&
+    /kc-reduced-motion \.gf-in/.test(giftCss) &&
+    /prefers-reduced-motion: reduce/.test(giftCss),
+  "D6 big buttons and close button; nothing moves under Reduced motion",
+);
+const giftFonts = [...giftCss.matchAll(/font-size:\s*([\d.]+)px/g)].map((m) => Number(m[1]));
+assert(Math.min(...giftFonts) >= 12.5, "D7 no text under 12.5 px", Math.min(...giftFonts));
+
 console.log(failures ? `\n${failures} FAILED` : "\nALL PASS");
 process.exit(failures ? 1 : 0);

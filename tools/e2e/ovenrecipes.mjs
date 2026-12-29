@@ -30,10 +30,18 @@ const DISHES = {
   "family-antipasto-for-two": ["bread", 2, "toast"],
   "avocado-baguette-toast": ["baguette", 3, "toast"],
   "baguette-rounds": ["baguette", 4, "toast"],
-  "baguette-cheddar-rounds": ["baguette", 3, "toast"],
+  "baguette-cheddar-rounds": ["cheddar", 3, "cheddar toast"],
   "baguette-crostini-prep": ["baguette", 3, "toast"],
   // (a cold board: its bread is not toasted)
   "peach-cheddar-board": [null, 4, "bread"],
+};
+const IN = "Into the oven now";
+const STEPS = {
+  ...Object.fromEntries(Object.keys(DISHES).map((d) => [d, []])),
+  "garlic-bread": ["Mash the garlic into the butter", "Spread the garlic butter", IN],
+  "baguette-rounds": ["Olive oil on the slices", IN],
+  "baguette-crostini-prep": ["Olive oil on the slices", IN],
+  "baguette-cheddar-rounds": ["Olive oil on the slices", "Lay the cheddar on", IN],
 };
 const ids = (process.env.KC_DISHES ?? "tomato-basil-toast,baguette-crostini-prep").split(",");
 const [w, h] = (process.env.KC_SIZE ?? "390x844").split("x").map(Number);
@@ -124,15 +132,28 @@ for (const id of ids) {
     continue;
   }
   if (bread) {
-    if (bread === "garlic")
-      await page.waitForSelector('[data-testid="oven-butter"]:not([disabled])', { timeout: 9000 });
+    // R6 (2026-12-29, as the real recipe does it): what goes on before the oven, step by step on the counter
+    const said = [];
+    for (let k = 0; k < STEPS[id].length; k++) {
+      await page.waitForSelector('[data-testid="oven-next"]:not([disabled])', { timeout: 9000 });
+      said.push(await page.$eval('[data-testid="oven-guide"]', (e) => e.innerText));
+      await shot(page, `bread-${id}-1-tray-${k}`);
+      await page.click('[data-testid="oven-next"]');
+      await sleep(520);
+      if (k < STEPS[id].length - 1) await shot(page, `bread-${id}-1-tray-${k}b`);
+    }
+    check(
+      `R6 ${id}: ${STEPS[id].length ? "dressed on the counter first" : "goes into the oven plain"}`,
+      STEPS[id].every((t, k) => said[k]?.includes(t)) &&
+        !(await page.$('[data-testid="oven-next"]')),
+      said,
+    );
     const seen = [];
     const t0 = Date.now();
     while (Date.now() - t0 < 14000 && !(await page.$('[data-testid="cook-step"]'))) {
       const o = await page.evaluate(() => {
         const el = document.querySelector('[data-testid="oven-step"]');
         if (!el) return null;
-        document.querySelector('[data-testid="oven-butter"]:not([disabled])')?.click();
         if (el.dataset.zone === "golden" && el.dataset.state === "baking")
           document.querySelector('[data-testid="oven-take"]')?.click();
         return {

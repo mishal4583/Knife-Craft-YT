@@ -606,6 +606,18 @@ html.kc-reduced-motion [data-bar-fill] {
     transform: translateY(-5px) scale(1.012);
   }
 }
+/* Firefox shivers in a slow plain scale: the same move in 3D (kitchenAmbient.css says why) */
+@supports (-moz-appearance: none) {
+  @keyframes kc-breathe {
+    0%,
+    100% {
+      transform: perspective(1000px) translateZ(0);
+    }
+    50% {
+      transform: translateY(-5px) perspective(1000px) translateZ(11.858px);
+    }
+  }
+}
 @keyframes kc-drift {
   0% {
     opacity: 0;

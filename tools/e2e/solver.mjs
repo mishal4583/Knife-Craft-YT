@@ -79,12 +79,21 @@ export async function cookTap(page) {
 }
 
 /** Garlic bread waits in the oven's mouth until its garlic butter is on (2026-12-29); any other bread, or none: nothing to do. */
-export const butterBread = (page) =>
-  page.evaluate(() => {
-    const b = document.querySelector('[data-testid="oven-butter"]');
-    if (b && !b.disabled) b.click();
-    return !!b;
-  });
+/** What goes on the slices before the oven (2026-12-29: on the counter, one button a step, then "Into the oven"). Taps the button there is until the tray is in. */
+export async function butterBread(page) {
+  let any = false;
+  for (let i = 0; i < 60; i++) {
+    const there = await page.evaluate(() => {
+      const b = document.querySelector('[data-testid="oven-next"]');
+      if (b && !b.disabled) b.click();
+      return !!b;
+    });
+    if (!there) break;
+    any = true;
+    await sleep(120);
+  }
+  return any;
+}
 
 /** Waits for the stove (it opens when the bread is out of the oven, or after the last cut) and cooks the dish through. False if it never opened. */
 export async function cookDish(page, { waitMs = 15000, maxMs = 60000 } = {}) {
@@ -203,7 +212,7 @@ export async function playToReport(
       return o ? { state: o.dataset.state, zone: o.dataset.zone } : null;
     });
     if (oven) {
-      if (oven.state === "butter") await butterBread(page);
+      if (oven.state === "tray") await butterBread(page);
       if (oven.state === "baking" && oven.zone === "golden") {
         log.push("oven");
         await page.evaluate(() =>

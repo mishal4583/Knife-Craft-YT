@@ -25,7 +25,11 @@ import {
   BAGUETTE_TRAY_RECIPES,
   OVEN_STEP_RECIPES,
   bakeStage,
-  buttersFirst,
+  bakedOn,
+  beforeBaking,
+  BAKE_TEXT,
+  TRAY_TEXT,
+  plainBread,
   donenessAt,
   donenessLabel,
   ovenStepFor,
@@ -34,6 +38,9 @@ import {
   sliceCount,
 } from "../src/game/cooking/ovenStep.ts";
 import { getCampaignRecipe } from "../src/game/recipes/campaignRecipes.ts";
+import { cookRecipe } from "../src/game/cooking/cookRecipes.ts";
+import { recipeSteps } from "../src/game/cooking/cookSteps.ts";
+import { boardName } from "../src/game/restaurant/levelChecklist.ts";
 import { getLevel } from "../src/game/levels/LevelManager.ts";
 
 const ROOT = path.resolve(import.meta.dirname, "..");
@@ -161,13 +168,16 @@ console.log("B. Scope");
   const parts = (id: string) => getCampaignRecipe(id)?.components.map((c) => c.ingredientId) ?? [];
   assert(
     bread.every((id) => parts(id).includes("bread") && !parts(id).includes("baguette")) &&
-      bread.every((id) => ovenBreadOf(id) === (buttersFirst(id) ? "garlic" : "bread")) &&
-      bread.filter(buttersFirst).join() === "camp-garlic-bread",
+      bread.every((id) => ovenBreadOf(id) === (id === "camp-garlic-bread" ? "garlic" : "bread")) &&
+      bread.every((id) => plainBread(ovenBreadOf(id)) === "bread"),
     "B3: the six bread dishes use bread, no baguette, and bake its slices (garlic bread with its garlic butter on)",
   );
   assert(
     BAGUETTE.every((id) => !!getCampaignRecipe(id) && parts(id).includes("baguette")) &&
-      BAGUETTE.every((id) => ovenBreadOf(id) === "baguette") &&
+      // RULE CHANGE (developer 2026-12-29, "check the proper recipe"): the cheddar crostini bake with their cheddar on, on the same slices
+      BAGUETTE.every((id) => plainBread(ovenBreadOf(id)) === "baguette") &&
+      BAGUETTE.filter((id) => ovenBreadOf(id) === "cheddar").join() ===
+        "camp-baguette-cheddar-rounds" &&
       BAGUETTE_TRAY_RECIPES.length === BAGUETTE.length &&
       BAGUETTE_TRAY_RECIPES.every((id) => ovenStepFor(id)),
     "B4: the four baguette dishes exist, use a baguette, and bake slices of a baguette",
@@ -183,6 +193,69 @@ console.log("B. Scope");
       !ovenStepFor("") &&
       all.every((id) => sliceCount(id) >= 1 && sliceCount(id) <= 4),
     "B6: other recipes (e.g. L17's batch partner) do not bake; a baked dish has one to four slices",
+  );
+}
+
+console.log("G. As the real recipe does it (developer 2026-12-29: 'fix the bread logic')");
+{
+  const steps = (id: string) => beforeBaking(id).join();
+  assert(
+    steps("camp-garlic-bread") === "mash,spread" &&
+      steps("camp-baguette-rounds") === "oil" &&
+      steps("camp-baguette-crostini-prep") === "oil" &&
+      steps("camp-baguette-cheddar-rounds") === "oil,cheddar",
+    "G1: garlic bread is buttered, crostini are oiled, the cheddar is laid on BEFORE the oven",
+  );
+  assert(
+    [
+      "camp-tomato-basil-toast",
+      "camp-mushroom-bruschetta",
+      "camp-bruschetta-for-the-house",
+      "camp-family-antipasto-for-two",
+      "camp-bruschetta-trio",
+      "camp-avocado-baguette-toast",
+    ].every((id) => steps(id) === ""),
+    "G2: bruschetta and toast go into the oven plain; everything comes on the warm toast",
+  );
+  assert(
+    OVEN_STEP_RECIPES.every((id) => {
+      const cut = getCampaignRecipe(id)!.components.map((c) => c.ingredientId as string);
+      const again = cookRecipe(id)!.steps.map((s) =>
+        s.kind === "basic" ? "" : (s.food as string),
+      );
+      return bakedOn(id).every((f) => cut.includes(f) && !again.includes(f));
+    }),
+    "G3: what is baked on the bread was cut for the dish and is not put on a second time",
+  );
+  const rubbed = ["camp-bruschetta-trio", "camp-bruschetta-for-the-house"].map((id) =>
+    recipeSteps(cookRecipe(id)!).map((s) => s.text),
+  );
+  assert(
+    rubbed.every(
+      (t) =>
+        /^Lay the toast/.test(t[0]!) &&
+        /garlic on the warm toast$/.test(t[1]!) &&
+        /tomato/.test(t[2]!),
+    ) && rubbed[0]![1] === "Rub the garlic on the warm toast",
+    "G4: a bruschetta is toast, then garlic while it is warm, then the tomato",
+    rubbed,
+  );
+  assert(
+    OVEN_STEP_RECIPES.every(
+      (id) => beforeBaking(id).length + recipeSteps(cookRecipe(id)!).length <= 9,
+    ),
+    "G5: at most eight things to do and the bell",
+  );
+  assert(
+    [...Object.values(TRAY_TEXT), ...Object.values(BAKE_TEXT)].every((t) => t.length <= 32) &&
+      ["oven-tray", "bowl-butter", "bowl-garlicbutter", "spoon-butter", "spoon-garlicbutter"]
+        .concat(["slice-cheddar", "tray-slice-cheddar"])
+        .every((f) => fs.existsSync(path.join(ROOT, `public/cook/${f}.webp`))),
+    "G6: every step is said in a few words and has its picture",
+  );
+  assert(
+    boardName("bread" as never) === "Baked loaf",
+    "G7: on the board it is called a baked loaf, so nobody waits for it to be baked first",
   );
 }
 
@@ -319,6 +392,7 @@ console.log("E. Nothing else moves");
   // Rule changed (developer 2026-11-29): reputation.ts (City Reputation) and playHype.ts (Dessert Run and the Van pay Hype) are new, pure and
   // moneyless; guarded by reputation-qa and festival-rewards-qa. No order, serve or pay code.
   // Rule changed (developer 2026-12-04, YouTube build): restaurantName.ts offers a list of names to pick from (Privacy 4.2: no typed name); display only, no order, serve, pay or ranking code; guarded by restaurant-name-qa P.
+  // Rule changed (developer 2026-12-29, "fix the bread logic"): levelChecklist.ts calls the loaf on the board a "Baked loaf"; words only, guarded by G7 above.
   // Rule changed (developer 2026-12-27): helperHire.ts is a new pure rule (when a hire button shows inside a game); no order, serve, pay or ranking code; guarded by helper-hire-qa.
   const flow = execSync(
     // Rule changed (developer 2026-11-06): marketPlan.ts gained the read-only todayPlanNeed, so Inventory's "low" follows the plan (iphone-fixes-qa L).
@@ -366,7 +440,7 @@ console.log("E. Nothing else moves");
     // 2026-12-26: restaurant/stockDays.ts and restaurant/supplyDay.ts (developer: "buy for at least 3 days ... in a single session": how many days one shopping trip is for and which
     // day supplies are sold; they read the save and move nothing, their own suite is stock-days-qa) join them.
     // 2026-12-28: restaurant/kalpaka.ts (the decorative Kalpaka tree: reads finished levels to light its lamps; no money, prize or save: kalpaka-qa B1) joins them.
-    "git diff ae4ad52 -- src/game/restaurant :!src/game/restaurant/kalpaka.ts :!src/game/restaurant/stockDays.ts :!src/game/restaurant/supplyDay.ts :!src/game/restaurant/openingHook.ts :!src/game/restaurant/dareOutlook.ts :!src/game/restaurant/comebackPreview.ts :!src/game/restaurant/customerStories.ts :!src/game/progression/miniGameMastery.ts :!src/game/restaurant/requiredUpgrades.ts :!src/game/restaurant/diningSeats.ts :!src/game/restaurant/restaurantName.ts :!src/game/restaurant/helperHire.ts :!src/game/restaurant/dailySupplies.ts :!src/game/restaurant/restaurantMigration.ts :!src/game/restaurant/paigeTasks.ts :!src/game/restaurant/reputation.ts :!src/game/restaurant/playHype.ts :!src/game/progression/skillBadges.ts :!src/game/progression/badgeCards.ts :!src/game/restaurant/regularGuest.ts :!src/game/restaurant/vanWishes.ts :!src/game/restaurant/branchLook.ts :!src/game/restaurant/dinnerRush.ts :!src/game/restaurant/mapDishes.ts :!src/game/restaurant/floorPurchaseText.ts :!src/game/restaurant/purchaseParts.ts :!src/game/restaurant/fridgeUpgradeNeed.ts :!src/game/restaurant/healthInspector.ts :!src/game/restaurant/deliveries.ts :!src/game/restaurant/serviceCover.ts :!src/game/restaurant/floorAdvice.ts :!src/game/restaurant/afterServe.ts :!src/game/restaurant/levelTeasers.ts :!src/game/restaurant/cityRanking.ts :!src/game/restaurant/reputationBar.ts :!src/game/restaurant/requiredTools.ts :!src/game/restaurant/restaurantGuide.ts :!src/game/restaurant/milestoneChests.ts :!src/game/restaurant/sinkQueue.ts :!src/game/restaurant/guestWalk.ts :!src/game/restaurant/celebrations.ts :!src/game/restaurant/floorGuide.ts :!src/game/restaurant/fridgeCheck.ts :!src/game/restaurant/serviceHire.ts :!src/game/restaurant/serviceFloor.ts :!src/game/restaurant/dishService.ts :!src/game/restaurant/marketPlan.ts :!src/game/restaurant/levelPayPreview.ts :!src/game/restaurant/restaurantProgression.ts :!src/game/restaurant/firstLevels.ts :!src/game/restaurant/menuGuests.ts :!src/game/restaurant/miniGamePraise.ts :!src/game/restaurant/preServiceCheck.ts :!src/game/restaurant/restaurantNews.ts :!src/game/restaurant/secondFloor.ts :!src/game/restaurant/floorGoal.ts :!src/game/restaurant/floorFlood.ts :!src/game/restaurant/goldenGuest.ts :!src/game/restaurant/floorLife.ts :!src/game/restaurant/cleanliness.ts :!src/game/restaurant/grandmasFridge.ts :!src/game/restaurant/kitchenTools.ts :!src/game/restaurant/restaurantInvestments.ts :!src/game/restaurant/staffRequirements.ts :!src/game/restaurant/restaurantGuide.ts :!src/game/restaurant/prepCookAuto.ts :!src/game/restaurant/marketNeeds.ts :!src/game/restaurant/nextService.ts :!src/game/restaurant/servicesToGo.ts :!src/game/restaurant/restaurantAttention.ts :!src/game/restaurant/serviceFlow.ts :!src/game/restaurant/orderPool.ts :!src/game/restaurant/dishHeat.ts :!src/game/restaurant/restaurantDay.ts :!src/game/restaurant/tableCash.ts :!src/game/restaurant/floorFill.ts :!src/game/restaurant/journey.ts :!src/game/restaurant/guestDemand.ts :!src/game/restaurant/serviceQuality.ts :!src/game/restaurant/guestReport.ts :!src/game/restaurant/diningHire.ts :!src/game/restaurant/fridgeUsage.ts :!src/game/restaurant/closingChores.ts :!src/game/restaurant/staffLife.ts :!src/game/restaurant/firstRunGuide.ts :!src/game/restaurant/attentionBadges.ts :!src/game/progression/achievements.ts src/game/progression src/game/recipes/dishKind.ts :!src/game/progression/milestoneRewards.ts :!src/game/restaurant/assistant.ts :!src/game/restaurant/dishDirt.ts :!src/game/restaurant/kitchenDirt.ts :!src/game/restaurant/guestLife.ts :!src/game/restaurant/peopleLooks.ts :!src/game/restaurant/serviceReport.ts :!src/game/restaurant/serviceSupplies.ts :!src/game/restaurant/serviceTickets.ts :!src/game/restaurant/campaignStock.ts :!src/game/restaurant/prepBatch.ts :!src/game/restaurant/levelGoals.ts :!src/game/restaurant/chefRecord.ts :!src/game/restaurant/rivalChefs.ts :!src/game/restaurant/skillChallenges.ts :!src/game/progression/chefTitles.ts :!src/game/restaurant/ambientDiners.ts :!src/game/restaurant/staffLifeWide.ts :!src/game/restaurant/cleaningDirt.ts :!src/game/restaurant/quickRestock.ts :!src/game/restaurant/cityLeague.ts :!src/game/restaurant/restaurantPrestige.ts :!src/game/restaurant/runClock.ts :!src/game/restaurant/shiftRecognition.ts :!src/game/progression/restaurantProgress.ts",
+    "git diff ae4ad52 -- src/game/restaurant :!src/game/restaurant/kalpaka.ts :!src/game/restaurant/stockDays.ts :!src/game/restaurant/supplyDay.ts :!src/game/restaurant/openingHook.ts :!src/game/restaurant/dareOutlook.ts :!src/game/restaurant/comebackPreview.ts :!src/game/restaurant/customerStories.ts :!src/game/progression/miniGameMastery.ts :!src/game/restaurant/requiredUpgrades.ts :!src/game/restaurant/diningSeats.ts :!src/game/restaurant/restaurantName.ts :!src/game/restaurant/helperHire.ts :!src/game/restaurant/levelChecklist.ts :!src/game/restaurant/dailySupplies.ts :!src/game/restaurant/restaurantMigration.ts :!src/game/restaurant/paigeTasks.ts :!src/game/restaurant/reputation.ts :!src/game/restaurant/playHype.ts :!src/game/progression/skillBadges.ts :!src/game/progression/badgeCards.ts :!src/game/restaurant/regularGuest.ts :!src/game/restaurant/vanWishes.ts :!src/game/restaurant/branchLook.ts :!src/game/restaurant/dinnerRush.ts :!src/game/restaurant/mapDishes.ts :!src/game/restaurant/floorPurchaseText.ts :!src/game/restaurant/purchaseParts.ts :!src/game/restaurant/fridgeUpgradeNeed.ts :!src/game/restaurant/healthInspector.ts :!src/game/restaurant/deliveries.ts :!src/game/restaurant/serviceCover.ts :!src/game/restaurant/floorAdvice.ts :!src/game/restaurant/afterServe.ts :!src/game/restaurant/levelTeasers.ts :!src/game/restaurant/cityRanking.ts :!src/game/restaurant/reputationBar.ts :!src/game/restaurant/requiredTools.ts :!src/game/restaurant/restaurantGuide.ts :!src/game/restaurant/milestoneChests.ts :!src/game/restaurant/sinkQueue.ts :!src/game/restaurant/guestWalk.ts :!src/game/restaurant/celebrations.ts :!src/game/restaurant/floorGuide.ts :!src/game/restaurant/fridgeCheck.ts :!src/game/restaurant/serviceHire.ts :!src/game/restaurant/serviceFloor.ts :!src/game/restaurant/dishService.ts :!src/game/restaurant/marketPlan.ts :!src/game/restaurant/levelPayPreview.ts :!src/game/restaurant/restaurantProgression.ts :!src/game/restaurant/firstLevels.ts :!src/game/restaurant/menuGuests.ts :!src/game/restaurant/miniGamePraise.ts :!src/game/restaurant/preServiceCheck.ts :!src/game/restaurant/restaurantNews.ts :!src/game/restaurant/secondFloor.ts :!src/game/restaurant/floorGoal.ts :!src/game/restaurant/floorFlood.ts :!src/game/restaurant/goldenGuest.ts :!src/game/restaurant/floorLife.ts :!src/game/restaurant/cleanliness.ts :!src/game/restaurant/grandmasFridge.ts :!src/game/restaurant/kitchenTools.ts :!src/game/restaurant/restaurantInvestments.ts :!src/game/restaurant/staffRequirements.ts :!src/game/restaurant/restaurantGuide.ts :!src/game/restaurant/prepCookAuto.ts :!src/game/restaurant/marketNeeds.ts :!src/game/restaurant/nextService.ts :!src/game/restaurant/servicesToGo.ts :!src/game/restaurant/restaurantAttention.ts :!src/game/restaurant/serviceFlow.ts :!src/game/restaurant/orderPool.ts :!src/game/restaurant/dishHeat.ts :!src/game/restaurant/restaurantDay.ts :!src/game/restaurant/tableCash.ts :!src/game/restaurant/floorFill.ts :!src/game/restaurant/journey.ts :!src/game/restaurant/guestDemand.ts :!src/game/restaurant/serviceQuality.ts :!src/game/restaurant/guestReport.ts :!src/game/restaurant/diningHire.ts :!src/game/restaurant/fridgeUsage.ts :!src/game/restaurant/closingChores.ts :!src/game/restaurant/staffLife.ts :!src/game/restaurant/firstRunGuide.ts :!src/game/restaurant/attentionBadges.ts :!src/game/progression/achievements.ts src/game/progression src/game/recipes/dishKind.ts :!src/game/progression/milestoneRewards.ts :!src/game/restaurant/assistant.ts :!src/game/restaurant/dishDirt.ts :!src/game/restaurant/kitchenDirt.ts :!src/game/restaurant/guestLife.ts :!src/game/restaurant/peopleLooks.ts :!src/game/restaurant/serviceReport.ts :!src/game/restaurant/serviceSupplies.ts :!src/game/restaurant/serviceTickets.ts :!src/game/restaurant/campaignStock.ts :!src/game/restaurant/prepBatch.ts :!src/game/restaurant/levelGoals.ts :!src/game/restaurant/chefRecord.ts :!src/game/restaurant/rivalChefs.ts :!src/game/restaurant/skillChallenges.ts :!src/game/progression/chefTitles.ts :!src/game/restaurant/ambientDiners.ts :!src/game/restaurant/staffLifeWide.ts :!src/game/restaurant/cleaningDirt.ts :!src/game/restaurant/quickRestock.ts :!src/game/restaurant/cityLeague.ts :!src/game/restaurant/restaurantPrestige.ts :!src/game/restaurant/runClock.ts :!src/game/restaurant/shiftRecognition.ts :!src/game/progression/restaurantProgress.ts",
     { cwd: ROOT, encoding: "utf8" },
   );
   // App.tsx: only the walk-in offer's label (no pay / serve / save words) and, since phase 4,
@@ -457,14 +531,17 @@ console.log("F. The painted oven (developer 2026-12-29)");
     "F1: no film is bundled and none is played; nothing is tinted by code",
   );
   assert(
-    ["bread", "baguette", "garlic"].every((b) => size(`slice-${b}`) < 340_000) &&
+    ["bread", "baguette", "garlic", "cheddar"].every((b) => size(`slice-${b}`) < 340_000) &&
       ["wide", "tall"].every((w) => size(`room-oven-${w}`) < 140_000),
-    "F2: the slices of the three breads and the upright and wide oven are there, together lighter than the film",
+    "F2: the slices of the breads and the upright and wide oven are there, together lighter than the film",
   );
   assert(
     /im\.decode\(\)/.test(view) &&
-      /\{artIn \?/.test(view) &&
-      /if \(!artIn\) return;/.test(view) &&
+      // RULE CHANGE (developer 2026-12-29): bread that is dressed first stands on the counter until its tray goes in; the bake waits for both.
+      /\{artIn && onTray \?/.test(view) &&
+      /\{inOven \?/.test(view) &&
+      /const inOven = artIn && state !== "tray";/.test(view) &&
+      /if \(!inOven\) return;/.test(view) &&
       /warmOvenArt\(/.test(code("src/components/kc/game/Preparation.tsx")),
     "F3: the oven and its slices are fetched while the player cuts, shown together, and the bake waits for them",
   );

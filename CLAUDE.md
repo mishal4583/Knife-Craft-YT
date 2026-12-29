@@ -352,6 +352,7 @@ Release zip: the CONTENTS of `dist/` →
 - **Clips (RULE CHANGE, developer 2026-12-29, "generating images instead of video and animating images"):** the game has NO bundled video any more. The oven is a painted room with the player's own
   slices browning in four painted stages (`OvenStep.tsx`). A tap can't skip the plating in its first 1.2 s.
 - **Bread (developer 2026-12-29):** one shape a bread from the board to the served plate (country loaf or baguette), and a dish says "toast" only when the player toasted it (`cook-line-qa` K9-K11).
+  **Order (RULE CHANGE, developer 2026-12-29):** the loaf comes ready baked; slice, dress on the counter's tray if the real recipe does (garlic butter, crostini oil, cheddar), then the oven; garlic goes on a bruschetta's warm toast before the topping (`ovenStep.ts` `beforeBaking`, `oven-step-qa` G).
 - **Everything appears together (developer 2026-12-29):** no room, board or backdrop shows its things before its own picture: `common/sceneCurtain.ts` watches the whole page by itself. A screen
   that draws its room on a canvas, or adds its backdrop once loaded, calls `curtainFor(...)`; one with its own waiting picture carries `data-own-wait`. A new screen or game is added to `tools/e2e/scenefirst.mjs`.
 - **Coaching** (`src/game/coaching.ts`): only on the first play of a level

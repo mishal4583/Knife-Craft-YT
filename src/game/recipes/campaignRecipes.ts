@@ -351,7 +351,7 @@ const SOURCE_CAMPAIGN_RECIPES: RecipeDefinition[] = [
     ],
     destinations: [PLATE],
     batchable: false,
-    chefInstruction: "Slice the bread, then smash the garlic to rub over it.",
+    chefInstruction: "Slice the baked loaf, then smash the garlic for the butter.",
     customerDialogue: "Garlic bread, the way the house makes it.",
     basePayment: 115,
     unlockLevel: 11,

@@ -16,6 +16,20 @@
     transform: scale(1.045);
   }
 }
+/*
+ * FIREFOX (developer 2026-12-29, "shivering a little in mozilla firefox"): it puts everything drawn under a plain `scale()` on whole pixels, each piece at its own moment, so a zoom this slow
+ * jumps by up to 0.8 px. Bringing the stage nearer in 3D is the same zoom (1000 / (1000 - 43.062) = 1.045) and is never put on whole pixels. `tools/e2e/firefoxzoom.mjs` measures it.
+ */
+@supports (-moz-appearance: none) {
+  @keyframes ka-push {
+    from {
+      transform: perspective(1000px) translateZ(0);
+    }
+    to {
+      transform: perspective(1000px) translateZ(43.062px);
+    }
+  }
+}
 
 .kitchen-ambient {
   position: absolute;

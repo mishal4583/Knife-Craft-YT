@@ -320,6 +320,24 @@ console.log("D. The wiring");
       /@media \(prefers-reduced-motion: reduce\)/.test(css),
     "D4: Settings -> Reduced motion and the system's setting hide the layer and stop the push-in",
   );
+  // Firefox puts what a plain scale() draws on whole pixels, so a slow zoom shivers (developer 2026-12-29); tools/e2e/firefoxzoom.mjs measures it
+  const slow: [string, string][] = [
+    ["src/components/kc/kitchenAmbient.css", "ka-push"],
+    ["src/components/kc/poster/poster.css", "kc-poster-pan"],
+    ["src/styles.css", "kc-breathe"],
+  ];
+  const shivers = slow.filter(([file, name]) => {
+    const own = read(file)
+      .split("@supports (-moz-appearance: none) {")
+      .slice(1)
+      .find((b) => b.trimStart().startsWith(`@keyframes ${name} {`));
+    return !own || !/perspective\(1000px\) translateZ\(\d/.test(own.slice(0, 400));
+  });
+  assert(
+    shivers.length === 0,
+    "D6: in Firefox the slow zooms (kitchen, poster picture, floating cash) come nearer in 3D, never a plain scale",
+    shivers,
+  );
   const layer = read("src/components/kc/KitchenAmbient.tsx");
   assert(
     /steamPlume\(p, pi\)/.test(layer) &&

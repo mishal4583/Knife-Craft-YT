@@ -162,7 +162,15 @@ const golden = await page.evaluate(
           const t = Number(o.dataset.stage);
           b?.click();
           b?.click();
-          return resolve({ t });
+          // (read in the page itself: the result line stays 1.1 s, and a screenshot of a wide window can take longer than that)
+          return window.setTimeout(() => {
+            const d = document.querySelector('[data-testid="oven-step"]');
+            resolve({
+              t,
+              state: d?.dataset.state ?? null,
+              result: d?.querySelector('[data-testid="oven-result"]')?.textContent ?? null,
+            });
+          }, 300);
         }
         if (performance.now() - t0 > 15000) return resolve(null);
         requestAnimationFrame(look);
@@ -170,10 +178,11 @@ const golden = await page.evaluate(
       look();
     }),
 );
+const shotFrom = Date.now();
 await shot(page, "ovenwide-2-golden");
+console.log(`(the screenshot took ${Date.now() - shotFrom} ms)`);
 check("2 while the bake is golden the golden painting is up", !!golden && golden.t === 2, golden);
-await sleep(300);
-const out = await oven();
+const out = golden;
 check(
   "4a a double tap in the golden window takes it out once: 'Golden and crisp!'",
   out?.state === "done" && out.result === "Golden and crisp!",

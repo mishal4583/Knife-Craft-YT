@@ -30,7 +30,7 @@ export const incomeArtUrl = (piece: IncomePiece): string =>
     : `${base()}icons/${FALLBACK[piece]}.webp`;
 
 /** A kind's own picture in the card's header (a small icon from public/icons; the welcome-back card uses the house). */
-export const KIND_ICON: Record<AdBonusKind | "done", string> = {
+export const KIND_ICON: Record<AdBonusKind, string> = {
   floating_cash: "money-flying",
   level_double: "trophy",
   shortfall: "cart",
@@ -41,7 +41,6 @@ export const KIND_ICON: Record<AdBonusKind | "done", string> = {
   golden: "crown",
   skip: "fast-forward",
   rush: "lightning",
-  done: "confetti-ball",
 };
 
 export const iconUrl = iconPicture;

@@ -30,7 +30,8 @@ import { DISH_ART_IDS } from "../src/game/dishArtFiles.ts";
 import { PANTRY_IDS, pantryOf } from "../src/game/cooking/dishPantry.ts";
 import { INGREDIENTS } from "../src/game/definitions.ts";
 import {
-  buttersFirst,
+  bakedOn,
+  plainBread,
   ovenBreadOf,
   ovenStepFor,
   sliceCount,
@@ -109,8 +110,8 @@ none(
       const cut = [...new Set(c.components.map((x) => x.ingredientId as string))].sort();
       const used = cookRecipe(c.id)!
         .steps.flatMap((s) => (s.kind === "basic" ? [] : [plain(s.food)]))
-        // RULE CHANGE (developer 2026-12-29, "is this dish actually like this in the real world"): garlic bread's garlic is in the butter it is baked with (OvenStep.tsx)
-        .concat(buttersFirst(c.id) ? ["garlic"] : [])
+        // RULE CHANGE (developer 2026-12-29, "check the proper recipe and preparation"): garlic bread's garlic is in its butter and the crostini's cheddar melts on them in the oven (ovenStep.ts)
+        .concat(bakedOn(c.id))
         .sort();
       return cut.join() !== used.join();
     },
@@ -589,7 +590,7 @@ none(
       breads.every(({ r, s }) =>
         ovenStepFor(r.id)
           ? s.look === `slice-${ovenBreadOf(r.id)}` &&
-            (ovenBreadOf(r.id) === "baguette") === (s.food === "baguette")
+            (plainBread(ovenBreadOf(r.id)) === "baguette") === (s.food === "baguette")
           : s.look === "slice-fresh" && s.food === "baguette",
       ),
   );
@@ -597,7 +598,7 @@ none(
     "K10 it is called toast only when the player has toasted it",
     breads.every(({ r, s }) =>
       ovenStepFor(r.id)
-        ? /^(Toast|Garlic bread)$/.test(s.name ?? "")
+        ? /^(Toast|Garlic bread|Cheddar toast)$/.test(s.name ?? "")
         : s.name === "Bread" &&
           /^Lay the bread on the plate/.test(guideOf(r, startCooking(r)).text),
     ),

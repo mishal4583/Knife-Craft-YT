@@ -51,7 +51,7 @@ const DISHES: Readonly<Record<string, Line>> = {
   "onion-two-ways": ["Caramelised onions and carrots", "pan: oil | salt sugar | butter"],
   "family-antipasto-for-two": ["Antipasto della casa", "plate: oil oregano"],
   // ───── French cuts
-  "baguette-rounds": ["Crostini", "plate: oil salt oregano"],
+  "baguette-rounds": ["Crostini", "plate: salt oregano"],
   "french-onion-base": ["French onion soup", "pot: butter | salt thyme | stock; plate: parmesan"],
   "potato-veloute-base": ["Potage Parmentier", "pot: butter | salt pepper | stock cream"],
   "rock-minced-garlic-herb": ["Pan con tomate topping", "plate: oil salt"],
@@ -78,7 +78,7 @@ const DISHES: Readonly<Record<string, Line>> = {
   "fennel-celery-julienne": ["Fennel and celery salad", "plate: oil salt parmesan"],
   "three-herb-garnish": ["Persillade", "plate: oil salt"],
   "baguette-cheddar-rounds": ["Cheddar and apple crostini", "plate: honey pepper"],
-  "baguette-crostini-prep": ["Tomato crostini", "plate: oil salt oregano"],
+  "baguette-crostini-prep": ["Tomato crostini", "plate: salt oregano"],
   // ───── Indian
   "potato-curry-base": ["Aloo curry", "pot: oil | spice salt | stock"],
   "onion-tomato-masala-base": ["Bhuna masala", "pot: oil | spice salt | stock"],

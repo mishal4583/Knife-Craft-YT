@@ -10,6 +10,10 @@ export function starText(stars: number): string {
   return "★".repeat(stars) + "☆".repeat(3 - stars);
 }
 
+/** On the board: the loaf is the baker's, ready baked (developer 2026-12-29: "the bread needs to be baked in the oven, right?"). The Market keeps its short name. */
+export const boardName = (id: IngredientId): string =>
+  id === "bread" ? "Baked loaf" : INGREDIENTS[id].name;
+
 export type ChecklistItem = { label: string; state: "done" | "now" | "todo" };
 
 /**
@@ -24,7 +28,7 @@ export function checklistFor(
 ): ChecklistItem[] {
   if (steps.length < 2) return [];
   return steps.map((s, i) => ({
-    label: `${INGREDIENTS[s.ingredientId].name} — ${TECHNIQUES[s.techniqueId].name.toLowerCase()}`,
+    label: `${boardName(s.ingredientId)} — ${TECHNIQUES[s.techniqueId].name.toLowerCase()}`,
     state: finished || i < activeIndex ? "done" : i === activeIndex ? "now" : "todo",
   }));
 }

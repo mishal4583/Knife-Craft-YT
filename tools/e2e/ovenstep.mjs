@@ -1,7 +1,7 @@
 // Transformation Phase C (2026-10-25) — the interactive oven, restaurant build, Level 5
 // (Garlic Bread), in a real browser. RULE CHANGE (developer 2026-12-29, bug document 1): no film any more; the oven is a painted room with the player's own slices, browning
 // through four paintings by the bake clock.
-//   O1 after the cut the oven appears with every picture in (no video): two slices for this dish, plain, and nothing bakes before the player has put the garlic butter on;
+//   O1 after the cut the oven appears with every picture in (no video): for garlic bread first the tray on the counter, two plain slices, and nothing bakes before the player has mashed the garlic into the butter, spread it and put the tray in;
 //      then the garlic bread bakes: pale, half, golden, with the meter's thin golden window.
 //   O2 it fits 320×568, 390×844 and 768×1024 (no sideways scroll, the button on screen, the slices whole on the tray and not under the panel).
 //   O3 a double tap in the golden window takes it out once: "Golden and crisp!", then the
@@ -89,7 +89,7 @@ const oven = () =>
       stage: Number(o.dataset.stage),
       bread: o.dataset.bread,
       room: (() => {
-        const im = o.querySelector('[data-testid="oven-room"]');
+        const im = o.querySelector('[data-testid="oven-room"], [data-testid="oven-tray"] img');
         return !!im && im.complete && im.naturalWidth > 0;
       })(),
       slices: o.querySelectorAll('[data-testid="oven-slice"]').length,
@@ -124,7 +124,7 @@ await startLevel5();
 const cut = await playToReport(page, { maxMs: 150000, until: untilOven });
 await page
   .waitForFunction(
-    () => document.querySelector('[data-testid="oven-step"]')?.dataset.state === "butter",
+    () => document.querySelector('[data-testid="oven-step"]')?.dataset.state === "tray",
     { timeout: 9000 },
   )
   .catch(() => null);
@@ -143,15 +143,15 @@ await page
   .catch(() => null);
 const baking = await oven();
 check(
-  "O1 after the cut: the painted oven with two plain slices, no video; it waits for the garlic butter, then the garlic bread bakes, with a thin golden window (about 8 % of the bar)",
+  "O1 after the cut: the tray on the counter with two plain slices, no video; it waits for the garlic butter, then in the oven the garlic bread bakes, with a thin golden window (about 8 % of the bar)",
   cut.stopped &&
-    first?.state === "butter" &&
+    first?.state === "tray" &&
     first.room &&
     first.slices === 2 &&
     first.bread === "garlic" &&
     !first.video &&
     !first.skip &&
-    still?.state === "butter" &&
+    still?.state === "tray" &&
     still.stage === 0 &&
     baking?.state === "baking" &&
     baking.window >= 6 &&
@@ -260,7 +260,7 @@ await startLevel5();
 await playToReport(page, { maxMs: 150000, until: untilOven });
 await page
   .waitForFunction(
-    () => document.querySelector('[data-testid="oven-step"]')?.dataset.state === "butter",
+    () => document.querySelector('[data-testid="oven-step"]')?.dataset.state === "tray",
     { timeout: 9000 },
   )
   .catch(() => null);
@@ -306,7 +306,7 @@ page.kcHold = null;
 for (const q of held) void q.continue();
 await page
   .waitForFunction(
-    () => document.querySelector('[data-testid="oven-step"]')?.dataset.state === "butter",
+    () => document.querySelector('[data-testid="oven-step"]')?.dataset.state === "tray",
     { timeout: 12000 },
   )
   .catch(() => null);
@@ -316,7 +316,7 @@ check(
   held.length > 0 &&
     bare?.state === "loading" &&
     bare.slices === 0 &&
-    come?.state === "butter" &&
+    come?.state === "tray" &&
     come.slices === 2,
   { held: held.length, bare, come },
 );

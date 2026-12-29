@@ -16,7 +16,7 @@ import {
   type WareId,
 } from "./cookLine";
 import { pantryOf } from "./dishPantry";
-import { ovenBreadOf } from "./ovenStep";
+import { bakedOn, ovenBreadOf } from "./ovenStep";
 
 export type CookMethod =
   "grill" | "pan" | "wok" | "pot" | "boil" | "fry" | "oven" | "toast" | "cold";
@@ -321,6 +321,8 @@ const freshSteps = (ids: readonly string[], look: Look): CookStep[] =>
     food: look(id),
   }));
 
+const warmFirst = (s: CookStep): number => (s.kind === "fresh" && s.warm ? 0 : 1);
+
 /**
  * THE CUT SHOWS IN THE PAN (2026-12-27): a food looks at the stove as the player has just cut it. Garlic that was minced is minced, not slices. For each food the cuts that have a
  * picture of their own, the first that the dish uses; any other cut shows the food's own picture. Looks only: names, times and rules stay the food's.
@@ -375,10 +377,17 @@ function build(id: string, name: string, cut: readonly string[]): CookRecipe {
     food: look(b),
     base: true,
     look: `slice-${baked ?? "fresh"}`,
-    name: baked === "garlic" ? "Garlic bread" : baked ? "Toast" : "Bread",
+    name:
+      baked === "garlic"
+        ? "Garlic bread"
+        : baked === "cheddar"
+          ? "Cheddar toast"
+          : baked
+            ? "Toast"
+            : "Bread",
   }));
-  // (garlic bread: its garlic is in the butter that was spread on before the baking)
-  const food = cut.filter((i) => !BREADS.has(i) && !(baked === "garlic" && i === "garlic"));
+  // (the garlic of garlic bread is in its butter, the cheddar of the crostini has melted on them: both were baked with the bread, ovenStep.ts)
+  const food = cut.filter((i) => !BREADS.has(i) && !(baked && bakedOn(id).includes(i)));
   // (a mango beside a pan-fried fillet is a salsa, not a stew)
   const isCool = (i: string) => FRESH.has(i) || (method === "pan" && i === "mango");
   const cool = food.filter(isCool);
@@ -519,7 +528,12 @@ function build(id: string, name: string, cut: readonly string[]): CookRecipe {
         ...(fried.length
           ? [...first("pan"), ...inOrder(fried, "pan", look), ...season("pan"), ...last("pan")]
           : []),
-        ...freshSteps([...(fried.length ? [] : hot), ...cool], look),
+        // (a bruschetta: the garlic goes on the toast while it is warm, under the tomato; RULE CHANGE, developer 2026-12-29: it lay on top of the tomato)
+        ...freshSteps([...(fried.length ? [] : hot), ...cool], look)
+          .map((s): CookStep =>
+            s.kind === "fresh" && s.food === "garlic" ? { ...s, warm: true } : s,
+          )
+          .sort((a, b) => warmFirst(a) - warmFirst(b)),
       ]);
     }
     case "cold":

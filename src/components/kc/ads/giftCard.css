@@ -1,0 +1,615 @@
+/* THE DAILY GIFT CARD AND THE ADDED CARD (GiftCard.tsx; developer 2026-12-29, after their two mock-ups). Every class is `gf-`: nothing here styles another screen. Looks only.
+   `--gf-over` is how far the picture stands over the card, `--gf-top` where the card's own words begin under the ribbon. */
+.gf-wrap {
+  --gf-over: 96px;
+  --gf-top: 106px;
+  --gf-hero: 214px;
+  --gf-ribbon-w: 324px;
+  --gf-ribbon-y: 37px;
+  position: relative;
+  width: 100%;
+  padding: var(--gf-over) 4px 6px;
+  text-align: center;
+  color: #4b230a;
+  opacity: 0;
+}
+/* all its pictures are here */
+.gf-in {
+  opacity: 1;
+  animation: gf-in 0.32s cubic-bezier(0.2, 1.1, 0.3, 1) both;
+}
+.gf-wrap[data-look="added"] {
+  --gf-over: 64px;
+  --gf-top: 76px;
+  --gf-hero: 196px;
+  --gf-ribbon-w: 300px;
+  --gf-ribbon-y: 8px;
+}
+@keyframes gf-in {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.94);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+/* the warm light behind the picture */
+.gf-wrap::before {
+  content: "";
+  position: absolute;
+  top: calc(var(--gf-over) - 165px);
+  left: 50%;
+  width: 380px;
+  max-width: 100%;
+  height: 310px;
+  transform: translateX(-50%);
+  background: radial-gradient(
+    closest-side,
+    rgb(255 226 130),
+    rgb(255 190 62 / 0.92) 38%,
+    rgb(240 140 20 / 0.42) 68%,
+    transparent
+  );
+  pointer-events: none;
+}
+.gf-rays {
+  position: absolute;
+  top: calc(var(--gf-over) - 150px);
+  left: 50%;
+  width: 300px;
+  max-width: none;
+  margin-left: -150px;
+  opacity: 0.6;
+  filter: sepia(1) saturate(4);
+  pointer-events: none;
+}
+.gf-card {
+  position: relative;
+  padding: var(--gf-top) 20px 20px;
+  border: 7px solid transparent;
+  border-radius: 30px;
+  background:
+    radial-gradient(110% 80% at 50% 30%, #fff3e0 0%, #fdecd0 60%, #fbe0b6 100%) padding-box,
+    linear-gradient(
+        100deg,
+        #ffe48a 0%,
+        #f2ae2c 22%,
+        #ffd866 45%,
+        #e2951a 68%,
+        #ffd661 86%,
+        #d5860f 100%
+      )
+      border-box;
+  box-shadow:
+    0 0 0 1.5px #8a4b0c,
+    0 5px 0 1px #a8630f,
+    0 20px 38px rgb(20 8 0 / 0.55),
+    inset 0 0 0 1.5px #a9670f,
+    inset 0 0 0 4px #fff8e6,
+    inset 0 0 0 5.5px #f1cf94;
+}
+.gf-hero {
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% - var(--gf-ribbon-y) - 3px);
+  z-index: 2;
+  width: var(--gf-hero);
+  max-width: none;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+.gf-ribbon {
+  position: absolute;
+  top: var(--gf-ribbon-y);
+  left: 50%;
+  z-index: 3;
+  width: var(--gf-ribbon-w);
+  max-width: 100%;
+  margin: 0;
+  aspect-ratio: 720 / 135;
+  transform: translateX(-50%);
+  filter: drop-shadow(0 4px 4px rgb(70 30 5 / 0.35));
+}
+.gf-ribbon-img {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.gf-title {
+  position: absolute;
+  inset: 4% 10% 14%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  font-family: var(--font-display);
+  font-size: 32px;
+  font-weight: 400;
+  line-height: 1;
+  white-space: nowrap;
+  color: #fff6e2;
+  text-shadow:
+    0 1px 0 #e8cfa4,
+    0 3px 2px #123f04,
+    0 0 3px #123f04;
+}
+.gf-twig {
+  flex: none;
+  width: 30px;
+  height: auto;
+}
+.gf-flip {
+  transform: scaleX(-1);
+}
+.gf-drape,
+.gf-leaf {
+  position: absolute;
+  z-index: 1;
+  left: -15px;
+  max-width: none;
+  pointer-events: none;
+}
+.gf-drape {
+  top: 48px;
+  width: 44px;
+}
+.gf-leaf {
+  top: 40px;
+  width: 28px;
+  filter: drop-shadow(0 2px 2px rgb(70 30 5 / 0.3));
+}
+.gf-drape.gf-flip,
+.gf-leaf.gf-flip {
+  right: -15px;
+  left: auto;
+}
+.gf-corner {
+  position: absolute;
+  width: 31px;
+  pointer-events: none;
+}
+.gf-wrap[data-look="added"] .gf-corner {
+  width: 25px;
+}
+.gf-bl {
+  bottom: 7px;
+  left: 7px;
+}
+.gf-br {
+  right: 7px;
+  bottom: 7px;
+  transform: scaleX(-1);
+}
+.gf-tl {
+  top: 7px;
+  left: 7px;
+  transform: scaleY(-1);
+}
+.gf-tr {
+  top: 7px;
+  right: 7px;
+  transform: scale(-1);
+}
+/* the round red close button: 58 px, so it is still 48 px after a small shrink */
+.gf-x {
+  position: absolute;
+  top: -34px;
+  right: -11px;
+  z-index: 5;
+  display: grid;
+  place-items: center;
+  width: 58px;
+  height: 58px;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  filter: drop-shadow(0 3px 4px rgb(30 10 0 / 0.45));
+}
+.gf-wrap[data-look="added"] .gf-x {
+  top: -20px;
+}
+.gf-x-img {
+  width: 48px;
+  height: 48px;
+}
+.gf-x:disabled {
+  opacity: 0.45;
+}
+/* the bits of light round the picture */
+.gf-bit {
+  position: absolute;
+  width: 11px;
+  height: 11px;
+  background: linear-gradient(135deg, #ffe873, #ffb01f);
+  box-shadow: 0 0 0 1px #e48a12;
+  transform: rotate(45deg) scale(var(--s, 1));
+  pointer-events: none;
+}
+.gf-wrap[data-look="gift"] .gf-bit {
+  width: 22px;
+  height: 24px;
+  background: #fff3b8;
+  box-shadow: none;
+  clip-path: polygon(50% 0, 58% 42%, 100% 50%, 58% 58%, 50% 100%, 42% 58%, 0 50%, 42% 42%);
+  transform: scale(var(--s, 1));
+}
+.gf-bit[data-bit="a"] {
+  top: 26px;
+  left: calc(50% - 81px);
+}
+.gf-bit[data-bit="b"] {
+  top: 54px;
+  left: calc(50% - 102px);
+}
+.gf-bit[data-bit="c"] {
+  --s: 0.8;
+  top: 34px;
+  right: calc(50% - 92px);
+}
+.gf-bit[data-bit="d"] {
+  --s: 0.8;
+  top: 60px;
+  right: calc(50% - 110px);
+}
+.gf-wrap[data-look="added"] .gf-bit[data-bit="a"] {
+  top: 10px;
+  left: calc(50% - 70px);
+}
+.gf-wrap[data-look="added"] .gf-bit[data-bit="b"] {
+  top: 36px;
+  left: calc(50% - 106px);
+}
+.gf-wrap[data-look="added"] .gf-bit[data-bit="c"] {
+  --s: 1;
+  top: 14px;
+  right: calc(50% - 73px);
+}
+.gf-wrap[data-look="added"] .gf-bit[data-bit="d"] {
+  --s: 0.9;
+  top: 33px;
+  right: calc(50% - 99px);
+}
+.gf-bit[data-bit="e"] {
+  --s: 0.55;
+  top: 50px;
+  right: calc(50% - 113px);
+}
+.gf-bit[data-bit="f"] {
+  --s: 0.8;
+  z-index: 1;
+  top: 140px;
+  left: 34px;
+}
+.gf-bit[data-bit="g"] {
+  --s: 0.65;
+  z-index: 1;
+  top: 134px;
+  right: 34px;
+}
+.gf-body {
+  position: relative;
+  z-index: 2;
+}
+/* the money */
+.gf-amount {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 54px;
+  margin: 0 8px;
+  padding: 4px 18px 5px 100px;
+  border-radius: 999px;
+  background: linear-gradient(#fff3bd 0%, #fbdd80 60%, #f3c14a 100%);
+  box-shadow:
+    0 0 0 1.5px #d9992b,
+    0 3px 5px rgb(130 75 10 / 0.3),
+    inset 0 2px 0 #fffbe6;
+  font-family: var(--font-display);
+  font-size: 34px;
+  line-height: 1;
+  white-space: nowrap;
+  color: #4b230a;
+}
+.gf-amount[data-long="1"] {
+  padding: 4px 12px 5px 92px;
+  font-size: 26px;
+}
+.gf-amount[data-long="2"] {
+  padding: 4px 10px 5px 88px;
+  font-size: 21px;
+}
+.gf-pile {
+  position: absolute;
+  bottom: -4px;
+  left: 6px;
+  width: 88px;
+  max-width: none;
+  filter: drop-shadow(0 2px 2px rgb(110 60 5 / 0.35));
+}
+.gf-wrap[data-look="added"] .gf-pile {
+  left: -4px;
+}
+.gf-line {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  margin: 9px 0 0;
+  font-family: var(--font-ui);
+  font-size: 15px;
+  font-style: italic;
+  font-weight: 800;
+  white-space: nowrap;
+  line-height: 1.2;
+  color: #7a4215;
+}
+.gf-line::before,
+.gf-line::after {
+  content: "";
+  width: 20px;
+  height: 2px;
+  border-radius: 2px;
+  background: #d9a85a;
+}
+/* the streak: three parts in one long cream pill */
+.gf-streak {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 66px;
+  margin: 11px -4px 0;
+  padding: 5px 12px;
+  border-radius: 34px;
+  background: linear-gradient(#fff8ea, #fdebcb);
+  box-shadow:
+    0 0 0 1.5px #ecc684,
+    0 3px 5px rgb(130 75 10 / 0.18);
+  font-family: var(--font-display);
+  font-size: 14px;
+  line-height: 1.12;
+  color: #4b230a;
+}
+.gf-streak > span {
+  flex: 1 1 0;
+  min-width: 0;
+}
+.gf-streak > span + span {
+  border-left: 1.5px solid #ecc684;
+}
+.gf-streak-name {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  text-align: left;
+}
+.gf-streak-name > span {
+  width: min-content;
+}
+.gf-flame {
+  flex: none;
+  width: 24px;
+  height: auto;
+}
+.gf-day {
+  padding: 2px 0;
+  font-size: 15px;
+  color: #bd1710;
+}
+.gf-day b {
+  position: relative;
+  display: block;
+  width: 68px;
+  height: 35px;
+  margin: 0 auto;
+  font-size: 24px;
+  font-weight: 400;
+  line-height: 25px;
+}
+.gf-wreath {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.gf-reward {
+  padding-left: 6px;
+  font-size: 13px;
+}
+.gf-reward b {
+  font-size: 16.5px;
+  font-weight: 400;
+}
+.gf-reward em {
+  font-style: normal;
+  color: #bd1710;
+}
+.gf-paid {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 34px;
+  margin: 12px 0 0;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: linear-gradient(#fff6e2, #fde9c2);
+  box-shadow:
+    0 0 0 1.5px #ecc684,
+    0 2px 4px rgb(130 75 10 / 0.18);
+  font-family: var(--font-display);
+  font-size: 14px;
+  line-height: 1.1;
+  color: #8f3f0a;
+}
+.gf-paid b {
+  font-size: 16px;
+  font-weight: 400;
+  white-space: nowrap;
+}
+.gf-paid .gf-flame {
+  width: 19px;
+}
+/* the sheet's own buttons in this card's dress */
+.gf-card .ab-buttons {
+  gap: 17px;
+  margin-top: 17px;
+}
+.gf-card .ab-btn {
+  min-height: 58px;
+  border: 0;
+  font-family: var(--font-display);
+  font-weight: 400;
+}
+.gf-card .ab-btn-green,
+.gf-card .ab-btn-gold {
+  margin: 0 auto;
+  box-shadow:
+    0 0 0 1px #14520a,
+    0 0 0 5px #f6bf3a,
+    0 0 0 6.5px #94540d,
+    0 8px 9px 3px rgb(90 45 5 / 0.35),
+    inset 0 2px 0 rgb(255 255 255 / 0.5),
+    inset 0 -5px 6px rgb(0 40 0 / 0.25);
+  font-size: 23px;
+}
+.gf-card .ab-btn-green {
+  background: linear-gradient(#6cbb20 0%, #3c9410 45%, #1f7206 100%);
+  text-shadow:
+    0 2px 1px #123f04,
+    0 0 3px #123f04;
+}
+.gf-card .ab-btn-gold {
+  box-shadow:
+    0 0 0 1px #7a4006,
+    0 0 0 5px #f6bf3a,
+    0 0 0 6.5px #94540d,
+    0 8px 9px 3px rgb(90 45 5 / 0.35),
+    inset 0 2px 0 rgb(255 255 255 / 0.5),
+    inset 0 -5px 6px rgb(90 40 0 / 0.25);
+  font-size: 20px;
+}
+.gf-card .ab-btn-cream {
+  min-height: 50px;
+  margin-top: -2px;
+  background: linear-gradient(#fffaf0, #fde9c8);
+  box-shadow:
+    0 0 0 1.5px #d8a55a,
+    0 3px 0 1px #c98f43,
+    0 5px 7px rgb(110 60 5 / 0.22);
+  font-size: 21px;
+  color: #4b230a;
+}
+.gf-card .ab-btn img {
+  width: 42px;
+  height: 42px;
+}
+.gf-next {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin: 0 4px 2px 12px;
+  border-top: 4px solid currentColor;
+  border-right: 4px solid currentColor;
+  border-radius: 2px;
+  transform: rotate(45deg);
+}
+/* little height: a smaller picture, no line under the money */
+.gf-compact[data-look="gift"] {
+  --gf-over: 62px;
+  --gf-top: 88px;
+  --gf-hero: 142px;
+  --gf-ribbon-y: 24px;
+}
+.gf-compact .gf-line {
+  display: none;
+}
+/* a wide window: the gift's money and streak on the left, its buttons on the right */
+.gf-wide[data-look="gift"] {
+  --gf-over: 90px;
+  --gf-top: 92px;
+  --gf-hero: 184px;
+  --gf-ribbon-w: 330px;
+  --gf-ribbon-y: 20px;
+}
+.gf-wide .ab-btn-cream {
+  min-height: 57px;
+}
+.gf-wide[data-look="gift"] .ab-buttons {
+  gap: 15px;
+}
+.gf-wide[data-look="gift"] .gf-card {
+  padding-inline: 34px;
+}
+.gf-wide[data-look="gift"] .gf-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr);
+  align-items: center;
+  gap: 26px;
+}
+.gf-wide[data-look="gift"] .ab-buttons {
+  margin-top: 0;
+}
+.kc-reduced-motion .gf-in {
+  animation: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .gf-in {
+    animation: none;
+  }
+}
+@media (max-width: 359px) {
+  .gf-wrap {
+    --gf-ribbon-w: 276px;
+  }
+  .gf-wrap[data-look="added"] {
+    --gf-ribbon-w: 238px;
+  }
+  .gf-wrap[data-look="added"] .gf-twig {
+    width: 24px;
+  }
+  .gf-line {
+    font-size: 13.5px;
+  }
+  .gf-card .ab-btn-cream {
+    min-height: 57px;
+  }
+  .gf-card .ab-buttons {
+    gap: 15px;
+    margin-top: 14px;
+  }
+  .gf-card {
+    padding-inline: 13px;
+  }
+  .gf-title {
+    gap: 8px;
+    font-size: 27px;
+  }
+  .gf-amount {
+    margin: 0 4px;
+    padding: 4px 12px 5px 88px;
+    font-size: 29px;
+  }
+  .gf-amount[data-long="1"] {
+    padding: 4px 8px 5px 80px;
+    font-size: 21px;
+  }
+  .gf-amount[data-long="2"] {
+    padding: 4px 8px 5px 80px;
+    font-size: 17px;
+  }
+  .gf-pile {
+    width: 78px;
+  }
+  .gf-streak {
+    padding: 5px 6px;
+    font-size: 13px;
+  }
+  .gf-paid {
+    font-size: 13px;
+  }
+}

@@ -79,7 +79,7 @@ import type { CookResult } from "@/game/cooking/cookLine";
 import { taughtTechniques, showsBeginnerHint, COACH_TEXT, CUT_WAYS } from "@/game/coaching";
 import { GameAdButton } from "@/components/kc/ads/GameAdButton";
 import { NO_GAME_ADS, type GameAdsApi } from "@/game/ads/gameAds";
-import { checklistFor } from "@/game/restaurant/levelChecklist";
+import { boardName, checklistFor } from "@/game/restaurant/levelChecklist";
 import {
   AUTO_COLLECT_MS,
   AUTO_NEXT_MS,
@@ -96,7 +96,13 @@ import { DiningCashView } from "./DiningCashView";
 import { diningRoomUrl, warmDiningRoom } from "./diningRoomArt";
 import { AreaCleaningPrototype } from "../business/AreaCleaningPrototype";
 import { OvenStep, warmOvenArt } from "./OvenStep";
-import { ovenBreadOf, ovenStepFor, servedStage, sliceCount } from "@/game/cooking/ovenStep";
+import {
+  beforeBaking,
+  ovenBreadOf,
+  ovenStepFor,
+  servedStage,
+  sliceCount,
+} from "@/game/cooking/ovenStep";
 import {
   MAX_PARTY,
   REACTION_FACE,
@@ -452,7 +458,13 @@ export function Preparation({
   const cookPlan = useMemo(() => cookRecipe(view.recipeId), [view.recipeId]);
   useEffect(() => {
     if (cookPlan) warmStoveArt(cookPlan, kitchenOf(kitchenSkin), landscape);
-    if (ovenStep) warmOvenArt(ovenBreadOf(view.recipeId), landscape);
+    if (ovenStep)
+      warmOvenArt(
+        ovenBreadOf(view.recipeId),
+        beforeBaking(view.recipeId),
+        kitchenOf(kitchenSkin),
+        landscape,
+      );
   }, [cookPlan, kitchenSkin, landscape, ovenStep, view.recipeId]);
   // The dining room too, from the moment the order opens (the floor may come before or after the cutting).
   const roomUrl = floor ? diningRoomUrl(floor.stage, landscape, floor.mapUrl) : null;
@@ -1381,7 +1393,7 @@ export function Preparation({
           phase,
           ingredient: {
             id: activeIngredient.id,
-            name: activeIngredient.name,
+            name: boardName(activeIngredient.id),
             glyph: order.emoji,
             technique: activeTechnique.name,
             targetPieces: activeStep.requiredCuts,
@@ -1880,6 +1892,8 @@ export function Preparation({
         <OvenStep
           name={view.title}
           bread={ovenBreadOf(view.recipeId)}
+          before={beforeBaking(view.recipeId)}
+          kitchen={kitchenOf(kitchenSkin)}
           count={sliceCount(view.recipeId)}
           reducedMotion={!!floor?.reducedMotion}
           onDone={(doneness) => {

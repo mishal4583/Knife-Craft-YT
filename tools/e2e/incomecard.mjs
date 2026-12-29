@@ -107,10 +107,10 @@ const card = () =>
       kind: el.getAttribute("data-ad-bonus"),
       done: el.getAttribute("data-testid") === "ad-bonus-done",
       text: el.innerText.replace(/\s+/g, " "),
-      title: el.querySelector(".ab-ribbon")?.textContent ?? "",
-      emblem: el.querySelector(".ab-emblem-img")?.getAttribute("src") ?? "",
+      title: el.querySelector("h2")?.textContent ?? "",
+      emblem: el.querySelector(".ab-emblem-img, .gf-hero")?.getAttribute("src") ?? "",
       emblemLoaded: (() => {
-        const i = el.querySelector(".ab-emblem-img");
+        const i = el.querySelector(".ab-emblem-img, .gf-hero");
         return !!i && i.complete && i.naturalWidth > 0;
       })(),
       buttons: [...el.querySelectorAll("button")].map((b) => ({
@@ -189,7 +189,7 @@ try {
   );
   await page.waitForSelector('[data-testid="ad-bonus-done"]', { timeout: 8000 });
   await page.waitForFunction(() => {
-    const i = document.querySelector(".ab-emblem-img");
+    const i = document.querySelector(".gf-hero");
     return !!i && i.complete && i.naturalWidth > 0;
   });
   await sleep(500);
@@ -208,7 +208,7 @@ try {
       added?.done === true &&
       /added/.test(added.text) &&
       gift?.kind === "daily_gift" &&
-      gift.title === "Daily gift" &&
+      gift.title === "Daily Gift" &&
       gift.buttons.some((b) => /^Take/.test(b.t)),
     {
       adOnly: adOnly?.title,

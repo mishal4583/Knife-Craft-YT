@@ -10,6 +10,7 @@ import {
   STICK_MS,
   downPhase,
   phaseOf,
+  RUBBED,
   pictureOf,
   trayPictureOf,
   upHeat,
@@ -303,6 +304,8 @@ export const newMotion = (): StoveMotion => ({
 });
 
 const FLY_MS = 380;
+/** Garlic rubbed on the warm toast. */
+const RUB_MS = 1100;
 const FLIP_MS = 420;
 const TOSS_MS = 620;
 const POUR_MS = 950;
@@ -1454,6 +1457,12 @@ function drawPlate({ ctx, art, state, m, layout, recipe, calm, toast: brownness 
       return;
     }
     if (toast) {
+      // (rubbed garlic goes to and fro on the warm slices and is gone: only its taste stays)
+      const rubbed = base?.kind === "fresh" && !!base.warm && base.look === RUBBED;
+      const rub = !rubbed ? 0 : move && !calm ? clamp((m.t - move.at - FLY_MS) / RUB_MS) : 1;
+      if (rub >= 1) return;
+      ctx.save();
+      ctx.globalAlpha *= 1 - clamp((rub - 0.7) / 0.3);
       // the topping, a little on every slice
       for (let n = 0; n < Math.max(9, slices * 3); n++) {
         const [u, v] = sliceAt[n % sliceAt.length]!;
@@ -1462,8 +1471,10 @@ function drawPlate({ ctx, art, state, m, layout, recipe, calm, toast: brownness 
           cy + b.h * (v - 0.03 + (noise(k, n, 22) - 0.5) * sliceW * 0.36),
         );
         const w = b.w * Math.min(0.13, s.size * 0.8);
-        drawPiece(ctx, art, look, n, brown, at.x, at.y, w, (noise(k, n, 23) - 0.5) * 1.4);
+        const sway = Math.sin(rub * Math.PI * 6) * b.w * sliceW * 0.16;
+        drawPiece(ctx, art, look, n, brown, at.x + sway, at.y, w, (noise(k, n, 23) - 0.5) * 1.4);
       }
+      ctx.restore();
       return;
     }
     // laid round the plate, or one heap in the middle, or a little on top

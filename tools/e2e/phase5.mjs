@@ -396,7 +396,11 @@ if (ONLY.includes("G")) {
     await sleep(900); // the sheet arms its buttons after a moment
     const offer = await page.evaluate(() => ({
       text: document.querySelector('[data-testid="ad-bonus-sheet"]').innerText.replace(/\s+/g, " "),
-      streak: document.querySelector('[data-testid="gift-streak-offer"]')?.innerText ?? null,
+      // (the card stands "Day 1 of" over a big "7" in its wreath, developer's mock-up 2026-12-29: read as one line)
+      streak:
+        document
+          .querySelector('[data-testid="gift-streak-offer"]')
+          ?.innerText.replace(/\s+/g, " ") ?? null,
     }));
     await page.evaluate((dbl) => {
       const b = [...document.querySelectorAll("button")].find((x) =>

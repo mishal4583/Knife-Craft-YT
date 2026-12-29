@@ -1115,6 +1115,17 @@
     transform: scale(1.07) translateX(-1.5%);
   }
 }
+/* Firefox shivers in a slow plain scale: the same zoom in 3D (kitchenAmbient.css says why) */
+@supports (-moz-appearance: none) {
+  @keyframes kc-poster-pan {
+    from {
+      transform: perspective(1000px) translateZ(0);
+    }
+    to {
+      transform: perspective(1000px) translateZ(65.421px) translateX(-1.5%);
+    }
+  }
+}
 @keyframes kc-poster-cta {
   50% {
     transform: scale(1.035);

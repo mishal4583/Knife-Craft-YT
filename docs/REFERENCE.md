@@ -2622,6 +2622,7 @@ remove anything important)."
   Avocado Baguette Toast (L47), Baguette Rounds, Baguette & Cheddar Rounds and Baguette
   Crostini Prep (these three are on no level today). Not in the oven: the Potato & Onion
   Gratin Prep and the Peach & Cheddar Board.
+- (The lines below are the first version of 2026-10-25; today: "Bread, as the real recipe does it".)
 - **The tray:** `trayItemFor(recipeId)` gives 🥖 for `BAGUETTE_TRAY_RECIPES`, 🍞 for every
   other recipe; Preparation passes it to `OvenStep` (`tray`), which draws it three times.
 - **Where:** Preparation shows `OvenStep` in the cooking film's place, when App gives
@@ -3150,6 +3151,7 @@ ledger. League and prestige give no competitive advantage a player can buy.
 ### The Kitchen's life: steam, lamps, a beam of sun, glints and a slow push-in (developer 2026-11-26)
 
 - **What and why:** the developer's Gemini clip of the Grand kitchen (a slow camera push-in; steam curling off the copper pot; warm lamps; sun through the arched window; a star glint on the copper) was turned into a live layer for ALL SIX kitchen stages, tall (the phone's 1080 x 1920 skins) and wide (the 1920 x 1080 paintings). It is NOT the video: CLAUDE.md allows no other bundled video and no large assets, so it is CSS animation over the existing painting.
+- **Slow zooms in Firefox** (developer 2026-12-29, "shivering a little in mozilla firefox"): Firefox rounds everything under a plain `scale()` to whole pixels, each piece at its own moment, so a zoom of 4.5 % in 30 s jumped by 0.6 px and sometimes backwards. Inside `@supports (-moz-appearance: none)` the same keyframes (`ka-push`, `kc-poster-pan`, `kc-breathe`) use `perspective(1000px) translateZ(1000 - 1000 / scale)`: the same size, never rounded (0.03 px measured). A new zoom or bob slower than about 5 s needs the same block. Guards `kitchen-ambient-qa` D6, `tools/e2e/firefoxzoom.mjs`.
 - **Where:** `game/kitchen/kitchenAmbient.ts` (pure data: per stage and layout the `pots` (steam rises from the rim), `lamps` (glow width `r`, only where the painting has a lamp: Stage 4 and up), the `window`, the `glints` (copper pans) and the push-in `origin`; all in percent of the picture, drawn onto the real pictures and checked by eye) and `coverRect` (`object-fit: cover` as a rectangle); `KitchenBackground ambient` (puts the picture and the layer in ONE `.ka-stage` the size of the painting's cover box, measured with `useBoxSize`, so a point stays on the same pixel of the painting in any window; the game's own scaling of its logical layout is why the test compares the stage to its container, not the window); `KitchenAmbient.tsx` + `kitchenAmbient.css` (steam = three puffs per pot with a bright core and a cool shadow rim so they read on light walls; lamps breathe; a skewing beam with 6-7 dust motes; glints rotate and fade every 6.4 s; the stage scales 1 to 1.045 over 30 s). Index-based spreads, never `Math.random`.
 - **Light:** only `transform` and `opacity` are keyframed, a few dozen small gradient elements, no filter or blur, no image, no canvas, no request. **Reduced motion:** the app's `kc-reduced-motion` class (Settings) and `prefers-reduced-motion` hide the layer and stop the push-in.
 - **Only the Kitchen home** passes `ambient`; the upgrade previews (`KitchenUpgrades`) and the journey thumbnails stay still.
@@ -3185,6 +3187,26 @@ ledger. League and prestige give no competitive advantage a player can buy.
 - **Decoration only:** no money, prize, Reputation, ad or wish to pay for. It is a sacred tree to many players; keep it so (`kalpaka-qa` B1).
 - **Art:** `scripts/make-kalpaka-art.py` from `Kalpaka Tree Assets/` (Codex, `KALPAKA-TREE-CODEX-PROMPTS-2026-12-28.md`) into `public/kalpaka/`. The lamps, tassels and falling flowers are separate pictures placed in % on the tree; nothing moves under Reduced motion.
 - Guards: `kalpaka-qa`, `tools/e2e/kalpaka.mjs`, design audit `KC_PART=kalpaka`.
+
+### Bread, as the real recipe does it (developer 2026-12-29)
+
+The loaf is the baker's, ready baked; the oven is its SECOND time. All eleven dishes were checked against published recipes (America's Test Kitchen, Tastefully Grace, Love and Lemons, Food52 and others).
+
+| Dishes | On the counter, before the oven | In the oven | After |
+| --- | --- | --- | --- |
+| Garlic Bread | mash the garlic into soft butter, spread it | bakes again until golden | salt |
+| Baguette Rounds, Baguette Crostini Prep | olive oil | toasts | (tomato), salt, oregano |
+| Baguette & Cheddar Rounds | olive oil, the cheddar | bakes until the cheddar melts | apple, honey, pepper |
+| Bruschetta Trio, Bruschetta for the House | nothing | toasts plain | garlic on the WARM toast (smashed cloves are rubbed on and leave nothing), then tomato, mozzarella, basil, oil, salt |
+| Tomato Basil Toast, Avocado Baguette Toast, Family Antipasto | nothing | toasts plain | topping, then oil and seasoning |
+| Mushroom Bruschetta | nothing | toasts plain | mushrooms fried with garlic, thyme and butter |
+| Peach & Cheddar Board | nothing | never | fresh baguette, not toasted |
+
+- **Rules:** `ovenStep.ts` `beforeBaking` (the steps on the tray), `bakedOn` (what was cut and is baked on, so the stove does not ask for it again), `TRAY_TEXT`, `BAKE_TEXT`; `cookLine.ts` `warm` (garlic before any topping: a hint, never a block).
+- **View:** `OvenStep.tsx` `CounterScene` (state `tray`): the player's own kitchen counter, one button a step, "Step 1 of 3" in the header, then "Into the oven". Toast that needs nothing goes straight in, as before. Under Reduced motion nothing is carried about.
+- **Art:** `scripts/make-bread-prep-art.py`, made from the game's own paintings (tray, crock and spoon, melting cheddar in four stages).
+- **Words:** the board's card says "Baked loaf" (`levelChecklist.ts` `boardName`); the Market keeps "Bread".
+- No cut, grade, pay, stock or ledger changed. Guards: `oven-step-qa` G1-G7, `cook-line-qa` R1 / K9 / K10, `ovenrecipes.mjs` R6, `ovenstep.mjs`.
 
 ### The nine bugs of 2026-12-29 (developer's Word document; plan and causes `docs/planning/BUGS-PLAN-2026-12-29.md`)
 
@@ -3719,6 +3741,8 @@ Audit and decisions: `docs/planning/GAME-ADS-AUDIT-2026-12-19.md`. The loss side
 ## Income card: the ad-bonus sheet like the Second Floor Income mock-up (developer 2026-12-21)
 
 `components/kc/ads/AdBonusSheet.tsx` is the one sheet of every ad bonus; it is dressed as a gold-framed cream card (`adBonusSheet.css`, every class `ab-`): a picture over a green ribbon, the red round close button (`public/poster/close.webp`), the amount in a gold pill, a green main button, a gold ad button (still `📺 Watch ...`, still `data-ad-rep`), a cream Later / No thanks. The welcome-back card is the mock-up itself: ribbon "Second Floor Income" (when the floor holds money), the moon, "Welcome back!", the free total (floor + tables; the ad's extra only on its own button), coins on the left and the money sack on the right (`incomeArt.ts`: painted pieces in `public/business/incomecard/` listed in `INCOME_ART_FILES`, small icons from `public/icons` until then). It sits in `FitInBox`, closes with Esc through `useEscapeClose` and with the X, neither while an ad is on screen. Presentation only. Plan and the Codex prompt for the three painted pieces: `docs/planning/INCOME-CARD-PLAN-2026-12-21.md`. Guards: `income-card-qa`, `tools/e2e/incomecard.mjs`, `welcomeback.mjs`, `adbonuses.mjs`.
+
+**The Daily Gift card and the Added card** (developer 2026-12-29, two mock-ups in `art-source/gift-cards/`, "design these two cards exactly like this"): the same sheet puts its words, buttons and test ids into `GiftCard.tsx` (`giftCard.css`, every class `gf-`) for the daily gift and for every "Added" card; the other offers keep the income card. The 13 painted pieces `public/toon/gift-*.webp` are cut out of the mock-ups by `scripts/make-gift-card-art.py`, with the words painted out of the ribbon. `giftCardArt.ts` lists what each card draws: App fetches it as soon as a gift is due and the card shows once everything is in (900 ms at most). In a wide window the gift has its money on the left and its buttons on the right, and leaves in place of the red cloths. The streak panel has a third part only on a day with a reward. The four-pointed lights round the present are the mock-up's own; they stand still. A new piece goes in `PIECES`. Guards: `income-card-qa` D, `tools/e2e/giftcards.mjs`.
 
 ## The stove: real cooking (developer 2026-12-24; plan `docs/planning/REAL-COOKING-PLAN-V2-2026-12-24.md`, steps 1-5)
 

@@ -197,7 +197,16 @@ export type CookStep =
       look?: string;
     }
   /** Goes on the plate as it is, last; a `base` (the slices of bread) goes on it first, before anything else. `name`: what those are (toast only when they were toasted). */
-  | { kind: "fresh"; food: CookFoodId; base?: true; look?: string; name?: string };
+  | {
+      kind: "fresh";
+      food: CookFoodId;
+      base?: true;
+      look?: string;
+      name?: string;
+      /** Garlic for a bruschetta: on the warm toast before any topping (smashed cloves are rubbed on it and leave only their taste). */
+      warm?: true;
+    };
+export const RUBBED = "garlic-smashed";
 export const foodName = (step: Exclude<CookStep, { kind: "basic" }>): string =>
   (step.kind === "fresh" && step.name) || COOK_FOODS[step.food].name;
 /** The picture of a step's food as the player cut it (public/cook/<name>.webp): "garlic-minced", or the food's own. Looks only: no rule reads it. */
@@ -413,6 +422,13 @@ const layBase = (recipe: CookRecipe, at: number): string => {
   const s = recipe.steps[at];
   return `Lay the ${s && s.kind !== "basic" ? foodName(s).toLowerCase() : "bread"} on the plate`;
 };
+const warmText = (s: { food: CookFoodId; look?: string }): string =>
+  s.look === RUBBED
+    ? "Rub the garlic on the warm toast"
+    : `Put the ${nameOf(s.food)} on the warm toast`;
+/** The garlic that belongs under the topping and is not on the toast yet. */
+const warmStep = (recipe: CookRecipe, state: CookState): CookStep | undefined =>
+  recipe.steps.find((s, i) => s.kind === "fresh" && !!s.warm && (state.left[i] ?? 0) > 0);
 const heating = (recipe: CookRecipe, w: WareId) =>
   boils(recipe, w)
     ? "the water is not boiling yet"
@@ -478,6 +494,8 @@ function actStep(recipe: CookRecipe, state: CookState, at: number): CookMove {
     if (!s.base && base >= 0) return hint(state, `${layBase(recipe, base)} first`);
     if (!s.base && (cooking || state.hot.length > 0))
       return hint(state, "Fresh things go on top, last");
+    const garlic = s.base || s.warm ? undefined : warmStep(recipe, state);
+    if (garlic?.kind === "fresh") return hint(state, `${warmText(garlic)} first`);
     return {
       state: {
         ...state,
@@ -857,7 +875,9 @@ export function guideOf(recipe: CookRecipe, state: CookState): Guide {
       )
         return {
           text: state.plate.length
-            ? `Put the ${nameOf(s.food)} on top`
+            ? s.warm
+              ? warmText(s)
+              : `Put the ${nameOf(s.food)} on top`
             : `Put the ${nameOf(s.food)} on the plate`,
           ...step,
         };
