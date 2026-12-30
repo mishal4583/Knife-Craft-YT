@@ -102,7 +102,12 @@ export function KitchenBackground({
     vp.w > 0 && vp.h > 0 ? coverRect(vp, ambientPictureSize(layout), alignX, alignY) : null;
   const origin = kitchenAmbientFor(skin, layout).origin;
   return (
-    <div ref={boxRef} className="absolute inset-0 overflow-hidden" data-testid="kitchen-bg-box">
+    <div
+      ref={boxRef}
+      className="absolute inset-0 overflow-hidden"
+      data-testid="kitchen-bg-box"
+      data-under-rail
+    >
       <div
         className="ka-stage absolute"
         style={

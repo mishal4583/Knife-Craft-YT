@@ -471,15 +471,26 @@ html.kc-reduced-motion .kc-fever-vignette {
 .kc-rep-close {
   animation: kc-rep-close 1.4s ease-in-out infinite;
 }
-/* The Kitchen's City Ranking plate (Kitchen.tsx; developer 2026-12-16, "make it more aesthetic"): dark walnut, a gold rim with a fine inner line. */
-.kc-rank-plate {
-  border-color: #e9b54a;
-  background:
-    radial-gradient(120% 90% at 50% 0%, rgba(255, 200, 120, 0.16), transparent 60%),
-    linear-gradient(180deg, #6a3d20 0%, #4a2913 100%);
-  box-shadow:
-    inset 0 0 0 1.5px rgba(255, 219, 130, 0.35),
-    0 4px 10px rgba(30, 12, 2, 0.4);
+/* HUD FRAMES (developer 2026-12-30, their mock-up; hudArt.tsx, scripts/make-hud-art.py): the City Ranking board, the Daily Gift card, the side bar's panel. Nine-slice pictures, a corner
+   is 96 px of the picture; the shadow is a filter because the frames' corners step in. */
+.kc-rank-plate,
+.kc-next-kitchen,
+.kc-gift,
+.kc-rail-panel {
+  border: 2px solid transparent;
+  filter: drop-shadow(0 4px 5px rgba(30, 12, 2, 0.45));
+}
+/* (the colour under each frame hides the hairlines a browser may leave where the nine parts meet, and stands in until the picture is here) */
+.kc-rank-plate,
+.kc-next-kitchen {
+  border-image: var(--hud-board) 96 fill / 22px / 3px;
+  background: linear-gradient(#4a2610, #43210d) center / calc(100% - 10px) calc(100% - 10px)
+    no-repeat;
+}
+.kc-rank-up {
+  border-color: #a9dc72;
+  background: linear-gradient(180deg, #2f7a1b, #1c5410);
+  color: #fffbe8;
 }
 /* A full-screen job over a screen (the cleaning, AreaCleaningPrototype.tsx): what it covers is not painted meanwhile. */
 [data-covered] > :not([data-covers]) {
@@ -512,26 +523,20 @@ html.kc-reduced-motion .kc-fever-vignette {
   }
 }
 .kc-gift {
-  border: 2px solid #b9782c;
-  background: linear-gradient(180deg, #fffdf6 0%, #fff3d8 60%, #fbe2b0 100%);
-  box-shadow:
-    inset 0 0 0 2px #ffe6a8,
-    0 4px 0 #cf9d62,
-    0 10px 18px -4px rgba(34, 18, 8, 0.5);
+  border-image: var(--hud-card) 96 fill / 20px / 3px;
+  background: linear-gradient(#fdf6e3, #f8e2b5) center / calc(100% - 10px) calc(100% - 10px)
+    no-repeat;
 }
 .kc-gift--ready {
-  border-color: #c98412;
-  box-shadow:
-    inset 0 0 0 2px #ffd45a,
-    0 0 0 3px rgba(255, 212, 90, 0.75),
-    0 4px 0 3px #c98412,
-    0 12px 20px -4px rgba(34, 18, 8, 0.5);
+  filter: drop-shadow(0 0 5px rgba(255, 214, 90, 0.95)) drop-shadow(0 4px 5px rgba(30, 12, 2, 0.45));
 }
 .kc-gift-day {
-  border: 1.5px solid #c3a071;
-  background: linear-gradient(180deg, #f3e4c8, #dcc39a);
-  color: #7a5a34;
-  box-shadow: inset 0 1.5px 0 rgba(255, 255, 255, 0.7);
+  border: 1.5px solid #cdb083;
+  background: linear-gradient(180deg, #fffaf0, #ead7b2);
+  color: #5d3a17;
+  box-shadow:
+    inset 0 1.5px 0 #fff,
+    0 1.5px 2px rgba(90, 50, 15, 0.35);
 }
 .kc-gift-day--done {
   border-color: #a5660c;
@@ -555,15 +560,6 @@ html.kc-reduced-motion .kc-fever-vignette {
   color: #4a2008;
   box-shadow: inset 0 1.5px 0 rgba(255, 255, 255, 0.7);
 }
-.kc-next-kitchen {
-  border: 2px solid #e9b54a;
-  background:
-    radial-gradient(120% 90% at 50% 0%, rgba(255, 200, 120, 0.18), transparent 60%),
-    linear-gradient(180deg, #6a3d20 0%, #452410 100%);
-  box-shadow:
-    inset 0 0 0 1.5px rgba(255, 219, 130, 0.3),
-    0 4px 10px rgba(30, 12, 2, 0.4);
-}
 .kc-order {
   border: 3px solid #e0a63a;
   background: linear-gradient(180deg, #fffdf6 0%, #fff5de 55%, #fdeac4 100%);
@@ -580,21 +576,58 @@ html.kc-reduced-motion .kc-fever-vignette {
   box-shadow: inset 0 1.5px 0 rgba(255, 255, 255, 0.7);
 }
 /* the ranking's heading as a plaque on the plate's top edge, where the window is tall and wide enough */
+.kc-plate-twig {
+  display: none;
+}
 @media (min-width: 1000px) and (min-height: 700px) {
-  /* the hat hangs on the plaque's corner, off the words */
+  /* the hat hangs on the sign's corner, off the words; a twig on each side */
   .kc-plate-hat {
-    top: -23px !important;
-    left: calc(50% - 104px) !important;
+    top: -27px !important;
+    left: calc(50% - 116px) !important;
+    z-index: 11;
     rotate: -16deg;
   }
+  .kc-plate-twig {
+    position: absolute;
+    top: -14px;
+    left: calc(50% + 100px);
+    display: block;
+    width: 38px;
+    rotate: 28deg;
+    pointer-events: none;
+  }
+  .kc-plate-twig--left {
+    left: calc(50% - 138px);
+    scale: -1 1;
+    rotate: -28deg;
+  }
   .kc-plate-tag {
-    margin-top: -20px;
-    padding: 5px 18px 6px;
-    border: 2px solid #e9b54a;
-    border-radius: 14px;
-    background: linear-gradient(180deg, #7a4826, #4a2913);
-    font-size: 17px;
-    box-shadow: 0 3px 5px rgba(30, 12, 2, 0.4);
+    position: relative;
+    margin-top: -22px;
+    padding: 9px 34px 10px;
+    border: 0 solid transparent;
+    border-image: var(--hud-sign) 0 92 fill / 0 30px;
+    font-size: 18px;
+    text-shadow: 0 2px 2px rgba(40, 14, 2, 0.8);
+    filter: drop-shadow(0 2px 2px rgba(30, 12, 2, 0.5));
+  }
+  /* (the sign needs no gold rules beside it) */
+  .kc-rank-plate .kc-plate-rule {
+    visibility: hidden;
+  }
+}
+@media (min-height: 520px) {
+  [data-orient="landscape"] :is(.kc-rank-plate, .kc-next-kitchen) {
+    border-image-width: 32px;
+    border-image-outset: 4px;
+  }
+  [data-orient="landscape"] .kc-gift {
+    border-image-width: 32px;
+    border-image-outset: 4px;
+  }
+  /* the days hang on a string */
+  [data-orient="landscape"] .kc-gift-week {
+    background: linear-gradient(#c99a4e, #c99a4e) center / calc(100% - 24px) 2px no-repeat;
   }
 }
 html.kc-reduced-motion .kc-rep-close,
@@ -1958,9 +1991,55 @@ html.kc-reduced-motion .kc-clean-sheen {
 [data-orient="landscape"] :has(> nav[data-bottom-nav]) > :not(nav[data-bottom-nav]) {
   margin-left: var(--kc-rail);
 }
+/* THE BAR (developer 2026-12-30, their mock-up): upright a walnut bar with a gold edge; in a wide window a wooden panel that floats over the room, whose painting (`data-under-rail`) runs on
+   behind it. A screen with no such painting keeps a dark wall there. */
+.kc-nav {
+  border-top: 2px solid #c9942c;
+  background: linear-gradient(180deg, #5b3419, #2f1709);
+  box-shadow:
+    inset 0 2px 0 rgba(255, 219, 130, 0.25),
+    0 -3px 10px rgba(20, 8, 2, 0.4);
+}
+[data-orient="landscape"] .kc-nav {
+  border-top: 0;
+  background: linear-gradient(180deg, #4a2a14, #2a1508);
+  box-shadow: none;
+}
+[data-orient="landscape"] :has(> [data-under-rail]) > .kc-nav {
+  background: linear-gradient(90deg, rgba(30, 12, 2, 0.4), transparent);
+}
+[data-orient="landscape"] .kc-rail-panel {
+  border-image: var(--hud-rail) 96 fill / 28px / 2px;
+  background: linear-gradient(#45230e, #3f1f0c) center / calc(100% - 12px) calc(100% - 12px)
+    no-repeat;
+}
+[data-orient="landscape"] .kc-rail-tile {
+  border: 2px solid rgba(201, 148, 62, 0.65);
+  background: linear-gradient(180deg, rgba(74, 40, 18, 0.9), rgba(38, 18, 6, 0.95));
+  box-shadow:
+    inset 0 0 0 1.5px rgba(20, 8, 2, 0.6),
+    inset 0 2px 5px rgba(0, 0, 0, 0.45),
+    0 1px 0 rgba(255, 220, 150, 0.2);
+}
+[data-orient="landscape"] .kc-rail-tile--on {
+  border: 3px solid #f0b93f;
+  background: linear-gradient(180deg, #fffaea, #f9dfa6) !important;
+  box-shadow:
+    0 0 0 1.5px #7a4512,
+    inset 0 0 0 1.5px #fff,
+    0 0 12px rgba(255, 214, 120, 0.7);
+}
 /* A full-width child would then run past the right edge: it keeps to the room left. */
 [data-orient="landscape"] :has(> nav[data-bottom-nav]) > :not(nav[data-bottom-nav]) {
   max-width: calc(100% - var(--kc-rail));
+}
+[data-orient="landscape"] :has(> nav[data-bottom-nav]) > [data-under-rail]:not(nav) {
+  max-width: none;
+  margin-left: 0;
+}
+/* (a list's page stays over the reading column, which is centred beside the bar) */
+[data-orient="landscape"] :has(> nav[data-bottom-nav]) > [data-under-rail] .kc-page-sheet {
+  left: calc(50% + var(--kc-rail) / 2);
 }
 /* The room lists kept at the bottom for the bar (pb-24 / pb-28) isn't needed beside a rail. */
 [data-orient="landscape"] :has(> nav[data-bottom-nav]) :is(.pb-24, .pb-28) {

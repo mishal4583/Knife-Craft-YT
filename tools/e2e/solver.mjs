@@ -55,7 +55,11 @@ export async function stepInfo(page) {
   });
 }
 
-/** One tap at what the stove's instruction points to, with the mouse on the real button. Null while there is nothing to do but watch. */
+/**
+ * One key press on what the stove's instruction points to: it does the whole step. Null while there is nothing to do but watch.
+ * RULE CHANGE (developer 2026-12-30: every step by hand, no buttons): a finger has to drag, pour, shake or stir (hands.mjs `cookHand`, cookhands.mjs);
+ * this is the other way in, for keys and switches, and the quick one for the tests that only pass through the stove.
+ */
 export async function cookTap(page) {
   const at = await page.evaluate(() => {
     const g = document.querySelector('[data-testid="cook-game"]');
@@ -72,16 +76,14 @@ export async function cookTap(page) {
               ? document.querySelector(`[data-testid="cook-${target}"]`)
               : null;
     if (!el) return null;
-    const r = el.getBoundingClientRect();
-    return { id: el.dataset.testid, x: r.left + r.width * 0.45, y: r.top + r.height * 0.45 };
+    el.click();
+    return el.dataset.testid;
   });
-  if (!at) return null;
-  await page.mouse.click(at.x, at.y);
-  return at.id;
+  return at;
 }
 
 /** Garlic bread waits in the oven's mouth until its garlic butter is on (2026-12-29); any other bread, or none: nothing to do. */
-/** What goes on the slices before the oven (2026-12-29: on the counter, one button a step, then "Into the oven"). Taps the button there is until the tray is in. */
+/** What goes on the slices before the oven (2026-12-29: on the counter, one step after the other, then the tray into the oven). Presses the key of the step there is until the tray is in (by hand: hands.mjs `ovenHand`). */
 export async function butterBread(page) {
   let any = false;
   for (let i = 0; i < 60; i++) {

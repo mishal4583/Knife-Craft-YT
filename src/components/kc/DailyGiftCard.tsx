@@ -7,6 +7,7 @@ import {
 } from "@/game/ads/adBonuses";
 import { GIFT_STREAK, giftStreakState } from "@/game/daily/giftStreak";
 import { toonArt } from "./toon/Toon";
+import { hudUrl } from "./hudArt";
 import { useToday } from "./useToday";
 import { formatUsd } from "@/game/money";
 import { cn } from "@/lib/utils";
@@ -21,6 +22,7 @@ import { cn } from "@/lib/utils";
  * is taken. The streak counts days in a row the gift was taken
  * (daily/giftStreak.ts); after a missed day it says a new streak starts —
  * nothing earned is lost. Hidden before the gift exists (Level 3).
+ * The look (developer 2026-12-30, their mock-up): a cream card in a gold frame, the seven days as coins on a string, a stack of coins on Day 3 and a star on Day 7.
  */
 export function DailyGiftCard({
   save,
@@ -52,21 +54,28 @@ export function DailyGiftCard({
       data-day={s.todayDay}
       data-done={s.done}
       className={cn(
-        "kc-gift relative w-[176px] max-w-full rounded-[18px] px-2.5 py-1 text-left landx:w-[272px] landx:rounded-[22px] landx:px-3.5 landx:pb-3 landx:pt-2.5",
+        "kc-gift relative w-[176px] max-w-full px-2.5 py-1 text-left landx:w-[300px] landx:px-4 landx:pb-3 landx:pt-2.5",
         ready ? "press kc-gift--ready" : "cursor-default",
       )}
     >
-      <span className="flex items-center gap-1.5 landx:gap-2.5">
+      <img
+        src={hudUrl("twig")}
+        alt=""
+        aria-hidden="true"
+        draggable={false}
+        className="pointer-events-none absolute right-3 top-4 hidden w-[36px] rotate-[8deg] landx:block"
+      />
+      <span className="flex items-center gap-1.5 landx:block landx:pl-[84px] landx:pr-[34px] landx:text-center">
         <img
-          src={toonArt("gift")}
+          src={hudUrl("gift")}
           alt=""
           aria-hidden="true"
           draggable={false}
-          className="h-[28px] w-[28px] shrink-0 object-contain drop-shadow-[0_3px_3px_rgba(80,35,5,0.4)] landx:-ml-1.5 landx:-mt-5 landx:h-[62px] landx:w-[62px]"
+          className="h-[28px] w-[36px] shrink-0 object-contain landx:absolute landx:-left-1 landx:-top-4 landx:h-[82px] landx:w-[104px]"
         />
         <span className="min-w-0 flex-1">
-          <span className="block font-display text-[14px] leading-none text-[#4a2008] landx:text-[23px]">
-            Daily gift
+          <span className="block font-display text-[14px] leading-none text-[#4a2008] landx:border-b-2 landx:border-[#d9a54a]/60 landx:pb-1 landx:text-[24px]">
+            Daily Gift
           </span>
           <span
             className={cn(
@@ -86,7 +95,7 @@ export function DailyGiftCard({
       {/* The streak's week as seven coins: days done, today, and the two rewards. */}
       {/* Hidden on a short screen (320 x 568): the line below still says which day it is. */}
       <span
-        className="mt-1 flex items-center justify-between gap-[3px] [@media(max-height:600px)]:hidden landx:mt-2"
+        className="kc-gift-week mt-1 flex items-center justify-between gap-[3px] [@media(max-height:600px)]:hidden landx:mt-3"
         aria-hidden="true"
       >
         {Array.from({ length: GIFT_STREAK.CYCLE }, (_, i) => {
@@ -100,17 +109,40 @@ export function DailyGiftCard({
               data-gift-day={day}
               data-gift-done={done}
               className={cn(
-                "kc-gift-day grid aspect-square w-full max-w-[20px] place-items-center rounded-full font-display text-[11px] leading-none landx:max-w-[31px] landx:text-[15px]",
+                "kc-gift-day relative grid aspect-square w-full max-w-[20px] place-items-center rounded-full font-display text-[11px] leading-none landx:max-w-[32px] landx:text-[15px]",
                 done ? "kc-gift-day--done" : isToday ? "kc-gift-day--today" : "",
+                reward && "kc-gift-day--prize",
               )}
             >
-              {reward ? (day === 7 ? "★" : "$") : day}
+              {reward ? (
+                <>
+                  <b className="absolute -top-[13px] hidden font-normal text-[#4a2008] landx:block">
+                    {day}
+                  </b>
+                  <img
+                    src={day === 7 ? toonArt("star-gold") : toonArt("coins-3")}
+                    alt=""
+                    draggable={false}
+                    className="h-[13px] w-[13px] landx:h-[21px] landx:w-[21px]"
+                  />
+                </>
+              ) : (
+                day
+              )}
+              {done ? (
+                <img
+                  src={toonArt("tick")}
+                  alt=""
+                  draggable={false}
+                  className="absolute -bottom-[5px] -right-[4px] hidden h-[16px] w-[16px] landx:block"
+                />
+              ) : null}
             </span>
           );
         })}
       </span>
       <span
-        className="mt-0.5 block font-ui text-[11px] font-extrabold leading-tight text-[#6b3a14] landx:mt-1.5 landx:text-[13px]"
+        className="mt-0.5 block font-ui text-[11px] font-extrabold leading-tight text-[#6b3a14] landx:mt-2 landx:text-center landx:text-[13px]"
         data-testid="kitchen-gift-line"
       >
         {s.restarted

@@ -25,7 +25,7 @@ import {
   shot,
   text,
 } from "./harness.mjs";
-import { playToReport } from "./solver.mjs";
+import { butterBread, playToReport } from "./solver.mjs";
 
 const results = [];
 const check = (id, ok, detail) => {
@@ -80,6 +80,7 @@ async function cookAndServe() {
   const played = await playToReport(page, { maxMs: 180000, until: untilOvenOrReport });
   // Garlic Bread bakes (Transformation Phase D): take it out, then the Knife Report.
   if (await page.evaluate(() => !!document.querySelector('[data-testid="oven-step"]'))) {
+    await butterBread(page); // (dressed and pushed into the oven by the player, 2026-12-30)
     await page
       .waitForFunction(
         () =>

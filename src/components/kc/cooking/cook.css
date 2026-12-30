@@ -533,6 +533,22 @@
 .ck-tray:active {
   transform: scale(0.95);
 }
+/* what stands on the stone darkens it at its foot (2026-12-30) */
+.ck-tray::before,
+.ck-bell::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  left: 8%;
+  right: 4%;
+  bottom: 15px;
+  height: 18px;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(40, 18, 4, 0.5), rgba(40, 18, 4, 0));
+}
+.ck-bell::before {
+  bottom: 2px;
+}
 .ck-tray img {
   min-height: 0;
   flex: 1 1 0;
@@ -695,6 +711,93 @@
   animation: ck-hand 0.55s ease-in-out infinite alternate;
   filter: drop-shadow(0 4px 4px rgba(40, 18, 4, 0.5));
 }
+/* the hand shows the whole move: from the tray to the pan, to and fro, round and round (2026-12-30) */
+.ck-hand[data-move="drag"] {
+  animation: ck-hand-drag 1.9s ease-in-out infinite;
+}
+.ck-hand[data-move="swipe"] {
+  animation: ck-hand-drag 0.95s ease-out infinite;
+}
+.ck-hand[data-move="shake"] {
+  animation: ck-hand-shake 0.42s ease-in-out infinite alternate;
+}
+.ck-hand[data-move="circle"] {
+  animation: ck-hand-circle 2.1s linear infinite;
+}
+.ck-hand[data-calm="1"] {
+  animation: ck-hand-calm 2.4s steps(1) infinite;
+}
+/* what the player holds */
+.ck-held {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 7;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+.ck-held img {
+  position: absolute;
+  left: calc(var(--size) / -2);
+  top: calc(var(--size) / -2);
+  width: var(--size);
+  height: var(--size);
+  /* (its box has no size of its own) */
+  max-width: none;
+  object-fit: contain;
+  filter: drop-shadow(0 12px 8px rgba(40, 18, 4, 0.45));
+  transition: rotate 0.16s ease;
+}
+/* (a few pieces less in the hand each time some fall) */
+.ck-held[data-hand="strew"] img {
+  scale: calc(1 - var(--part, 0) * 0.5);
+}
+.ck-held[data-hand="pour"][data-over="1"] img {
+  rotate: -118deg;
+}
+.ck-held[data-hand="shake"][data-over="1"] img {
+  rotate: -54deg;
+}
+.ck-held:is([data-hand="mix"], [data-hand="stir"]) img {
+  left: calc(var(--size) * -0.24);
+  top: calc(var(--size) * -0.82);
+}
+.ck-held[data-hand="lay"] img {
+  left: calc(var(--size) * -0.5);
+  top: calc(var(--size) * -0.9);
+}
+/* how much of it is done */
+.ck-held b {
+  position: absolute;
+  left: 34px;
+  top: -58px;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  border: 3px solid var(--toon-outline);
+  background: conic-gradient(#4fae35 calc(var(--part, 0) * 360deg), #fff3d6 0);
+  opacity: 0;
+}
+.ck-held[data-over="1"] b {
+  opacity: 1;
+}
+/* where it goes */
+.ck-aim {
+  position: absolute;
+  z-index: 3;
+  border-radius: 38px;
+  border: 4px dashed #ffe27a;
+  box-shadow: 0 0 22px 6px rgb(255 206 90 / 0.5);
+  pointer-events: none;
+  animation: ck-aim 0.5s ease-in-out infinite alternate;
+}
+.ck-aim-plate {
+  border-radius: 50%;
+}
+.ck-lifted :is(.ck-basic, .ck-food img + img) {
+  opacity: 0.25;
+}
 .ck-served {
   position: absolute;
   inset: 0;
@@ -790,6 +893,60 @@
 @keyframes ck-urge {
   to {
     transform: scale(1.02);
+  }
+}
+@keyframes ck-hand-drag {
+  0% {
+    transform: translate(0, 0) scale(1.12);
+    opacity: 0;
+  }
+  14% {
+    transform: translate(0, 0) scale(0.94);
+    opacity: 1;
+  }
+  74% {
+    transform: translate(var(--dx), var(--dy)) scale(0.94);
+    opacity: 1;
+  }
+  88%,
+  100% {
+    transform: translate(var(--dx), var(--dy)) scale(1.12);
+    opacity: 0;
+  }
+}
+@keyframes ck-hand-shake {
+  from {
+    transform: translateX(-34px);
+  }
+  to {
+    transform: translateX(34px);
+  }
+}
+@keyframes ck-hand-circle {
+  0% {
+    transform: translate(calc(var(--dx) + 34px), var(--dy));
+  }
+  25% {
+    transform: translate(var(--dx), calc(var(--dy) + 20px));
+  }
+  50% {
+    transform: translate(calc(var(--dx) - 34px), var(--dy));
+  }
+  75% {
+    transform: translate(var(--dx), calc(var(--dy) - 20px));
+  }
+  100% {
+    transform: translate(calc(var(--dx) + 34px), var(--dy));
+  }
+}
+@keyframes ck-hand-calm {
+  50% {
+    transform: translate(var(--dx), var(--dy));
+  }
+}
+@keyframes ck-aim {
+  to {
+    opacity: 0.45;
   }
 }
 @keyframes ck-lift {

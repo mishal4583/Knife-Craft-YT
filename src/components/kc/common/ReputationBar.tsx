@@ -126,11 +126,7 @@ export function RankUpChip({
         className,
       )}
     >
-      {short ? null : (
-        <span aria-hidden className={cn(trim && NARROW_HIDE)}>
-          ↑
-        </span>
-      )}
+      {short || trim ? null : <span aria-hidden>↑</span>}
       {short ? bar.chipShort : trim ? <TrimmedChip text={bar.chip} /> : bar.chip}
     </span>
   );
@@ -183,18 +179,18 @@ export function PlateHeading({ className }: { className?: string }) {
     >
       <span
         aria-hidden
-        className="h-px min-w-2 flex-1 bg-gradient-to-r from-transparent to-[#e9b54a]/70"
+        className="kc-plate-rule h-px min-w-2 flex-1 bg-gradient-to-r from-transparent to-[#e9b54a]/70"
       />
-      <span aria-hidden className="text-[7px]">
+      <span aria-hidden className="kc-plate-rule text-[7px]">
         ◆
       </span>
       <span className="kc-plate-tag whitespace-nowrap">City ranking</span>
-      <span aria-hidden className="text-[7px]">
+      <span aria-hidden className="kc-plate-rule text-[7px]">
         ◆
       </span>
       <span
         aria-hidden
-        className="h-px min-w-2 flex-1 bg-gradient-to-l from-transparent to-[#e9b54a]/70"
+        className="kc-plate-rule h-px min-w-2 flex-1 bg-gradient-to-l from-transparent to-[#e9b54a]/70"
       />
     </p>
   );

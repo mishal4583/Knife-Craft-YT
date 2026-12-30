@@ -25,7 +25,7 @@ import {
   readSave,
   shot,
 } from "./harness.mjs";
-import { cookDish, playToReport } from "./solver.mjs";
+import { butterBread, cookDish, playToReport } from "./solver.mjs";
 
 const results = [];
 const check = (id, ok, detail) => {
@@ -131,6 +131,7 @@ for (const [id, swap, dish, food] of CASES) {
   }
   await startLevel();
   const cut = await playToReport(page, { maxMs: 180000, until: untilOven });
+  await butterBread(page); // (dressed and pushed into the oven by the player, 2026-12-30)
   await page
     .waitForFunction(
       () => document.querySelector('[data-testid="oven-step"]')?.dataset.state === "baking",

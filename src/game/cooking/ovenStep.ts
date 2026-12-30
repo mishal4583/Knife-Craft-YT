@@ -84,6 +84,16 @@ export const ovenBreadOf = (recipeId: string): OvenBread =>
 /** The same slices before anything was put on them. */
 export const plainBread = (bread: OvenBread): OvenBread =>
   bread === "garlic" ? "bread" : bread === "cheddar" ? "baguette" : bread;
+/**
+ * EVERY STEP BY HAND (RULE CHANGE, developer 2026-12-30: "ask players to mash it or mix it by themselves and ... spread it themselves, not just buttons"): the garlic is
+ * dragged into the butter and mashed with the spoon, the butter is spread over each slice, the oil is held over each, the cheddar laid on each, the tray is slid into the
+ * oven and pulled out. How much is enough: hands.ts. What the screen says of the two moves that are no dressing:
+ */
+export const HAND_TEXT = {
+  garlic: "Drop the garlic into the butter",
+  tray: "Slide the tray into the oven",
+  out: "Pull it out when it is golden",
+} as const;
 /** What the player waits for at the oven. */
 export const BAKE_TEXT: Readonly<Record<OvenBread, string>> = {
   bread: "Toast until golden",
@@ -91,9 +101,6 @@ export const BAKE_TEXT: Readonly<Record<OvenBread, string>> = {
   garlic: "Bake again until golden",
   cheddar: "Bake until the cheddar melts",
 };
-/** One step on the tray (the garlic going in, the oil running over the slices) before the next button answers. */
-export const TRAY_MS = 1100;
-
 /** How many slices are baked and laid on the plate: as many as the served dish's painting shows (public/dishes/). */
 const SLICES: Readonly<Record<string, number>> = {
   "camp-garlic-bread": 2,
@@ -111,12 +118,12 @@ export const ovenStepFor = (recipeId: string): boolean => OVEN_STEP_RECIPES.incl
 /**
  * RULE CHANGE (developer 2026-12-29, bug document 1: "the bread animation is not properly displayed sometimes ... generating images instead of video"): the oven is a
  * painted room with the player's own slices on its tray (OvenStep.tsx), browning through four paintings by the bake clock below. No film: nothing to load late, to be
- * refused by a browser or to drift. The golden window is VERY thin (8 % of the bake, about half a second): the small challenge is to tap "Take it out" at the perfect
+ * refused by a browser or to drift. The golden window is VERY thin (8 % of the bake, about half a second): the small challenge is to pull the tray out at the perfect
  * moment. Still presentation only: no grade, score or pay depends on it.
  */
 export const OVEN = {
-  /** The slices going into the oven. */
-  PLACE_MS: 1500,
+  /** The tray settles in the oven, after the player's own push. */
+  PLACE_MS: 450,
   /** From raw to the end of the bake (doneness 0 → 1). */
   BAKE_MS: 6500,
   /** The golden window, in doneness: 0.60-0.68 of 6.5 s = 520 ms. */

@@ -19,6 +19,7 @@ import {
   REQUIRED_PLAYS_DONE,
   ROUTINE_DONE_DAY_1,
 } from "./harness.mjs";
+import { ovenHand } from "./hands.mjs";
 import { cookTap, geometryFromCanvas, playToReport } from "./solver.mjs";
 
 const DISHES = {
@@ -35,13 +36,23 @@ const DISHES = {
   // (a cold board: its bread is not toasted)
   "peach-cheddar-board": [null, 4, "bread"],
 };
-const IN = "Into the oven now";
+// (RULE CHANGE, developer 2026-12-30: every step is made by hand, so each is a move of its own, hands.mjs)
+const IN = "Slide the tray into the oven";
 const STEPS = {
-  ...Object.fromEntries(Object.keys(DISHES).map((d) => [d, []])),
-  "garlic-bread": ["Mash the garlic into the butter", "Spread the garlic butter", IN],
+  ...Object.fromEntries(Object.keys(DISHES).map((d) => [d, [IN]])),
+  "garlic-bread": [
+    "Drop the garlic into the butter",
+    "Mash the garlic into the butter",
+    "Spread the garlic butter",
+    IN,
+  ],
   "baguette-rounds": ["Olive oil on the slices", IN],
   "baguette-crostini-prep": ["Olive oil on the slices", IN],
-  "baguette-cheddar-rounds": ["Olive oil on the slices", "Lay the cheddar on", IN],
+  "baguette-cheddar-rounds": [
+    "Olive oil on the slices",
+    ...Array(3).fill("Lay the cheddar on"),
+    IN,
+  ],
 };
 const ids = (process.env.KC_DISHES ?? "tomato-basil-toast,baguette-crostini-prep").split(",");
 const [w, h] = (process.env.KC_SIZE ?? "390x844").split("x").map(Number);
@@ -135,15 +146,15 @@ for (const id of ids) {
     // R6 (2026-12-29, as the real recipe does it): what goes on before the oven, step by step on the counter
     const said = [];
     for (let k = 0; k < STEPS[id].length; k++) {
-      await page.waitForSelector('[data-testid="oven-next"][data-moving="0"]', { timeout: 9000 });
+      await page.waitForSelector(".ov-grip:not([data-grip=none])", { timeout: 9000 });
       said.push(await page.$eval('[data-testid="oven-guide"]', (e) => e.innerText));
       await shot(page, `bread-${id}-1-tray-${k}`);
-      await page.click('[data-testid="oven-next"]');
-      await sleep(520);
+      await ovenHand(page);
+      await sleep(k === STEPS[id].length - 2 ? 1100 : 420);
       if (k < STEPS[id].length - 1) await shot(page, `bread-${id}-1-tray-${k}b`);
     }
     check(
-      `R6 ${id}: ${STEPS[id].length ? "dressed on the counter first" : "goes into the oven plain"}`,
+      `R6 ${id}: ${STEPS[id].length > 1 ? "dressed on the counter first" : "goes into the oven plain"}`,
       STEPS[id].every((t, k) => said[k]?.includes(t)) &&
         !(await page.$('[data-testid="oven-next"]')),
       said,
@@ -154,8 +165,6 @@ for (const id of ids) {
       const o = await page.evaluate(() => {
         const el = document.querySelector('[data-testid="oven-step"]');
         if (!el) return null;
-        if (el.dataset.zone === "golden" && el.dataset.state === "baking")
-          document.querySelector('[data-testid="oven-take"]')?.click();
         return {
           bread: el.dataset.bread,
           n: el.querySelectorAll('[data-testid="oven-slice"]').length,
@@ -165,6 +174,7 @@ for (const id of ids) {
         };
       });
       if (o) seen.push(o);
+      if (o?.stage === 2 && o.state === "baking") await ovenHand(page);
       if (o?.stage > 1 && !halfway) {
         halfway = true;
         await shot(page, `bread-${id}-2-oven`);

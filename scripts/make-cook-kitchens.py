@@ -23,8 +23,10 @@ FOUND = {
     "wide": [(0.558, 0.690, 0.799), (0.556, 0.689, 0.800), (0.557, 0.689, 0.798), (0.557, 0.689, 0.799), (0.553, 0.686, 0.799), (0.537, 0.681, 0.799)],
     "tall": [(0.423, 0.543, 0.609), (0.425, 0.540, 0.609), (0.423, 0.542, 0.609), (0.423, 0.542, 0.608), (0.446, 0.552, 0.612), (0.427, 0.553, 0.616)],
 }
-LINES = {"wide": (0.556, 0.688, 0.8), "tall": (0.426, 0.545, 0.61)}
-SIZE = {"wide": (2200, 990), "tall": (1080, 2340)}
+# (the last line is the worktop's front edge: under it the cabinets show)
+LINES = {"wide": (0.4634, 0.5734, 0.6667, 0.9228), "tall": (0.426, 0.545, 0.61, 0.9487)}
+SIZE = {"wide": (2200, 1188), "tall": (1080, 2340)}
+TALLER = 216  # rows added under the wide pictures (2400 x 1080), for a deeper worktop and the cabinets
 
 
 def bands(im, found, lines, size):
@@ -32,7 +34,7 @@ def bands(im, found, lines, size):
     w, h = size
     out = Image.new("RGB", size)
     src, dst = [0, *found, 1], [0, *lines, 1]
-    for i in range(4):
+    for i in range(len(src) - 1):
         y0, y1 = round(dst[i] * h), round(dst[i + 1] * h)
         box = (0, src[i] * im.height, im.width, src[i + 1] * im.height)
         out.paste(im.resize((w, y1 - y0), Image.LANCZOS, box=box), (0, y0))
@@ -42,6 +44,107 @@ def bands(im, found, lines, size):
 # the hob in each wide picture: its left side, its right side, its foot; and the row where the back worktop's front edge begins (picture 2400 x 1080)
 HOB = [(511, 1941, 850), (484, 1946, 851), (509, 1941, 849), (503, 1946, 850), (499, 1912, 850), (439, 1963, 850)]
 NOSE = [724, 725, 725, 730, 724, 738]
+
+# THE WORKTOP (developer 2026-12-30: "the wooden table or slab currently looks like wooden floor and everything is kept on the floor"): long planks from wall to wall
+# with no edge anywhere read as floorboards. Now it is one slab of stone, it ends in a thick front edge, and the kitchen's own green cabinets stand under it.
+# The four wooden kitchens' stones: their colour, their veins' colour, how strong the veins are, and which way round the pattern lies
+STONE = {
+    1: ((214, 168, 116), (128, 80, 42), 0.60, (False, False)),
+    2: ((196, 166, 132), (104, 78, 56), 0.62, (True, False)),
+    3: ((226, 191, 144), (150, 102, 58), 0.56, (False, True)),
+    4: ((229, 204, 170), (136, 108, 82), 0.58, (True, True)),
+}
+# where the worktop begins behind the pots of the wooden kitchens, left of the hob: the wall, round the foot of each thing, then down along the hob
+AROUND = {
+    1: [(0, 677), (306, 611), (316, 611), (320, 623), (326, 632), (340, 636), (375, 637), (392, 634), (399, 628), (404, 614), (413, 614), (416, 623), (424, 634),
+        (438, 642), (462, 645), (478, 642), (488, 633), (495, 622), (500, 614), (505, 621), (514, 632), (530, 638), (550, 637), (562, 631), (571, 620), (576, 612),
+        (581, 612), (584, 620), (590, 625), (605, 627), (626, 625), (640, 622), (600, 650), (567, 680), (533, 710), (513, 727)],
+    2: [(0, 681), (312, 611), (321, 611), (323, 623), (328, 637), (337, 643), (365, 645), (390, 644), (401, 641), (408, 628), (412, 614), (416, 629), (422, 641),
+        (435, 645), (450, 647), (465, 646), (475, 642), (481, 630), (484, 622), (488, 631), (500, 633), (520, 633), (532, 630), (538, 620), (540, 612), (557, 612),
+        (560, 620), (565, 626), (580, 629), (595, 628), (598, 626), (567, 652), (533, 682), (500, 710), (484, 730)],
+    3: [(0, 674), (230, 625), (235, 625), (239, 632), (246, 637), (275, 638), (300, 637), (309, 631), (314, 620), (317, 614), (352, 614), (353, 631), (392, 651),
+        (418, 643), (421, 629), (565, 625), (572, 627), (600, 627), (612, 628), (600, 642), (567, 673), (533, 703), (512, 727)],
+    4: [(0, 676), (313, 611), (316, 611), (319, 622), (324, 631), (340, 634), (375, 635), (392, 632), (400, 625), (405, 613), (413, 613), (416, 623), (424, 633),
+        (438, 641), (462, 643), (478, 640), (489, 632), (496, 621), (500, 613), (507, 623), (513, 631), (530, 634), (548, 633), (557, 626), (568, 616), (574, 611),
+        (581, 611), (584, 621), (591, 625), (610, 626), (628, 625), (638, 621), (600, 646), (567, 676), (533, 706), (505, 730)],
+}
+
+
+def stone(n, w, h, black):
+    """A slab w x h for a wooden kitchen, its veins those painted in the sixth kitchen's black marble (`black`)."""
+    base, dark, strong, (mirror, turn) = STONE[n]
+    a = np.array(black).astype(np.float32).mean(2)
+    vein = np.clip(a / np.maximum(cv2.GaussianBlur(a, (0, 0), 22), 1) - 1.12, 0, 1)
+    vein = vein[::-1] if turn else vein
+    vein = vein[:, ::-1] if mirror else vein
+    vein = np.clip(cv2.resize(vein, (w, h), interpolation=cv2.INTER_CUBIC), 0, 1)[:, :, None]
+    # (a faint cloudiness, and a breath of colour round each vein)
+    rng = np.random.default_rng(n)
+    cloud = sum(cv2.resize(rng.normal(0, 1, (h // s + 2, w // (s * 3) + 2)).astype(np.float32), (w, h), interpolation=cv2.INTER_CUBIC) * k for s, k in ((90, 0.022), (30, 0.014), (7, 0.008)))
+    halo = cv2.GaussianBlur(vein[:, :, 0], (0, 0), 14)[:, :, None]
+    mix = np.clip(vein * 1.5 + halo * 0.9, 0, 1) * strong
+    return (np.float32(base) * (1 - mix) + np.float32(dark) * mix) * (1 + cloud[:, :, None])
+
+
+def light_of(wood, soft):
+    """The light on a painted wooden worktop (sun, shade, the shadows of the pots), without its grain and the dark lines between its boards."""
+    grey = cv2.morphologyEx(wood.astype(np.float32).mean(2), cv2.MORPH_CLOSE, np.ones((13, 3), np.uint8))
+    return cv2.GaussianBlur(grey, (0, 0), soft)
+
+
+def lit(slab, light, mean, strong=0.8):
+    """`slab` in that light: where the sun falls it is warmer too."""
+    k = np.clip(light / mean, 0.28, 1.7)[:, :, None] ** strong
+    return slab * k * (1 + np.float32([0.05, 0.0, -0.10]) * np.clip(k - 1, 0, 0.6) / 0.6)
+
+
+def restone(n, a, slab):
+    """The wooden worktop on both sides of the hob turned to stone (`slab` lies from row 560 down); everything on it stays."""
+    H, W = a.shape[:2]
+    x0, x1, _ = HOB[n - 1]
+    m = np.zeros((H * 2, W * 2), "uint8")
+    end = NOSE[n - 1] + 60
+    left = AROUND[n] + [(x0 - 2, end), (0, end)]
+    r = FAR[n - 1][1]
+    right = [(r + 5, WALL[n - 1]), (W, WALL[n - 1]), (W, end), (x1 + 2, end), (x1 + 2, NOSE[n - 1] - 2), (r + 12, 611)]
+    for shape in (left, right):
+        cv2.fillPoly(m, [np.int32(np.array(shape) * 2)], 255)
+    m = cv2.GaussianBlur(cv2.resize(m, (W, H), interpolation=cv2.INTER_AREA).astype(np.float32) / 255, (0, 0), 0.8)[:, :, None]
+    light = light_of(a, 6)
+    new = lit(slab[:H - 560], light[560:], np.median(light[660:710][:, np.r_[0:x0 - 40, x1 + 60:W]]), 0.7)
+    out = a.copy()
+    out[560:H] = a[560:H] * (1 - m[560:H]) + new * m[560:H]
+    return out
+
+
+def under_the_top(n, wide, slab_row, w, h, zoom):
+    """The worktop's front edge and the cabinets under it, w x h, drawn `zoom` times as big as in the wide painting."""
+    y = NOSE[n - 1] + 33
+    tile = np.array(wide.crop((44, y, HOB[n - 1][0] - 9, y + 92))).astype(np.float32)
+    tile = cv2.resize(tile, None, fx=zoom, fy=zoom, interpolation=cv2.INTER_CUBIC)
+    nose = round(27 * zoom)
+    out = np.zeros((h, w, 3), np.float32)
+    rows = min(h - nose, tile.shape[0])
+    start = -((round(w / tile.shape[1]) * tile.shape[1] - w) // 2)
+    x = start - tile.shape[1]
+    while x < w:
+        a, b = max(0, x), min(w, x + tile.shape[1])
+        if b > a:
+            out[nose:nose + rows, a:b] = tile[:rows, a - x:b - x]
+        x += tile.shape[1]
+    out[nose + rows:] = out[nose + rows - 1]
+    # the shade under the edge
+    t = np.arange(h - nose)[:, None, None] / (30 * zoom)
+    out[nose:] *= 0.42 + 0.62 * np.clip(t, 0, 1)
+    # the edge itself: rounded, bright along the top, dark where it turns under
+    t = np.linspace(0, 1, nose)[:, None, None]
+    face = cv2.resize(slab_row, (w, nose), interpolation=cv2.INTER_LINEAR)
+    shape = np.interp(t, [0, 0.1, 0.24, 0.42, 0.8, 1], [1.22, 1.34, 1.02, 0.72, 0.56, 0.3])
+    out[:nose] = face * shape
+    return out
+
+
+PAINTED_H = 1080
 
 
 def quilt(tile, w, h, size=72, lap=24, seed=5):
@@ -86,17 +189,27 @@ def quilt(tile, w, h, size=72, lap=24, seed=5):
     return out[:h, :w]
 
 
-def on_the_table(n, wide, tall):
+def on_the_table(n, wide, tall, black):
     """
     The hob STANDS on the worktop (developer 2026-12-28: "the stove is not properly sitting on the table"). Codex painted it hanging in front of the cupboards with a second
     counter before it. The cupboards and that counter go: the back worktop runs on to the front as one table (the upright picture's own worktop, seen lower), and the hob
     has feet and a shadow on it.
     """
     a = np.array(wide).astype(np.float32)
+    black = black.crop((0, round(0.63 * black.height), black.width, round(0.925 * black.height)))
+    if n in STONE:
+        slab = stone(n, a.shape[1], a.shape[0] + TALLER - 560, black)
+        a = restone(n, a, slab)
+    a = np.concatenate([a, np.repeat(a[-1:], TALLER, 0)])
     H, W = a.shape[:2]
     x0, x1, foot = HOB[n - 1]
     top = NOSE[n - 1] - 22
-    if n == 5:  # (its worktop is green stone, the upright picture's is wood)
+    if n in STONE:
+        # the light of the window falls on it as it does on the painted table
+        wood = tall.crop((0, round(0.63 * tall.height), tall.width, round(0.925 * tall.height)))
+        glow = cv2.resize(cv2.GaussianBlur(light_of(np.array(wood), 8), (0, 0), 24), (W, H - top), interpolation=cv2.INTER_CUBIC)
+        table = lit(slab[top - 560:], glow, glow.mean(), 0.6)
+    elif n == 5:  # (its worktop is green stone, the upright picture's is wood)
         bit = np.array(wide.crop((1990, 628, 2400, 722))).astype(np.float32)
         light = cv2.GaussianBlur(bit, (0, 0), 24)
         bit = np.clip(((bit / light - 1) * 0.5 + 1) * light.mean((0, 1)), 0, 255)  # (calm: the food lies on it)
@@ -149,8 +262,12 @@ def on_the_table(n, wide, tall):
         cv2.rectangle(full, (x - 20, foot - 4), (x + 20, ground - 2), (30, 24, 20), -1, cv2.LINE_AA)
         cv2.line(full, (x - 17, foot + 6), (x + 17, foot + 6), (74, 62, 52), 2, cv2.LINE_AA)
     full = full * (1 - hob) + a * hob
+    front = round(LINES["wide"][3] * H)
+    bare = bare_wide(n, plain, a, top)
+    for x in (full, bare):
+        x[front:] = under_the_top(n, wide, x[front - 30:front - 4].copy(), W, H - front, 1)
     picture = lambda x: Image.fromarray(np.clip(x, 0, 255).astype("uint8"))
-    return picture(full), picture(bare_wide(n, plain, a, top)), solo(n, a)
+    return picture(full), picture(bare), solo(n, a[:PAINTED_H])
 
 
 # the hob's far corners in the wide pictures, and the row where the worktop meets the wall; the hob's far edge in the upright ones
@@ -175,7 +292,7 @@ def bare_wide(n, plain, a, top):
     wall = WALL[n - 1]
     out = plain.copy()
     # the wall comes down to the worktop behind it
-    back = round(FOUND["wide"][n - 1][0] * H) - 5
+    back = round(FOUND["wide"][n - 1][0] * PAINTED_H) - 5
     span = slice(l - 14, r + 14)
     if wall > back:
         out[back - 40:wall, span] = cv2.resize(a[back - 40:back, span], (r - l + 28, wall - back + 40), interpolation=cv2.INTER_CUBIC)
@@ -206,19 +323,45 @@ def bare_wide(n, plain, a, top):
     return out
 
 
-def bare_tall(n, tall):
+def stone_tall(n, tall, wide, black):
+    """The upright room with the same worktop as the wide one, its front edge and the cabinets."""
     a = np.array(tall).astype(np.float32)
     H, W = a.shape[:2]
-    far, y1 = FAR_TALL[n - 1] - 4, round(0.632 * H)
+    y = round(FOUND["tall"][n - 1][2] * H)
+    front = round(LINES["tall"][3] * H)
+    if n != 6:
+        if n == 5:
+            bit = np.array(wide.crop((1990, 628, 2400, 722))).astype(np.float32)
+            soft = cv2.GaussianBlur(bit, (0, 0), 24)
+            bit = np.clip(((bit / soft - 1) * 0.5 + 1) * soft.mean((0, 1)), 0, 255)
+            slab = quilt(cv2.resize(bit, None, fx=1.3, fy=1.3, interpolation=cv2.INTER_CUBIC), W, H - y) * 1.15
+        else:
+            slab = stone(n, W, H - y, black.crop((0, round(0.63 * black.height), black.width, round(0.925 * black.height))))
+        wood = a[y:round(0.93 * H)]
+        light = np.zeros((H - y, W), np.float32)
+        light[:len(wood)] = light_of(wood, 9)
+        light[len(wood):] = light[len(wood) - 60:len(wood)].mean()
+        light = cv2.GaussianBlur(light, (0, 0), sigmaX=46, sigmaY=30)  # (sun and shade only: the boards' own dark stripes are gone)
+        new = lit(slab, light, np.median(light), 0.8)
+        ease = np.clip(np.arange(H - y) / 5, 0, 1)[:, None, None]
+        a[y:] = a[y:] * (1 - ease) + new * ease
+    a[front:] = under_the_top(n, wide, a[front - 34:front - 4].copy(), W, H - front, 1.17)
+    return a
+
+
+def bare_tall(n, a):
+    a = a.copy()
+    H, W = a.shape[:2]
+    far, y1 = FAR_TALL[n - 1] - 4, round(0.655 * H)
     h = y1 - far
     slab = a[round(0.68 * H):round(0.915 * H), ::-1].copy()
     front = cv2.GaussianBlur(a[y1:y1 + 60], (0, 0), 40).mean(0)
     fill = laid(slab, W, h, front.mean(0) * 0.8, front)
     fill[:16] *= np.linspace(0.45, 1, 16)[:, None, None]
     m = np.zeros((H, W), np.float32)
-    cv2.fillPoly(m, [np.int32([(24, far), (1052, far), (W + 4, far + 40), (W + 4, y1), (-4, y1), (-4, far + 40)])], 1.0)
+    cv2.fillPoly(m, [np.int32([(-4, far), (W + 4, far), (W + 4, y1), (-4, y1)])], 1.0)
     m = cv2.GaussianBlur(m, (0, 0), 2.0)[far:y1, :, None]
-    m = m * np.clip((y1 - np.arange(far, y1)) / 26, 0, 1)[:, None, None]
+    m = m * np.clip((y1 - np.arange(far, y1)) / 90, 0, 1)[:, None, None]
     a[far:y1] = a[far:y1] * (1 - m) + fill * m
     return Image.fromarray(np.clip(a, 0, 255).astype("uint8"))
 
@@ -269,12 +412,17 @@ def solo(n, a):
 
 def station(n):
     pics = {o: load(PAINTED, f"station-{n}-{o}.png").convert("RGB") for o in ("wide", "tall")}
-    bare = {"tall": bare_tall(n, pics["tall"])}
-    pics["wide"], bare["wide"], small = on_the_table(n, pics["wide"], pics["tall"])
+    black = load(PAINTED, "station-6-tall.png").convert("RGB")
+    upright = stone_tall(n, pics["tall"], pics["wide"], black)
+    bare = {"tall": bare_tall(n, upright)}
+    pics["wide"], bare["wide"], small = on_the_table(n, pics["wide"], pics["tall"], black)
+    pics["tall"] = Image.fromarray(np.clip(upright, 0, 255).astype("uint8"))
     small.save(os.path.join(OUT, f"k{n}-solo.webp"), quality=88, method=5)
     for o in ("wide", "tall"):
+        part = PAINTED_H / (PAINTED_H + TALLER) if o == "wide" else 1
+        found = (*(v * part for v in FOUND[o][n - 1]), LINES[o][3])
         for im, name in ((pics[o], o), (bare[o], f"bare-{o}")):
-            bands(im, FOUND[o][n - 1], LINES[o], SIZE[o]).save(os.path.join(OUT, f"k{n}-{name}.webp"), quality=80, method=5)
+            bands(im, found, LINES[o], SIZE[o]).save(os.path.join(OUT, f"k{n}-{name}.webp"), quality=80, method=5)
 
 
 def clean(sheet):

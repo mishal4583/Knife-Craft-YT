@@ -1,13 +1,13 @@
 /**
  * THE STOVE (real cooking, developer 2026-12-24; docs/planning/REAL-COOKING-PLAN-V2-2026-12-24.md, step 1), on the built game with the stand-in YouTube SDK:
- *  C1 ?cook=1|2|3 opens the dish: one instruction, one button for every step, nothing off the screen, every button at least 48 px
+ *  C1 ?cook=1|2|3 opens the dish: one instruction, one thing to take hold of for every step, nothing off the screen, every button at least 48 px
  *  C2 a player doing what the instruction says cooks and serves each dish, and gets the result card with stars
  *  C3 nothing is paid, no stock moves (it is a try-out)
  *  C8 once everything is on the plate it becomes the painting the guest is served
  *  C4 "Next dish" goes on, "Leave" and Esc go back to the Kitchen
  *  C5 a platform pause stops the cooking; C6 upright, small, tablet and landscape windows all fit
  *
- *  C8 food forgotten on the grill burns, says so, is tapped away and its tray fills again; a wok left alone sticks until it is tossed
+ *  C8 food forgotten on the grill burns, says so, is swiped away and its tray fills again; a wok left alone sticks until it is tossed
  *
  * Run: KC_YOUTUBE_STANDIN=1 node tools/e2e/cookline.mjs            (all of it; to run parts side by side: KC_COOK=1,2 or none picks dishes, KC_COOK_PARTS=leave,burn,sizes,kitchens the rest, KC_COOK_SIZES=320x568,... windows)
  */
@@ -22,6 +22,7 @@ import {
   MOVED_IN_BUSINESS,
   PAIGE_QUIET,
 } from "./harness.mjs";
+import { cookHand } from "./hands.mjs";
 
 let failed = 0;
 const check = (id, ok, detail) => {
@@ -94,27 +95,9 @@ async function finishFirst() {
   await sleep(900);
 }
 
-/** One tap at what the instruction points to, as a person makes it: with the mouse, on the real button. */
-async function step() {
-  const id = await page.evaluate(() => {
-    const g = document.querySelector('[data-testid="cook-game"]');
-    if (!g || g.dataset.served === "1") return "served";
-    const kind = g.dataset.target;
-    if (kind === "wait") return null;
-    if (kind === "step") return document.querySelector(".ck-now")?.dataset.testid ?? null;
-    if (kind === "finish") return document.querySelector(".ck-touch-now")?.dataset.testid ?? null;
-    if (kind === "item") return `cook-item-${g.dataset.targetId}`;
-    if (kind === "ware") return `cook-ware-${g.dataset.targetId}`;
-    return `cook-${kind}`;
-  });
-  if (!id || id === "served") return id;
-  const at = await page.$eval(q(id), (e) => {
-    const r = e.getBoundingClientRect();
-    return { x: r.left + r.width * 0.45, y: r.top + r.height * 0.45 };
-  });
-  await page.mouse.click(at.x, at.y);
-  return id;
-}
+/** The one move the instruction asks for, made as a person makes it, with the pointer.
+ *  RULE CHANGE (developer 2026-12-30: every step by hand, no buttons): drag, pour, shake, stir, flip, tip. */
+const step = () => cookHand(page);
 
 /** The room is painted (it once stayed plain brown when its pictures came late). */
 const painted = () =>
@@ -178,7 +161,7 @@ for (const dish of dishes) {
       await sleep(260);
       await shot(page, `cook-${dish}-${++shots}`);
     }
-    await sleep(last ? 420 : 120);
+    await sleep(last ? 160 : 120);
   }
   if (last === "served") await sleep(500);
   await shot(page, `cook-${dish}-served`);
@@ -251,7 +234,7 @@ if (parts.includes("burn")) {
   await sleep(400);
   const binned = await page.$eval(q("cook-game"), (e) => e.dataset.binned);
   check(
-    "C8 burnt steak: said, tapped away, the tray fills again",
+    "C8 burnt steak: said, swiped away, the tray fills again",
     /burnt/i.test(said) && binned === "1" && Number(await left()) === Number(one) + 1,
     { said, binned, one, now: await left() },
   );
@@ -261,7 +244,7 @@ if (parts.includes("burn")) {
   await step();
   await page.waitForSelector(`${q("cook-ware-wok")}[data-stuck="1"]`, { timeout: 12000 });
   await shot(page, "cook-stuck");
-  await page.click(q("cook-ware-wok"));
+  await cookHand(page);
   await sleep(300);
   check(
     "C8 a sticking wok lets go when tossed",

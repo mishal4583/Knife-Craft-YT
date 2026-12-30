@@ -28,6 +28,7 @@ import {
   openShortcut,
   shot,
 } from "./harness.mjs";
+import { contrast, measure } from "./designmeasure.mjs";
 
 const results = [];
 const check = (id, ok, detail) => {
@@ -470,6 +471,80 @@ await shot(page, "sauce-9-shelf-wide");
 await page.setViewport({ width: 430, height: 900, deviceScaleFactor: 1 });
 await sleep(500);
 
+// S9c (developer 2026-12-30, "place it properly in the floor"): at every size the floor begins just behind the cabinet's feet, the room fills the window, and no cubby hides behind the buttons
+const stands = [];
+for (const [w, h] of [
+  [430, 900],
+  [390, 844],
+  [360, 640],
+  [320, 568],
+  [270, 960],
+  [768, 1024],
+  [844, 390],
+  [1366, 700],
+  [1024, 768],
+  [1920, 1080],
+  [1920, 540],
+]) {
+  await page.setViewport({ width: w, height: h, deviceScaleFactor: 1 });
+  await sleep(700);
+  const m = await page.evaluate(() => {
+    const box = (id) => document.querySelector(`[data-testid="${id}"]`).getBoundingClientRect();
+    const [all, room, cab, info] = [
+      "sauce-shelf",
+      "sauce-shelf-room",
+      "sauce-shelf-board",
+      "sauce-shelf-info",
+    ].map(box);
+    const share = Number(
+      document.querySelector('[data-testid="sauce-shelf-room"]').getAttribute("data-floor"),
+    );
+    const slots = [...document.querySelectorAll('[data-testid^="sauce-slot-"]')].map((b) =>
+      b.getBoundingClientRect(),
+    );
+    const floor = room.top + room.height * share;
+    return {
+      behind: (cab.bottom - floor) / cab.height, // the share of the cabinet that stands in front of the floor's edge
+      fills:
+        room.left <= all.left + 1 &&
+        room.right >= all.right - 1 &&
+        room.top <= all.top + 1 &&
+        room.bottom >= all.bottom - 1,
+      cubbies: Math.max(...slots.map((b) => b.bottom)) <= info.top + 1,
+      feet: Math.round(info.top - cab.bottom), // above 0: the feet are seen on the floor
+      tap: Math.round(Math.min(...slots.map((b) => Math.min(b.width, b.height)))),
+    };
+  });
+  stands.push({ size: `${w}x${h}`, ...m });
+  await shot(page, `sauce-9-stand-${w}x${h}`);
+}
+check(
+  "S9c the Sauce Shelf stands on the floor at 11 sizes: the floor begins behind its feet, the room fills the window, every cubby is clear of the buttons",
+  stands.every((m) => m.behind > 0.01 && m.behind < 0.06 && m.fills && m.cubbies),
+  stands,
+);
+// S9d: the design audit's own measuring (pale, cut, covered or cramped words, touching cards); designaudit.mjs cannot come here, the shelf opens only after a round
+const faults = {};
+for (const [w, h] of [
+  [1520, 760],
+  [844, 390],
+  [390, 844],
+  [320, 568],
+]) {
+  await page.setViewport({ width: w, height: h, deviceScaleFactor: 1 });
+  await sleep(1500);
+  const m = await page.evaluate(measure);
+  const list = [...m.out, ...(await contrast(page, m.texts))];
+  if (list.length) faults[`${w}x${h}`] = list;
+}
+check(
+  "S9d the Sauce Shelf passes the design audit's measures at its four sizes",
+  !Object.keys(faults).length,
+  faults,
+);
+await page.setViewport({ width: 430, height: 900, deviceScaleFactor: 1 });
+await sleep(500);
+
 // S9b (RULE CHANGE, developer 2026-12-29: "it shows make a sauce button again there is no done button"): with this level's sauce made the shelf offers Done and nothing to make
 const shelfButtons = await page.evaluate(() => ({
   play: !!document.querySelector('[data-testid="sauce-shelf-play"]'),
@@ -699,6 +774,11 @@ for (const [w, h] of [
   [1280, 720],
 ]) {
   await page.setViewport({ width: w, height: h, deviceScaleFactor: 1 });
+  // (what the player sees: a resize right after the start can still be behind the loading curtain; it must lift within 10 s)
+  await sleep(300);
+  await page
+    .waitForFunction(() => !document.querySelector(".kc-curtain"), { timeout: 10000 })
+    .catch(() => {});
   await sleep(700);
   layouts[`${w}x${h}`] = await page.evaluate(() => {
     const q = (s) => document.querySelector(s)?.getBoundingClientRect() ?? null;
@@ -723,10 +803,15 @@ for (const [w, h] of [
         shelf &&
         (pot.top + pot.height * 0.12 >= shelf.bottom || pot.right <= shelf.left + 1)
       ),
+      seen: !document.querySelector(".kc-curtain"),
+      tiles: tiles.length,
       tilesOk: tiles.every(
         (r) =>
           r.width >= 47.5 && r.height >= 47.5 && r.bottom <= innerHeight && r.right <= innerWidth,
       ),
+      tilesBad: tiles
+        .filter((r) => r.width < 47.5 || r.height < 47.5 || r.bottom > innerHeight)
+        .map((r) => [r.width, r.height, r.bottom].map(Math.round)),
       recipeShown: recipe.every((id) =>
         document.querySelector(`[data-testid="sauce-pantry-${id}"]`),
       ),
@@ -745,6 +830,8 @@ check(
       m.pot[0] >= 96 &&
       m.potClearOfShelf &&
       (m.onTable === null || m.onTable >= 10) &&
+      m.seen &&
+      m.tiles > 5 &&
       m.tilesOk &&
       m.recipeShown &&
       m.toolsOn &&

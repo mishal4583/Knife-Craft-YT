@@ -11,6 +11,7 @@
  *   T. true to the real dish (developer 2026-12-28): each of the 222 has its real recipe's fat, seasoning, sauce and finish, all free, all used, in a cook's order;
  *   F. the finished dish is the served painting; food has the shape it was cut into;
  *   L. liquids (developer 2026-12-27, "fix the oil, water and everything in the pot properly"): a pot's liquid touches its wall, a pan's oil stays on its bottom, every sauce is drawn;
+ *   B. by hand (developer 2026-12-30): every step of every dish is a move of the player's own, none is a button;
  *   S. safety: a dish left alone then picked up again still finishes; the rules touch no wallet, save, stock or Math.random.
  * Run: npx tsx scripts/cook-line-qa.mts
  */
@@ -39,6 +40,7 @@ import {
   ovenStepFor,
   sliceCount,
 } from "../src/game/cooking/ovenStep.ts";
+import { HAND, SPREAD, covered, stepHand, touchHand } from "../src/game/cooking/hands.ts";
 import {
   BASICS,
   COOK_FOODS,
@@ -50,6 +52,7 @@ import {
   guideOf,
   phaseOf,
   pictureOf,
+  portionsOf,
   trayPictureOf,
   plateComplete,
   foodOnPlate,
@@ -492,13 +495,16 @@ none(
   const id = s.hot[0]!.id;
   check("G1 a raw side is not flipped", does(ribeye, s, { kind: "item", id }).hot[0]!.side === 0);
   s = does(ribeye, run(ribeye, s, 4800), { kind: "item", id });
-  check("G2 golden underneath: a tap flips it", s.hot[0]!.side === 1);
+  check("G2 golden underneath: a swipe flips it", s.hot[0]!.side === 1);
   check(
     "G3 one cooked side is not enough",
     does(ribeye, s, { kind: "item", id }).plate.length === 0,
   );
   const off = does(ribeye, run(ribeye, s, 4800), { kind: "item", id });
-  check("G4 both sides golden: a tap plates it, at full quality", off.plate[0]?.quality === 1);
+  check(
+    "G4 both sides golden: carried over, it is plated, at full quality",
+    off.plate[0]?.quality === 1,
+  );
   const burnt = run(ribeye, s, 20_000);
   const binned = does(ribeye, burnt, { kind: "item", id });
   check(
@@ -539,13 +545,13 @@ none(
   );
   const done = does(carrots, glazed, { kind: "plate" });
   check(
-    "W3 golden and complete: the plate tap tips it out",
+    "W3 golden and complete: tipped onto the plate, it is out",
     bare.plate.length === 0 && done.plate.length === 1 && done.hot.length === 0,
   );
   const ash = run(carrots, s, 30_000);
   const cleared = does(carrots, ash, { kind: "toss", ware: "pan" });
   check(
-    "W4 burnt in the pan: a tap clears it and the tray fills",
+    "W4 burnt in the pan: a shake clears it and the tray fills",
     cleared.hot.length === 0 && cleared.left[at] === 1,
   );
 }
@@ -566,7 +572,7 @@ none(
   const tender = run(boil, s, 7500);
   check("K3 boiling food never sticks", tender.stuck === 0);
   check(
-    "K4 tender: the plate tap drains it",
+    "K4 tender: tipping it drains it",
     does(boil, tender, { kind: "plate" }).plate.length === 2,
   );
   const curry = dish("cauliflower-curry");
@@ -631,7 +637,8 @@ none(
     /last/.test(says(salad, p, { kind: "step", step: salad.steps.length - 1 })) &&
       !does(salad, p, { kind: "bell" }).done,
   );
-  for (let i = 0; i < 9 && !p.done; i++) p = does(salad, p, guideOf(salad, p).action!);
+  // (RULE CHANGE, developer 2026-12-30: a tray of cut pieces takes three goes)
+  for (let i = 0; i < 13 && !p.done; i++) p = does(salad, p, guideOf(salad, p).action!);
   check(
     "K9 arranged, dressed, served, with no cooking stars to show",
     p.done && !resultOf(p).cooked,
@@ -845,7 +852,7 @@ for (const r of COOKED)
     }
   }
 check(
-  "D1 every pan's dials are under the instruction card on every window, and the pan is still easy to tap",
+  "D1 every pan's dials are under the instruction card on every window, and the pan is still easy to take hold of",
   hidden.length === 0,
   [hidden.length, ...hidden.slice(0, 5)],
 );
@@ -896,7 +903,7 @@ for (const r of COOKED)
       const pic = STATION[w > h ? "wide" : "tall"];
       if (left > 0.01 || left + pic.w * scale < w - 0.01) crowded.push(`${id}: bare sides`);
       if (pic.lines[0] * pic.h * scale < back - 0.01) crowded.push(`${id}: bare above the wall`);
-      if (!(back > 0 && back < edge && edge < counter && counter < h))
+      if (!(back > 0 && back < edge && edge < counter && counter < line.front && line.front < h))
         crowded.push(`${id}: the lines are not in order`);
       const from = left + pic.hob[0] * pic.w * scale - 1;
       const to = left + pic.hob[1] * pic.w * scale + 1;
@@ -917,7 +924,13 @@ const loose: string[] = [];
 for (const r of ALL.filter((x) => COOK_TRIES.has(x.id) || x.steps.length >= 8 || onTable(x)))
   for (const k of [1, 6])
     for (const [w, h] of WINDOWS) {
-      const { line, wares, mat, plate, bell, table, solo } = stoveLayout(w, h, w > h, r, k);
+      const { line, wares, mat, plate, bell, trays, finish, table, solo } = stoveLayout(
+        w,
+        h,
+        w > h,
+        r,
+        k,
+      );
       const id = `${r.id} kitchen ${k} ${w}x${h}`;
       for (const [name, b] of Object.entries(wares)) {
         const foot = b.art.y + b.art.h;
@@ -956,6 +969,12 @@ for (const r of ALL.filter((x) => COOK_TRIES.has(x.id) || x.steps.length >= 8 ||
         if (bell.x + bell.w > mat.x) loose.push(`${id}: the bell is on the cloth`);
       }
       if (plate.x < 0 || plate.x + plate.w > w) loose.push(`${id}: the plate is cut off`);
+      // (developer 2026-12-30, "looks like wooden floor and everything is kept on the floor": the worktop has a front edge with the cabinets under it)
+      const lip = h - line.front;
+      if (lip < 16) loose.push(`${id}: only ${Math.round(lip)} px of the worktop's edge shows`);
+      const standing = { plate, mat, bell, finish, ...Object.fromEntries(trays.entries()) };
+      for (const [name, b] of Object.entries(standing))
+        if (b.y + b.h > line.front) loose.push(`${id}: ${name} hangs over the worktop's edge`);
     }
 const drawing = fs.readFileSync("src/components/kc/cooking/stoveDraw.ts", "utf8");
 none(
@@ -979,8 +998,10 @@ check(
 {
   const script = fs.readFileSync("scripts/make-cook-kitchens.py", "utf8");
   check(
-    "N5 every wide room is painted with the hob standing on one worktop (no cupboard doors in front of it), and picture and layout share their lines",
+    "N5 every wide room is painted with the hob standing on one worktop (no cupboard doors in front of it), that ends in a front edge, and picture and layout share their lines",
     /pics\["wide"\], bare\["wide"\], small = on_the_table\(/.test(script) &&
+      /x\[front:\] = under_the_top\(/.test(script) &&
+      /a\[front:\] = under_the_top\(/.test(script) &&
       script.includes(`"wide": (${STATION.wide.lines.join(", ")})`) &&
       script.includes(`"tall": (${STATION.tall.lines.join(", ")})`),
   );
@@ -1328,7 +1349,7 @@ check(
     }).map((r) => r.id),
   );
   none(
-    "V3 the bell waits for them; the taps cannot fail and change nothing but the plate's looks",
+    "V3 the bell waits for them; the moves cannot fail and change nothing but the plate's looks",
     ALL.filter((r) => {
       let s = startCooking(r);
       while (!foodOnPlate(r, s) && s.now < 180_000) {
@@ -1417,6 +1438,102 @@ check(
         );
       })
       .map((r) => r.id),
+  );
+}
+
+console.log(
+  "B. By hand (RULE CHANGE, developer 2026-12-30: 'ask players to mash it or mix it by themselves ... not just buttons, make all of it manual')",
+);
+{
+  const every = [...ALL, ...ALL.flatMap((r) => finishingRecipe(r.id) ?? [])];
+  const steps = every.flatMap((r) => r.steps.map((s) => ({ r, s, hand: stepHand(s) })));
+  const wrong = steps.filter(({ s, hand }) =>
+    s.kind === "basic"
+      ? !hand || hand === "rub"
+      : hand !== "drop" && hand !== "rub" && hand !== "strew",
+  );
+  none(
+    "B1 every step of every dish is a move of the hand: food is dragged (or rubbed on the toast), bottles pour, jars are shaken",
+    wrong.map(({ r, s }) => `${r.id} ${s.kind}`),
+  );
+  none(
+    "B1b garlic is rubbed only on a warm toast; smashed garlic in a salsa is dropped in",
+    steps
+      .filter(
+        ({ r, s, hand }) => hand === "rub" && !(s.kind === "fresh" && s.warm && ovenStepFor(r.id)),
+      )
+      .map(({ r }) => r.id),
+  );
+  const liquid = /oil|stock|water|sauce|soy|vinegar|honey|milk|cream|broth|juice|dressing/i;
+  none(
+    "B2 nothing liquid is shaken like salt, and nothing is poured that is a powder",
+    steps
+      .filter(
+        ({ s, hand }) =>
+          s.kind === "basic" &&
+          (hand === "shake" ? liquid.test(s.id) : /salt|pepper|spice|sugar|seed/.test(s.id)),
+      )
+      .map(({ s }) => (s.kind === "basic" ? `${s.id} ${stepHand(s)}` : "")),
+  );
+  none(
+    "B3 every finish is a move of its own: tossed and stirred round, laid out with the tongs, garnish shaken or laid on",
+    every.flatMap((r) =>
+      (r.finish ?? [])
+        .filter((m) => {
+          const h = touchHand(r.id, m);
+          return m === "garnish" ? h !== "shake" && h !== "drop" : h !== "mix" && h !== "lay";
+        })
+        .map((m) => `${r.id} ${m}`),
+    ),
+  );
+  const cut = every.flatMap((r) =>
+    r.steps.flatMap((s, step) => (s.kind === "fresh" ? [{ r, s, step, goes: portionsOf(s) }] : [])),
+  );
+  none(
+    "B7 cut pieces go on the plate a few at a time (developer 2026-12-30): every fresh tray but bread, butter and rubbed garlic takes two or three goes, and each go brings some",
+    cut
+      .filter(({ r, s, step, goes }) => {
+        if ((s.base || pictureOf(s) === "butter" || stepHand(s) === "rub") !== (goes === 1))
+          return true;
+        const move = r.finish?.[0];
+        if (!move || move === "garnish" || r.steps.some((x) => x.kind === "fresh" && x.base))
+          return false;
+        const mine = plateSpots(r, move, () => 0.17, 158 / 214).filter((p) => p.step === step);
+        return Array.from({ length: goes }, (_, g) => g).some(
+          (g) => !mine.some((p) => p.portion === g),
+        );
+      })
+      .map(({ r, step }) => `${r.id} ${step}`),
+  );
+  none(
+    "B8 they fall loose over the plate, not in a clump: the pieces of one food reach at least a third of the plate across, inside the rim",
+    cut
+      .filter(({ r, step }) => {
+        const move = r.finish?.[0];
+        if (!move || move === "garnish" || r.steps.some((x) => x.kind === "fresh" && x.base))
+          return false;
+        const mine = plateSpots(r, move, () => 0.17, 158 / 214).filter((p) => p.step === step);
+        const wide = Math.max(
+          ...mine.flatMap((p) => mine.map((o) => Math.hypot(p.x0 - o.x0, p.y0 - o.y0))),
+        );
+        return (mine.length > 3 && wide < 0.33) || mine.some((p) => Math.hypot(p.x0, p.y0) > 0.43);
+      })
+      .map(({ r, step }) => `${r.id} ${step}`),
+  );
+  const line = (v: number) => Array.from({ length: 11 }, (_, i) => [i / 10, v] as const);
+  check(
+    "B4 one stroke never butters a slice, three strokes always do",
+    covered(line(0.5)) < SPREAD.enough && covered([0.2, 0.5, 0.8].flatMap(line)) >= SPREAD.enough,
+  );
+  const view = fs.readFileSync("src/components/kc/cooking/CookGame.tsx", "utf8");
+  const oven = fs.readFileSync("src/components/kc/game/OvenStep.tsx", "utf8");
+  check(
+    "B5 a finger's tap does no step: only a key press (a click without a pointer) does it at once",
+    /if \(e\.detail === 0\) key\(\);/.test(view) && /if \(e\.detail !== 0\) return;/.test(oven),
+  );
+  check(
+    "B6 food browns slower while a hand is busy, so a careful player loses no star",
+    HAND.HEAT_RATE <= 0.6 && /HAND\.HEAT_RATE/.test(view),
   );
 }
 

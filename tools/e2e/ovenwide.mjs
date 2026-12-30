@@ -8,7 +8,7 @@
 //   6. no console errors.
 // Prints PASS/FAIL per check and exits 1 on any failure.
 import { MOVED_IN_BUSINESS, launch, boot, seedSave, sleep, shot, clickButton } from "./harness.mjs";
-import { cookDish, playToReport, geometryFromCanvas } from "./solver.mjs";
+import { butterBread, cookDish, playToReport, geometryFromCanvas } from "./solver.mjs";
 
 const results = [];
 const check = (id, ok, detail) => {
@@ -81,7 +81,10 @@ async function toOven(size) {
       until: untilOven,
       ...(geom ? { geom } : {}),
     });
-    if (r.stopped) return r;
+    if (r.stopped) {
+      await butterBread(page); // (pushed into the oven by the player, 2026-12-30)
+      return r;
+    }
   }
   return { stopped: false };
 }
@@ -114,7 +117,11 @@ const oven = () =>
       }),
       skip: [...o.querySelectorAll("button")].some((x) => /skip/i.test(x.textContent)),
       btnH: b ? Math.round(b.height) : null,
-      btnOn: b ? b.top >= 0 && b.bottom <= innerHeight && b.right <= innerWidth : null,
+      // RULE CHANGE (developer 2026-12-30, by hand): what is taken hold of is the whole tray, not a button; at least half of it lies on the screen
+      btnOn: b
+        ? Math.min(b.bottom, innerHeight) - Math.max(b.top, 0) >= Math.max(48, b.height / 2) &&
+          Math.min(b.right, innerWidth) - Math.max(b.left, 0) >= Math.max(48, b.width / 2)
+        : null,
       panelLeftShare: panel ? Math.round((panel.left / innerWidth) * 100) / 100 : null,
       panelBottomShare: panel ? Math.round((panel.bottom / innerHeight) * 100) / 100 : null,
       panelOn: panel
@@ -133,7 +140,7 @@ await sleep(200);
 const first = await oven();
 await shot(page, "ovenwide-1-in");
 check(
-  "1 in a 1280x720 window the wide painted oven fills the frame (no video, no skip), the controls in a top-right panel, never over the slices, a 48 px button on screen",
+  "1 in a 1280x720 window the wide painted oven fills the frame (no video, no skip), the meter in a top-right panel, never over the slices, the tray to pull (at least 48 px) on screen",
   cut.stopped &&
     !!first &&
     first.wide &&
@@ -214,7 +221,7 @@ for (const [w, h] of [
 ]) {
   if (w === 1815) await toOven({ width: w, height: h });
   else await page.setViewport({ width: w, height: h, deviceScaleFactor: 1 });
-  await sleep(w === 1815 ? 2500 : 500);
+  await sleep(w === 1815 ? 700 : 400); // (one bake, 6.5 s, for all three windows)
   sizes[w] = await oven();
   await shot(page, `ovenwide-${w}`);
 }

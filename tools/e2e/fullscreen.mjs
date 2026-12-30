@@ -66,7 +66,8 @@ const frame = () =>
       ?.getBoundingClientRect();
     const nav = document
       .querySelector('[data-nav="kitchen"]')
-      ?.parentElement?.getBoundingClientRect();
+      ?.closest("nav") // (the bar itself: its buttons sit in the wooden panel since 2026-12-30)
+      ?.getBoundingClientRect();
     const hit = (a, b) =>
       !!a &&
       !!b &&

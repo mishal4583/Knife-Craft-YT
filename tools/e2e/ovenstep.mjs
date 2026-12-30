@@ -9,7 +9,8 @@
 //   O4 Serve pays once (one settlement entry), as for any dish.
 //   O5 Reduced Motion: the same bake, nothing moves; left alone it comes out by itself.
 //   O8 with the pictures held back nothing half-drawn is shown: no slice without its oven; the bake waits for them.
-//   O9 no button is ever dead, and "Take it out" is there only when it works (bug document 2).
+//   O9 no button is ever dead, and the tray can be pulled only when it is in (bug document 2).
+//   O7 (2026-12-30, by hand) a finger pulls the tray out: done while it is still down; a mere tap says how and takes nothing out.
 //   O6 no console errors.
 // Prints PASS/FAIL per check and exits 1 on any failure.
 import {
@@ -96,7 +97,8 @@ const oven = () =>
       slices: o.querySelectorAll('[data-testid="oven-slice"]').length,
       // every slice whole on the screen and clear of the panel
       clear: (() => {
-        const p = o.querySelector('[data-testid="oven-panel"]').getBoundingClientRect();
+        const p = o.querySelector('[data-testid="oven-panel"]')?.getBoundingClientRect();
+        if (!p) return o.dataset.state === "loading"; // (it comes with the pictures)
         return [...o.querySelectorAll('[data-testid="oven-slice"]')].every((x) => {
           const q = x.getBoundingClientRect();
           const inside =
@@ -164,7 +166,7 @@ await page
 const baking = await oven();
 // O9 (bug document 2, 2026-12-29: "had to click it twice to work"): "Take it out" is never there before it works, and no button of the oven is ever dead
 check(
-  "O9 from the tray to the oven no button is ever dead, and 'Take it out' comes only when the bread is baking",
+  "O9 from the tray to the oven no button is ever dead, and the tray can be pulled only when the bread is baking",
   watched.frames > 20 && watched.dead.length === 0 && watched.early === 0,
   watched,
 );
@@ -198,7 +200,7 @@ for (const [w, h] of [
 }
 await page.setViewport({ width: 430, height: 900, deviceScaleFactor: 1 });
 check(
-  "O2 the oven fits 320, 390 and 768 px: no sideways scroll, a 48 px button on screen, the slices whole and clear of the panel",
+  "O2 the oven fits 320, 390 and 768 px: no sideways scroll, the tray to pull whole on screen, the slices whole and clear of the panel",
   Object.values(sizes).every(
     (o) => o && o.state === "baking" && o.overflow <= 0 && o.buttonOn && o.clear,
   ),
@@ -311,8 +313,8 @@ check(
 );
 
 const errors = logs.filter((l) => /^(error|pageerror)/.test(l) && !/bridge|favicon|ERR_/.test(l));
-// O7 (bug report 2026-11-29: "it sometimes does not respond to a touch at the edge of the button"): on a touch phone a finger just BELOW the
-// button's drawn bottom edge takes the bread out the moment it touches, before it lifts.
+// O7. RULE CHANGE (developer 2026-12-30: every step by hand, no buttons): there is no button to miss any more (bug report 2026-11-29, a touch at its edge); a finger anywhere on the tray,
+// its very corner too, pulls it out, and it is out before the finger lifts. A tap alone takes nothing out and says how.
 await page.setViewport({
   width: 390,
   height: 844,
@@ -328,6 +330,7 @@ await startLevel5();
 await playToReport(page, { maxMs: 150000, until: untilOven });
 await sleep(900);
 const bare = await oven();
+const early = await page.$('[data-testid="oven-next"]');
 page.kcHold = null;
 for (const q of held) void q.continue();
 await page
@@ -338,10 +341,11 @@ await page
   .catch(() => null);
 const come = await oven();
 check(
-  "O8 with its pictures held back the oven shows no slice and bakes nothing; both come together",
+  "O8 with its pictures held back the oven shows no slice, no button and bakes nothing; all come together",
   held.length > 0 &&
     bare?.state === "loading" &&
     bare.slices === 0 &&
+    !early &&
     come?.state === "tray" &&
     come.slices === 2,
   { held: held.length, bare, come },
@@ -351,21 +355,36 @@ await page.waitForSelector('[data-testid="oven-take"]', { timeout: 6000 }).catch
 await sleep(200);
 const edge = await page.evaluate(() => {
   const r = document.querySelector('[data-testid="oven-take"]')?.getBoundingClientRect();
-  return r ? { x: r.left + 8, y: r.bottom + 6, h: Math.round(r.height) } : null;
+  return r ? { x: Math.max(12, r.left + 8), y: r.bottom - 6, h: Math.round(r.height) } : null;
 });
+await page.touchscreen.tap(edge?.x ?? 1, edge?.y ?? 1);
+await sleep(150);
+const tapOnly = await page.evaluate(() => ({
+  state: document.querySelector('[data-testid="oven-step"]')?.dataset.state,
+  says: document.querySelector('[data-testid="oven-guide"] b')?.textContent,
+}));
 let whileHeld = null;
 if (edge) {
   const finger = await page.touchscreen.touchStart(edge.x, edge.y);
-  await sleep(250);
+  for (let i = 1; i <= 6; i++) {
+    const [x, y] = [edge.x, edge.y + i * 10];
+    await (finger?.move ? finger.move(x, y) : page.touchscreen.touchMove(x, y));
+    await sleep(16);
+  }
+  await sleep(150);
   whileHeld = await page.evaluate(
     () => document.querySelector('[data-testid="oven-step"]')?.getAttribute("data-state") ?? null,
   );
   await (finger?.end ? finger.end() : page.touchscreen.touchEnd());
 }
 check(
-  "O7 a touch 6 px under the button's edge takes the bread out at once, while the finger is still down; the button is at least 64 px",
-  !!edge && edge.h >= 64 && whileHeld === "done",
-  { edge, whileHeld },
+  "O7 a finger on the very corner of the tray pulls it out, done while it is still down; a tap alone takes nothing out and says how",
+  !!edge &&
+    edge.h >= 64 &&
+    tapOnly.state === "baking" &&
+    /Pull the tray down/.test(tapOnly.says ?? "") &&
+    whileHeld === "done",
+  { edge, tapOnly, whileHeld },
 );
 check("O6 no console errors", errors.length === 0, errors.slice(0, 5));
 await browser.close();

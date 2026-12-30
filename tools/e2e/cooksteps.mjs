@@ -148,15 +148,7 @@ while (Date.now() < until) {
   if (at)
     await page.evaluate((id) => {
       const el = document.querySelector(`[data-testid="${id}"]`);
-      const r = el?.getBoundingClientRect();
-      el?.dispatchEvent(
-        new PointerEvent("pointerdown", {
-          bubbles: true,
-          button: 0,
-          clientX: r.x + r.width / 2,
-          clientY: r.y + r.height / 2,
-        }),
-      );
+      el?.click(); // (a key press: the whole step)
     }, at);
   await sleep(330);
 }

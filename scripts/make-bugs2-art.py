@@ -54,10 +54,30 @@ def pages():
     save(load("banner-inventory").convert("RGB"), "inventory/stockroom-banner.webp", (1440, 480), 82)
 
 
+def standing_room():
+    """The upright room (developer 2026-12-30: "place it properly in the floor"): the painted one has a window and a worktop where the cabinet stands, so its plain wall and ivy (mirrored)
+    go over the wide room's green panels and wooden floor. The floor begins at 72 % (SauceShelf.tsx ROOM.tall)."""
+    from PIL import ImageOps
+
+    w, h, line = 1080, 1920, 1382
+    tall, wide = load("shelf-room-tall").convert("RGB"), load("shelf-room-wide").convert("RGB")
+    k = w / 920  # (between the two counters)
+    panels = wide.crop((554, 608, 1474, 933)).resize((w, round(325 * k)), Image.LANCZOS)
+    floor = wide.crop((554, 933, 1474, 1080)).resize((w, h - line), Image.LANCZOS)
+    top = line - panels.height
+    wall = tall.crop((540, 0, 1080, 1256)).resize((540, top), Image.LANCZOS)
+    room = Image.new("RGB", (w, h))
+    room.paste(wall, (540, 0))
+    room.paste(ImageOps.mirror(wall), (0, 0))
+    room.paste(panels, (0, top))
+    room.paste(floor, (0, line))
+    return room
+
+
 def shelf():
     """The Sauce Shelf (issue 5): its room, its cabinet (6 x 4 in a wide window, 4 x 6 upright), the locked jar and the sign."""
     save(load("shelf-room-wide").convert("RGB"), "business/sauce/shelf-backdrop-wide.webp", (1600, 900), 80)
-    save(load("shelf-room-tall").convert("RGB"), "business/sauce/shelf-backdrop-tall.webp", (810, 1440), 80)
+    save(standing_room(), "business/sauce/shelf-backdrop-tall.webp", (810, 1440), 82)
     # cut to these boxes: SauceShelf.tsx reads the cubbies in shares of them
     save(clean(load("shelf-cabinet-wide")).crop((222, 17, 1313, 999)), "business/sauce/shelf-cabinet-wide.webp", q=84)
     save(clean(load("shelf-cabinet-tall")).crop((18, 31, 1006, 1506)), "business/sauce/shelf-cabinet-tall.webp", q=84)

@@ -1,5 +1,5 @@
 import type { CookRecipe, CookStep } from "@/game/cooking/cookLine";
-import { pictureOf } from "@/game/cooking/cookLine";
+import { pictureOf, portionsOf } from "@/game/cooking/cookLine";
 import type { FinishMove } from "@/game/cooking/finishing";
 
 /**
@@ -48,6 +48,35 @@ const GOLDEN = Math.PI * (3 - Math.sqrt(5));
 
 type Group = { step: number; look: string; size: number; portions: number };
 
+/** (where a piece falls is settled at the end, when it is known how many there are: `loose`) */
+const AWAY = { x: 0, y: 0 };
+/**
+ * AS THEY FALL (RULE CHANGE, developer 2026-12-30, "the cut pieces stick together"): loose over the whole plate, every food spread evenly through the others, so that no
+ * food lies in a clump and each few pieces land apart (before, each food fell in a tight heap of its own).
+ */
+function loose(spots: readonly Spot[]): readonly Spot[] {
+  const many = new Map<number, number>();
+  spots.forEach((s) => many.set(s.step, (many.get(s.step) ?? 0) + 1));
+  const nth = new Map<number, number>();
+  const row = spots
+    .map((s) => {
+      const k = nth.get(s.step) ?? 0;
+      nth.set(s.step, k + 1);
+      return { s, at: (k + 0.5) / many.get(s.step)! + s.step * 0.013 };
+    })
+    .sort((a, b) => a.at - b.at);
+  const place = new Map(
+    row.map(({ s }, i) => {
+      const r = Math.sqrt((i + 0.5) / row.length) * 0.35;
+      return [
+        s,
+        { x0: Math.cos(i * GOLDEN) * r * 1.1, y0: Math.sin(i * GOLDEN) * r * 0.95 },
+      ] as const;
+    }),
+  );
+  return spots.map((s) => ({ ...s, ...place.get(s)! }));
+}
+
 /** How many pieces cover a patch, with the ones on top of them. */
 const fill = (rx: number, ry: number, size: number, ratio: number) =>
   Math.max(3, Math.min(40, Math.round((Math.PI * rx * ry * ratio * 2.5) / (size * size * 0.62))));
@@ -70,7 +99,7 @@ export function plateSpots(
           0.3,
           sizeOf(look) * (ROUND.test(look) ? 1.6 : LITTLE.test(look) ? 1.05 : 1.28),
         ),
-        portions: s.kind === "food" ? s.count : 1,
+        portions: portionsOf(s),
       },
     ];
   });
@@ -101,19 +130,6 @@ export function plateSpots(
       turn: at.turn,
       z: at.z,
     });
-  /** As it falls: each food in a loose heap of its own, crooked and not in the middle. */
-  const fallen = (g: Group, n: number) => {
-    const k = big.indexOf(g);
-    const many = big.length;
-    const a = many > 1 && k >= 0 ? (k / many) * Math.PI * 2 - 2.2 : -0.6;
-    const far = many > 1 && k >= 0 ? 0.13 : 0.03;
-    const r = Math.sqrt(noise(g.step, n, 1)) * (many > 1 ? 0.15 : 0.23);
-    const b = noise(g.step, n, 2) * Math.PI * 2;
-    return {
-      x: Math.cos(a) * far + Math.cos(b) * r,
-      y: Math.sin(a) * far * 0.95 + Math.sin(b) * r * 0.95,
-    };
-  };
   const scatter = (g: Group, over: { x: number; y: number; rx: number; ry: number }) => {
     const count = /^(chilli|butter)/.test(g.look) ? (g.look === "butter" ? 1 : 5) : 7;
     for (let n = 0; n < count; n++) {
@@ -128,7 +144,7 @@ export function plateSpots(
           turn: (noise(g.step, n, 7) - 0.5) * 2,
           z: 500 + n,
         },
-        fallen(g, n),
+        AWAY,
         g.size * 0.88,
       );
     }
@@ -148,12 +164,12 @@ export function plateSpots(
           g,
           n,
           { x: u * 0.46 + v * 0.08, y: v - u * 0.16, turn: -0.2, z: s * 10 + i },
-          fallen(g, n),
+          AWAY,
           g.size * 0.92,
         );
       }
     small.forEach((g) => scatter(g, { x: 0, y: 0, rx: 0.26, ry: 0.24 }));
-    return spots;
+    return loose(spots);
   }
 
   if (move !== "arrange") {
@@ -181,14 +197,14 @@ export function plateSpots(
             // the rim first, the top of the heap last; of the rim, what is behind first
             z: (1 - r) * 60 + Math.sin(a) * r * 30 + noise(g.step, n, 8) * 30,
           },
-          fallen(g, n),
+          AWAY,
           size,
         );
       }
     });
     wedges.forEach((g, k) => wedge(g, k));
     small.forEach((g) => scatter(g, { x: 0, y: -0.02, rx: 0.3, ry: 0.28 }));
-    return spots;
+    return loose(spots);
   }
 
   // laid out: the meat in a fan in front, the rest in places of their own round it
@@ -217,7 +233,7 @@ export function plateSpots(
           g,
           n,
           { x: cx - u * (two ? 0.1 : 0.2), y: cy + u * 0.4, turn: 0.05 - u * 0.2, z: 60 + n },
-          fallen(g, n),
+          AWAY,
           two ? 0.3 : alone ? 0.45 : 0.38,
         );
       }
@@ -269,7 +285,7 @@ export function plateSpots(
           turn: (noise(g.step, n, 7) - 0.5) * 0.7,
           z: (MEAT.test(g.look) ? 60 : p * 0.1) + (1 - r) * 10 + Math.sin(a) * r * 14,
         },
-        fallen(g, n),
+        AWAY,
       );
     }
   });
@@ -280,7 +296,7 @@ export function plateSpots(
       meats.length ? { x: -0.05, y: 0.06, rx: 0.18, ry: 0.14 } : { x: 0, y: 0, rx: 0.27, ry: 0.26 },
     ),
   );
-  return spots;
+  return loose(spots);
 
   function wedge(g: Group, k: number) {
     for (let n = 0; n < 2; n++)
@@ -293,7 +309,7 @@ export function plateSpots(
           turn: -0.3 + n * 0.5,
           z: 200 + n,
         },
-        fallen(g, n),
+        AWAY,
       );
   }
 }

@@ -196,9 +196,7 @@ for (const name of asked) {
     });
   const press = (id) =>
     page.evaluate((t) => {
-      document
-        .querySelector(`[data-testid="${t}"]`)
-        ?.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, button: 0 }));
+      document.querySelector(`[data-testid="${t}"]`)?.click(); // (a key press: the whole step)
     }, id);
   const ware = await page.evaluate(
     () =>

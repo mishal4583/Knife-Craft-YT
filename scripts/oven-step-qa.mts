@@ -87,11 +87,13 @@ console.log("A. The bake");
     "A3: the golden window is very thin: between 0.35 s and 0.7 s",
     goldenMs,
   );
+  // RULE CHANGE (developer 2026-12-30: every step by hand, no buttons): the player slides the tray in, so it only settles for a moment.
   assert(
-    OVEN.PLACE_MS + OVEN.BAKE_MS === 8000 &&
+    OVEN.PLACE_MS === 450 &&
+      OVEN.BAKE_MS === 6500 &&
       OVEN.BURNT_FROM > OVEN.GOLDEN_TO &&
       OVEN.BURNT_FROM < 1,
-    "A3b: 1.5 s of the slices going in plus 6.5 s of baking, and burnt comes after the golden window",
+    "A3b: under half a second for the tray to settle, then 6.5 s of baking, and burnt comes after the golden window",
   );
   assert(
     Object.values(DONENESS_LINE).every((l) => l.length > 0 && !/\d/.test(l)),
@@ -308,9 +310,10 @@ console.log("C. Wiring");
   assert(
     // RULE CHANGE (bug document 2, 2026-12-29: "had to click it twice to work"): "Take it out" is not on the screen until the bread is baking; before, it stood there dead and
     // swallowed taps. So no button of the oven is ever disabled (in the browser: ovenstep.mjs O9).
-    /state === "placing" \? \(\s*<p className="ov-line" data-testid="oven-wait">[\s\S]{0,80}<\/p>\s*\) : \(\s*<TakeItOut onTake=\{\(at\) => takeOutRef\.current\(donenessWhen\(at\)\)\}>/.test(
-      view,
-    ) && !/disabled/.test(view.replace(/\/\*[\s\S]*?\*\//g, "")),
+    // RULE CHANGE (developer 2026-12-30: every step by hand, no buttons): the tray itself is pulled, and there is something to pull only while it bakes.
+    /: state === "baking"\s*\? "pull"\s*: null/.test(view) &&
+      /\{grip === "pull" \? handle\("Take it out", "oven-take"\) : null\}/.test(view) &&
+      !/disabled/.test(view.replace(/\/\*[\s\S]*?\*\//g, "")),
     "C5: the tray can't come out before it is in",
   );
 }
@@ -549,8 +552,8 @@ console.log("F. The painted oven (developer 2026-12-29)");
   assert(
     /im\.decode\(\)/.test(view) &&
       // RULE CHANGE (developer 2026-12-29): bread that is dressed first stands on the counter until its tray goes in; the bake waits for both.
-      /\{artIn && onTray \?/.test(view) &&
-      /\{inOven \?/.test(view) &&
+      /\{artIn && !atOven \?/.test(view) &&
+      /\{artIn \? \(\s*<div\s*className=\{wide \? "ov-pic ov-wide"/.test(view) &&
       /const inOven = artIn && state !== "tray";/.test(view) &&
       /if \(!inOven\) return;/.test(view) &&
       /warmOvenArt\(/.test(code("src/components/kc/game/Preparation.tsx")),
@@ -561,7 +564,7 @@ console.log("F. The painted oven (developer 2026-12-29)");
       /OVEN\.BURNT_FROM/.test(view) &&
       /Take it out/.test(view) &&
       !/[Ss]kip/.test(view),
-    "F4: the meter keeps its thin golden window and a burnt tail, with the Take it out button; no skip",
+    "F4: the meter keeps its thin golden window and a burnt tail, with the tray to take out; no skip",
   );
   assert(
     /data-calm="on"[^{]*\{\s*animation: none;/.test(

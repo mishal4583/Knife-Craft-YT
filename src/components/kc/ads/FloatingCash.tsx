@@ -13,8 +13,8 @@ export const FLOATING_CASH_ARM_MS = 700;
 /** Session time of the next bag (memory only, not saved: a reload starts the wait again). */
 let nextAt = 0;
 
-/** What the bag never lies on: every button, and what the Kitchen marks (the wallet row, Today's Order with its day strip). */
-const KEEP_CLEAR = "button, [data-keep-clear]";
+/** What the bag never lies on: every button, the bar with its whole column, and what the Kitchen marks (the wallet row, Today's Order with its day strip). */
+const KEEP_CLEAR = "button, nav[data-bottom-nav], [data-keep-clear]";
 /** Air round the bag, and how finely the free spot is searched (logical px). */
 const AIR = 4;
 const STEP = 6;

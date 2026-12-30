@@ -26,6 +26,8 @@ export type Line = {
   back: number;
   edge: number;
   counter: number;
+  /** The worktop's front edge: everything stands behind it, and the cabinets show under it (developer 2026-12-30: with no edge it looked like a floor). */
+  front: number;
   /** The painted picture: how much it is scaled across, and where its left side is. */
   scale: number;
   left: number;
@@ -58,10 +60,10 @@ export const roomOf = (recipe: CookRecipe, wide: boolean) =>
 /** The small hob's picture (public/cook/k<n>-solo.webp): its shape, and its far edge, near edge and foot (scripts/make-cook-kitchens.py SOLO). */
 export const SOLO = { ratio: 300 / 640, far: 0.03, near: 0.56, foot: 0.95 } as const;
 
-/** The kitchens' pictures (public/cook/k<n>-wide, -tall): their size, their three lines (parts of the height), and how much of the width is hob. */
+/** The kitchens' pictures (public/cook/k<n>-wide, -tall): their size, their four lines (parts of the height), and how much of the width is hob. */
 export const STATION = {
-  wide: { w: 2200, h: 990, lines: [0.556, 0.688, 0.8], hob: [0.245, 0.775] },
-  tall: { w: 1080, h: 2340, lines: [0.426, 0.545, 0.61], hob: [0, 1] },
+  wide: { w: 2200, h: 1188, lines: [0.4634, 0.5734, 0.6667, 0.9228], hob: [0.245, 0.775] },
+  tall: { w: 1080, h: 2340, lines: [0.426, 0.545, 0.61, 0.9487], hob: [0, 1] },
 } as const;
 /** The finished dish's picture (scripts/make-cook-dishes.py): its size and where the plate's rim is in it. */
 export const DISH = { w: 460, h: 400, cx: 230, cy: 226, rx: 214, ry: 158 } as const;
@@ -248,14 +250,21 @@ export function stoveLayout(
     : { x: 10, y: small ? 58 : 66, w: W - 20, h: small ? 68 : 86 };
   const top = guide.y + guide.h + 6;
 
-  // the wooden counter in front: the plate, the bell and the trays
+  // the worktop's front edge with a strip of the cabinets under it: as painted, less of them on a short window
+  const pic = STATION[wide ? "wide" : "tall"];
+  const [far, near, end, lip] = pic.lines;
+  const front = Math.round(
+    H - Math.min((1 - lip) * pic.h * (W / pic.w), H * (wide ? 0.085 : 0.05), 72),
+  );
+
+  // the worktop in front of the hob: the plate, the bell and the trays
   let trays: Box[];
   let plate: Box;
   let bell: Box;
   let counter: number;
   if (wide) {
-    const deep = cold ? clamp(H * 0.52, 170, 420) : clamp(H * 0.31, 118, 250);
-    counter = H - deep;
+    const deep = cold ? clamp(H * 0.48, 160, 410) : clamp(H * 0.29, 112, 250);
+    counter = front - deep;
     const plateW = Math.min(W * (cold ? 0.38 : 0.22), (deep - 16) / (PLATE_RATIO * MAT.h));
     plate = {
       // (its cloth lies whole on the worktop)
@@ -281,7 +290,7 @@ export function stoveLayout(
     const rows = Math.ceil(n / cols);
     const trayH = clamp(H * 0.1, 68, 100);
     const trayW = (W - 16) / cols;
-    const y0 = H - rows * trayH - 10;
+    const y0 = front - rows * trayH - 4;
     trays = recipe.steps.map((_, i) => ({
       x: 8 + (i % cols) * trayW,
       y: y0 + Math.floor(i / cols) * trayH,
@@ -304,8 +313,6 @@ export function stoveLayout(
 
   // the painted kitchen behind it: its picture is as wide as the window, or wider when the wall would not reach the top; its lines follow
   const room = counter - top;
-  const pic = STATION[wide ? "wide" : "tall"];
-  const [far, near, end] = pic.lines;
   let scale = W / pic.w;
   let edge = counter;
   let back = counter;
@@ -377,8 +384,8 @@ export function stoveLayout(
       );
   const first = trays[0]!;
   const finish = wide
-    ? { x: 14, y: counter + 6, w: bell.x - 28, h: H - counter - 12 }
-    : { x: 8, y: first.y, w: W - 16, h: H - first.y - 8 };
+    ? { x: 14, y: counter + 6, w: bell.x - 28, h: front - counter - 10 }
+    : { x: 8, y: first.y, w: W - 16, h: front - first.y - 2 };
   const mat = {
     x: plate.x - plate.w * MAT.side,
     y: plate.y - plate.h * MAT.top,
@@ -393,7 +400,7 @@ export function stoveLayout(
     finish,
     trays,
     mat,
-    line: { back, edge, counter, scale, left, spare },
+    line: { back, edge, counter, front, scale, left, spare },
     table,
     solo,
   };

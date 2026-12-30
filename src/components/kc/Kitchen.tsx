@@ -98,7 +98,9 @@ import { useLandscape } from "./game/layoutMode";
 import { Users, CalendarDays, ConciergeBell } from "lucide-react";
 import { levelDishArts } from "@/game/dishArt";
 import { navArtUrl } from "@/game/navArt";
-import { Corner, Sprig } from "./game/OrderArrivalCard";
+import { Corner } from "./game/OrderArrivalCard";
+import { HUD_VARS, HudFrames, hudUrl } from "./hudArt";
+import { toonArt } from "./toon/Toon";
 import { mgUrl, useMiniGameArt, warmMiniGameArt } from "./minigamesArt";
 import { useAssistant } from "./assistant/AssistantContext";
 import { PaigeStage } from "./assistant/PaigeStage";
@@ -408,7 +410,7 @@ export function Kitchen({
         data-testid="kitchen-rank"
         // One line each, never wider than the room the wallet and Settings leave
         // (audit 2026-10-08: at 320 px it wrapped into the Kitchen Upgrade sign).
-        className="press kc-rank-plate relative block min-w-0 flex-1 rounded-2xl border-2 px-3 py-2 text-left [@media(max-height:699px)]:py-1.5 landx:rounded-[20px] landx:px-4 landx:py-3 landx:[@media(min-height:700px)]:mt-3 landx:[@media(min-height:700px)]:pt-1"
+        className="press kc-rank-plate relative block min-w-0 flex-1 px-3 py-2 text-left [@media(max-height:699px)]:py-1.5 landx:px-5 landx:py-3 landx:[@media(min-height:700px)]:mt-2.5 landx:[@media(min-height:700px)]:min-w-[372px] landx:[@media(min-height:700px)]:pb-2.5 landx:[@media(min-height:700px)]:pt-1"
       >
         {RESTAURANT_MODE ? (
           <CityRankBadge save={save} />
@@ -442,7 +444,7 @@ export function Kitchen({
         {collectableTotal(save) > 0 ? (
           <span
             data-testid="kitchen-achievements-waiting"
-            className="kc-collect mt-1 flex items-center gap-1 whitespace-nowrap rounded-full px-2 py-0.5 font-display text-[11px] landx:mt-2 landx:px-3 landx:py-1 landx:text-[15px]"
+            className="kc-collect mt-1 flex items-center gap-1 whitespace-nowrap rounded-full px-2 py-0.5 font-display text-[11px] landx:mt-1 landx:px-3 landx:py-1 landx:text-[15px] landx:[@media(min-height:700px)]:min-h-8 landx:[@media(min-height:700px)]:px-4 landx:[@media(min-height:700px)]:text-[18px]"
           >
             <span className="min-w-0 flex-1 truncate">
               💰 {formatUsd(collectableTotal(save))}
@@ -487,12 +489,17 @@ export function Kitchen({
         <div
           aria-hidden
           data-day-light={clock.light}
+          data-under-rail
           className="pointer-events-none absolute inset-0 transition-[background] duration-700 motion-reduce:transition-none"
           style={{ background: DAY_LIGHT_TINT[clock.light] }}
         />
       ) : null}
-      <div className="absolute inset-0 bg-[linear-gradient(180deg,rgba(62,40,25,0.42)_0%,transparent_22%,transparent_44%,rgba(62,40,25,0.55)_100%)]" />
+      <div
+        data-under-rail
+        className="absolute inset-0 bg-[linear-gradient(180deg,rgba(62,40,25,0.42)_0%,transparent_22%,transparent_44%,rgba(62,40,25,0.55)_100%)]"
+      />
       <DustMotes count={18} />
+      <HudFrames />
 
       {/* Top HUD */}
       {/* Portrait (developer 2026-11-16, "optimize for all screen sizes"): the wallet row is on top and the rank, gift and kitchen cards sit under it, as wide as
@@ -502,6 +509,7 @@ export function Kitchen({
           "absolute inset-x-0 top-0 z-20 flex items-start gap-2 p-3 [@media(max-height:600px)]:gap-1 [@media(max-height:600px)]:p-2 land:flex-row land:justify-between",
           stacked ? "flex-col-reverse" : "flex-col",
         )}
+        style={HUD_VARS}
       >
         {/* Portrait (developer 2026-11-17: "move the ranking container to top and move the assistant and settings icons down"): the city ranking is the
             first thing at the top, the wallet beside it; Settings and Paige sit in the shortcut column on the right. Landscape keeps its one row. */}
@@ -1567,30 +1575,9 @@ export function BottomNav({ active, go }: { active: ScreenId | null; go: (s: Scr
     // Phone landscape: the bar becomes a rail down the left edge (styles.css pads the screen).
     <nav
       data-bottom-nav
-      className="absolute inset-x-0 bottom-0 z-30 flex items-center justify-around border-t border-walnut-dark/40 bg-[linear-gradient(180deg,rgba(62,40,25,0.95),rgba(45,41,36,0.98))] px-2 pb-3 pt-2 backdrop-blur-sm land:inset-x-auto land:inset-y-0 land:left-0 land:w-[var(--kc-rail)] land:flex-col land:justify-center land:gap-3 land:border-r-[3px] land:border-t-0 land:border-[#c9942c] land:bg-[linear-gradient(90deg,#4f2e16,#6b4120_60%,#59351a)] land:px-1 landx:px-2 land:py-2 land:shadow-[4px_0_12px_rgba(20,8,2,0.45)]"
+      style={HUD_VARS}
+      className="kc-nav absolute inset-x-0 bottom-0 z-30 flex items-center justify-around px-2 pb-3 pt-2 land:inset-x-auto land:inset-y-0 land:left-0 land:w-[var(--kc-rail)] land:flex-col land:justify-center land:p-1"
     >
-      <Sprig
-        className="hidden land:block"
-        style={{
-          left: "auto",
-          right: "-8px",
-          top: "8px",
-          width: "74px",
-          transform: "rotate(105deg)",
-        }}
-      />
-      <Sprig
-        flip
-        className="hidden land:block"
-        style={{
-          left: "auto",
-          right: "-8px",
-          top: "auto",
-          bottom: "8px",
-          width: "74px",
-          transform: "scaleX(-1) rotate(105deg)",
-        }}
-      />
       {/* Every screen with the bottom bar: "▾ More" / "▴ Top" for a list longer than the screen. */}
       <ScrollCue hidden={!!hint || !!pointer} />
       {hint ? (
@@ -1667,126 +1654,147 @@ export function BottomNav({ active, go }: { active: ScreenId | null; go: (s: Scr
           )}
         </div>
       ) : null}
-      {NAV.map((n) => {
-        const on = n.id === active;
-        const pointed = pointer?.tab === n.id;
-        const opensAt =
-          RESTAURANT_MODE && reached !== null && !isTabOpen(n.id, reached)
-            ? tabOpensAt(n.id)
-            : null;
-        const locked = opensAt !== null;
-        return (
-          <button
-            key={n.id}
-            type="button"
-            onClick={() => (locked ? setHint(`🔒 ${n.label} opens ${u.when(opensAt!)}`) : go(n.id))}
-            aria-label={
-              locked
-                ? `${n.label}, opens ${u.when(opensAt!)}`
-                : attention.nav[n.id]
-                  ? `${n.label}, ${attention.nav[n.id]} ${attention.nav[n.id] === 1 ? "item needs" : "items need"} attention`
+      {/* A wide window: the three places on one wooden panel that floats over the room (developer 2026-12-30, their mock-up); upright: the bar itself. */}
+      <div className="kc-rail-panel contents land:relative land:flex land:w-full land:flex-col land:gap-2 land:px-1 land:py-[9px] landx:gap-3 landx:px-[9px] landx:py-[15px]">
+        <img
+          src={hudUrl("twig")}
+          alt=""
+          aria-hidden
+          draggable={false}
+          className="pointer-events-none absolute -top-[19px] left-0 z-10 hidden w-[46px] -rotate-[14deg] landx:block"
+        />
+        {NAV.map((n) => {
+          const on = n.id === active;
+          const pointed = pointer?.tab === n.id;
+          const opensAt =
+            RESTAURANT_MODE && reached !== null && !isTabOpen(n.id, reached)
+              ? tabOpensAt(n.id)
+              : null;
+          const locked = opensAt !== null;
+          return (
+            <button
+              key={n.id}
+              type="button"
+              onClick={() =>
+                locked ? setHint(`🔒 ${n.label} opens ${u.when(opensAt!)}`) : go(n.id)
+              }
+              aria-label={
+                locked
+                  ? `${n.label}, opens ${u.when(opensAt!)}`
+                  : attention.nav[n.id]
+                    ? `${n.label}, ${attention.nav[n.id]} ${attention.nav[n.id] === 1 ? "item needs" : "items need"} attention`
+                    : undefined
+              }
+              data-nav={n.id}
+              data-locked={locked || undefined}
+              className={cn(
+                "press relative flex min-h-12 min-w-[56px] flex-col items-center justify-center gap-0.5 rounded-2xl px-2 py-1.5 land:px-0.5 kc-rail-tile land:min-h-[88px] land:w-full land:rounded-[18px] landx:min-h-[100px] landx:pb-2.5",
+                on && "kc-rail-tile--on",
+                pointer && !pointed && "opacity-40",
+                pointed && "ring-2 ring-gold",
+              )}
+              style={
+                on || pointed
+                  ? { background: pointed ? "rgba(246,232,204,0.22)" : "rgba(246,232,204,0.14)" }
                   : undefined
-            }
-            data-nav={n.id}
-            data-locked={locked || undefined}
-            className={cn(
-              "press relative flex min-h-12 min-w-[56px] flex-col items-center justify-center gap-0.5 rounded-2xl px-2 py-1.5 land:px-0.5 land:min-h-[88px] land:w-full land:rounded-[18px] land:border-2 land:border-[#b98a3e]/70 land:bg-[linear-gradient(#4a2a14,#331a0a)] land:shadow-[inset_0_0_0_1px_rgba(255,224,150,0.2),0_3px_6px_rgba(0,0,0,0.4)]",
-              on &&
-                "land:!border-[#f6cf6a] land:!bg-[linear-gradient(#fff0c6,#e9bf6a)] land:!shadow-[0_0_14px_rgba(255,214,120,0.75)]",
-              pointer && !pointed && "opacity-40",
-              pointed && "ring-2 ring-gold",
-            )}
-            style={
-              on || pointed
-                ? { background: pointed ? "rgba(246,232,204,0.22)" : "rgba(246,232,204,0.14)" }
-                : undefined
-            }
-          >
-            {pointed ? (
-              // The glove's fingertip rests on the tab's icon (PointerHand: x 30/64, y 6/80),
-              // tilted around it so the hand leans off the tab's name.
-              <span
-                data-testid="pointer-hand"
-                className="pointer-events-none absolute left-1/2 top-2 z-10 -ml-[20px]"
-                style={{ transformOrigin: "20px 4px", transform: "rotate(-24deg)" }}
-              >
-                <PointerHand size={42} />
-              </span>
-            ) : null}
-            {handed?.tab === n.id && !pointed ? (
-              <span
-                data-testid="first-run-hand"
-                data-hand-tab={n.id}
-                className="pointer-events-none absolute left-1/2 top-2 z-10 -ml-[20px]"
-                style={{ transformOrigin: "20px 4px", transform: "rotate(-24deg)" }}
-              >
-                <PointerHand size={42} />
-              </span>
-            ) : null}
-            {/* First levels: a section that just opened says so for two levels. */}
-            {RESTAURANT_MODE && !locked && reached !== null && isTabNew(n.id, reached) ? (
-              <span
-                data-nav-new
-                className="absolute -top-1 right-0 rounded-full bg-caramel px-1.5 font-display text-[13px] leading-[15px] text-ivory shadow-soft"
-              >
-                NEW
-              </span>
-            ) : null}
-            {!locked && attention.nav[n.id] ? (
-              <span
-                aria-hidden="true"
-                title={`${attention.nav[n.id]} ${attention.nav[n.id] === 1 ? "item needs" : "items need"} attention`}
-                className="absolute -right-0.5 -top-1 grid h-[18px] w-[18px] place-items-center rounded-full border border-[#fff0d0] bg-[#d83b2e] font-display text-[14px] leading-none text-white shadow-[0_2px_5px_rgba(0,0,0,0.55)]"
-              >
-                !
-              </span>
-            ) : null}
-            <span
-              className={cn(
-                "text-[17.5px] land:text-[34px] land:leading-none",
-                !locked && "land:!opacity-100 land:!filter-none",
-              )}
-              style={{
-                filter: on ? "none" : "grayscale(0.5)",
-                opacity: locked ? 0.6 : on ? 1 : 0.72,
-              }}
+              }
             >
-              {locked ? (
-                <span className="whitespace-nowrap font-display text-[13px] text-ivory">
-                  {u.badge(opensAt!)}
+              {pointed ? (
+                // The glove's fingertip rests on the tab's icon (PointerHand: x 30/64, y 6/80),
+                // tilted around it so the hand leans off the tab's name.
+                <span
+                  data-testid="pointer-hand"
+                  className="pointer-events-none absolute left-1/2 top-2 z-10 -ml-[20px]"
+                  style={{ transformOrigin: "20px 4px", transform: "rotate(-24deg)" }}
+                >
+                  <PointerHand size={42} />
                 </span>
-              ) : navArtUrl(n.id) ? (
-                <>
-                  <img
-                    src={navArtUrl(n.id)!}
-                    alt=""
-                    draggable={false}
-                    className="hidden h-[60px] w-[60px] object-contain drop-shadow-[0_2px_2px_rgba(30,12,2,0.45)] land:block"
-                  />
-                  <span className="land:hidden">{n.glyph}</span>
-                </>
-              ) : (
-                n.glyph
-              )}
-            </span>
-            <span
-              className={cn(
-                "font-display text-[13px] leading-[14px] tracking-wide land:tracking-normal land:font-display land:text-[10.5px] land:font-black land:[@media(min-height:600px)]:text-[13px]",
-                on ? "land:!text-[#3a1d0c]" : "land:!text-[#f8e6b4]",
-              )}
-              style={{
-                color: on
-                  ? "#ffd86a"
-                  : locked
-                    ? "rgba(246,232,204,0.68)"
-                    : "rgba(246,232,204,0.88)",
-              }}
-            >
-              {n.label}
-            </span>
-          </button>
-        );
-      })}
+              ) : null}
+              {handed?.tab === n.id && !pointed ? (
+                <span
+                  data-testid="first-run-hand"
+                  data-hand-tab={n.id}
+                  className="pointer-events-none absolute left-1/2 top-2 z-10 -ml-[20px]"
+                  style={{ transformOrigin: "20px 4px", transform: "rotate(-24deg)" }}
+                >
+                  <PointerHand size={42} />
+                </span>
+              ) : null}
+              {/* First levels: a section that just opened says so for two levels. */}
+              {RESTAURANT_MODE && !locked && reached !== null && isTabNew(n.id, reached) ? (
+                <span
+                  data-nav-new
+                  className="absolute -top-1 right-0 rounded-full bg-caramel px-1.5 font-display text-[13px] leading-[15px] text-ivory shadow-soft"
+                >
+                  NEW
+                </span>
+              ) : null}
+              {!locked && attention.nav[n.id] ? (
+                <span
+                  aria-hidden="true"
+                  title={`${attention.nav[n.id]} ${attention.nav[n.id] === 1 ? "item needs" : "items need"} attention`}
+                  className="absolute -right-0.5 -top-1 grid h-[18px] w-[18px] place-items-center rounded-full border border-[#fff0d0] bg-[#d83b2e] font-display text-[14px] leading-none text-white shadow-[0_2px_5px_rgba(0,0,0,0.55)] landx:-right-1.5 landx:-top-1.5 landx:h-[22px] landx:w-[22px] landx:border-2 landx:text-[15px]"
+                >
+                  !
+                </span>
+              ) : null}
+              <span
+                className={cn(
+                  "text-[17.5px] land:text-[34px] land:leading-none",
+                  !locked && "land:!opacity-100 land:!filter-none",
+                )}
+                style={{
+                  filter: on ? "none" : "grayscale(0.5)",
+                  opacity: locked ? 0.6 : on ? 1 : 0.72,
+                }}
+              >
+                {locked ? (
+                  <span className="whitespace-nowrap font-display text-[13px] text-ivory">
+                    {u.badge(opensAt!)}
+                  </span>
+                ) : navArtUrl(n.id) ? (
+                  <>
+                    <img
+                      src={navArtUrl(n.id)!}
+                      alt=""
+                      draggable={false}
+                      className="hidden h-[60px] w-[60px] object-contain drop-shadow-[0_2px_2px_rgba(30,12,2,0.45)] land:block"
+                    />
+                    <span className="land:hidden">{n.glyph}</span>
+                  </>
+                ) : (
+                  n.glyph
+                )}
+              </span>
+              <span
+                className={cn(
+                  "font-display text-[13px] leading-[14px] tracking-wide land:tracking-normal land:font-display land:text-[10.5px] land:font-black land:[@media(min-height:600px)]:text-[13px]",
+                  on ? "land:!text-[#3a1d0c]" : "land:!text-[#f8e6b4]",
+                )}
+                style={{
+                  color: on
+                    ? "#ffd86a"
+                    : locked
+                      ? "rgba(246,232,204,0.68)"
+                      : "rgba(246,232,204,0.88)",
+                }}
+              >
+                {n.label}
+              </span>
+              {/* "you are here", in a tall enough wide window */}
+              {on ? (
+                <img
+                  src={toonArt("tick")}
+                  alt=""
+                  aria-hidden
+                  draggable={false}
+                  className="pointer-events-none absolute -bottom-[15px] left-1/2 hidden h-[23px] w-[23px] -translate-x-1/2 landx:block"
+                />
+              ) : null}
+            </button>
+          );
+        })}
+      </div>
     </nav>
   );
 }
@@ -1999,18 +2007,35 @@ function CityRankBadge({ save }: { save: SaveData }) {
         name="icons-a/toque"
         className="kc-plate-hat pointer-events-none absolute -top-[13px] left-1/2 z-10 h-[22px] w-[30px] -translate-x-1/2 [@media(max-height:699px)]:hidden landx:-top-[25px] landx:h-[30px] landx:w-[42px]"
       />
+      <img src={hudUrl("twig")} alt="" aria-hidden draggable={false} className="kc-plate-twig" />
+      <img
+        src={hudUrl("twig")}
+        alt=""
+        aria-hidden
+        draggable={false}
+        className="kc-plate-twig kc-plate-twig--left"
+      />
       <PlateHeading className="[@media(max-height:699px)]:hidden" />
       <div className="flex items-center justify-between gap-1.5">
-        <p className="flex min-w-0 items-center whitespace-nowrap font-display text-[19px] leading-tight text-ivory [text-shadow:0_2px_0_rgb(52_26_8/0.7)] [@media(max-height:699px)]:text-[15px] landx:[@media(min-height:700px)]:text-[26px]">
+        <p className="flex min-w-0 items-center whitespace-nowrap font-display text-[19px] leading-tight text-ivory [text-shadow:0_2px_0_rgb(52_26_8/0.7)] [@media(max-height:699px)]:text-[15px] landx:[@media(min-height:700px)]:text-[29px]">
+          <img
+            src={hudUrl("cup")}
+            alt=""
+            aria-hidden
+            draggable={false}
+            className="mr-2 hidden h-[46px] w-[58px] shrink-0 landx:[@media(min-height:700px)]:block"
+          />
           <Art
             name="pieces/trophy"
             fallback={<span aria-hidden>🏆</span>}
-            className="mr-1 h-[22px] w-[22px] max-[479px]:h-[18px] max-[479px]:w-[18px] shrink-0 [@media(max-height:699px)]:h-[18px] [@media(max-height:699px)]:w-[18px] landx:[@media(min-height:700px)]:mr-2 landx:[@media(min-height:700px)]:h-[36px] landx:[@media(min-height:700px)]:w-[36px]"
+            className="mr-1 h-[22px] w-[22px] max-[479px]:h-[18px] max-[479px]:w-[18px] shrink-0 [@media(max-height:699px)]:h-[18px] [@media(max-height:699px)]:w-[18px] landx:[@media(min-height:700px)]:hidden"
           />
           <span className="min-w-0 truncate">
             #{c.rank}{" "}
             {/* a phone's plate has room for the place and the title, not for "of 50" too */}
-            <span className={cn("text-ivory/80", lead && "max-[479px]:sr-only")}>of {c.total}</span>
+            <span className={cn("text-ivory/80 landx:text-ivory", lead && "max-[479px]:sr-only")}>
+              of {c.total}
+            </span>
           </span>
           {lead ? (
             <>
@@ -2020,7 +2045,7 @@ function CityRankBadge({ save }: { save: SaveData }) {
               />
               <span
                 data-testid="kitchen-chef-title"
-                className="hidden min-w-0 truncate font-script text-[15px] max-[479px]:text-[14px] font-normal text-[#f3c65a] [@media(min-height:600px)]:inline"
+                className="hidden min-w-0 truncate pr-1 font-script text-[15px] landx:[@media(min-height:700px)]:text-[20px] max-[479px]:text-[14px] font-normal text-[#f3c65a] [@media(min-height:600px)]:inline"
               >
                 {lead.title}
               </span>
@@ -2034,12 +2059,16 @@ function CityRankBadge({ save }: { save: SaveData }) {
         <ReputationBar bar={bar} size="sm" />
       </div>
       <div className="mt-1.5 flex items-center gap-x-1.5 gap-y-1 [@media(min-width:480px)]:flex-wrap [@media(max-height:699px)]:hidden">
-        <RankUpChip bar={bar} trim />
+        <RankUpChip
+          bar={bar}
+          trim
+          className="kc-rank-up landx:px-3 landx:py-[5px] landx:text-[13px]"
+        />
         <RivalPill
           crown={bar.state === "top"}
           testid="kitchen-rank-line"
           className={cn(
-            "max-w-full",
+            "max-w-full landx:py-1 landx:pr-3 landx:text-[13px]",
             // (a long name on a phone's narrow plate: the whole name, without its little picture)
             (bar.nextName ?? "").length > 10 &&
               "max-[479px]:px-2 max-[479px]:tracking-tight max-[479px]:[&>:first-child]:hidden",
@@ -2051,11 +2080,11 @@ function CityRankBadge({ save }: { save: SaveData }) {
       {chef ? (
         <p
           data-testid="kitchen-rival-chef"
-          className="mt-1 hidden items-center gap-1.5 font-display text-[13px] leading-none text-[#ffd86a] [@media(min-height:700px)]:flex"
+          className="mt-1 hidden items-center gap-1.5 font-display text-[13px] leading-none text-[#ffd86a] [@media(min-height:700px)]:flex landx:mt-2 landx:justify-center landx:text-[#ffe9b8]"
         >
           <span
             aria-hidden
-            className="h-px w-3 shrink-0 bg-gradient-to-r from-transparent to-[#e9b54a]/60"
+            className="h-px w-3 shrink-0 bg-gradient-to-r from-transparent to-[#e9b54a]/60 landx:hidden"
           />
           <span className="min-w-0 truncate whitespace-nowrap">
             {chefCallName(chef)}
@@ -2064,7 +2093,7 @@ function CityRankBadge({ save }: { save: SaveData }) {
           </span>
           <span
             aria-hidden
-            className="h-px min-w-0 flex-1 bg-gradient-to-l from-transparent to-[#e9b54a]/60"
+            className="h-px min-w-0 flex-1 bg-gradient-to-l from-transparent to-[#e9b54a]/60 landx:hidden"
           />
         </p>
       ) : null}

@@ -22,6 +22,7 @@ export function LandscapeBackdrop({
   return (
     <div
       aria-hidden
+      data-under-rail
       className={`pointer-events-none absolute inset-0 -z-0 overflow-hidden ${wash === "page" ? "kc-page-room" : ""}`}
     >
       <img

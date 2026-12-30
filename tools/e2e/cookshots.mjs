@@ -86,9 +86,7 @@ for (const [dish, kitchen] of dishes.flatMap((d) => kitchens.map((k) => [d, k]))
       await sleep(500);
       await pic();
       const garnish = await page.$eval(q(at.id), (el) => /garnish/i.test(el.textContent));
-      await page.$eval(q(at.id), (el) =>
-        el.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, button: 0 })),
-      );
+      await page.$eval(q(at.id), (el) => el.click());
       await sleep(garnish ? 60 : 480);
       await pic();
       await sleep(garnish ? 600 : 900);
@@ -97,7 +95,7 @@ for (const [dish, kitchen] of dishes.flatMap((d) => kitchens.map((k) => [d, k]))
     if (at.id) {
       await page.evaluate((id) => {
         const el = document.querySelector(`[data-testid="${id}"]`);
-        el?.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, button: 0 }));
+        el?.click(); // (a key press: the whole step)
       }, at.id);
     }
     await sleep(130);

@@ -209,6 +209,20 @@ export type CookStep =
       warm?: true;
     };
 export const RUBBED = "garlic-smashed";
+/**
+ * A FEW PIECES AT A TIME (RULE CHANGE, developer 2026-12-30: "the cut pieces stick together when added to plate instead of few pieces at a time"): how many goes a tray of
+ * fresh pieces needs until it is all on the plate. A slice of bread, a lump of butter and rubbed garlic are one thing; a lemon's two wedges are two.
+ */
+export const portionsOf = (s: CookStep): number =>
+  s.kind === "basic"
+    ? 1
+    : s.kind === "food"
+      ? s.count
+      : s.base || (s.warm && s.look === RUBBED) || pictureOf(s).startsWith("butter")
+        ? 1
+        : /^(lemon|lime)$/.test(pictureOf(s))
+          ? 2
+          : 3;
 export const foodName = (step: Exclude<CookStep, { kind: "basic" }>): string =>
   (step.kind === "fresh" && step.name) || COOK_FOODS[step.food].name;
 /** The picture of a step's food as the player cut it (public/cook/<name>.webp): "garlic-minced", or the food's own. Looks only: no rule reads it. */
@@ -398,8 +412,7 @@ export const qualityOf = (i: HotItem): number =>
 export function startCooking(recipe: CookRecipe): CookState {
   const left: Record<number, number> = {};
   recipe.steps.forEach((s, i) => {
-    if (s.kind === "food") left[i] = recipe.plated ? 0 : s.count;
-    else if (s.kind === "fresh") left[i] = recipe.plated ? 0 : 1;
+    if (s.kind !== "basic") left[i] = recipe.plated ? 0 : portionsOf(s);
   });
   return {
     now: 0,
@@ -413,7 +426,7 @@ export function startCooking(recipe: CookRecipe): CookState {
       ? recipe.steps.flatMap((s, step) =>
           s.kind === "basic"
             ? []
-            : Array.from({ length: s.kind === "food" ? s.count : 1 }, () => ({
+            : Array.from({ length: portionsOf(s) }, () => ({
                 step,
                 food: s.food,
                 quality: 1,
@@ -529,7 +542,7 @@ function actStep(recipe: CookRecipe, state: CookState, at: number): CookMove {
     return {
       state: {
         ...state,
-        left: { ...state.left, [at]: 0 },
+        left: { ...state.left, [at]: state.left[at]! - 1 },
         plate: [...state.plate, { step: at, food: s.food, quality: 1, fresh: true }],
       },
       events: [{ type: "fresh", food: s.food, step: at }],
@@ -671,7 +684,10 @@ function actPlate(recipe: CookRecipe, state: CookState): CookMove {
       return hint(state, `The ${nameOf(raw.food)} ${plural(raw.food) ? "are" : "is"} not done yet`);
     if (inPan.some((h) => isWet(recipe, state, h.on))) return hint(state, "Let it simmer a moment");
     if (inPan.length) return hint(state, "Something is still missing in the pan");
-    return hint(state, state.hot.length ? "Tap the food when it is golden" : "Cook the food first");
+    return hint(
+      state,
+      state.hot.length ? "Flip the food when it is golden" : "Cook the food first",
+    );
   }
   const base = baseStep(recipe, state);
   if (base >= 0) return hint(state, `${layBase(recipe, base)} first`);
@@ -695,7 +711,7 @@ function actFinish(recipe: CookRecipe, state: CookState): CookMove {
 
 const plural = (f: CookFoodId) => f !== "asparagus" && /s$/.test(COOK_FOODS[f].name);
 
-/** One tap. */
+/** One finished move of the player's hand (hands.ts says which gesture makes it), or a key press on its button. */
 export function act(recipe: CookRecipe, state: CookState, action: CookAction): CookMove {
   if (state.done) return { state, events: [] };
   switch (action.kind) {
@@ -821,13 +837,13 @@ export function guideOf(recipe: CookRecipe, state: CookState): Guide {
   if (burnt)
     return burnt.on === "grill"
       ? {
-          text: "Burnt! Tap it away",
+          text: "Burnt! Swipe it away",
           target: { kind: "item", id: burnt.id },
           action: { kind: "item", id: burnt.id },
           urgent: true,
         }
       : {
-          text: `Burnt! Tap the ${WORD[burnt.on]} to clear it`,
+          text: `Burnt! ${burnt.on === "pot" ? "Stir" : "Shake"} the ${WORD[burnt.on]} to clear it`,
           target: { kind: "ware", ware: burnt.on },
           action: { kind: "toss", ware: burnt.on },
           urgent: true,
@@ -860,9 +876,9 @@ export function guideOf(recipe: CookRecipe, state: CookState): Guide {
       text:
         tip === "pot"
           ? boils(recipe, tip)
-            ? "All tender! Tap the plate to drain the pot"
-            : "It's ready! Tap the bowl to pour it out"
-          : `All golden! Tap the plate to tip the ${WORD[tip]} out`,
+            ? "All tender! Tip the pot onto the plate"
+            : `It's ready! Pour the pot ${recipe.bowl ? "into the bowl" : "onto the plate"}`
+          : `All golden! Tip the ${WORD[tip]} onto the plate`,
       target: { kind: "plate" },
       action: { kind: "plate" },
       urgent: state.hot.some((h) => h.on === tip && downPhase(h) === "over"),
