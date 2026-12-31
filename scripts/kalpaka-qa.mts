@@ -2,9 +2,11 @@
 // Run: npx tsx scripts/kalpaka-qa.mts
 import fs from "node:fs";
 import {
+  KALPAKA_BED,
   KALPAKA_LAMPS,
   KALPAKA_LAMP_SPOTS,
   KALPAKA_TASSEL_SPOTS,
+  kalpakaPlace,
   kalpakaState,
 } from "../src/game/restaurant/kalpaka.ts";
 import { LEVELS } from "../src/game/levels/levelDefinitions.ts";
@@ -81,7 +83,7 @@ console.log("B. Decoration only");
   check(
     "B3 it stands on the live Restaurant map, on the upright and the wide plan",
     /kalpaka=\{kalpakaState\(save\)\}/.test(read("src/ScreensRouter.tsx")) &&
-      /<KalpakaTree state=\{kalpaka\} wide=\{wide\} \/>/.test(
+      /<KalpakaTree state=\{kalpaka\} wide=\{wide\} stage=\{stageId\} \/>/.test(
         read("src/components/kc/restaurantMap/RestaurantMapView.tsx"),
       ),
   );
@@ -124,6 +126,44 @@ console.log("C. Pictures");
     kb.reduce((a, b) => a + b, 0) <= 500 && kb[1]! + kb[2]! + kb[3]! + kb[4]! + kb[5]! <= 115,
     kb.map(Math.round),
   );
+}
+
+console.log("D. On the paving, not on the flowers (developer 2026-12-31)");
+{
+  // Measured on the twelve map pictures, in % of their height: where the bare paving begins beside the entrance (the foot of the wall and its flower boxes) and where it ends (the planters and
+  // lanterns at the front edge, or the picture itself). The kerb's middle line must lie well inside, its front edge before the end.
+  const PAVING = {
+    wide: Object.fromEntries(
+      ["humble", "growing", "neighborhood-cafe", "established", "flourishing-cafe", "grand"].map(
+        (s) => [s, [94.6, 100]],
+      ),
+    ),
+    tall: {
+      humble: [84, 92],
+      growing: [84.5, 92],
+      "neighborhood-cafe": [87, 92],
+      established: [87, 92],
+      "flourishing-cafe": [84.5, 89.5],
+      grand: [86, 90],
+    },
+  } as const;
+  const bad: unknown[] = [];
+  for (const [plan, stages] of Object.entries(PAVING))
+    for (const [stage, [from, to]] of Object.entries(stages) as [string, number[]][]) {
+      const wide = plan === "wide";
+      const p = kalpakaPlace(wide, stage);
+      const ratio = wide ? 16 / 9 : 2 / 3; // a map picture's width by its height
+      const tree = p.width * 0.817 * ratio;
+      const bed = (p.width * KALPAKA_BED.width * 219 * ratio) / (100 * 480);
+      const top = 100 - p.bottom - tree * (1 - KALPAKA_BED.top / 100);
+      const [middle, front] = [top + bed * 0.42, top + bed * 0.94];
+      const right = p.left + p.width;
+      if (middle < from! || front > to! + 0.3 || p.left < 0 || right > (wide ? 78 : 31))
+        bad.push({ plan, stage, middle, front, right });
+    }
+  check("D1 the round bed lies on bare paving on all twelve maps", bad.length === 0, bad);
+  const middle = KALPAKA_BED.left + KALPAKA_BED.width / 2;
+  check("D2 the trunk stands in the middle of its bed", Math.abs(middle - 45.5) < 0.6, middle);
 }
 
 console.log(failures ? `\nKALPAKA QA: ${failures} FAILURE(S)` : "\nKALPAKA QA: ALL PASS");

@@ -91,6 +91,7 @@ export function StaffCard({
   title,
   info,
   glance,
+  soon,
   pay,
   action,
   tone = "plain",
@@ -102,6 +103,8 @@ export function StaffCard({
   title: string;
   info?: ReactNode;
   glance?: ReactNode;
+  /** "Needed in 3 services": when a service will ask for this person. */
+  soon?: ReactNode;
   pay?: ReactNode;
   action: ReactNode;
   tone?: "plain" | "hired" | "needed" | "locked";
@@ -140,6 +143,7 @@ export function StaffCard({
               {glance}
             </p>
           ) : null}
+          {soon}
           {pay ? <div className="mt-auto pt-0.5">{pay}</div> : null}
         </div>
       </div>
@@ -160,6 +164,7 @@ export function StaffRow({
   status,
   info,
   glance,
+  soon,
   pay,
   action,
   tone = "plain",
@@ -171,6 +176,8 @@ export function StaffRow({
   status?: ReactNode;
   info?: ReactNode;
   glance?: ReactNode;
+  /** "Needed in 3 services": when a service will ask for this person. */
+  soon?: ReactNode;
   pay?: ReactNode;
   action: ReactNode;
   tone?: "plain" | "hired" | "needed" | "locked";
@@ -204,10 +211,11 @@ export function StaffRow({
             </div>
           ) : null}
           {glance ? (
-            <p className="line-clamp-1 font-ui text-[12px] font-semibold text-walnut/90">
+            <p className="line-clamp-2 font-ui text-[12px] font-semibold text-walnut/90">
               {glance}
             </p>
           ) : null}
+          {soon}
           {pay}
         </div>
         <div className="col-span-2 @min-[380px]:col-span-1 @min-[380px]:w-[104px]">{action}</div>

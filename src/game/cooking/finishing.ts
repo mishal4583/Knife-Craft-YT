@@ -1,13 +1,12 @@
 /**
- * THE LAST TOUCHES ON THE PLATE (RULE CHANGE, developer 2026-12-29: "without even garnishing or something it goes to this … add a garnish button before the bell is
- * clicked"). The food lies on the plate as it came out of the pan; the player tosses or arranges it (one tap), drops the garnish on it (one tap), and only then the
- * bell rings. Behind the spoon or the tongs the plate is the dish's own painting, still without its garnish, and the garnish tap adds only that: the plate the player
- * made and the dish the guest gets are the same picture (scripts/make-dish-bare.py). Neither tap can fail:
- * they cost nothing and change no star, pay or stock. Pure data and words; the taps are cookLine.ts `act`, the picture stoveDraw.ts and plateSpots.ts.
+ * THE LAST TOUCH ON THE PLATE (RULE CHANGE, developer 2026-12-31: "the toss animation is very stupid and unrealistic ... make it as a single button 'toss and garnish' and
+ * make it directly convert to final dish"; before, 2026-12-29, the spoon went round the plate and the garnish was a second move). When all the food is on the plate the player
+ * taps ONE button, "Toss & garnish" (stirred, arranged or threaded where that is what the dish needs), and the plate turns straight into the dish's own painting. It cannot
+ * fail: it costs nothing and changes no star, pay or stock. Pure data and words; the tap is cookLine.ts `act`, the picture stoveDraw.ts.
  */
 
 /** toss: everything is mixed. stir: a bowl of soup or sauce. arrange: each food has its own place. skewer: threaded on wooden sticks. */
-export type FinishMove = "toss" | "stir" | "arrange" | "skewer" | "garnish";
+export type FinishMove = "toss" | "stir" | "arrange" | "skewer";
 export type GarnishId =
   | "parsley"
   | "chopped-parsley"
@@ -76,7 +75,7 @@ const GARNISHED: Readonly<Record<GarnishId, string>> = {
     "fusion2-chicken-broccoli green-bean-tofu-wok-bowl fusion2-pepper-batch-a fusion2-steak-branch fusion2-garlic-3way-a " +
     "fusion2-garlic-3way-b fusion2-garlic-3way-c",
 };
-/** Their paintings show no garnish: they are finished when they are tossed or arranged. */
+/** Their paintings show no garnish: their button says "Toss" or "Arrange" alone. */
 const PLAIN =
   "onion-rings-basket garlic-curry-paste mango-chutney-base chicken-julienne-cabbage mushroom-spinach-bowl thai-greenbean-pepper korean-chicken-spinach";
 
@@ -106,13 +105,12 @@ const garnishes = new Map<string, GarnishId | null>([
 export const garnishOf = (recipeId: string): GarnishId | null | undefined =>
   garnishes.get(bare(recipeId));
 
-/** The taps between the last food on the plate and the bell. */
+/** The one tap between the last food on the plate and the bell. */
 export function finishMoves(
   recipeId: string,
   dish: { bread: boolean; bowl: boolean; carved: boolean },
 ): readonly FinishMove[] {
   const id = bare(recipeId);
-  const garnish: FinishMove[] = garnishOf(id) ? ["garnish"] : [];
   // (toast is never tossed: the slices are laid out)
   const move: FinishMove =
     dish.carved || dish.bread
@@ -124,50 +122,44 @@ export function finishMoves(
           : LAID_OUT.has(id)
             ? "arrange"
             : "toss";
-  return [move, ...garnish];
+  return [move];
 }
 
 const GARNISH_WORDS: Readonly<Record<GarnishId, string>> = {
   parsley: "Parsley",
-  "chopped-parsley": "Chopped parsley",
+  "chopped-parsley": "Parsley",
   basil: "Basil",
   coriander: "Coriander",
-  "chopped-coriander": "Chopped coriander",
+  "chopped-coriander": "Coriander",
   mint: "Mint",
   dill: "Dill",
   thyme: "Thyme",
   rosemary: "Rosemary",
   chives: "Spring onion",
 };
-/** The button's word. */
-export const finishLabel = (move: FinishMove): string => {
-  return move === "garnish"
-    ? "Garnish"
-    : move === "toss"
-      ? "Toss"
-      : move === "stir"
-        ? "Stir"
-        : move === "skewer"
-          ? "Thread"
-          : "Arrange";
+const LABELS: Readonly<Record<FinishMove, string>> = {
+  toss: "Toss",
+  stir: "Stir",
+  arrange: "Arrange",
+  skewer: "Thread",
 };
+/** The button's words: "Toss & garnish", or "Toss" for a dish whose painting has no garnish. */
+export const finishLabel = (recipeId: string, move: FinishMove): string =>
+  `${LABELS[move]}${garnishOf(recipeId) ? " & garnish" : ""}`;
 /** The guide's words. */
 export const finishText = (recipeId: string, move: FinishMove): string => {
   const g = garnishOf(recipeId);
-  return move === "garnish"
-    ? `Garnish it with ${g ? GARNISH_WORDS[g].toLowerCase() : "herbs"}`
-    : move === "toss"
-      ? "Toss it all together"
-      : move === "stir"
-        ? "Give it a gentle stir"
-        : move === "skewer"
-          ? "Thread it on the skewers"
-          : "Arrange it on the plate";
+  if (g) return `${LABELS[move]} and add ${GARNISH_WORDS[g].toLowerCase()}`;
+  return move === "toss"
+    ? "Toss it all together"
+    : move === "stir"
+      ? "Give it a gentle stir"
+      : move === "skewer"
+        ? "Thread it on the skewers"
+        : "Arrange it on the plate";
 };
 /** The picture of a garnish (public/cook/garnish-<name>.webp); a chopped one is the same herb in small bits. */
 export const garnishPicture = (g: GarnishId): string => `garnish-${g.replace("chopped-", "")}`;
-/** One sprig on top, or a sprinkle of small bits. */
-export const sprinkled = (g: GarnishId): boolean => g === "chives" || g.startsWith("chopped-");
 /** The tool that does it. */
 export const finishTool = (move: FinishMove): "tool-spoon" | "tool-tongs" =>
   move === "toss" || move === "stir" ? "tool-spoon" : "tool-tongs";

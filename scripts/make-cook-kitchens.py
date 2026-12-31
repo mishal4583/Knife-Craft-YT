@@ -5,7 +5,7 @@ From Codex's pictures in Cook Assets/painted/ (not committed):
   station-<1-6>-wide / -tall   the room, the hob with an empty top and the worktop it stands on -> k<n>-wide / k<n>-tall. Every picture is brought to the SAME three lines
                                (LINES, also in stoveLayout.ts): the hob's far edge, its near edge, its foot on the worktop; so one layout fits all six;
                                The same rooms with no hob (k<n>-bare-wide / -bare-tall) and a small one-burner hob (k<n>-solo) are for the grill, which stands on the worktop;
-  cookware-<1-6>               burner, grill, pot, pan, wok, tray, bell, cloth -> k<n>-<piece>, every kitchen's piece in the same box, so one opening fits all six;
+  cookware-<1-6>               burner, grill, pot, tray, bell, cloth -> k<n>-<piece> (pan and wok: make-cook-hand-art.py), every kitchen's piece in the same box, so one opening fits all six;
   basics, liquids-flames       bottles, plate, oven, what is in the pot, the flame -> basic-*, plate, oven, soup-*, flame.
 Run: py -3 scripts/make-cook-kitchens.py   (needs Pillow, numpy, opencv)
 """
@@ -492,16 +492,17 @@ def deeper(im, cut, top, w):
 
 
 # every kitchen's piece in the same box (stoveLayout.ts ART has these shapes)
-BOX = {"pot": (620, 392), "pan": (640, 382), "wok": (620, 340), "tray": (280, 191), "bell": (240, 220), "cloth": (620, 350), "grill": (720, 460)}
+BOX = {"pot": (620, 392), "tray": (280, 191), "bell": (240, 220), "cloth": (620, 350), "grill": (720, 460)}
 
 
 def cookware(n):
-    burner, _, grill, pot, pan, wok, tray, bell, cloth = pieces(clean(load(PAINTED, f"cookware-{n}.png")))
+    burner, _, grill, pot, _, _, tray, bell, cloth = pieces(clean(load(PAINTED, f"cookware-{n}.png")))
     put = lambda im, name: im.save(os.path.join(OUT, f"k{n}-{name}.webp"), quality=86, method=5)
     put(lying(burner, 520, 250), "burner")
     put(deeper(grill, 0.56, 1.2, 720).resize(BOX["grill"], Image.LANCZOS), "grill")
     put(deeper(tray, 0.6, 1.0, 280).resize(BOX["tray"], Image.LANCZOS), "tray")
-    for name, im in (("pot", pot), ("pan", pan), ("wok", wok), ("cloth", cloth)):
+    # (the pan and the wok get their handles in make-cook-hand-art.py)
+    for name, im in (("pot", pot), ("cloth", cloth)):
         put(im.resize(BOX[name], Image.LANCZOS), name)
     bell.thumbnail(BOX["bell"], Image.LANCZOS)
     put(bell, "bell")

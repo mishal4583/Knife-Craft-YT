@@ -76,6 +76,10 @@ import { CookStep } from "../cooking/CookStep";
 import { kitchenOf, warmStoveArt } from "../cooking/stoveDraw";
 import { carveSteps, carvedMeats, cookRecipe, finishingRecipe } from "@/game/cooking/cookRecipes";
 import type { CookResult } from "@/game/cooking/cookLine";
+import { getCampaignRecipe } from "@/game/recipes/campaignRecipes";
+import { crewFor } from "@/game/cooking/crew";
+import { handShownAt } from "@/game/cooking/hands";
+import { levelNumber } from "@/game/levels/levelMastery";
 import { taughtTechniques, showsBeginnerHint, COACH_TEXT, CUT_WAYS } from "@/game/coaching";
 import { GameAdButton } from "@/components/kc/ads/GameAdButton";
 import { NO_GAME_ADS, type GameAdsApi } from "@/game/ads/gameAds";
@@ -165,6 +169,8 @@ function withPeelNote(instruction: string, steps: readonly PreparationStep[]): s
   return `Peel ${names} first. ${instruction}`.trim();
 }
 
+const NO_CREW: readonly string[] = [];
+
 /**
  * Preparation now consumes a LevelDefinition directly rather than a flat
  * PrepOrder (§"make sure the Level Engine is actually consuming level
@@ -204,8 +210,11 @@ export function Preparation({
   kitchenSkin,
   floor,
   ovenCooking,
+  kitchenCrew = NO_CREW,
   ads = NO_GAME_ADS,
 }: {
+  /** The team members who work at the stove (game/cooking/crew.ts `kitchenCrewOf`). */
+  kitchenCrew?: readonly string[];
   /** The optional rewarded "retry with the cut guide" on the Knife Report (ads/gameAds.ts `cut_guide`): the coaching ghost shows where each cut goes for one run. */
   ads?: GameAdsApi;
   /** The player's blade trail (cut feel, Step 5): how the cutting looks. Cosmetic. */
@@ -453,6 +462,14 @@ export function Preparation({
   }));
   const firstStep = steps[0]!;
   // Phase C: this dish's bread is baked in the interactive oven first.
+  // who of the team stands at the stove for this dish (developer 2026-12-31; game/cooking/crew.ts)
+  const dishCuisine =
+    (service ? service.order.recipe : getCampaignRecipe(view.recipeId))?.cuisineId ?? null;
+  const team = kitchenCrew.join(" ");
+  const stoveCrew = useMemo(
+    () => crewFor(team ? team.split(" ") : [], dishCuisine),
+    [team, dishCuisine],
+  );
   const ovenStep = !!ovenCooking && ovenStepFor(view.recipeId);
   /** How the dish is cooked at the stove (cookRecipes.ts); null only for a dish the kitchen does not know. */
   const cookPlan = useMemo(() => cookRecipe(view.recipeId), [view.recipeId]);
@@ -712,6 +729,8 @@ export function Preparation({
   // Real cooking after every dish (developer 2026-12-24): "off", "ready" while the plate is plated, then "baking" (the bread's oven) and
   // "cooking" (the stove) once the hands have taken it away.
   // "finishing": the meat was cut after the stove, and the plate is arranged and garnished now (developer 2026-12-29).
+  /** The painted hand at the stove and the oven: only the first time through the first levels (developer 2026-12-31). */
+  const showHand = !!coachLevelId && handShownAt(levelNumber(coachLevelId));
   const [cooking, setCooking] = useState<"off" | "ready" | "baking" | "cooking" | "finishing">(
     "off",
   );
@@ -1908,6 +1927,7 @@ export function Preparation({
           kitchen={kitchenOf(kitchenSkin)}
           count={sliceCount(view.recipeId)}
           reducedMotion={!!floor?.reducedMotion}
+          showHand={showHand}
           onDone={(doneness) => {
             // (it lies on the plate just as brown as it came out)
             setToast(servedStage(doneness));
@@ -1924,6 +1944,8 @@ export function Preparation({
           name={view.title}
           {...(ovenStep ? { toast } : {})}
           reducedMotion={!!floor?.reducedMotion}
+          showHand={showHand}
+          crew={stoveCrew}
           onPause={() => {
             bridge.pauseGame();
             levelPaused();
@@ -1939,6 +1961,8 @@ export function Preparation({
           recipe={finishPlan}
           name={view.title}
           reducedMotion={!!floor?.reducedMotion}
+          showHand={showHand}
+          crew={stoveCrew}
           onPause={() => {
             bridge.pauseGame();
             levelPaused();

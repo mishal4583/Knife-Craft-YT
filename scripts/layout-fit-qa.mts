@@ -303,5 +303,17 @@ console.log("E. Total");
   );
 }
 
+console.log("F. The cream page of the list screens");
+{
+  // developer build 2026-12-31: on a phone held sideways the sheet started in the middle of the window, half of the room stayed bare
+  const css = fs.readFileSync("src/styles.css", "utf8");
+  const at = [...css.matchAll(/^(\s*)[^\n{]*\.kc-page-sheet \{\s*\n([^}]*)\}/gm)];
+  assert(
+    at.length >= 3 && at.every((m) => m[1] !== "" || !/\b(left|width|transform):/.test(m[2]!)),
+    "F1: it is moved to the middle only inside the desktop window's rule; everywhere else it covers the whole room",
+    at.map((m) => m[2]!.trim().slice(0, 60)),
+  );
+}
+
 console.log(failures ? `\nLAYOUT FIT QA: ${failures} FAILED` : "\nLAYOUT FIT QA: ALL PASS");
 process.exit(failures ? 1 : 0);

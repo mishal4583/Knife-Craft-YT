@@ -53,7 +53,9 @@ const seedFor = (spec, auto, top = {}, business = {}) =>
     ...spec,
     business: {
       // Level 33 asks for a Line Cook on the team as well (the Pre-Service Check's "NEW THIS LEVEL"); Level 32 does not mind.
-      staff: { hiredRoles: ["server", "cashier", "prep-cook", "line-cook"] },
+      staff: {
+        hiredRoles: ["server", "cashier", "prep-cook", "line-cook", "head-chef", "manager"],
+      },
       ...business,
     },
     top: { settings: { autoService: auto }, ...top },

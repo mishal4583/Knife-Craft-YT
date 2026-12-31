@@ -43,7 +43,7 @@ const saveAt = (n, business) =>
       inventory: Object.fromEntries(
         FOOD.map((id) => [id, { ingredientId: id, quantity: 8, unitCost: 100, purchaseDay: 1 }]),
       ),
-      staff: { hiredRoles: ["server", "cashier"] },
+      staff: { hiredRoles: ["server", "cashier", "line-cook", "head-chef", "manager"] },
       ...business,
     },
     levelProgress: {

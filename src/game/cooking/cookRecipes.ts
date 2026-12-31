@@ -697,3 +697,8 @@ export function cookPreviewIndex(): number {
 export function cookPreviewKitchen(): number {
   return Math.min(6, Math.max(1, Number(/[?&]kitchen=(\d+)/.exec(location.search)?.[1]) || 1));
 }
+/** ?crew=line-cook,head-chef,indian-chef: who helps at the stove of the try-out (crew.ts). */
+export function cookPreviewCrew(): string[] {
+  if (typeof window === "undefined") return [];
+  return new URLSearchParams(window.location.search).get("crew")?.split(",") ?? [];
+}

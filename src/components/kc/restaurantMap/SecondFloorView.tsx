@@ -70,6 +70,7 @@ import {
   floorPerHour,
   secondFloorOf,
   stationCap,
+  holdHours,
   type FloorResult,
   type StationId,
 } from "@/game/restaurant/secondFloor";
@@ -689,7 +690,7 @@ export function SecondFloorView({
           <p className="font-ui text-[13px] leading-snug text-walnut/90">{d.blurb}</p>
           <p className="mt-2 font-ui text-[12.5px] text-walnut-dark">
             Earns {formatUsd(d.perHour[0])} an hour at one table · stores up to{" "}
-            {hoursText(d.capHours[0])}
+            {hoursText(holdHours(floor, d, 1))}
           </p>
           {needsServer ? (
             <p
@@ -740,7 +741,7 @@ export function SecondFloorView({
           Tier {owned.level} · {tables} {tables === 1 ? "table" : "tables"} · Polish {polish}/
           {MAX_POLISH}
           {polish > 0 ? ` (+${polish * 6}%)` : ""} · {formatUsd(stationPerHour(floor, d.id))} an
-          hour · holds {hoursText(d.capHours[i]!)}
+          hour · holds {hoursText(holdHours(floor, d, owned.level))}
           <InfoTip label="What do tables, polish and upgrades do?" className="ml-1 align-middle">
             <span className="grid gap-1.5" data-testid="purchase-help">
               {PURCHASE_HELP.map((l) => (

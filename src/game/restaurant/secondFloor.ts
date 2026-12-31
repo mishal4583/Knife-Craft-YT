@@ -89,6 +89,14 @@ const TIER_PAY_PERMILLE = [1000, 1250, 1500] as const;
 const TIER_CYCLE_PERMILLE = [1000, 940, 900] as const;
 /** Counter caps (hours of guests a staffed station holds) at Tier 1 / 2 / 3. */
 const CAP_HOURS = [4, 5, 6] as const;
+/** The restaurant's Manager looks after the counters: each holds this many hours more. */
+export const MANAGER_EXTRA_HOURS = 1;
+/** The hours of takings a counter of tier `level` holds. */
+export const holdHours = (
+  floor: { manager?: boolean },
+  def: { capHours: readonly [number, number, number] },
+  level: number,
+): number => def.capHours[level - 1]! + (floor.manager ? MANAGER_EXTRA_HOURS : 0);
 /** An unstaffed station works at half speed and keeps only this many minutes of guests. */
 export const UNSTAFFED_SPEED_PERMILLE = 500;
 export const UNSTAFFED_TRAY_MS = 10 * 60_000;
@@ -263,6 +271,8 @@ export type SecondFloorState = {
   /** Rush Hour: between these two moments (epoch ms) every station works RUSH_SPEED times as fast. */
   rushFrom?: number;
   rushUntil?: number;
+  /** A Manager is on the team (developer 2026-12-31: every hire has a job): read from the staff each time, never trusted from the save. */
+  manager?: boolean;
 };
 
 export type FloorStaffRole = "server" | "cleaner";
@@ -325,6 +335,7 @@ export function secondFloorOf(save: SaveData): SecondFloorState {
   const saved = save.business.secondFloor;
   return {
     stations,
+    ...(save.business.staff?.hiredRoles?.includes("manager") ? { manager: true } : {}),
     // Older saves could hold three Servers: they are kept (no refunds, nothing taken away).
     servers: count(saved?.servers, 3),
     cleaners: count(saved?.cleaners, FLOOR_STAFF.cleaner.max),
@@ -496,7 +507,7 @@ export function stationCycles(floor: SecondFloorState, id: StationId, now: numbe
   const def = stationDef(id);
   const staffed = isStaffed(floor, id);
   const c = cycleMs(def, owned.level, staffed);
-  const capMs = staffed ? def.capHours[owned.level - 1]! * HOUR_MS : UNSTAFFED_TRAY_MS;
+  const capMs = staffed ? holdHours(floor, def, owned.level) * HOUR_MS : UNSTAFFED_TRAY_MS;
   const capCycles = Math.floor(capMs / c);
   const elapsed = effectiveElapsed(floor, owned.lastCollectAt, now);
   return Math.min(Math.floor(elapsed / c), capCycles);
@@ -516,7 +527,7 @@ export function stationFillMs(
   const def = stationDef(id);
   const staffed = isStaffed(floor, id);
   const c = cycleMs(def, owned.level, staffed);
-  const holdMs = staffed ? def.capHours[owned.level - 1]! * HOUR_MS : UNSTAFFED_TRAY_MS;
+  const holdMs = staffed ? holdHours(floor, def, owned.level) * HOUR_MS : UNSTAFFED_TRAY_MS;
   return {
     effMs: effectiveElapsed(floor, owned.lastCollectAt, now),
     capMs: Math.floor(holdMs / c) * c,
@@ -544,7 +555,7 @@ export function stationCap(floor: SecondFloorState, id: StationId): number {
   const def = stationDef(id);
   const staffed = isStaffed(floor, id);
   const c = cycleMs(def, owned.level, staffed);
-  const capMs = staffed ? def.capHours[owned.level - 1]! * HOUR_MS : UNSTAFFED_TRAY_MS;
+  const capMs = staffed ? holdHours(floor, def, owned.level) * HOUR_MS : UNSTAFFED_TRAY_MS;
   return Math.floor((Math.floor(capMs / c) * millsPerCycle(def, owned, floor)) / 1000);
 }
 

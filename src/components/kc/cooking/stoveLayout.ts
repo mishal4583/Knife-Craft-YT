@@ -11,6 +11,10 @@ export type WareBox = {
   bed: Oval;
   /** The inside of the pan: food is clipped to it. */
   mouth: Oval;
+  /** Where it stands on the burner: a long handle reaches lower, down to the chef's hand. */
+  foot: number;
+  /** The end of its long handle, where the hand holds it (a pot and the grill have none: their middle). */
+  grip: { x: number; y: number };
   /**
    * The lowest place inside, where oil and sauce gather. The pans are seen at a slant, so it lies near the front, and the front rim hides its near edge
    * (developer 2026-12-29: "it is not in the depth of the pot": it lay in the middle of the opening, that is, up on the back wall).
@@ -72,21 +76,36 @@ const PLATE_RATIO = DISH.ry / DISH.rx;
 const MAT = { side: 0.16, top: 0.06, h: 1.2 } as const;
 
 /** Each picture's shape and where its inside is (parts of the picture, measured on public/cook). */
-const ART: Record<WareId, { ratio: number; bed: number[]; mouth: number[]; floor?: number[] }> = {
+const ART: Record<
+  WareId,
+  {
+    ratio: number;
+    bed: number[];
+    mouth: number[];
+    floor?: number[];
+    foot?: number;
+    grip?: number[];
+  }
+> = {
   grill: { ratio: 460 / 720, bed: [0.5, 0.3, 0.32, 0.22], mouth: [0.5, 0.3, 0.36, 0.27] },
+  // the pan and the wok have their long handle at the front, down to the chef (developer 2026-12-31; scripts/make-cook-hand-art.py)
   pan: {
-    ratio: 382 / 640,
-    bed: [0.36, 0.635, 0.215, 0.14],
-    mouth: [0.355, 0.523, 0.33, 0.302],
-    // (the painted bottom: its far edge is the bright line at 0.43, its middle at 0.70)
-    floor: [0.36, 0.7, 0.265, 0.27],
+    ratio: 392 / 612,
+    bed: [0.3765, 0.43, 0.225, 0.136],
+    mouth: [0.371, 0.321, 0.345, 0.294],
+    // (the painted bottom: its far edge is the bright line)
+    floor: [0.3765, 0.493, 0.277, 0.263],
+    foot: 0.786,
+    grip: [0.9, 0.86],
   },
   wok: {
-    ratio: 340 / 620,
-    bed: [0.5, 0.52, 0.225, 0.12],
-    mouth: [0.5, 0.368, 0.395, 0.342],
-    // (a bowl as deep as its outside shows: its lowest point is at 0.87, and oil that stands 0.3 wide reaches this far up)
-    floor: [0.5, 0.695, 0.3, 0.266],
+    ratio: 380 / 712,
+    bed: [0.4355, 0.465, 0.196, 0.107],
+    mouth: [0.4355, 0.329, 0.344, 0.306],
+    // (a bowl as deep as its outside shows, and oil that stands this wide reaches this far up)
+    floor: [0.4355, 0.622, 0.261, 0.238],
+    foot: 0.895,
+    grip: [0.91, 0.84],
   },
   pot: {
     ratio: 392 / 620,
@@ -124,7 +143,9 @@ function station(
   edge: number,
   wide: boolean,
 ): WareBox {
-  const { ratio, bed, mouth, floor = bed } = ART[ware];
+  const { ratio, bed, mouth, floor = bed, foot = 1, grip = mouth } = ART[ware];
+  /** How high it stands over its foot, in its own widths. */
+  const tall = ratio * foot;
   const depth = edge - back;
   const box = !(ware === "pan" || ware === "wok" || ware === "pot");
   const base = edge - depth * (box ? 0.08 : wide ? 0.3 : 0.22);
@@ -132,10 +153,12 @@ function station(
   const pw =
     ware === "grill"
       ? Math.min(w, (base - top) / ratio)
-      : Math.min(w, (base - top) / (ratio + DIALS), (base - top - DIALS_MIN) / ratio);
-  const art = { x: x + (w - pw) / 2, y: base - pw * ratio, w: pw, h: pw * ratio };
+      : Math.min(w, (base - top) / (tall + DIALS), (base - top - DIALS_MIN) / tall);
+  const art = { x: x + (w - pw) / 2, y: base - pw * tall, w: pw, h: pw * ratio };
   const place = {
     art,
+    foot: base,
+    grip: { x: art.x + art.w * grip[0]!, y: art.y + art.h * grip[1]! },
     bed: inside(art, bed),
     mouth: inside(art, mouth),
     floor: inside(art, floor),
@@ -164,10 +187,13 @@ function standing(
       : Math.min((foot - top) / (ratio + DIALS), (foot - top - DIALS_MIN) / ratio);
   const aw = Math.min(w, most);
   const art = { x: x + (w - aw) / 2, y: foot - aw * ratio, w: aw, h: aw * ratio };
+  const at = inside(art, mouth);
   return {
     art,
+    foot,
+    grip: { x: at.cx, y: at.cy },
     bed: inside(art, bed),
-    mouth: inside(art, mouth),
+    mouth: at,
     floor: inside(art, bed),
     ring: null,
   };
@@ -176,14 +202,15 @@ function standing(
 /** The pan on its small hob: together `SOLO_PAN` pans wide (the hob reaches out a little on the left, the handle on the right). */
 const SOLO_PAN = 1.145;
 function panOnSolo(x: number, w: number, top: number, foot: number): { pan: WareBox; hob: Box } {
-  const { ratio, mouth } = ART.pan;
+  const { mouth } = ART.pan;
+  const tall = ART.pan.ratio * ART.pan.foot!;
   // hob as wide as the pan with its handle; its front and a part of its top are under the pan
   const deep = SOLO.near - SOLO.far;
   const under = SOLO.ratio * (SOLO.foot - SOLO.near + deep * 0.3);
   const pw = Math.min(
     w / SOLO_PAN,
-    (foot - top) / (ratio + DIALS + under),
-    (foot - top - DIALS_MIN) / (ratio + under),
+    (foot - top) / (tall + DIALS + under),
+    (foot - top - DIALS_MIN) / (tall + under),
   );
   const h = pw * SOLO.ratio;
   const hob = { x: x + (w - pw * SOLO_PAN) / 2, y: foot - h * SOLO.foot, w: pw, h };
@@ -354,7 +381,9 @@ export function stoveLayout(
       solo = set.hob;
     }
   } else if (one && !two) {
-    const w = wide ? Math.min(W * 0.5, across * 0.72) : W * (one === "pot" ? 0.8 : 0.88);
+    const w = wide
+      ? Math.min(W * 0.5, across * 0.72)
+      : W * (one === "pot" ? 0.8 : one === "wok" ? 0.96 : 0.9);
     wares[one] = station(one, (W - w) / 2, w, top, back, edge, wide);
   } else if (one && two) {
     if (wide) {

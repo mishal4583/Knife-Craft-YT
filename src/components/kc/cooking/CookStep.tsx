@@ -1,5 +1,6 @@
 import { useMemo } from "react";
 import type { CookRecipe, CookResult } from "@/game/cooking/cookLine";
+import type { CrewMember } from "@/game/cooking/crew";
 import { CookGame } from "./CookGame";
 
 /**
@@ -12,6 +13,8 @@ export function CookStep({
   kitchen,
   toast,
   reducedMotion,
+  showHand,
+  crew,
   onPause,
   onLetCook,
   onDone,
@@ -23,6 +26,9 @@ export function CookStep({
   /** How brown the bread came out of the oven. */
   toast?: number;
   reducedMotion: boolean;
+  showHand: boolean;
+  /** Who of the team helps at the stove (game/cooking/crew.ts). */
+  crew: readonly CrewMember[];
   onPause: () => void;
   /** "Let the cook do it": only on a level the player has finished before. */
   onLetCook?: () => void;
@@ -36,11 +42,13 @@ export function CookStep({
         kitchen={kitchen}
         {...(toast === undefined ? {} : { toast })}
         reducedMotion={reducedMotion}
+        showHand={showHand}
+        crew={crew}
         onDone={onDone}
       />
     ),
     // eslint-disable-next-line react-hooks/exhaustive-deps -- one dish, one stove: a new callback must not touch what is on the heat
-    [recipe, name, kitchen, toast, reducedMotion],
+    [recipe, name, kitchen, toast, reducedMotion, showHand, crew],
   );
   return (
     <div

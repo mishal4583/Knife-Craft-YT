@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import {
   COOK_PREVIEW,
   cookPreviewKitchen,
+  cookPreviewCrew,
   cookPreviewIndex,
   cookRecipe,
 } from "@/game/cooking/cookRecipes";
@@ -9,6 +10,8 @@ import type { CookResult } from "@/game/cooking/cookLine";
 import { AudioManager } from "@/game/AudioManager";
 import { ResultCard } from "../common/ResultCard";
 import { useEscapeClose } from "../common/useEscapeClose";
+import { crewFor } from "@/game/cooking/crew";
+import { getCampaignRecipe } from "@/game/recipes/campaignRecipes";
 import { CookGame } from "./CookGame";
 
 const BASE = import.meta.env.BASE_URL;
@@ -46,13 +49,15 @@ export function CookScreen({
         recipe={recipe}
         kitchen={cookPreviewKitchen()}
         reducedMotion={reducedMotion}
+        showHand={index < 2}
+        crew={crewFor(cookPreviewCrew(), getCampaignRecipe(recipe.id)?.cuisineId ?? null)}
         onDone={(r) => {
           AudioManager.playSfx("gameWin");
           setResult(r);
         }}
       />
     ),
-    [recipe, round, reducedMotion],
+    [recipe, round, index, reducedMotion],
   );
   return (
     <div className="ck-screen absolute inset-0" data-testid="cook-screen">

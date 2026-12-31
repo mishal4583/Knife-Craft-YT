@@ -353,7 +353,7 @@
   height: 72%;
   filter: drop-shadow(0 1px 1px rgb(40 18 4 / 0.45));
 }
-.sp:not([data-move="in"], [data-move="garnish"]) .sp-vessel {
+.sp:not([data-move="in"]) .sp-vessel {
   left: 8%;
   width: 84%;
   height: 82%;
@@ -620,7 +620,17 @@
 .ck-now .ck-name {
   background: #ffcf4d;
 }
-/* the last touches on the plate: toss or arrange, then the garnish (CookGame.tsx) */
+/* picked up with a tap: it waits, lifted, for the tap that says where it goes (RULE CHANGE, developer 2026-12-31) */
+.ck-picked {
+  translate: 0 -8px;
+}
+.ck-picked :is(.ck-basic, .ck-food img + img) {
+  filter: drop-shadow(0 0 4px #fff6c8) drop-shadow(0 12px 7px rgba(40, 18, 4, 0.5));
+}
+.ck-picked .ck-name {
+  background: #7ccf4a;
+}
+/* the full plate is finished with one tap: "Toss & garnish" (CookGame.tsx) */
 .ck-touch {
   position: absolute;
   z-index: 4;
@@ -631,32 +641,37 @@
   gap: 3px;
   padding: 6px 8px 8px;
   border-radius: 20px;
-  opacity: 0.72;
-  transition: opacity 0.2s ease;
 }
-.ck-touch > img:first-child {
+.ck-touch-pics {
+  display: flex;
   min-height: 0;
   flex: 1 1 0;
-  max-width: 78%;
+  width: 100%;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+}
+.ck-touch-pics img {
+  height: 100%;
+  max-width: 45%;
   object-fit: contain;
   filter: drop-shadow(0 3px 3px rgba(40, 18, 4, 0.4));
 }
 .ck-touch b {
   font-family: var(--font-display);
   font-weight: 400;
-  font-size: 15px;
+  font-size: 21px;
   line-height: 1.05;
   text-align: center;
   color: #4a2a12;
 }
 .ck-touch-now {
-  opacity: 1;
   box-shadow:
     0 5px 0 #c98f4e,
     0 0 0 3px #ffcf4d,
     0 0 18px 4px rgb(255 194 58 / 0.75);
 }
-.ck-touch-now > img:first-child {
+.ck-touch-now .ck-touch-pics img {
   animation: ck-lift 0.6s ease-in-out infinite alternate;
 }
 .ck-touch-tick {
@@ -749,23 +764,29 @@
   filter: drop-shadow(0 12px 8px rgba(40, 18, 4, 0.45));
   transition: rotate 0.16s ease;
 }
-/* (a few pieces less in the hand each time some fall) */
-.ck-held[data-hand="strew"] img {
-  scale: calc(1 - var(--part, 0) * 0.5);
-}
 .ck-held[data-hand="pour"][data-over="1"] img {
   rotate: -118deg;
 }
 .ck-held[data-hand="shake"][data-over="1"] img {
   rotate: -54deg;
 }
-.ck-held:is([data-hand="mix"], [data-hand="stir"]) img {
+/* a spoon is held by its handle: its bowl is up to the left of the finger (stoveDraw.ts SPOON) */
+.ck-held[data-spoon] img {
+  left: calc(var(--size) * -0.75);
+  top: calc(var(--size) * -0.573);
+  height: calc(var(--size) * 0.7955);
+  transform-origin: 75% 72%;
+}
+.ck-held[data-spoon][data-over="1"] img {
+  rotate: -22deg;
+}
+.ck-held[data-spoon] .ck-spoonful {
+  opacity: calc(1 - var(--part, 0) * var(--part, 0));
+  filter: none;
+}
+.ck-held[data-hand="stir"] img {
   left: calc(var(--size) * -0.24);
   top: calc(var(--size) * -0.82);
-}
-.ck-held[data-hand="lay"] img {
-  left: calc(var(--size) * -0.5);
-  top: calc(var(--size) * -0.9);
 }
 /* how much of it is done */
 .ck-held b {
@@ -794,6 +815,14 @@
 }
 .ck-aim-plate {
   border-radius: 50%;
+}
+/* the same ring as a button: over the pan or the plate, and over what is on it */
+.ck-put {
+  z-index: 5;
+  padding: 0;
+  background: rgb(255 226 122 / 0.12);
+  pointer-events: auto;
+  cursor: pointer;
 }
 .ck-lifted :is(.ck-basic, .ck-food img + img) {
   opacity: 0.25;
@@ -1003,4 +1032,52 @@ html.kc-reduced-motion .ck-root * {
 }
 .ck-root[data-ready="0"] {
   opacity: 0;
+}
+
+/* the crew beside the player at the stove (developer 2026-12-31): faces, and for a moment what each one does */
+.ck-crew {
+  position: absolute;
+  right: 6px;
+  z-index: 5;
+  display: grid;
+  justify-items: end;
+  pointer-events: none;
+}
+.ck-crew-faces {
+  display: flex;
+  align-items: center;
+  min-width: 48px;
+  min-height: 48px;
+  justify-content: flex-end;
+  pointer-events: auto;
+}
+.ck-crew-faces > span {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  overflow: hidden;
+  border: 2px solid #c98a2c;
+  background: #fdf0d8;
+  box-shadow: 0 2px 4px rgb(60 30 10 / 0.35);
+}
+.ck-crew-faces > span + span {
+  margin-left: -10px;
+}
+.ck-crew-says {
+  display: grid;
+  gap: 2px;
+  max-width: 240px;
+  padding: 6px 10px 7px;
+  border: 2px solid #c98a2c;
+  border-radius: 14px;
+  background: linear-gradient(180deg, #fffaf0, #fbe9cb);
+  color: var(--toon-ink);
+  font-family: var(--font-ui);
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.25;
+}
+.ck-crew-says b {
+  font-family: var(--font-display);
+  font-weight: 400;
 }

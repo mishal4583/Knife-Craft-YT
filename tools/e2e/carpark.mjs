@@ -483,7 +483,9 @@ await open(22);
   const base = (process.env.KC_URL || "http://localhost:4173/").split("?")[0];
   await page.goto(base, { waitUntil: "domcontentloaded" });
   const seed = saveAt(32, {});
-  seed.business.staff = { hiredRoles: ["server", "cashier", "prep-cook"] };
+  seed.business.staff = {
+    hiredRoles: ["server", "cashier", "prep-cook", "line-cook", "head-chef", "manager"],
+  };
   seed.business.sauceStation = { doneDay: 1 };
   await boot(page, seed);
   await openShortcut(page, "kitchen");

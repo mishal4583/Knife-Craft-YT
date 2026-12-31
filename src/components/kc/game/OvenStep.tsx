@@ -166,14 +166,11 @@ type Hold = {
   far: number;
   stop: () => void;
 };
-const TAP_SAYS: Readonly<Record<Grip, string>> = {
-  garlic: "Drag the garlic into the butter",
+/** What only the hand can do says how; everything else is done by a tap as well (RULE CHANGE, developer 2026-12-31). */
+const TAP_SAYS: Readonly<Partial<Record<Grip, string>>> = {
   mash: "Rub the spoon round and round",
   spread: "Drag the spoon over the bread",
   oil: "Hold the bottle over each slice",
-  cheddar: "Drag it onto each slice",
-  tray: "Push the tray up into the oven",
-  pull: "Pull the tray down to take it out",
 };
 /** How long the oil runs over one slice. */
 const OIL_MS = 420;
@@ -213,6 +210,7 @@ export function OvenStep({
   kitchen,
   count,
   reducedMotion,
+  showHand,
   onDone,
 }: {
   name: string;
@@ -222,6 +220,8 @@ export function OvenStep({
   kitchen: number;
   count: number;
   reducedMotion: boolean;
+  /** The painted hand shows the moves (the first levels only: hands.ts `handShownAt`). */
+  showHand: boolean;
   /** `doneness`: 0-1, as the bread came out. */
   onDone: (doneness: number) => void;
 }) {
@@ -495,22 +495,37 @@ export function OvenStep({
         }
     }
   };
+  const mashIn = () => {
+    AudioManager.playSfx("sauceProduce");
+    setGarlicIn(true);
+  };
+  /** Cheddar on these slices. */
+  const top = (on: readonly number[]) => {
+    AudioManager.playSfx("sortPlace");
+    buzz(12);
+    setCheesed((was) => Array.from({ length: count }, (_, i) => !!was[i] || on.includes(i)));
+  };
   const drop = (h: Hold, lost: boolean) => {
     setPouring(-1);
     if (!lost && h.gone < HAND.TAP_PX) {
-      AudioManager.playSfx("tap");
-      setSay(TAP_SAYS[h.grip]);
-    } else if (!lost && h.grip === "garlic" && inside(crockRef.current, h.x, h.y, 0.25)) {
-      AudioManager.playSfx("sauceProduce");
-      setGarlicIn(true);
-    } else if (!lost && h.grip === "cheddar") {
+      const says = TAP_SAYS[h.grip];
+      if (says) {
+        AudioManager.playSfx("tap");
+        setSay(says);
+      } else if (h.grip === "garlic") mashIn();
+      else if (h.grip === "tray") return slideIn();
+      else if (h.grip === "pull") {
+        const d = donenessWhen(h.at);
+        // (the second tap of a quick double tap on the tray must not take it straight out again)
+        if (donenessLabel(d) !== "pale") return takeOutRef.current(d);
+        AudioManager.playSfx("tap");
+        setSay("Not golden yet: wait a little");
+      } else if (h.grip === "cheddar") top(Array.from({ length: count }, (_, i) => i));
+    } else if (!lost && h.grip === "garlic" && inside(crockRef.current, h.x, h.y, 0.25)) mashIn();
+    else if (!lost && h.grip === "cheddar") {
       const free = (i: number) => !cheesed[i];
       const on = slices().findIndex((el, i) => free(i) && inside(el, h.x, h.y, 0.12));
-      if (on >= 0) {
-        AudioManager.playSfx("sortPlace");
-        buzz(12);
-        setCheesed((was) => Array.from({ length: count }, (_, i) => !!was[i] || i === on));
-      }
+      if (on >= 0) top([on]);
     }
     letGo();
   };
@@ -605,7 +620,7 @@ export function OvenStep({
   });
   /** The painted hand shows the move, until the player makes it. */
   const hand = (move: Grip) =>
-    grip === move && !held ? (
+    showHand && grip === move && !held ? (
       <img
         className="ov-hand"
         data-move={move}

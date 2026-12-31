@@ -1,7 +1,9 @@
 /**
  * COOKED BY HAND (developer 2026-12-30: "ask players to mash it or mix it by themselves ... not just buttons, make all of it manual"), on the built game:
  *  H1 a player who makes the move the instruction shows (drag, pour, shake, stir, flip, tip, toss, garnish) cooks every kind of dish to three stars
- *  H2 a plain tap on food, a bottle, a pan or the plate does nothing but say how it is done
+ *  H2 a tap picks the food or the bottle up, says where it goes and moves nothing yet; a second tap on it puts it back (RULE CHANGE, developer 2026-12-31; it only said how)
+ *  H6 the painted hand shows the moves on the first two dishes of the try-out (Levels 1 and 2 in the game) and never after
+ *  KC_TAPS=1: H1 with taps only, the thing and then where it goes
  *  H3 food let go beside the pan goes back to its tray
  *  H4 the same with a real touch on a phone
  *  H5 no errors in the console
@@ -16,7 +18,7 @@ import {
   MOVED_IN_BUSINESS,
   PAIGE_QUIET,
 } from "./harness.mjs";
-import { cookHand } from "./hands.mjs";
+import { cookHand, cookTwoTaps } from "./hands.mjs";
 
 let failed = 0;
 const check = (id, ok, detail) => {
@@ -65,14 +67,24 @@ for (const dish of dishes) {
     });
     const left = () => page.$eval(q(r.id), (e) => e.dataset.left);
     const was = await left();
+    const at = () =>
+      page.evaluate(() => ({
+        said: document.querySelector('[data-testid="cook-guide"] [role="status"]').textContent,
+        put: !!document.querySelector('[data-testid="cook-put"]'),
+      }));
     await page.mouse.click(r.x, r.y);
     await sleep(150);
-    const said = await page.$eval(q("cook-guide"), (e) => e.textContent);
+    const up = await at();
+    if (process.env.KC_PICS) await shot(page, `cookhands-${dish}-${w}-picked`);
     check(
-      "H2 a tap does nothing but say how",
-      (await left()) === was && /Drag|Hold|Shake|Rub/.test(said),
-      said,
+      "H2 a tap picks it up and says where it goes",
+      (await left()) === was && up.put && /^Now tap the /.test(up.said),
+      up,
     );
+    await page.mouse.click(r.x, r.y);
+    await sleep(150);
+    const back = await at();
+    check("H2b tapped again it is put back", (await left()) === was && !back.put, back);
     await page.mouse.move(r.x, r.y);
     await page.mouse.down();
     await page.mouse.move(r.x - 6, r.y - 12, { steps: 4 });
@@ -87,10 +99,12 @@ for (const dish of dishes) {
     );
   }
   const did = [];
+  let hands = 0;
   const end = Date.now() + 70_000;
   let last = null;
   while (Date.now() < end) {
-    last = await cookHand(page);
+    hands += (await page.$(".ck-hand")) ? 1 : 0;
+    last = await (process.env.KC_TAPS ? cookTwoTaps : cookHand)(page);
     if (last === "served") break;
     if (last) {
       did.push(last.replace("cook-", ""));
@@ -101,16 +115,25 @@ for (const dish of dishes) {
     }
     await sleep(last ? 60 : 90);
   }
+  check(
+    `H6 dish ${dish}: the hand ${dish <= 2 ? "shows the moves" : "is not shown"}`,
+    dish <= 2 ? hands > 0 : hands === 0,
+    hands,
+  );
   const card = await page
     .waitForSelector(q("cook-result"), { timeout: 8000 })
     .then(() => page.$eval(q("cook-result"), (e) => ({ ...e.dataset })))
     .catch(() => null);
   if (!card) await shot(page, `cookhands-${dish}-stuck`);
-  check(`${touch ? "H4" : "H1"} dish ${dish}: cooked by hand, three stars`, card?.stars === "3", {
-    did: did.join(" "),
-    stars: card?.stars,
-    ...(card ? {} : await state().catch(() => ({}))),
-  });
+  check(
+    `${touch ? "H4" : "H1"} dish ${dish}: cooked ${process.env.KC_TAPS ? "with taps" : "by hand"}, three stars`,
+    card?.stars === "3",
+    {
+      did: did.join(" "),
+      stars: card?.stars,
+      ...(card ? {} : await state().catch(() => ({}))),
+    },
+  );
 }
 const errors = (logs ?? []).filter(
   (l) => /error/i.test(String(l)) && !/favicon|net::ERR/i.test(String(l)),

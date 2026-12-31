@@ -63,7 +63,7 @@ const saveAt = (seedLevel, hired, autoService) => {
       inventory: FOOD,
       supplies: { stock: SUPPLIES },
       restaurantStaff: { specialists: ["mexican-chef", "indian-chef"] },
-      staff: { hiredRoles: ["server", "cashier", ...hired] },
+      staff: { hiredRoles: ["server", "cashier", ...hired, "line-cook", "head-chef", "manager"] },
     },
     credits: 5000,
     levelProgress: {

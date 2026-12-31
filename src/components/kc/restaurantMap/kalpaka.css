@@ -69,33 +69,21 @@
   }
 }
 
-/* on the map: planted in the courtyard, in its left corner (developer 2026-12-29: "place the tree properly on the ground, move the broom to the right side and use that space also"); on the
-   wide plan right of the entrance (the map's own labels lie over the left corner). The bed is wider and lower than the tree's frame, so it hangs over the frame's edges. */
+/* on the map: planted in the courtyard, on the bare paving (developer 2026-12-31; where: `kalpakaPlace`, game/restaurant/kalpaka.ts). The round bed hangs a little below the tree's frame. */
 .kalp-spot {
   position: absolute;
   z-index: 13;
-  left: 3.8%;
-  bottom: 3%;
-  width: 30%;
   min-width: 56px;
   padding: 0;
   border-radius: 20px;
   outline-offset: 2px;
   cursor: pointer;
 }
-.kalp-spot[data-wide="1"] {
-  left: 71%;
-  bottom: 2%;
-  width: 13%;
-}
 .kalp-spot:focus-visible {
   outline: 3px solid #ffd878;
 }
 .kalp-bed {
   position: absolute;
-  left: -10.5%;
-  top: 52.4%;
-  width: 112%;
   max-width: none;
   height: auto;
 }

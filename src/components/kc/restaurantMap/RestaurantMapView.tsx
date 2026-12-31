@@ -250,7 +250,7 @@ export const RestaurantMap: React.FC<RestaurantMapProps> = ({
             <TableCash stage={tableCash.stage} cents={tableCash.cents} onCollect={tableCash.onCollect} tables={wide ? wideCashTables(tableCash.stage) : undefined} />
           ) : null}
 
-          {kalpaka ? <KalpakaTree state={kalpaka} wide={wide} /> : null}
+          {kalpaka ? <KalpakaTree state={kalpaka} wide={wide} stage={stageId} /> : null}
 
           <div
             className="restaurant-nameboard-wrap"

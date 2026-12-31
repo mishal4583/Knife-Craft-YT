@@ -10,7 +10,7 @@
 //   O5 Reduced Motion: the same bake, nothing moves; left alone it comes out by itself.
 //   O8 with the pictures held back nothing half-drawn is shown: no slice without its oven; the bake waits for them.
 //   O9 no button is ever dead, and the tray can be pulled only when it is in (bug document 2).
-//   O7 (2026-12-30, by hand) a finger pulls the tray out: done while it is still down; a mere tap says how and takes nothing out.
+//   O7 (2026-12-30, by hand) a finger pulls the tray out: done while it is still down; RULE CHANGE (developer 2026-12-31): a tap takes it out too once it is golden (ovenhands.mjs B6); while it is pale a tap only says so.
 //   O6 no console errors.
 // Prints PASS/FAIL per check and exits 1 on any failure.
 import {
@@ -314,7 +314,7 @@ check(
 
 const errors = logs.filter((l) => /^(error|pageerror)/.test(l) && !/bridge|favicon|ERR_/.test(l));
 // O7. RULE CHANGE (developer 2026-12-30: every step by hand, no buttons): there is no button to miss any more (bug report 2026-11-29, a touch at its edge); a finger anywhere on the tray,
-// its very corner too, pulls it out, and it is out before the finger lifts. A tap alone takes nothing out and says how.
+// its very corner too, pulls it out, and it is out before the finger lifts. (RULE CHANGE, developer 2026-12-31, "add tap select": a tap takes it out as well once it is golden; on a pale tray it only says so.)
 await page.setViewport({
   width: 390,
   height: 844,
@@ -378,11 +378,11 @@ if (edge) {
   await (finger?.end ? finger.end() : page.touchscreen.touchEnd());
 }
 check(
-  "O7 a finger on the very corner of the tray pulls it out, done while it is still down; a tap alone takes nothing out and says how",
+  "O7 a finger on the very corner of the tray pulls it out, done while it is still down; a tap on a pale tray takes nothing out and says so",
   !!edge &&
     edge.h >= 64 &&
     tapOnly.state === "baking" &&
-    /Pull the tray down/.test(tapOnly.says ?? "") &&
+    /Not golden yet/.test(tapOnly.says ?? "") &&
     whileHeld === "done",
   { edge, tapOnly, whileHeld },
 );

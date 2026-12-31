@@ -210,19 +210,10 @@ export type CookStep =
     };
 export const RUBBED = "garlic-smashed";
 /**
- * A FEW PIECES AT A TIME (RULE CHANGE, developer 2026-12-30: "the cut pieces stick together when added to plate instead of few pieces at a time"): how many goes a tray of
- * fresh pieces needs until it is all on the plate. A slice of bread, a lump of butter and rubbed garlic are one thing; a lemon's two wedges are two.
+ * ALL TOGETHER (RULE CHANGE, developer 2026-12-31: "drop on the plate and that too together (but not every piece stick together like a ball)"; it was a few pieces at a time
+ * from 2026-12-30): a tray of cut food goes on in ONE go, and its pieces scatter over the plate as they fall (plateSpots.ts). Only what lies on the grill is laid piece by piece.
  */
-export const portionsOf = (s: CookStep): number =>
-  s.kind === "basic"
-    ? 1
-    : s.kind === "food"
-      ? s.count
-      : s.base || (s.warm && s.look === RUBBED) || pictureOf(s).startsWith("butter")
-        ? 1
-        : /^(lemon|lime)$/.test(pictureOf(s))
-          ? 2
-          : 3;
+export const portionsOf = (s: CookStep): number => (s.kind === "food" ? s.count : 1);
 export const foodName = (step: Exclude<CookStep, { kind: "basic" }>): string =>
   (step.kind === "fresh" && step.name) || COOK_FOODS[step.food].name;
 /** The picture of a step's food as the player cut it (public/cook/<name>.webp): "garlic-minced", or the food's own. Looks only: no rule reads it. */
@@ -251,7 +242,7 @@ export type CookRecipe = {
   bowl?: true;
   /** Meat that is cooked whole here and cut on the board afterwards (cookRecipes.ts). */
   carve?: readonly string[];
-  /** The last touches between the food on the plate and the bell (finishing.ts). None at the stove for a dish whose meat is cut afterwards: they come after that cut. */
+  /** The last touch between the food on the plate and the bell (finishing.ts). None at the stove for a dish whose meat is cut afterwards: they come after that cut. */
   finish?: readonly FinishMove[];
   /** The plate after the meat was cut: everything is cooked and on it already, only the last touches are left (cookRecipes.ts `finishingRecipe`). */
   plated?: true;
@@ -336,6 +327,15 @@ export const STICK_MS = 5200;
 export const STICK_RATE = 1.7;
 /** Raw food cools the pan: while any of it is still raw, what is already golden browns at this rate (so the garlic waits for the peppers, as in a real wok). */
 export const COOL_RATE = 0.5;
+/** The crew at the stove (developer 2026-12-31, crew.ts): raw food browns this much faster with a Line Cook, golden food this much slower with a Head Chef. */
+export const CREW_QUICK = 1.35;
+export const CREW_CALM = 1.45;
+export type CookHelp = {
+  quick?: boolean;
+  calm?: boolean;
+  /** The dish's own specialist: nothing burns. */
+  noBurn?: boolean;
+};
 /** Everything is in and golden, but the seasoning or the sauce is not: the cook turns the flame down until it is (a richer dish is never a harder one). */
 export const LOW_RATE = 0.4;
 /** A sauce simmers at least this long once the stock is in, however soft everything is already. */
@@ -711,7 +711,7 @@ function actFinish(recipe: CookRecipe, state: CookState): CookMove {
 
 const plural = (f: CookFoodId) => f !== "asparagus" && /s$/.test(COOK_FOODS[f].name);
 
-/** One finished move of the player's hand (hands.ts says which gesture makes it), or a key press on its button. */
+/** One finished move of the player's hand (hands.ts says which gesture or tap makes it), or a key press on its button. */
 export function act(recipe: CookRecipe, state: CookState, action: CookAction): CookMove {
   if (state.done) return { state, events: [] };
   switch (action.kind) {
@@ -737,8 +737,13 @@ export function act(recipe: CookRecipe, state: CookState, action: CookAction): C
   }
 }
 
-/** Time passes: pans warm up, food browns, a pan left alone sticks. */
-export function tick(recipe: CookRecipe, state: CookState, ms: number): CookMove {
+/** Time passes: pans warm up, food browns, a pan left alone sticks. `help` is the crew at the stove (crew.ts). */
+export function tick(
+  recipe: CookRecipe,
+  state: CookState,
+  ms: number,
+  help: CookHelp = {},
+): CookMove {
   if (state.done || ms <= 0) return { state, events: [] };
   const events: CookEvent[] = [];
   const warm: Record<string, number> = { ...state.warm };
@@ -778,9 +783,21 @@ export function tick(recipe: CookRecipe, state: CookState, ms: number): CookMove
     const done = downPhase(h) !== "raw";
     const rate =
       (isPan(h.on) && (still[h.on] ?? 0) >= STICK_MS ? STICK_RATE : 1) *
-      (done ? (cooled(h.on) ? COOL_RATE : waiting(h.on) ? LOW_RATE : 1) : 1);
+      (done
+        ? (cooled(h.on) ? COOL_RATE : waiting(h.on) ? LOW_RATE : 1) / (help.calm ? CREW_CALM : 1)
+        : help.quick
+          ? CREW_QUICK
+          : 1);
     const heat: [number, number] = [h.heat[0], h.heat[1]];
     heat[h.side] += ms * rate;
+    if (help.noBurn) {
+      // (the specialist takes it off the flame in time: overdone at worst, never burnt)
+      const f = COOK_FOODS[h.food];
+      heat[h.side] = Math.max(
+        h.heat[h.side],
+        Math.min(heat[h.side], f.cookMs + f.goldenMs + f.overMs - 1),
+      );
+    }
     const item: HotItem = { ...h, heat };
     const a = downPhase(h);
     const b = downPhase(item);

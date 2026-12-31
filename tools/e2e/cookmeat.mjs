@@ -86,7 +86,7 @@ const money = (s) => [
   Object.values(s.business.inventory ?? {}).reduce((n, x) => n + (x.quantity ?? 0), 0),
 ];
 const play = async (o) => playToReport(page, { geom: await geometryFromCanvas(page), ...o });
-/** The last touches still to do on the finishing plate ("arrange,garnish"), or null when it is not there. */
+/** What the button of the finishing plate says ("Arrange & garnish"; RULE CHANGE, developer 2026-12-31: it was two moves), or null when it is not there. */
 const finishing = async () => {
   await page
     .waitForSelector('[data-testid="cook-game"][data-ready="1"]', { timeout: 6000 })
@@ -94,9 +94,8 @@ const finishing = async () => {
   await sleep(300);
   return page.evaluate(
     () =>
-      [...document.querySelectorAll('[data-testid^="cook-touch-"][data-done="0"]')]
-        .map((e) => e.dataset.testid.replace("cook-touch-", ""))
-        .join() || null,
+      document.querySelector('[data-testid="cook-finish"][data-done="0"]')?.textContent.trim() ??
+      null,
   );
 };
 const stoveUp = () => !!document.querySelector('[data-testid="cook-step"]');
@@ -161,7 +160,7 @@ for (const n of levels) {
     await sleep(900);
     check(
       `M1 level ${n} ${dish}: cooked whole, then cut, then the plate finished, then the report`,
-      (await up()) && last === "arrange,garnish",
+      (await up()) && last === "Arrange & garnish",
       { cuts, last },
     );
     if (n === levels[0]) {

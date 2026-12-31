@@ -9,7 +9,6 @@ import {
   guideOf,
   isBurnt,
   isWet,
-  portionsOf,
   readyPan,
   foodName,
   foodOnPlate,
@@ -24,14 +23,7 @@ import {
   type CookState,
   type WareId,
 } from "@/game/cooking/cookLine";
-import {
-  HAND,
-  TAP_HINT,
-  stepHand,
-  touchHand,
-  type StepHand,
-  type TouchHand,
-} from "@/game/cooking/hands";
+import { HAND, HAND_HINT, isSpooned, stepHand, type StepHand } from "@/game/cooking/hands";
 import { AudioManager } from "@/game/AudioManager";
 import { PauseManager } from "@/game/PauseManager";
 import { buzz } from "@/game/haptics";
@@ -44,34 +36,41 @@ import {
   garnishOf,
   garnishPicture,
 } from "@/game/cooking/finishing";
+import { helpOf, type CrewMember } from "@/game/cooking/crew";
 import { cn } from "@/lib/utils";
 import { holdPointer } from "../common/holdPointer";
 import { toonArt } from "../toon/Toon";
 import { RecipeCard } from "./RecipeCard";
 import { StepPicture } from "./StepPicture";
+import { StoveCrew } from "./StoveCrew";
 import { pictureOfGuide } from "./stepPic";
 import { grillSpot, stoveLayout, type Box, type StoveLayout } from "./stoveLayout";
 import {
   addWord,
+  bareUrl,
   basicUrl,
   cookUrl,
   drawRoom,
   drawStove,
   finishDish,
   touch,
-  TOSS_PLATE_MS,
-  atWork,
   moveHand,
   finishedUrl,
+  inHand,
   isPoured,
   kitchenUrl,
   loadStoveArt,
   newMotion,
+  pourMs,
+  spoonBowl,
+  spoonSize,
   sizzleOf,
   stepArt,
   type StoveArt,
 } from "./stoveDraw";
 import "./cook.css";
+
+const NOBODY: readonly CrewMember[] = [];
 
 const BASE = import.meta.env.BASE_URL;
 /** The painted wooden number badge, for the style sheet (cook.css `.ck-num`). */
@@ -92,8 +91,7 @@ type Hold = {
   what:
     | { kind: "step"; step: number; hand: StepHand }
     | { kind: "ware"; ware: WareId }
-    | { kind: "item"; id: number }
-    | { kind: "touch"; hand: TouchHand };
+    | { kind: "item"; id: number };
   from: { x: number; y: number };
   x: number;
   y: number;
@@ -109,6 +107,10 @@ type Hold = {
   tossedAt: number;
   /** How far since the last toss. */
   since: number;
+  /** When it was last shaken. */
+  shookAt: number;
+  /** How wide the spoon in the hand is, or 0. */
+  spoon: number;
   stop: () => void;
 };
 /** The picture under the finger. */
@@ -116,8 +118,16 @@ type Held = {
   src: string;
   size: number;
   aim: Box | null;
-  hand: StepHand | TouchHand | "stir";
+  hand: StepHand | "stir";
+  /** A spoonful: the spoon under it, as it empties. */
+  spoon?: true;
 };
+/** What a tap has picked up: the next tap, on the plate or the pan, puts it there. */
+type Picked = { kind: "step"; step: number } | { kind: "ware"; ware: WareId };
+const samePick = (a: Picked | null, b: Picked): boolean =>
+  !!a &&
+  a.kind === b.kind &&
+  (a.kind === "step" ? a.step : a.ware) === (b.kind === "step" ? b.step : b.ware);
 const grow = (b: Box, by: number): Box => ({
   x: b.x - b.w * by,
   y: b.y - b.h * by,
@@ -128,6 +138,8 @@ const inBox = (b: Box, x: number, y: number) =>
   x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h;
 /** The picture is held a little above the finger, so it can be seen. */
 const LIFT = 26;
+/** Where the hand is seen: a spoon taken from the first bowl stays whole on the screen. */
+const handX = (h: { x: number; spoon: number }) => Math.max(h.x, h.spoon * 0.72);
 
 const box = (b: Box) => ({ left: b.x, top: b.y, width: b.w, height: b.h });
 const middle = (b: Box) => ({ x: b.x + b.w / 2, y: b.y + b.h / 2 });
@@ -141,13 +153,14 @@ const grab = (hold: (e: React.PointerEvent) => void, key: () => void) => ({
     if (e.detail === 0) key();
   },
 });
-/** The bell is rung with a tap, as a real one is. */
+/** The bell and "Toss & garnish" are tapped. */
 const press = (fn: () => void) => grab(fn, fn);
 
 /**
  * THE STOVE (real cooking, developer 2026-12-24; plan docs/planning/REAL-COOKING-PLAN-V2-2026-12-24.md, step 1). One dish cooked by hand: the cut food waits in
  * its trays, goes on the heat in the right order, is flipped, tossed, stirred and seasoned, and is served on the plate; a dish that is not cooked is arranged and dressed.
- * Every one of these is done by hand (RULE CHANGE, developer 2026-12-30; game/cooking/hands.ts): nothing but the bell is tapped. The rules are game/cooking/cookLine.ts; this
+ * It is done by hand (developer 2026-12-30) or with two taps, the thing and then where it goes (RULE CHANGE, developer 2026-12-31; game/cooking/hands.ts); the full plate is
+ * finished with one button, "Toss & garnish". The rules are game/cooking/cookLine.ts; this
  * is their screen. It moves no money, reads no stock and saves nothing.
  */
 export function CookGame({
@@ -156,6 +169,8 @@ export function CookGame({
   kitchen,
   toast,
   reducedMotion,
+  showHand,
+  crew = NOBODY,
   onDone,
 }: {
   recipe: CookRecipe;
@@ -166,8 +181,15 @@ export function CookGame({
   /** Which of the six kitchens it is cooked in (1-6): the restaurant's own. Looks only. */
   kitchen: number;
   reducedMotion: boolean;
+  /** The painted hand shows every move (the first levels only: hands.ts `handShownAt`). */
+  showHand: boolean;
+  /** Who of the team helps at the stove (game/cooking/crew.ts). */
+  crew?: readonly CrewMember[];
   onDone: (result: CookResult) => void;
 }) {
+  const help = useMemo(() => helpOf(crew), [crew]);
+  const helpRef = useRef(help);
+  helpRef.current = help;
   const wide = useLandscape();
   const rootRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -203,6 +225,9 @@ export function CookGame({
   const holdRef = useRef<Hold | null>(null);
   const [held, setHeld] = useState<Held | null>(null);
   const heldRef = useRef<HTMLDivElement>(null);
+  const [picked, setPicked] = useState<Picked | null>(null);
+  const pickedRef = useRef<Picked | null>(null);
+  pickedRef.current = picked;
   /** Where the finger let the food go: it falls from there. */
   const dropped = useRef<{ x: number; y: number } | null>(null);
 
@@ -277,12 +302,12 @@ export function CookGame({
             AudioManager.playSfx("festFry");
             buzz(18);
             const w = L.wares[e.ware];
-            if (w && e.saved) addWord(m, "Nice toss!", w.mouth.cx, w.art.y + w.art.h * 0.95, true);
+            if (w && e.saved) addWord(m, "Nice toss!", w.mouth.cx, w.foot - 8, true);
             break;
           }
           case "stuck": {
             const w = L.wares[e.ware];
-            if (w) addWord(m, "It's sticking!", w.mouth.cx, w.art.y + w.art.h * 0.95, false);
+            if (w) addWord(m, "It's sticking!", w.mouth.cx, w.foot - 8, false);
             AudioManager.playSfx("sortWrong");
             break;
           }
@@ -339,7 +364,7 @@ export function CookGame({
             AudioManager.playSfx("crateUndo");
             break;
           case "finish":
-            touch(m, e.move, reducedMotion);
+            touch(m, reducedMotion);
             AudioManager.playSfx("sortPlace");
             buzz(14);
             break;
@@ -387,7 +412,7 @@ export function CookGame({
   const place = useCallback((h: Hold) => {
     const el = heldRef.current;
     if (!el) return;
-    el.style.transform = `translate(${h.x}px, ${h.y - LIFT}px)`;
+    el.style.transform = `translate(${handX(h)}px, ${h.y - LIFT}px)`;
     el.dataset["over"] = h.over ? "1" : "0";
     el.style.setProperty("--part", String(Math.min(1, h.part)));
   }, []);
@@ -410,7 +435,9 @@ export function CookGame({
   useEffect(() => letGo, [letGo]);
   // a pause, an open recipe card, a new window size: what is held goes back
   useEffect(() => {
-    if (book) letGo();
+    if (!book) return;
+    letGo();
+    setPicked(null);
   }, [book, letGo]);
   useEffect(() => PauseManager.subscribe((p) => p && letGo()), [letGo]);
   useEffect(() => letGo(), [layout, letGo]);
@@ -428,24 +455,17 @@ export function CookGame({
   /** More of a pour, a shake or the stirring is done. */
   const further = useCallback(
     (h: Hold, by: number) => {
-      const m = motion.current;
-      if (h.what.kind !== "step" && h.what.kind !== "touch") return;
+      if (h.what.kind !== "step") return;
       h.part += by;
       const { hand } = h.what;
-      if (hand === "mix" || hand === "lay") {
-        const move = recipe.finish?.[stateRef.current.finished];
-        if (!move || move === "garnish") return;
-        if (!m.finish.length && !reducedMotion) m.finish.push({ move, at: m.t });
-        if (!reducedMotion) m.work = Math.min(1, h.part);
-      }
       const enough = hand === "pour" || hand === "shake" ? HAND.COUNTS_AT : 1;
       if (!h.made && h.part >= enough) {
         h.made = true;
-        make(h.what.kind === "step" ? { kind: "step", step: h.what.step } : { kind: "finish" });
+        make({ kind: "step", step: h.what.step });
       }
       if (h.part >= 1) letGo();
     },
-    [recipe, reducedMotion, make, letGo],
+    [make, letGo],
   );
 
   const follow = useCallback(
@@ -460,13 +480,15 @@ export function CookGame({
       h.y = y;
       const [dx, dy] = [x - h.from.x, y - h.from.y];
       const { what } = h;
-      if (what.kind === "step" || what.kind === "touch") {
+      if (what.kind === "step") {
         const was = h.over;
-        h.over = !!h.aim && (inBox(h.aim, x, y) || inBox(h.aim, x, y - LIFT));
+        // (of a spoon it is the bowl that has to be over the pan)
+        const bowl = spoonBowl(handX(h), y - LIFT, h.spoon);
+        h.over = !!h.aim && (inBox(h.aim, x, y - LIFT) || inBox(h.aim, bowl.x, bowl.y));
         if (h.over && !was) {
           buzz(6);
           // (not its turn yet: say so at once, before anything is poured)
-          if (what.kind === "step" && what.hand !== "drop") {
+          if (what.hand !== "drop") {
             const asked = act(recipe, stateRef.current, { kind: "step", step: what.step });
             if (!h.made && asked.events.every((e) => e.type === "hint")) {
               make({ kind: "step", step: what.step });
@@ -477,23 +499,11 @@ export function CookGame({
         place(h);
         if (!h.over || !was) return;
         const { hand } = what;
-        if (hand === "shake") further(h, step / HAND.SHAKE_PX);
-        else if (hand === "strew" && what.kind === "step") {
-          // a few pieces fall, then a few more further on
-          h.since += step;
-          if (h.made && h.since < L.plate.w * HAND.STREW) return;
-          h.since = 0;
-          h.made = true;
-          make({ kind: "step", step: what.step }, { x, y: y - LIFT });
-          const left = stateRef.current.left[what.step] ?? 0;
-          h.part = 1 - left / portionsOf(recipe.steps[what.step]!);
-          place(h);
-          if (left === 0) letGo();
+        if (hand === "shake") {
+          const t = performance.now();
+          further(h, Math.min(step / HAND.SHAKE_PX, (t - (h.shookAt || t)) / HAND.SHAKE_MS));
+          h.shookAt = t;
         } else if (hand === "rub") further(h, step / (L.plate.w * HAND.RUB));
-        else if (hand === "mix" || hand === "lay") {
-          AudioManager.washStroke("stir", Math.min(1, 0.3 + step / 40));
-          further(h, step / (L.plate.w * (hand === "mix" ? HAND.MIX : HAND.LAY)));
-        }
         return;
       }
       if (what.kind === "item") {
@@ -554,6 +564,44 @@ export function CookGame({
     [recipe, place, make, letGo, further],
   );
 
+  /**
+   * A tap (RULE CHANGE, developer 2026-12-31): food, a bottle or a pan that is ready is picked up, and waits for the tap that says where; what is on the heat gets what it
+   * needs at once (a shake, a stir, a flip).
+   */
+  const tapped = useCallback(
+    (w: Hold["what"]) => {
+      const s = stateRef.current;
+      const pick = (p: Picked) => {
+        AudioManager.playSfx("sortPick");
+        setHint("");
+        setPicked(samePick(pickedRef.current, p) ? null : p);
+      };
+      if (w.kind === "step") {
+        // (not its turn yet: what comes first is said at once)
+        const asked = act(recipe, s, { kind: "step", step: w.step });
+        if (asked.events.every((e) => e.type === "hint"))
+          return make({ kind: "step", step: w.step });
+        return pick({ kind: "step", step: w.step });
+      }
+      setPicked(null);
+      if (w.kind === "item") return make({ kind: "item", id: w.id });
+      if (readyPan(recipe, s) === w.ware) return pick({ kind: "ware", ware: w.ware });
+      if (!s.hot.some((i) => i.on === w.ware)) {
+        AudioManager.playSfx("tap");
+        return say(guideOf(recipe, s).text);
+      }
+      make({ kind: "toss", ware: w.ware });
+    },
+    [recipe, make, say],
+  );
+  /** The second tap: what was picked up goes there. */
+  const putHere = (at: { x: number; y: number } | undefined) => {
+    const p = pickedRef.current;
+    setPicked(null);
+    if (!p) return;
+    make(p.kind === "step" ? { kind: "step", step: p.step } : { kind: "plate" }, at);
+  };
+
   /** A finger takes hold of something. */
   const hold = useCallback(
     (e: React.PointerEvent, what: Hold["what"], look: Held | null, aim: Box | null) => {
@@ -579,6 +627,8 @@ export function CookGame({
         made: false,
         tossedAt: 0,
         since: 0,
+        shookAt: 0,
+        spoon: look?.spoon ? look.size : 0,
         stop: () => {},
       };
       h.stop = holdPointer(e, {
@@ -590,49 +640,24 @@ export function CookGame({
           if (holdRef.current !== h) return;
           const { what: w } = h;
           if (!lost && h.gone < HAND.TAP_PX && !h.made) {
-            AudioManager.playSfx("tap");
-            const s = stateRef.current;
-            if (w.kind === "step" || w.kind === "touch") say(TAP_HINT[w.hand]);
-            else if (w.kind === "item") {
-              const item = s.hot.find((i) => i.id === w.id);
-              say(
-                !item || downPhase(item) === "raw"
-                  ? "Not golden underneath yet"
-                  : isBurnt(item)
-                    ? "Swipe it off the grill"
-                    : cookedThrough(item)
-                      ? "Drag it onto the plate"
-                      : "Swipe it to flip it",
-              );
-            } else
-              say(
-                readyPan(recipe, s) === w.ware
-                  ? "Drag it over to the plate"
-                  : w.ware === "pot"
-                    ? "Drag round and round to stir"
-                    : w.ware === "oven"
-                      ? "It bakes by itself"
-                      : "Drag it to and fro to shake",
-              );
-          } else if (!lost && h.over && !h.made && (w.kind === "step" || w.kind === "touch")) {
-            if (w.hand === "drop" || w.hand === "strew")
-              make(w.kind === "step" ? { kind: "step", step: w.step } : { kind: "finish" }, {
-                x: h.x,
-                y: h.y - LIFT,
-              });
-            else say(TAP_HINT[w.hand]);
+            letGo();
+            tapped(w);
+            return;
           }
+          if (!lost && h.over && !h.made && w.kind === "step") {
+            if (w.hand === "drop") make({ kind: "step", step: w.step }, { x: h.x, y: h.y - LIFT });
+            else say(HAND_HINT[w.hand]);
+          }
+          setPicked(null);
           letGo();
         },
       });
       holdRef.current = h;
-      if (what.kind === "step" || what.kind === "touch") AudioManager.playSfx("sortPick");
+      if (what.kind === "step") AudioManager.playSfx("sortPick");
       buzz(8);
       setHeld(look);
-      // (stirring goes on from where it was left)
-      if (what.kind === "touch" && motion.current.work !== null) h.part = motion.current.work;
     },
-    [recipe, follow, letGo, make, say],
+    [follow, letGo, make, say, tapped],
   );
 
   // the room stands still: drawn again only when the window or the dish changes
@@ -675,7 +700,10 @@ export function CookGame({
         ) {
           const s = recipe.steps[h.what.step];
           const w = Math.max(76, (layoutRef.current.wares.pan?.art.w ?? 320) * 0.24);
-          if (s?.kind === "basic" && s.id !== "batter")
+          const bowl = spoonBowl(handX(h), h.y - LIFT, h.spoon);
+          if (s?.kind === "basic" && h.spoon)
+            m.pouring = { id: s.id, ware: s.on, ...bowl, w: h.spoon, spoon: true };
+          else if (s?.kind === "basic" && s.id !== "batter")
             m.pouring = { id: s.id, ware: s.on, x: h.x, y: h.y - LIFT, w };
           else if (s?.kind === "basic" && h.aim)
             m.pouring = {
@@ -691,7 +719,7 @@ export function CookGame({
         }
         // (a hand at work: the food waits for it a little)
         const before = stateRef.current;
-        const move = tick(recipe, before, h ? dt * HAND.HEAT_RATE : dt);
+        const move = tick(recipe, before, h ? dt * HAND.HEAT_RATE : dt, helpRef.current);
         stateRef.current = move.state;
         if (move.events.length) take(move.events, before, move.state);
         if (move.events.length || now - painted > PAINT_MS) {
@@ -699,16 +727,6 @@ export function CookGame({
           setView(move.state);
         }
         const loud = sizzleOf(move.state);
-        // the spoon through the food on the plate
-        const spoon = m.finish.at(-1);
-        if (
-          m.work === null &&
-          spoon &&
-          spoon.move !== "garnish" &&
-          m.t >= spoon.at &&
-          m.t < spoon.at + TOSS_PLATE_MS
-        )
-          AudioManager.washStroke("stir", 0.6);
         // (boiling water is quieter than a hot pan)
         if (loud > 0)
           AudioManager.washStroke("sizzle", loud * (recipe.liquid === "water" ? 0.4 : 1));
@@ -734,28 +752,23 @@ export function CookGame({
     return () => cancelAnimationFrame(frame);
   }, [recipe, reducedMotion, size.w, size.h, take, further, place]);
 
-  /** The spoon is still going round: the guide stays with it, and asks for the garnish when it is done (a tap before that is kept). */
-  const busy = !reducedMotion && !view.done && view.finished > 0 && atWork(motion.current);
-  const shown = busy ? { ...view, finished: 0 } : view;
-  const guide = guideOf(recipe, shown);
+  const guide = guideOf(recipe, view);
   const at = guide.target;
   const steps = recipeSteps(recipe);
-  const now = stepNow(recipe, shown, guide);
-  const pic = pictureOfGuide(recipe, shown, guide, steps[now]!);
+  const now = stepNow(recipe, view, guide);
+  const pic = pictureOfGuide(recipe, view, guide, steps[now]!);
   const battered = recipe.steps.some(
     (s, i) => s.kind === "basic" && s.id === "batter" && view.used.includes(i),
   );
-  const moves = recipe.finish ?? [];
-  /** All the food is on the plate: the empty trays make room for the last touches. */
-  const finishing = moves.length > 0 && foodOnPlate(recipe, view);
-  const touchBoxes = moves.map((_, i): Box => {
+  const move = recipe.finish?.[0];
+  /** All the food is on the plate: the empty trays make room for the button that finishes it. */
+  const herb = garnishOf(recipe.id);
+  const finishing = !!move && foodOnPlate(recipe, view);
+  const touchBox = ((): Box => {
     const { x, y, w, h } = layout.finish;
-    const gap = 12;
-    const bw = Math.min(230, (w - gap * (moves.length - 1)) / moves.length);
-    const bh = Math.min(h, 118);
-    const all = bw * moves.length + gap * (moves.length - 1);
-    return { x: x + (w - all) / 2 + i * (bw + gap), y: y + (h - bh) / 2, w: bw, h: bh };
-  });
+    const [bw, bh] = [Math.min(300, w), Math.min(h, 118)];
+    return { x: x + (w - bw) / 2, y: y + (h - bh) / 2, w: bw, h: bh };
+  })();
   /** Where a step's food or bottle goes: its pan, the plate, or (batter) the food in its tray. */
   const aimOf = (step: number): Box => {
     const s = recipe.steps[step]!;
@@ -765,7 +778,14 @@ export function CookGame({
     }
     return s.kind === "fresh" || s.on === "plate" ? layout.plate : layout.wares[s.on]!.art;
   };
-  /** A pan's own middle (its picture has the handle on the right). */
+  /** Where a tap was, in the stove's own px. */
+  const spotOf = (e: { clientX: number; clientY: number }) => {
+    const root = rootRef.current!;
+    const r = root.getBoundingClientRect();
+    const k = r.width / (root.clientWidth || r.width) || 1;
+    return { x: (e.clientX - r.left) / k, y: (e.clientY - r.top) / k };
+  };
+  /** A pan's own middle (its handle comes out at the front). */
   const heart = (w: WareId) => {
     const b = layout.wares[w]!;
     return { x: b.mouth.cx, y: b.mouth.cy };
@@ -775,33 +795,21 @@ export function CookGame({
     const b = layout.trays[i]!;
     const aim = aimOf(i);
     const hand = stepHand(s);
+    // of salt, spices and pastes only the spoon goes to the pan; the bowl stays
+    const spoon = s.kind === "basic" && isSpooned(s.id);
     hold(
       e,
       { kind: "step", step: i, hand },
       {
-        src: s.kind === "basic" ? basicUrl(s.id) : cookUrl(`tray-${trayPictureOf(s, battered)}`),
-        size: Math.max(76, Math.min(b.w, b.h) * (s.kind === "basic" ? 0.95 : 1.1)),
+        src: cookUrl(s.kind === "basic" ? inHand(s.id) : `tray-${trayPictureOf(s, battered)}`),
+        size: spoon
+          ? spoonSize(aim.w)
+          : Math.max(76, Math.min(b.w, b.h) * (s.kind === "basic" ? 0.95 : 1.1)),
         aim,
         hand,
+        ...(spoon ? { spoon } : {}),
       },
       aim,
-    );
-  };
-  const gripTouch = (i: number) => (e: React.PointerEvent) => {
-    const move = moves[i]!;
-    const g = garnishOf(recipe.id);
-    if (i !== view.finished || busy) return;
-    const hand = touchHand(recipe.id, move);
-    hold(
-      e,
-      { kind: "touch", hand },
-      {
-        src: cookUrl(move === "garnish" && g ? garnishPicture(g) : finishTool(move)),
-        size: move === "garnish" ? 84 : Math.max(120, layout.plate.w * 0.62),
-        aim: layout.plate,
-        hand,
-      },
-      layout.plate,
     );
   };
   const gripWare = (w: WareId) => (e: React.PointerEvent) => {
@@ -838,7 +846,7 @@ export function CookGame({
     move: "drag" | "swipe" | "shake" | "circle" | "tap";
   };
   const show = ((): Show | null => {
-    if (!ready || busy) return null;
+    if (!ready || !showHand) return null;
     switch (at.kind) {
       case "step": {
         const s = recipe.steps[at.step]!;
@@ -852,15 +860,8 @@ export function CookGame({
           move: "drag",
         };
       }
-      case "finish": {
-        const hand = touchHand(recipe.id, moves[view.finished]!);
-        // (once the spoon has started, the hand shows where it goes on)
-        return {
-          from: middle(touchBoxes[view.finished]!),
-          to: middle(layout.plate),
-          move: hand === "mix" ? "circle" : "drag",
-        };
-      }
+      case "finish":
+        return { from: middle(touchBox), move: "tap" };
       case "plate": {
         const w = readyPan(recipe, view);
         return w ? { from: heart(w), to: middle(layout.plate), move: "drag" } : null;
@@ -868,7 +869,10 @@ export function CookGame({
       case "bell":
         return { from: middle(layout.bell), move: "tap" };
       case "ware":
-        return { from: heart(at.ware), move: at.ware === "pot" ? "circle" : "shake" };
+        // (the pan is shaken by its handle)
+        return at.ware === "pot"
+          ? { from: heart(at.ware), move: "circle" }
+          : { from: layout.wares[at.ware]!.grip, move: "shake" };
       case "item": {
         const item = view.hot.find((h) => h.id === at.id);
         const w = layout.wares.grill;
@@ -881,6 +885,30 @@ export function CookGame({
       default:
         return null;
     }
+  })();
+
+  /** What is picked up, and where the next tap puts it. */
+  const waiting = ((): { aim: Box; text: string } | null => {
+    if (!picked) return null;
+    if (picked.kind === "ware")
+      return readyPan(recipe, view) === picked.ware
+        ? { aim: layout.plate, text: "Now tap the plate" }
+        : null;
+    const s = recipe.steps[picked.step]!;
+    if (s.kind === "basic" ? view.used.includes(picked.step) : !(view.left[picked.step] ?? 0))
+      return null;
+    const aim = aimOf(picked.step);
+    const where =
+      aim === layout.plate
+        ? recipe.bowl
+          ? "bowl"
+          : "plate"
+        : s.kind === "basic" && s.id === "batter"
+          ? "onion rings"
+          : s.kind === "fresh"
+            ? "plate"
+            : s.on;
+    return { aim, text: `Now tap the ${where}` };
   })();
 
   return (
@@ -902,6 +930,8 @@ export function CookGame({
     >
       <canvas ref={roomRef} className="ck-canvas ck-room" aria-hidden="true" />
       <canvas ref={canvasRef} className="ck-canvas" aria-hidden="true" />
+
+      <StoveCrew crew={crew} top={layout.guide.y + layout.guide.h + 8} />
 
       {/* what to do now, always: its picture, its words and how far the dish is; a tap opens the whole recipe */}
       <button
@@ -927,9 +957,10 @@ export function CookGame({
           into={pic.into}
           food={pic.food}
           liquid={pic.liquid}
+          garnish={pic.garnish}
         />
         <span className="ck-guide-text" role="status">
-          {hint || guide.text}
+          {hint || waiting?.text || guide.text}
         </span>
         <span className="ck-progress">
           <span className="ck-steps" aria-hidden="true">
@@ -938,7 +969,7 @@ export function CookGame({
                 key={i}
                 className={cn(
                   "ck-dot",
-                  i === now ? "ck-dot-now" : stepDone(recipe, shown, s) && "ck-dot-done",
+                  i === now ? "ck-dot-now" : stepDone(recipe, view, s) && "ck-dot-done",
                 )}
               />
             ))}
@@ -955,6 +986,17 @@ export function CookGame({
         const left = s.kind === "basic" ? (view.used.includes(i) ? 0 : 1) : (view.left[i] ?? 0);
         const name = s.kind === "basic" ? BASICS[s.id].name : foodName(s);
         const now = at.kind === "step" && at.step === i;
+        const lifted =
+          !!held && holdRef.current?.what.kind === "step" && holdRef.current.what.step === i;
+        const spooned = s.kind === "basic" && (isSpooned(s.id) || s.id === "thyme");
+        // (its spoon is in the hand, or over the pan by itself after a tap)
+        const spoonOut =
+          spooned &&
+          (lifted ||
+            (left === 0 &&
+              motion.current.pours.some(
+                (p) => p.id === s.id && motion.current.t - p.at < pourMs(p.id) * 0.9,
+              )));
         return (
           <button
             key={i}
@@ -963,9 +1005,8 @@ export function CookGame({
               "ck-tray",
               left === 0 && "ck-tray-empty",
               now && "ck-now",
-              held && holdRef.current?.what.kind === "step" && holdRef.current.what.step === i
-                ? "ck-lifted"
-                : null,
+              waiting && picked?.kind === "step" && picked.step === i && "ck-picked",
+              lifted && !spooned && "ck-lifted",
             )}
             style={box(layout.trays[i]!)}
             data-testid={`cook-step-${i}`}
@@ -974,14 +1015,16 @@ export function CookGame({
             disabled={left === 0}
             data-hand={stepHand(s)}
             data-into={s.kind === "fresh" ? "plate" : s.on}
-            {...grab(gripStep(i), () => {
-              // (a key press empties the tray in one go)
-              const goes = s.kind === "fresh" ? Math.max(1, left) : 1;
-              for (let n = 0; n < goes; n++) tap({ kind: "step", step: i });
-            })}
+            aria-pressed={picked?.kind === "step" && picked.step === i}
+            {...grab(gripStep(i), () => tap({ kind: "step", step: i }))}
           >
             {s.kind === "basic" ? (
-              <img src={basicUrl(s.id)} alt="" draggable={false} className="ck-basic" />
+              <img
+                src={spoonOut ? bareUrl(s.id) : basicUrl(s.id)}
+                alt=""
+                draggable={false}
+                className="ck-basic"
+              />
             ) : (
               <span className="ck-food">
                 <img src={kitchenUrl(kitchen, "tray")} alt="" draggable={false} />
@@ -990,11 +1033,6 @@ export function CookGame({
                     src={cookUrl(`tray-${trayPictureOf(s, battered)}`)}
                     alt=""
                     draggable={false}
-                    style={
-                      s.kind === "fresh" && left < portionsOf(s)
-                        ? { scale: `${0.55 + (0.45 * left) / portionsOf(s)}` }
-                        : undefined
-                    }
                   />
                 ) : null}
               </span>
@@ -1007,42 +1045,29 @@ export function CookGame({
         );
       })}
 
-      {/* the last touches: toss or arrange, then the garnish (developer 2026-12-29) */}
-      {finishing && !served
-        ? moves.map((move, i) => {
-            const done = i < view.finished;
-            const g = garnishOf(recipe.id);
-            return (
-              <button
-                key={move}
-                type="button"
-                className={cn(
-                  "ck-touch toon-card press",
-                  i === shown.finished && "ck-touch-now",
-                  i < shown.finished && "ck-touch-done",
-                )}
-                style={box(touchBoxes[i]!)}
-                data-testid={`cook-touch-${move}`}
-                data-done={done ? "1" : "0"}
-                aria-label={finishText(recipe.id, move)}
-                data-hand={touchHand(recipe.id, move)}
-                {...grab(gripTouch(i), () =>
-                  i <= view.finished && !done ? tap({ kind: "finish" }) : undefined,
-                )}
-              >
-                <img
-                  src={cookUrl(move === "garnish" && g ? garnishPicture(g) : finishTool(move))}
-                  alt=""
-                  draggable={false}
-                />
-                <b>{finishLabel(move)}</b>
-                {i < shown.finished ? (
-                  <img src={stepArt("ready")} alt="" className="ck-touch-tick" />
-                ) : null}
-              </button>
-            );
-          })
-        : null}
+      {/* the full plate is finished with one tap (RULE CHANGE, developer 2026-12-31) */}
+      {finishing && !served ? (
+        <button
+          type="button"
+          className={cn(
+            "ck-touch toon-card press",
+            view.finished ? "ck-touch-done" : "ck-touch-now",
+          )}
+          style={box(touchBox)}
+          data-testid="cook-finish"
+          data-done={view.finished ? "1" : "0"}
+          disabled={view.finished > 0}
+          aria-label={finishText(recipe.id, move)}
+          {...press(() => tap({ kind: "finish" }))}
+        >
+          <span className="ck-touch-pics">
+            <img src={cookUrl(finishTool(move))} alt="" draggable={false} />
+            {herb ? <img src={cookUrl(garnishPicture(herb))} alt="" draggable={false} /> : null}
+          </span>
+          <b>{finishLabel(recipe.id, move)}</b>
+          {view.finished ? <img src={stepArt("ready")} alt="" className="ck-touch-tick" /> : null}
+        </button>
+      ) : null}
 
       {/* the pans */}
       {recipe.wares.map((w) => {
@@ -1099,14 +1124,11 @@ export function CookGame({
         data-testid="cook-plate"
         aria-label={recipe.wares.length ? "Tip the food onto the plate" : "The plate"}
         {...grab(
-          () =>
-            say(
-              finishing
-                ? TAP_HINT[touchHand(recipe.id, moves[view.finished] ?? "garnish")]
-                : readyPan(recipe, stateRef.current)
-                  ? "Drag the pan over to the plate"
-                  : "The plate waits for the food",
-            ),
+          (e) => {
+            // (a pan that is ready may be tipped with one tap on the plate)
+            if (readyPan(recipe, stateRef.current)) make({ kind: "plate" }, spotOf(e));
+            else say(guide.text);
+          },
           () => tap({ kind: "plate" }),
         )}
       />
@@ -1121,6 +1143,17 @@ export function CookGame({
         <img src={kitchenUrl(kitchen, "bell")} alt="" draggable={false} />
       </button>
 
+      {/* something is picked up: the whole plate (or pan) waits for the tap that puts it there */}
+      {waiting && !held && !served ? (
+        <button
+          type="button"
+          className={cn("ck-aim ck-put", waiting.aim === layout.plate && "ck-aim-plate")}
+          style={box(waiting.aim)}
+          data-testid="cook-put"
+          aria-label={waiting.text}
+          onClick={(e) => putHere(e.detail === 0 ? undefined : spotOf(e))}
+        />
+      ) : null}
       {held?.aim ? (
         <i
           className={cn("ck-aim", held.aim === layout.plate && "ck-aim-plate")}
@@ -1134,15 +1167,17 @@ export function CookGame({
           className="ck-held"
           data-testid="cook-held"
           data-hand={held.hand}
+          data-spoon={held.spoon ? "1" : undefined}
           data-over="0"
           aria-hidden="true"
           style={{ ["--size" as string]: `${held.size}px` }}
         >
-          <img src={held.src} alt="" draggable={false} />
+          {held.spoon ? <img src={cookUrl("spoon")} alt="" draggable={false} /> : null}
+          <img src={held.src} alt="" draggable={false} className="ck-spoonful" />
           {["drop", "strew", "stir"].includes(held.hand) ? null : <b />}
         </div>
       ) : null}
-      {show && !held && !served ? (
+      {show && !held && !waiting && !served ? (
         <img
           key={`${at.kind}-${show.move}-${show.from.x.toFixed(0)}-${show.from.y.toFixed(0)}`}
           src={`${BASE}festival/ui/hand.webp`}

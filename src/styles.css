@@ -2038,8 +2038,11 @@ html.kc-reduced-motion .kc-clean-sheen {
   margin-left: 0;
 }
 /* (a list's page stays over the reading column, which is centred beside the bar) */
-[data-orient="landscape"] :has(> nav[data-bottom-nav]) > [data-under-rail] .kc-page-sheet {
-  left: calc(50% + var(--kc-rail) / 2);
+/* (only where the sheet is a page in the middle: on a phone held sideways it covers the whole room, and moving it left half of the room bare; 2026-12-31) */
+@media (min-height: 520px) and (min-width: 1200px) {
+  [data-orient="landscape"] :has(> nav[data-bottom-nav]) > [data-under-rail] .kc-page-sheet {
+    left: calc(50% + var(--kc-rail) / 2);
+  }
 }
 /* The room lists kept at the bottom for the bar (pb-24 / pb-28) isn't needed beside a rail. */
 [data-orient="landscape"] :has(> nav[data-bottom-nav]) :is(.pb-24, .pb-28) {

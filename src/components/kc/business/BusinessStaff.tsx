@@ -22,7 +22,9 @@ import {
   restaurantStaffOf,
   specialistOpensAt,
   staffHireFee,
+  requiredFromLevel,
 } from "@/game/restaurant/staffRequirements";
+import { neededText } from "@/game/restaurant/requiredUpgrades";
 import { notEnoughMoneyText } from "@/game/economy/wallet";
 import { restaurantLevelOf } from "@/game/restaurant/restaurantMenu";
 import { isSystemLive, restaurantSystem } from "@/game/restaurant/restaurantProgression";
@@ -34,12 +36,12 @@ import { AssistantCard } from "../assistant/AssistantCard";
 
 /** Compact summaries for the cards; the full, authoritative text stays behind ⓘ. */
 const ROLE_GLANCE: Record<string, string> = {
-  "prep-cook": "🛒 3% off ingredients",
-  "line-cook": "⭐ +1 popularity / day",
-  "head-chef": "⭐ +3 popularity / day",
-  server: "⭐ +2 popularity / day",
-  cleaner: "🛡️ Inspection · ♻️ 20% less loss",
-  manager: "💸 10% off other staff wages",
+  "prep-cook": "🔪 Cuts orders for you",
+  "line-cook": "🔥 Food cooks faster",
+  "head-chef": "🍳 Food stays golden longer",
+  server: "🍽️ Carries the plates",
+  cleaner: "🧽 Cleans up after every service",
+  manager: "☕ Second Floor holds 1 h more",
   cashier: "🧾 Bills · parcels · counts the till",
 };
 
@@ -87,7 +89,10 @@ export function BusinessStaff({
   }, [needed]);
   const hiredRoles = save.business.staff.hiredRoles;
   const payroll = dailyPayroll(hiredRoles);
-  const roster = getAllStaffDefinitions();
+  // (in the order the services ask for them)
+  const roster = [...getAllStaffDefinitions()].sort(
+    (a, b) => (requiredFromLevel(a.role) ?? 999) - (requiredFromLevel(b.role) ?? 999),
+  );
 
   function handleHire(role: string) {
     const result = hireStaff(role);
@@ -236,6 +241,9 @@ export function BusinessStaff({
                 </InfoTip>
               }
               glance={ROLE_GLANCE[def.role] ?? "🍽️ Supports the restaurant team"}
+              soon={
+                restaurantTeams && !hired ? <NeededSoon id={def.role} level={reachedLevel} /> : null
+              }
               pay={
                 wagesStarted || hourlyOnly(def.role) ? (
                   <StaffPay now={`${formatUsd(def.salary)}/day`} />
@@ -289,6 +297,20 @@ export function BusinessStaff({
         <KitchenHelpers save={save} buyStaff={buyStaff} />
       )}
     </div>
+  );
+}
+
+/** When a service will ask for this person (developer 2026-12-31), like the machines and tools: "Needed in 3 services". */
+function NeededSoon({ id, level }: { id: string; level: number }) {
+  const from = requiredFromLevel(id);
+  if (from === null || from <= level) return null;
+  return (
+    <p
+      className="font-ui text-[12px] font-bold leading-snug text-caramel"
+      data-testid="staff-needed-in"
+    >
+      {neededText(from - level)}
+    </p>
   );
 }
 
@@ -371,8 +393,8 @@ function SpecialistChefs({
                   info={
                     who ? <InfoTip label={`About ${who.name}`}>“{who.introLine}”</InfoTip> : null
                   }
-                  // One cuisine is already in the title ("Mexican Chef"); several are listed.
-                  glance={chef.cuisines.length > 1 ? chef.cuisines.join(" · ") : undefined}
+                  glance={`🔥 Nothing burns: ${chef.cuisines.join(", ")} dishes`}
+                  soon={isHired ? null : <NeededSoon id={chef.id} level={level} />}
                   pay={
                     wagesStarted ? (
                       <StaffPay now={`${formatUsd(chef.dailyWage)}/day`} />

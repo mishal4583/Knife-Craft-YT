@@ -54,3 +54,21 @@ export const KALPAKA_TASSEL_SPOTS: readonly (readonly [number, number])[] = [
   [73, 42],
   [81.5, 38.5],
 ];
+
+/**
+ * WHERE THE TREE STANDS (RULE CHANGE, developer 2026-12-31: "it feels like the tree is on top of the flower section, move the tree a little towards the empty space in front"): its round stone
+ * bed lies on the bare paving, in front of the flower boxes and behind the planters at the picture's front edge. In % of the map picture. Two upright maps have a lantern standing further in, so
+ * there the tree stands further back.
+ */
+export type KalpakaPlace = { left: number; bottom: number; width: number };
+const WIDE: KalpakaPlace = { left: 66.6, bottom: 1.4, width: 11 };
+const TALL: KalpakaPlace = { left: 5, bottom: 9.7, width: 25 };
+const TALL_AT: Readonly<Record<string, KalpakaPlace>> = {
+  "flourishing-cafe": { ...TALL, bottom: 11.6 },
+  grand: { ...TALL, bottom: 11 },
+};
+export const kalpakaPlace = (wide: boolean, stage: string): KalpakaPlace =>
+  wide ? WIDE : (TALL_AT[stage] ?? TALL);
+
+/** The bed's picture (tree-bed.webp, 480 x 219) in % of the tree's own frame (1000 x 817), its middle under the trunk. */
+export const KALPAKA_BED = { left: 4.5, top: 63, width: 82 } as const;

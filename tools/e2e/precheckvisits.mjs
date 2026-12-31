@@ -45,7 +45,7 @@ const saveAt = (n, credits, business = {}) =>
       // the one-time required games (business/requiredPlays.ts) are done: Level 13 would ask for the Car Park first
       ...REQUIRED_PLAYS_DONE,
       inventory: {},
-      staff: { hiredRoles: ["server", "cashier"] },
+      staff: { hiredRoles: ["server", "cashier", "line-cook", "head-chef", "manager"] },
       // Today's sauce is made and the car park cleared (the delivery routine's daily steps), so "Open for service" reaches the check.
       sauceStation: { doneDay: business.calendar?.businessDay ?? 1 },
       carPark: { doneDay: business.calendar?.businessDay ?? 1 },
@@ -250,7 +250,9 @@ const FULL = (day) => ({
     watermelon: { ingredientId: "watermelon", quantity: 20, unitCost: 100, purchaseDay: day },
     pumpkin: { ingredientId: "pumpkin", quantity: 16, unitCost: 100, purchaseDay: day },
   },
-  staff: { hiredRoles: ["server", "cashier", "prep-cook", "cleaner"] },
+  staff: {
+    hiredRoles: ["server", "cashier", "prep-cook", "cleaner", "line-cook", "head-chef", "manager"],
+  },
 });
 await boot(page, saveAt(46, 3_000, FULL(3)));
 const opened46 = await openCheck(page);

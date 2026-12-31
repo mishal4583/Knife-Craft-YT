@@ -6,8 +6,9 @@
  *  K4 the Pause button stops the food; Resume goes on
  *  K5 "Prepare Again" cuts AND cooks the same plate again, with new cooking stars (RULE CHANGE, developer 2026-12-27; it used to be cut only)
  *  K6 a level finished before offers Skip, the first play does not
+ *  K9 the crew (part `crew`): a hired Line Cook and Head Chef stand at the stove and say what they do; nobody without them
  *  K7 landscape; K8 no errors
- * Run: KC_YOUTUBE_STANDIN=1 KC_LEVELS=2,3 KC_COOK_PARTS=pause,retry,replay,wide node tools/e2e/cooklevel.mjs   (parts can run side by side)
+ * Run: KC_YOUTUBE_STANDIN=1 KC_LEVELS=2,3 KC_COOK_PARTS=pause,retry,replay,wide,crew node tools/e2e/cooklevel.mjs   (parts can run side by side)
  */
 import {
   launch,
@@ -31,7 +32,7 @@ const check = (id, ok, detail) => {
   console.log(`${ok ? "PASS" : "FAIL"} ${id}`, detail === undefined ? "" : JSON.stringify(detail));
 };
 const levels = (process.env.KC_LEVELS ?? "2,3,5,6,8,10").split(",").map(Number).filter(Boolean);
-const parts = (process.env.KC_COOK_PARTS ?? "pause,retry,replay,wide").split(",");
+const parts = (process.env.KC_COOK_PARTS ?? "pause,retry,replay,wide,crew").split(",");
 const FOOD =
   "tomato cucumber potato carrot bread garlic basil mozzarella mushroom baguette chicken zucchini onion eggplant steak".split(
     " ",
@@ -123,6 +124,7 @@ for (const n of levels) {
   if (BAKED.has(n)) check(`K2 level ${n}: baked in the oven first`, cut.log.includes("oven"));
   const before = money(await readSave(page));
   check(`K6 level ${n}: no Skip on the first play`, !(await has("cook-skip")));
+  check(`K9 level ${n}: nobody at the stove who was not hired`, !(await has("cook-crew")));
   await page.waitForSelector(`${q("cook-game")}[data-ready="1"]`, { timeout: 8000 });
   await sleep(300);
   await shot(page, `cooklevel-${n}-stove`);
@@ -229,6 +231,44 @@ if (parts.includes("wide")) {
     "K7 landscape: cut, cooked, reported",
     cut.stopped && rest.ok && (await report()).stars === "3",
   );
+}
+if (parts.includes("crew")) {
+  const save = saveAt(6);
+  save.business.staff.hiredRoles.push("line-cook", "head-chef");
+  await startLevel(save);
+  await play({ until: stoveUp, maxMs: 120000 });
+  await sleep(700);
+  const crew = () =>
+    page.evaluate(() => {
+      const c = document.querySelector('[data-testid="cook-crew"]');
+      const b = c?.querySelector("button")?.getBoundingClientRect();
+      const g = document.querySelector('[data-testid="cook-guide"]').getBoundingClientRect();
+      return {
+        who: [...(c?.querySelectorAll("[data-crew]") ?? [])].map((e) => e.dataset.crew).join(),
+        says: c?.querySelector(".ck-crew-says")?.textContent ?? "",
+        size: b ? [Math.round(b.width), Math.round(b.height)] : [],
+        clear: !!b && b.top >= g.bottom && b.right <= innerWidth,
+      };
+    });
+  const first = await crew();
+  await shot(page, "cooklevel-crew");
+  await sleep(3500);
+  const later = await crew();
+  await page.click(`${q("cook-crew")} button`);
+  await sleep(200);
+  const again = await crew();
+  check(
+    "K9 the hired Line Cook and Head Chef stand at the stove, say what they do, are quiet after a moment, and say it again on a tap",
+    first.who === "line-cook,head-chef" &&
+      /faster/.test(first.says) &&
+      /golden longer/.test(first.says) &&
+      later.says === "" &&
+      /faster/.test(again.says) &&
+      first.clear &&
+      first.size.every((v) => v >= 48),
+    [first, later.says, again.says],
+  );
+  check("K9 the dish is cooked as ever", (await play({ maxMs: 90000 })).ok);
 }
 const errors = (logs ?? []).filter(
   (l) => /error/i.test(String(l)) && !/favicon|net::ERR/i.test(String(l)),

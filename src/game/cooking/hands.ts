@@ -1,16 +1,17 @@
 /**
- * THE PLAYER'S OWN HANDS (RULE CHANGE, developer 2026-12-30: "ask players to mash it or mix it by themselves ... not just buttons, make all of it manual"). At the stove and
- * the oven nothing is a button any more: food is dragged, bottles are held over the pan, jars are shaken, pans are shaken and tipped, pots and bowls are stirred, meat is
- * flipped with a swipe, butter is mashed and spread, the tray is slid in and pulled out. This file says which gesture belongs to which step and how much of it is enough; the
- * views (CookGame.tsx, OvenStep.tsx) read the finger. Pure: it changes no rule of cookLine.ts, so stars, pay and stock are what they were. A key press on the same
- * thing (Enter, Space, a switch) still does the step at once, for players who cannot drag.
+ * THE PLAYER'S OWN HANDS (RULE CHANGE, developer 2026-12-30: "ask players to mash it or mix it by themselves ... not just buttons, make all of it manual"). Food is dragged,
+ * bottles are held over the pan, jars are shaken, pans are shaken and tipped, pots are stirred, meat is flipped with a swipe, butter is mashed and spread, the tray is slid in
+ * and pulled out. This file says which gesture belongs to which step and how much of it is enough; the views (CookGame.tsx, OvenStep.tsx) read the finger. Pure: it changes
+ * no rule of cookLine.ts, so stars, pay and stock are what they were.
+ *
+ * TAP, THEN TAP (RULE CHANGE, developer 2026-12-31: "instead of only just dragging the ingredients to the plate, add tap select and drop on the plate"): every drag has a second
+ * way: a tap picks the thing up, a tap on the plate or the pan puts it there. A pan that is not ready is shaken by a tap, meat is flipped by one. A key press does the step at once.
  */
 import type { BasicId, CookStep } from "./cookLine";
-import { RUBBED, portionsOf } from "./cookLine";
-import { garnishOf, sprinkled, type FinishMove } from "./finishing";
+import { RUBBED } from "./cookLine";
 
-/** drop: carried over and let go. strew: moved round over the plate while a few pieces fall at a time. pour: held over it while it runs out. shake: shaken over it. rub: rubbed to and fro. */
-export type StepHand = "drop" | "strew" | "pour" | "shake" | "rub";
+/** drop: carried over and let go. pour: held over it while it runs out. shake: shaken over it. rub: rubbed to and fro. */
+export type StepHand = "drop" | "pour" | "shake" | "rub";
 const SHAKEN: ReadonlySet<BasicId> = new Set([
   "salt",
   "pepper",
@@ -25,25 +26,36 @@ const SHAKEN: ReadonlySet<BasicId> = new Set([
   "feta",
   "chilliflakes",
 ]);
+/**
+ * Taken with a spoon: the bowl stays on the worktop and only the spoon goes to the pan (RULE CHANGE, developer 2026-12-31: "when putting dont move the entire bowl just the
+ * spoon with spices in it"). Bottles, jugs and the batter are poured as before; thyme is a sprig.
+ */
+const SPOONED: ReadonlySet<BasicId> = new Set([
+  "salt",
+  "pepper",
+  "spice",
+  "sugar",
+  "sesame",
+  "oregano",
+  "paprika",
+  "cumin",
+  "parmesan",
+  "feta",
+  "chilliflakes",
+  "mayo",
+  "miso",
+  "mustard",
+  "tahini",
+  "yogurt",
+]);
+export const isSpooned = (id: BasicId): boolean => SPOONED.has(id);
 const DROPPED: ReadonlySet<BasicId> = new Set(["butter", "beans", "mint"]);
 
 export function stepHand(step: CookStep): StepHand {
   if (step.kind === "basic")
     return DROPPED.has(step.id) ? "drop" : SHAKEN.has(step.id) ? "shake" : "pour";
   // (smashed garlic in a salsa is no toast: it is dropped in like the rest)
-  return step.kind === "fresh" && step.warm && step.look === RUBBED
-    ? "rub"
-    : step.kind === "fresh" && portionsOf(step) > 1
-      ? "strew"
-      : "drop";
-}
-
-/** mix: round and round. lay: to and fro with the tongs. */
-export type TouchHand = "mix" | "lay" | "drop" | "shake";
-export function touchHand(recipeId: string, move: FinishMove): TouchHand {
-  if (move !== "garnish") return move === "toss" || move === "stir" ? "mix" : "lay";
-  const g = garnishOf(recipeId);
-  return g && sprinkled(g) ? "shake" : "drop";
+  return step.kind === "fresh" && step.warm && step.look === RUBBED ? "rub" : "drop";
 }
 
 export const HAND = {
@@ -51,18 +63,15 @@ export const HAND = {
   HEAT_RATE: 0.5,
   /** A bottle held over the pan is done after this long. */
   POUR_MS: 750,
-  /** A jar held still still trickles, much slower than it shakes. */
-  TRICKLE_MS: 2600,
-  /** How far a jar is shaken, in px of the 540-wide screen. */
-  SHAKE_PX: 170,
+  /** A spoon held still still trickles, slower than it shakes. */
+  TRICKLE_MS: 2200,
+  /** How far a spoon is shaken, in px of the 540-wide screen; and never faster than this, so that what falls is seen (developer 2026-12-31: "it goes too fast"). */
+  SHAKE_PX: 260,
+  SHAKE_MS: 1600,
   /** At this part of a pour or a shake it counts; the rest is only the hand finishing its move. */
   COUNTS_AT: 0.4,
-  /** How far garlic is rubbed, the spoon stirs and the tongs lay out: in widths of the plate. */
+  /** How far garlic is rubbed: in widths of the plate. */
   RUB: 1.5,
-  MIX: 2.8,
-  LAY: 1.8,
-  /** The next few pieces fall after this much way over the plate, in widths of it. */
-  STREW: 0.34,
   /** How far a pan is shaken, and a pot stirred, for one toss: in widths of the pan. */
   TOSS: 0.55,
   /** The shortest time between two tosses. */
@@ -70,22 +79,26 @@ export const HAND = {
   /** How far a swipe goes that flips a piece, and one that clears a burnt piece away. */
   FLIP_PX: 26,
   BIN_PX: 56,
-  /** Less than this is a tap: the hand shows how it is done. */
+  /** Less than this is a tap: it picks the thing up. */
   TAP_PX: 9,
   /** How far the tray is pulled before it is out of the oven, and the longest a pull may take to count from its first touch. */
   PULL_PX: 44,
   PULL_MS: 700,
 } as const;
 
-/** What is said when something is only tapped. */
-export const TAP_HINT: Readonly<Record<StepHand | TouchHand, string>> = {
+/**
+ * The painted hand shows how it is done only here (RULE CHANGE, developer 2026-12-31: "dont show hand instruction every time and every steps, let the players read the top
+ * instructions and then do it themselves after level 2"). The words at the top and the glow on the next thing stay at every level.
+ */
+export const HAND_SHOWN_TO_LEVEL = 2;
+export const handShownAt = (level: number): boolean => level <= HAND_SHOWN_TO_LEVEL;
+
+/** What is said when a bottle or a jar is let go over the pan before it is done. */
+export const HAND_HINT: Readonly<Record<StepHand, string>> = {
   drop: "Drag it over and let go",
-  strew: "Drag it round over the plate",
   pour: "Hold it over and let it pour",
   shake: "Shake it over the food",
   rub: "Rub it on the toast",
-  mix: "Drag the spoon round and round",
-  lay: "Drag the tongs over the plate",
 };
 
 /**

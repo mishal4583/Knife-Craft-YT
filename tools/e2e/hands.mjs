@@ -1,6 +1,7 @@
 /**
  * THE PLAYER'S HAND (2026-12-30): at the stove and the oven nothing is a button any more, so a test has to do what a player does: drag, pour, shake, stir, flip, tip,
  * mash, spread, slide in and pull out, with the real pointer. `cookHand` makes the one move the stove's instruction asks for; `ovenHand` the one the oven asks for.
+ * RULE CHANGE (developer 2026-12-31): the full plate is finished with one button, and everything that is dragged also goes with two taps, the thing and then where it belongs (`cookTwoTaps`).
  * (solver.mjs plays whole levels with key presses instead, the other way the game answers to: faster, and it keeps that way tested.)
  */
 import { sleep } from "./harness.mjs";
@@ -84,7 +85,7 @@ export async function cookHand(page) {
   if (!d || d === "served") return d;
   const f = finger(page);
   const from = middle(d.r);
-  if (d.target === "bell") {
+  if (d.target === "bell" || d.target === "finish") {
     await f.down(from);
     await f.up();
     return d.id;
@@ -92,7 +93,7 @@ export async function cookHand(page) {
   const plate = middle(await rectOf(page, '[data-testid="cook-plate"]'));
   await f.down(from);
   const gone = async () => !(await page.$('[data-testid="cook-held"]'));
-  if (d.target === "step" || d.target === "finish") {
+  if (d.target === "step") {
     await page.waitForSelector(".ck-aim", { timeout: 1000 }).catch(() => null);
     const aim = await rectOf(page, ".ck-aim");
     if (!aim) {
@@ -116,6 +117,48 @@ export async function cookHand(page) {
   else if (/^(Take off)/.test(d.label)) await glide(f, from, plate, 10);
   else await glide(f, from, { x: from.x + 4, y: from.y - 78 }, 6);
   await f.up();
+  return d.id;
+}
+
+/** The same move with taps only: food, a bottle or a full pan is picked up by one tap and put down by the next; everything else is one tap. */
+export async function cookTwoTaps(page) {
+  const d = await page.evaluate(() => {
+    const g = document.querySelector('[data-testid="cook-game"]');
+    if (!g || g.dataset.served === "1") return "served";
+    if (g.dataset.ready !== "1") return null;
+    const { target, targetId, tip } = g.dataset;
+    const el =
+      target === "step"
+        ? document.querySelector(".ck-now")
+        : target === "finish"
+          ? document.querySelector(".ck-touch-now")
+          : target === "bell"
+            ? document.querySelector('[data-testid="cook-bell"]')
+            : target === "item"
+              ? document.querySelector(`[data-testid="cook-item-${targetId}"]`)
+              : target === "ware" || target === "plate"
+                ? document.querySelector(`[data-testid="cook-ware-${targetId ?? tip}"]`)
+                : null;
+    if (!el) return null;
+    const r = el.getBoundingClientRect();
+    return {
+      target,
+      id: el.dataset.testid,
+      r: { x: r.left, y: r.top, w: r.width, h: r.height },
+    };
+  });
+  if (!d || d === "served") return d;
+  const f = finger(page);
+  const tap = async (at) => {
+    await f.down(at);
+    await f.up();
+  };
+  await tap(middle(d.r));
+  if (d.target !== "step" && d.target !== "plate") return d.id;
+  await page.waitForSelector('[data-testid="cook-put"]', { timeout: 1200 }).catch(() => null);
+  const put = await rectOf(page, '[data-testid="cook-put"]');
+  if (!put) return `${d.id} (nowhere to put it)`;
+  await tap(middle(put));
   return d.id;
 }
 

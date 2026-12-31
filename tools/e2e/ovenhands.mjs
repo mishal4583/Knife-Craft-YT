@@ -1,8 +1,9 @@
 /**
  * THE BREAD DISHES BY HAND (developer 2026-12-30, a picture of the "Into the oven" button), on the built game, from the counter to the stove:
  *  B1 garlic is dropped in and mashed, butter spread, oil poured, cheddar laid on, the tray slid in, each by the player's own move, in the recipe's order
- *  B2 a tap alone does nothing but say how; half-spread bread keeps its butter when the spoon is let go
+ *  B2 a tap drops the garlic in, lays the cheddar on and slides the tray (RULE CHANGE, developer 2026-12-31: a tap works as well as a drag); spreading and pouring stay in the hand, there it says how; half-spread bread keeps its butter when the spoon is let go
  *  B3 a pull in the golden window takes it out golden
+ *  B6 with KC_TAKE=tap: a tap on the golden tray takes it out golden
  *  B4 every thing to take hold of is on the screen, at least 48 px; B5 no errors in the console
  * Run: KC_YOUTUBE_STANDIN=1 KC_DISHES=garlic-bread KC_SIZE=390x844 [KC_TOUCH=1] [KC_PICS=1] [KC_FILM=1] node tools/e2e/ovenhands.mjs
  */
@@ -35,7 +36,7 @@ const check = (id, ok, detail) => {
   if (!ok) failed++;
   console.log(`${ok ? "PASS" : "FAIL"} ${id}`, detail === undefined ? "" : JSON.stringify(detail));
 };
-const FOOD = "tomato bread garlic basil mozzarella baguette avocado lemon cheddar";
+const FOOD = "tomato bread garlic basil mozzarella baguette avocado lemon cheddar apple";
 const seed = (id) =>
   seedSave({
     credits: 90_000,
@@ -101,11 +102,16 @@ for (const id of ids) {
     await sleep(800);
   }
   const geom = await geometryFromCanvas(page);
-  await playToReport(page, {
+  const cut = await playToReport(page, {
     geom,
     until: () => !!document.querySelector('[data-testid="oven-step"]'),
     maxMs: 90000,
   });
+  if (!(await page.$('[data-testid="oven-step"]'))) {
+    await shot(page, `ovenhands-${id}-stuck`);
+    check(`B0 ${id}: the oven opens after the last cut`, false, (cut.log ?? []).slice(-6));
+    continue;
+  }
   await page
     .waitForSelector('[data-testid="oven-step"][data-state="tray"]', { timeout: 9000 })
     .catch(() => null);
@@ -122,12 +128,15 @@ for (const id of ids) {
   await page.mouse.click(r.x, r.y);
   await sleep(120);
   const tapped = await oven();
+  const byTap = /garlic|cheddar|tray/.test(was.grip);
   check(
-    `B2 ${id}: a tap only says how`,
-    tapped.grip === was.grip && tapped.state === was.state && tapped.said !== was.said,
-    tapped.said,
+    `B2 ${id}: a tap ${byTap ? "does it" : "says how"}`,
+    byTap
+      ? tapped.grip !== was.grip
+      : tapped.grip === was.grip && tapped.state === was.state && tapped.said !== was.said,
+    [was.grip, tapped.grip, tapped.said],
   );
-  const did = [];
+  const did = byTap ? [was.grip] : [];
   const bad = [];
   let film = !!process.env.KC_FILM;
   const camera = (async () => {
@@ -148,6 +157,19 @@ for (const id of ids) {
     }
     if (process.env.KC_PICS && o.grip !== "pull")
       await shot(page, `ovenhands-${id}-${w}-${did.length}`);
+    // B6: a tap on the tray, once it is golden
+    if (process.env.KC_TAKE === "tap" && o.grip === "pull") {
+      if (o.zone === "golden") {
+        const b = await page.$eval(".ov-grip", (e) => {
+          const r = e.getBoundingClientRect();
+          return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+        });
+        await page.mouse.click(b.x, b.y);
+        did.push("pull");
+      }
+      await sleep(40);
+      continue;
+    }
     const g = await ovenHand(page);
     if (g) did.push(g);
     if (g === "tray" && process.env.KC_PICS) {

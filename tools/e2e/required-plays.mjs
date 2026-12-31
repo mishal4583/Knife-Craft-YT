@@ -58,7 +58,9 @@ const saveAt = (n, business = {}) => {
     business: {
       ...MOVED_IN_BUSINESS,
       inventory: STOCK,
-      staff: { hiredRoles: ["server", "cashier", "prep-cook"] },
+      staff: {
+        hiredRoles: ["server", "cashier", "prep-cook", "line-cook", "head-chef", "manager"],
+      },
       firstPlays: done.filter((id) => id !== "festival"),
       ...(done.includes("festival")
         ? {

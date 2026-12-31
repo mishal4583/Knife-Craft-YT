@@ -192,7 +192,9 @@ try {
       credits: 50_000,
       business: {
         ...MOVED_IN_BUSINESS,
-        staff: { hiredRoles: ["cleaner", "server", "cashier"] },
+        staff: {
+          hiredRoles: ["cleaner", "server", "cashier", "line-cook", "head-chef", "manager"],
+        },
         supplies: {
           stock: Object.fromEntries(
             [

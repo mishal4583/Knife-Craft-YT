@@ -72,7 +72,7 @@ const save = seedSave({
     supplies: { stock: SUPPLIES },
     restaurantStaff: { specialists: ["mexican-chef", "indian-chef"] }, // the Indian chapter opens at L31 in the 91-level campaign
     // The Server and the Cashier are required for a service (2026-11-03).
-    staff: { hiredRoles: ["server", "cashier", "prep-cook"] },
+    staff: { hiredRoles: ["server", "cashier", "prep-cook", "line-cook", "head-chef", "manager"] },
   },
   credits: 5000,
   levelProgress: {

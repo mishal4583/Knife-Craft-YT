@@ -242,10 +242,6 @@ const RULES: readonly Rule[] = [
     const rule = STAFF_RULES.find(
       (r) =>
         level >= r.fromLevel &&
-        r.minOrders === undefined &&
-        r.minDineIn === undefined &&
-        r.minSpecialistCuisines === undefined &&
-        r.minTeam === undefined &&
         !hired.has(r.role) &&
         // The Server and the Cashier are hired in the first shop (the first-run hand, config/startingTeam.ts) and the
         // Pre-Service Check will not start a service without them: no guide card for them.

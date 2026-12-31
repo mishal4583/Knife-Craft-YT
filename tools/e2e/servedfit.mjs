@@ -46,7 +46,9 @@ const saveAt = (seedLevel, { supplies = SUPPLY_IDS, cleanliness } = {}) =>
       restaurantStaff: {
         specialists: ["mexican-chef", "indian-chef", "mediterranean-chef", "asian-chef"],
       },
-      staff: { hiredRoles: ["prep-cook", "server", "cashier"] },
+      staff: {
+        hiredRoles: ["prep-cook", "server", "cashier", "line-cook", "head-chef", "manager"],
+      },
       ...(cleanliness ? { cleanliness } : {}),
     },
     credits: 50_000,

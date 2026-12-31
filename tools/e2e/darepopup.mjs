@@ -28,7 +28,7 @@ const saveAt = (level) =>
       ...MOVED_IN_BUSINESS,
       assistant: { hired: true, seen: [], tipsOff: true },
       sectionsSeen: ["shop", "inventory", "rack", "business"],
-      staff: { hiredRoles: ["server", "cashier"] },
+      staff: { hiredRoles: ["server", "cashier", "line-cook", "head-chef", "manager"] },
       chefRecord: {},
     },
     levelProgress: {

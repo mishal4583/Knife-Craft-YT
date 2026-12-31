@@ -528,6 +528,7 @@ import {
   type BatchGroupSession,
 } from "@/game/service/ServiceManager";
 import { getCampaignRecipe } from "@/game/recipes/campaignRecipes";
+import { kitchenCrewOf } from "@/game/cooking/crew";
 import type { RecipeDefinition } from "@/game/recipes/recipeTypes";
 import type { LevelDefinition } from "@/game/levels/levelTypes";
 import { computeSettlement } from "@/game/economy/EconomySettlement";
@@ -2620,6 +2621,9 @@ export function App() {
       gameAdBusyRef.current = false;
     }
   }
+
+  // who of the team works at the stove (developer 2026-12-31; game/cooking/crew.ts)
+  const kitchenCrew = save ? kitchenCrewOf(save) : [];
 
   const gameAds: GameAdsApi = {
     offer: (spot) => {
@@ -5946,6 +5950,7 @@ export function App() {
             ) : null
           ) : showServicePrep && currentServiceOrder ? (
             <Preparation
+              kitchenCrew={kitchenCrew}
               // Remounts for a new order the same way the campaign branch
               // remounts for a new level: the key changes ("Next Customer"
               // -> advance -> a genuinely different order id), so
@@ -6183,6 +6188,7 @@ export function App() {
             />
           ) : showCampaignPrep ? (
             <Preparation
+              kitchenCrew={kitchenCrew}
               // Remounts Preparation whenever the active level actually
               // changes — including "Next Level" jumping straight from one
               // level's result screen into the next without a Kitchen visit

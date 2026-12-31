@@ -3,9 +3,11 @@ import { createPortal } from "react-dom";
 import { X } from "lucide-react";
 import { AudioManager } from "@/game/AudioManager";
 import {
+  KALPAKA_BED,
   KALPAKA_LAMPS,
   KALPAKA_LAMP_SPOTS,
   KALPAKA_TASSEL_SPOTS,
+  kalpakaPlace,
   type KalpakaState,
 } from "@/game/restaurant/kalpaka";
 import { useLandscape } from "@/components/kc/game/layoutMode";
@@ -44,10 +46,20 @@ function Tree({ lit, picture }: { lit: number; picture: "tree" | "tree-map" }) {
 }
 
 /**
- * THE KALPAKA TREE on the Restaurant map (developer 2026-12-28; rules and lamps: game/restaurant/kalpaka.ts). It stands beside the entrance on every map (left of the door upright, right of it on the wide plan); a tap opens it on its
+ * THE KALPAKA TREE on the Restaurant map (developer 2026-12-28; rules and lamps: game/restaurant/kalpaka.ts). It stands on the paving beside the entrance on every map (left of the door upright, right of it on the wide plan; `kalpakaPlace`); a tap opens it on its
  * terrace. Looks: kalpaka.css (every class `kalp-`), pictures `public/kalpaka/` (scripts/make-kalpaka-art.py).
  */
-export function KalpakaTree({ state, wide }: { state: KalpakaState; wide: boolean }) {
+export function KalpakaTree({
+  state,
+  wide,
+  stage,
+}: {
+  state: KalpakaState;
+  wide: boolean;
+  /** The kitchen whose map this is. */
+  stage: string;
+}) {
+  const place = kalpakaPlace(wide, stage);
   const [open, setOpen] = useState(false);
   // the close view's pictures, once the map itself is in: the tap then opens a painted terrace, not a plain colour
   useEffect(() => {
@@ -62,7 +74,7 @@ export function KalpakaTree({ state, wide }: { state: KalpakaState; wide: boolea
       <button
         type="button"
         className="kalp-spot"
-        data-wide={wide ? "1" : "0"}
+        style={{ left: `${place.left}%`, bottom: `${place.bottom}%`, width: `${place.width}%` }}
         data-testid="kalpaka-tree"
         aria-label={`Kalpaka Tree, ${state.lit} of ${KALPAKA_LAMPS} lamps lit`}
         onPointerDown={(e) => e.stopPropagation()}
@@ -71,7 +83,17 @@ export function KalpakaTree({ state, wide }: { state: KalpakaState; wide: boolea
           setOpen(true);
         }}
       >
-        <img className="kalp-bed" src={art("tree-bed")} alt="" draggable={false} />
+        <img
+          className="kalp-bed"
+          src={art("tree-bed")}
+          alt=""
+          draggable={false}
+          style={{
+            left: `${KALPAKA_BED.left}%`,
+            top: `${KALPAKA_BED.top}%`,
+            width: `${KALPAKA_BED.width}%`,
+          }}
+        />
         <Tree lit={state.lit} picture="tree-map" />
       </button>
       {open ? <KalpakaTerrace state={state} onClose={() => setOpen(false)} /> : null}

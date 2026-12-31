@@ -41,6 +41,8 @@ const memoryStore = new Map<string, string>();
 import fs from "node:fs";
 import { BUSINESS_DISH_CATALOG } from "../src/game/business/businessDishCatalog.ts";
 import path from "node:path";
+import { REQUIRED_UPGRADES } from "../src/game/restaurant/requiredUpgrades.ts";
+import { REQUIRED_TOOLS } from "../src/game/restaurant/requiredTools.ts";
 import { DEFAULT_SAVE, SaveManager, type SaveData } from "../src/game/SaveManager.ts";
 import {
   STAFF_RULES,
@@ -148,33 +150,43 @@ console.log("S. Staff requirements");
         .map((r) => r.id)
         .join() === "server,cashier" &&
       reqs(40).some((r) => r.id === "mexican-chef") &&
-      [14, 26].every((n) =>
-        reqs(n).every(
-          (r) =>
-            (r.kind === "specialist" && r.id === "mexican-chef") ||
-            ["server", "cashier"].includes(r.id),
-        ),
-      ),
-    "S1: the Server and the Cashier are needed from the second service (offered inside the first); no other role before L30 (the Prep Cook); only the Mexican Chef from the Mexican chapter, L40 (rule 2026-11-08, was L11)",
+      // RULE CHANGE (developer 2026-12-31, "they are not mandatory to hire at some point"): the Line Cook from L15, the Head Chef from L24, the Manager from L28.
+      reqs(14).length === 2 &&
+      reqs(15).length === 3 &&
+      reqs(26)
+        .map((r) => r.id)
+        .join() === "server,cashier,line-cook,head-chef",
+    "S1: the Server and the Cashier are needed from the second service (offered inside the first); no other role before L15 (the Line Cook); the Mexican Chef from the Mexican chapter, L40 (rule 2026-11-08, was L11)",
   );
   assert(
+    // RULE CHANGE (developer 2026-12-31): were prep-cook@30, line-cook@33, cleaner@41, head-chef@55, manager@68.
     STAFF_RULES.map((r) => `${r.role}@${r.fromLevel}`).join() ===
-      "server@2,cashier@2,prep-cook@30,line-cook@33,cleaner@41,head-chef@55,manager@68",
+      "server@2,cashier@2,line-cook@15,head-chef@24,manager@28,prep-cook@30,cleaner@41",
     // Rule changed (developer 2026-10-31, "unlock prepcook only after level 30"): the Prep Cook was required from L27.
     // Rule changed (developer 2026-11-02): the Server (was L31, two tables) and the Cashier (new) are required from L1.
-    "S2: Server and Cashier (L2) → Prep Cook (L30) → Line Cook (L33) → Cleaner (L41) → Head Chef (L55) → Manager (L68)",
+    "S2: Server and Cashier (L2) → Line Cook (L15) → Head Chef (L24) → Manager (L28) → Prep Cook (L30) → Cleaner (L41)",
   );
   const small = { orders: 2, dineIn: 1, specialists: [], specialistCuisines: 0 };
   const big = { orders: 5, dineIn: 4, specialists: [], specialistCuisines: 0 };
   assert(
-    // L36: past the Line Cook (L33), before the Cleaner (L41). The Server and the Cashier are always needed (2026-11-02).
-    staffRequirementsFor(saveAt(36), 36, small)
-      .map((r) => r.id)
-      .join() === "server,cashier" &&
-      staffRequirementsFor(saveAt(36), 36, big)
-        .map((r) => r.id)
-        .join() === "server,cashier,prep-cook,line-cook",
-    "S3: requirements scale with the service (2 orders / 1 table: Server + Cashier only at L36; 5 orders / 4 tables: two more)",
+    // RULE CHANGE (developer 2026-12-31): a small service asked for fewer people (2 orders / 1 table: Server + Cashier only), so some were never asked for.
+    [small, big].every(
+      (shape) =>
+        staffRequirementsFor(saveAt(36), 36, shape)
+          .map((r) => r.id)
+          .join() === "server,cashier,line-cook,head-chef,manager,prep-cook",
+    ),
+    "S3: from its service on everybody is asked for, however small the service",
+  );
+  // one new person a service, and never in a service that already asks for a kitchen, a machine, a knife or a board
+  const people = [...STAFF_RULES.slice(2).map((r) => r.fromLevel)].concat(
+    SPECIALIST_CHEFS.map((c) => c.firstLevel),
+  );
+  const things = [...REQUIRED_UPGRADES, ...REQUIRED_TOOLS].map((u) => u.level);
+  assert(
+    new Set(people).size === people.length &&
+      STAFF_RULES.slice(2).every((r) => !things.includes(r.fromLevel)),
+    "S3b: one new person a service, and none in a service that already asks for a purchase",
   );
   const r51 = reqs(31);
   assert(
@@ -227,7 +239,7 @@ console.log("S. Staff requirements");
           const h = hireSpecialist(x, id, 40);
           return h.ok ? h.save : x;
         }, saveAt(40)),
-        ["prep-cook", "line-cook", "server", "cashier"],
+        ["prep-cook", "line-cook", "server", "cashier", "head-chef", "manager"],
       ),
       40,
     ),

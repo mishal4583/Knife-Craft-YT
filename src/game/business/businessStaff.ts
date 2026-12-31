@@ -131,7 +131,7 @@ export const BUSINESS_STAFF_CATALOG: Record<BusinessStaffRole, BusinessStaffDefi
   "line-cook": {
     role: "line-cook",
     name: "Line Cook",
-    description: `Keeps service steady — +${LINE_COOK_POPULARITY_BOOST} popularity each business day.`,
+    description: `Works beside you at the stove: food cooks faster. Also +${LINE_COOK_POPULARITY_BOOST} popularity each business day.`,
     hourlyWageCents: 1814,
     scheduledHours: SERVICE_SHIFT_HOURS,
     salary: dailySalaryFor(1814, SERVICE_SHIFT_HOURS),
@@ -139,7 +139,7 @@ export const BUSINESS_STAFF_CATALOG: Record<BusinessStaffRole, BusinessStaffDefi
   "head-chef": {
     role: "head-chef",
     name: "Head Chef",
-    description: `The biggest reputation boost on staff — +${HEAD_CHEF_POPULARITY_BOOST} popularity each business day.`,
+    description: `Watches every pan at the stove: golden food stays golden longer. Also +${HEAD_CHEF_POPULARITY_BOOST} popularity each business day.`,
     hourlyWageCents: 2800,
     scheduledHours: SERVICE_SHIFT_HOURS,
     salary: dailySalaryFor(2800, SERVICE_SHIFT_HOURS),
@@ -147,7 +147,7 @@ export const BUSINESS_STAFF_CATALOG: Record<BusinessStaffRole, BusinessStaffDefi
   server: {
     role: "server",
     name: "Server",
-    description: `Attentive front-of-house — +${SERVER_POPULARITY_BOOST} popularity each business day.`,
+    description: `Carries every plate to its table. Also +${SERVER_POPULARITY_BOOST} popularity each business day.`,
     hourlyWageCents: 1500,
     scheduledHours: SERVICE_SHIFT_HOURS,
     salary: dailySalaryFor(1500, SERVICE_SHIFT_HOURS),
@@ -175,7 +175,7 @@ export const BUSINESS_STAFF_CATALOG: Record<BusinessStaffRole, BusinessStaffDefi
   manager: {
     role: "manager",
     name: "Manager",
-    description: `Runs a tighter ship — ${pct(MANAGER_PAYROLL_DISCOUNT)} off everyone else's daily pay.`,
+    description: `Looks after the Second Floor: every counter holds one more hour of earnings. Also ${pct(MANAGER_PAYROLL_DISCOUNT)} off everyone else's daily pay.`,
     hourlyWageCents: 2400,
     scheduledHours: SERVICE_SHIFT_HOURS,
     salary: dailySalaryFor(2400, SERVICE_SHIFT_HOURS),

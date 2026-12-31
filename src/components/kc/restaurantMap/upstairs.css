@@ -19,6 +19,25 @@
   color: #fff4dc;
   text-align: left;
 }
+/* a nearly square wide window (4:3): the map is narrower and leaves paving free below it, so the button stands there, beside the Kalpaka tree and not over it (developer 2026-12-31) */
+@media (min-aspect-ratio: 13/10) and (max-aspect-ratio: 7/5) {
+  .upstairs-btn {
+    bottom: 66px;
+  }
+}
+/* a small one has only one row there: left of the zoom buttons (and of "Fit", which joins them) */
+@media (min-aspect-ratio: 13/10) and (max-aspect-ratio: 7/5) and (max-height: 700px) {
+  .upstairs-btn {
+    bottom: 9px;
+    right: 196px;
+  }
+}
+/* (and the smallest has no room for the "Restaurant Hub" label beside it) */
+@media (min-aspect-ratio: 13/10) and (max-aspect-ratio: 7/5) and (max-width: 740px) {
+  .restaurant-map-container .hub-pill {
+    display: none;
+  }
+}
 .upstairs-btn.is-locked {
   border-color: #cdb78d;
   background: linear-gradient(180deg, #f3e6c8, #e0cda3);

@@ -23,6 +23,7 @@ const save = seedSave({
   business: { ...MOVED_IN_BUSINESS, requiredUpgrades: UPGRADES_AWAY },
   ...(process.env.KC_KITCHEN
     ? {
+        version: 3, // (an older save is given every kitchen of its level)
         ownedKitchenUpgradeIds: ["humble-kitchen", process.env.KC_KITCHEN],
         equippedKitchenUpgradeId: process.env.KC_KITCHEN,
       }
@@ -54,6 +55,8 @@ const OPEN = '[data-testid="kalpaka-terrace"]';
 for (const size of SIZES) {
   const [width, height] = size.split("x").map(Number);
   await page.setViewport({ width, height });
+  // (a mouse left resting on a room opens that room's info card, which may lie over the tree)
+  await page.mouse.move(2, 2);
   await sleep(1500);
   const map = await page.evaluate((sel) => {
     const r = (e) => {

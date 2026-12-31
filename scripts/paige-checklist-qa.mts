@@ -60,6 +60,11 @@ const at = (n: number, credits = 0): SaveData =>
       completedLevelIds: Array.from({ length: n - 1 }, (_, i) => `level-${i + 1}`),
     },
   });
+/** The same player with the crew the services so far have asked for (RULE CHANGE, developer 2026-12-31: the Line Cook is required from Level 15, so a Level 20 player has one). */
+const withCrew = (s: SaveData): SaveData => ({
+  ...s,
+  business: { ...s.business, staff: { hiredRoles: ["server", "cashier", "line-cook"] } },
+});
 const nextDay = (s: SaveData): SaveData => ({
   ...s,
   business: {
@@ -120,7 +125,7 @@ const lines = (c: ReturnType<typeof T.paigeChecklist>) => [...c.todo, ...c.done]
     bad.length === 0,
     bad,
   );
-  const growing = T.paigeChecklist(at(20, 90_000_000));
+  const growing = T.paigeChecklist(withCrew(at(20, 90_000_000)));
   check(
     "A2 with a tier left that the wallet covers, the line names exactly that tier",
     growing.todo.some((t) => t.id === `kitchen:${tiers[1]}`) &&
@@ -174,7 +179,7 @@ const lines = (c: ReturnType<typeof T.paigeChecklist>) => [...c.todo, ...c.done]
 
 // ── C. A day ──────────────────────────────────────────────────────────
 {
-  const start = T.trackPaigeTasks(at(20, 90_000_000));
+  const start = T.trackPaigeTasks(withCrew(at(20, 90_000_000)));
   const kitchen = `kitchen:${tiers[1]}`;
   check(
     "C1 the day's open jobs are written down (ids only), and writing them again changes nothing",

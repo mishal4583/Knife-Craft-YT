@@ -7,9 +7,9 @@
  * Indian chapter on needs its SPECIALIST CHEF.
  *
  * A requirement is never an arbitrary wall:
- *  - it scales with the actual service (orders = the level's own tickets +
- *    its menu guests; dine-in tables; the cuisines on the active menu and in
- *    the tickets), so a small service still runs without it;
+ *  - RULE CHANGE (developer 2026-12-31, "these chefs and other staffs doesn't have any role and they are not mandatory to hire at some point"):
+ *    each role is required from a set service on, one new person a service and never the service of a required upgrade or tool; each has a job
+ *    the player sees (cooking/crew.ts, secondFloor.ts, closingChores.ts, prepCookAuto.ts). Specialists still come with their own cuisine;
  *  - it is announced STAFF_NOTICE_LEVELS ahead (restaurantNews.ts), with its
  *    reason;
  *  - the Pre-Service Check lists it with the reason and "Hire →"; hiring is
@@ -57,19 +57,11 @@ import { STARTING_TEAM_ROLES } from "../config/startingTeam";
 export type StaffRule = {
   role: BusinessStaffRole;
   fromLevel: number;
-  /** Needed only when the service has at least this many orders (tickets + menu guests). */
-  minOrders?: number;
-  /** Needed only with at least this many dine-in orders. */
-  minDineIn?: number;
-  /** Needed only with at least this many specialist cuisines on the menu. */
-  minSpecialistCuisines?: number;
-  /** Needed only with at least this many other staff. */
-  minTeam?: number;
   /** Why (shown on the check and the notice). */
   why: string;
 };
 
-const SOURCE_STAFF_RULES: readonly StaffRule[] = [
+export const STAFF_RULES: readonly StaffRule[] = [
   // The starting team (developer 2026-11-02: "make them necessary"; 2026-11-07: "hire them when the game needs them"): the
   // first service is offered the hires inside it (restaurant/serviceHire.ts: the Server when the first plate is ready, the
   // Cashier when the first guest has eaten), paid from the opening cash (config/startingTeam.ts); from the SECOND service on
@@ -85,48 +77,38 @@ const SOURCE_STAFF_RULES: readonly StaffRule[] = [
     fromLevel: 2,
     why: "Someone has to take the bill and the payment.",
   },
-  {
-    role: "prep-cook",
-    fromLevel: 41,
-    minOrders: 3,
-    why: "Three or more orders a service is more prep than one chef can do alone.",
-  },
+  // From here on (developer 2026-12-31) the level is the game's own: the Prep Cook waits for the level he may be hired at (2026-10-31), the Cleaner stays late, because until then
+  // the player hires one for a single job (developer 2026-12-27, helperHire.ts).
   {
     role: "line-cook",
-    fromLevel: 61,
-    minOrders: 4,
-    why: "Four or more orders need a second cook on the line.",
-  },
-  {
-    role: "cleaner",
-    fromLevel: 91,
-    why: "A bigger restaurant's closing needs a cleaner — the day-end inspection checks it.",
+    fromLevel: 15,
+    why: "A second cook at the stove: food cooks faster.",
   },
   {
     role: "head-chef",
-    fromLevel: 121,
-    minSpecialistCuisines: 3,
-    why: "Three or more cuisines in one kitchen need a Head Chef to run it.",
+    fromLevel: 24,
+    why: "Watches every pan: golden food stays golden longer.",
   },
   {
     role: "manager",
-    fromLevel: 161,
-    minTeam: 5,
-    why: "A team of five or more needs a Manager.",
+    fromLevel: 28,
+    why: "Looks after the Second Floor: every counter holds one more hour of earnings.",
+  },
+  {
+    role: "prep-cook",
+    fromLevel: PREP_COOK_CUTS_FROM,
+    why: "Can cut whole orders for you when you want a rest.",
+  },
+  {
+    role: "cleaner",
+    fromLevel: 41,
+    why: "A bigger restaurant's closing needs a cleaner — the day-end inspection checks it.",
   },
 ];
 
-export const STAFF_RULES: readonly StaffRule[] = SOURCE_STAFF_RULES.map((rule) => ({
-  ...rule,
-  // A service never needs a Prep Cook before he can be hired (PREP_COOK_CUTS_FROM, developer
-  // 2026-10-31), or the player could not start it.
-  fromLevel:
-    rule.role === "prep-cook"
-      ? Math.max(remapCampaignThreshold(rule.fromLevel), PREP_COOK_CUTS_FROM)
-      : (STARTING_TEAM_ROLES as readonly string[]).includes(rule.role)
-        ? rule.fromLevel // the starting team is already in game numbering (no remap)
-        : remapCampaignThreshold(rule.fromLevel),
-}));
+/** The service that will ask for this person (a role's rule, or a specialist's first cuisine), or null. */
+export const requiredFromLevel = (id: string): number | null =>
+  STAFF_RULES.find((r) => r.role === id)?.fromLevel ?? getSpecialist(id)?.firstLevel ?? null;
 
 /** How many levels ahead a staff requirement (or a specialist) is announced. */
 export const STAFF_NOTICE_LEVELS = 5;
@@ -459,7 +441,6 @@ export function staffRequirementsFor(
   shape: ServiceShape,
 ): StaffRequirement[] {
   const hired = new Set(save.business.staff.hiredRoles);
-  const team = hired.size + restaurantStaffOf(save).specialists.length;
   const out: StaffRequirement[] = [];
   const chefs = new Set(restaurantStaffOf(save).specialists);
   for (const id of shape.specialists) {
@@ -474,14 +455,6 @@ export function staffRequirementsFor(
   }
   for (const rule of STAFF_RULES) {
     if (levelNumber < rule.fromLevel) continue;
-    if (rule.minOrders !== undefined && shape.orders < rule.minOrders) continue;
-    if (rule.minDineIn !== undefined && shape.dineIn < rule.minDineIn) continue;
-    if (
-      rule.minSpecialistCuisines !== undefined &&
-      shape.specialistCuisines < rule.minSpecialistCuisines
-    )
-      continue;
-    if (rule.minTeam !== undefined && team < rule.minTeam) continue;
     out.push({
       id: rule.role,
       kind: "role",

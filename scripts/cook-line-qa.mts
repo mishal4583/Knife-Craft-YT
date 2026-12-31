@@ -40,7 +40,8 @@ import {
   ovenStepFor,
   sliceCount,
 } from "../src/game/cooking/ovenStep.ts";
-import { HAND, SPREAD, covered, stepHand, touchHand } from "../src/game/cooking/hands.ts";
+import { crewFor } from "../src/game/cooking/crew.ts";
+import { HAND, SPREAD, covered, handShownAt, stepHand } from "../src/game/cooking/hands.ts";
 import {
   BASICS,
   COOK_FOODS,
@@ -49,6 +50,7 @@ import {
   STICK_MS,
   act,
   cookedThrough,
+  downPhase,
   guideOf,
   phaseOf,
   pictureOf,
@@ -60,6 +62,8 @@ import {
   startCooking,
   tick,
   type CookAction,
+  type CookFoodId,
+  type CookHelp,
   type CookRecipe,
   type CookState,
 } from "../src/game/cooking/cookLine.ts";
@@ -71,8 +75,10 @@ import {
   roomOf,
   ringsASide,
   stoveLayout,
+  type Box,
 } from "../src/components/kc/cooking/stoveLayout.ts";
 import {
+  finishLabel,
   finishText,
   finishTool,
   garnishOf,
@@ -933,7 +939,29 @@ for (const r of ALL.filter((x) => COOK_TRIES.has(x.id) || x.steps.length >= 8 ||
       );
       const id = `${r.id} kitchen ${k} ${w}x${h}`;
       for (const [name, b] of Object.entries(wares)) {
-        const foot = b.art.y + b.art.h;
+        // (RULE CHANGE, developer 2026-12-31, "the pan handle should be on the chefs palms": the handle comes down in front of the hob, so the foot is not the picture's end any more)
+        const { foot } = b;
+        const low = b.art.y + b.art.h;
+        if (foot > low + 0.01 || foot < b.mouth.cy + b.mouth.ry)
+          loose.push(`${id}: the ${name}'s foot is not under its opening`);
+        if (name === "pan" || name === "wok") {
+          if (b.grip.y < b.mouth.cy + b.mouth.ry * 1.2 || b.grip.x < b.mouth.cx + b.mouth.rx * 0.9)
+            loose.push(`${id}: the ${name}'s handle does not point at the chef`);
+          // (it may reach over the bare worktop, never over the plate, the bell or a tray)
+          for (const [what, x] of [
+            ["plate", plate],
+            ["bell", bell],
+            ...trays.map((t) => ["tray", t]),
+          ] as [string, Box][])
+            if (
+              b.grip.x > x.x &&
+              b.art.x < x.x + x.w &&
+              low > x.y + x.h * 0.12 &&
+              b.art.x + b.art.w * 0.75 < x.x + x.w &&
+              b.art.x + b.art.w > x.x
+            )
+              loose.push(`${id}: the ${name}'s handle lies on the ${what}`);
+        }
         // (a pan beside the grill stands on its own small hob, everything else on the kitchen's)
         const back = solo ? solo.y + solo.h * SOLO.far : line.back;
         const edge = solo ? solo.y + solo.h * SOLO.near : line.edge;
@@ -1319,7 +1347,7 @@ check(
   );
 }
 
-// V: the last touches (RULE CHANGE, developer 2026-12-29: "without even garnishing or something it goes to this … add a garnish button before the bell is clicked")
+// V: the last touch (RULE CHANGE, developer 2026-12-31: "make it as a single button toss and garnish and make it directly convert to final dish"; 2026-12-29 it was two moves)
 {
   const ALL = PANTRY_IDS.map((id) => cookRecipe(id)!);
   const plain = ALL.filter((r) => garnishOf(r.id) === null);
@@ -1333,23 +1361,23 @@ check(
   );
   none(
     // RULE CHANGE (developer 2026-12-29, "a logical explanation for this change"): toast is arranged before it is garnished, like every other plate
-    "V2 food on the plate is tossed, stirred, threaded or arranged, then garnished; toast is arranged; meat that is cut afterwards is finished after that cut",
+    "V2 ONE button finishes every plate, and says so: Toss, Stir, Thread or Arrange, with '& garnish' where the painting has one; toast is arranged; meat that is cut afterwards is finished after that cut",
     ALL.filter((r) => {
       const at = finishingRecipe(r.id);
       const moves = (at ?? r).finish ?? [];
       const bread = r.steps.some((s) => s.kind === "fresh" && s.base);
-      const garnish = garnishOf(r.id) ? ["garnish"] : [];
       return (
         !!at !== !!r.carve ||
         (!!r.carve && !!r.finish) ||
-        moves.slice(1).join() !== garnish.join() ||
-        moves[0] === "garnish" ||
+        moves.length !== 1 ||
+        !/^(Toss|Stir|Thread|Arrange)( & garnish)?$/.test(finishLabel(r.id, moves[0]!)) ||
+        / & garnish$/.test(finishLabel(r.id, moves[0]!)) !== !!garnishOf(r.id) ||
         (bread && moves[0] !== "arrange")
       );
     }).map((r) => r.id),
   );
   none(
-    "V3 the bell waits for them; the moves cannot fail and change nothing but the plate's looks",
+    "V3 the bell waits for it; it cannot fail and changes nothing but the plate's looks",
     ALL.filter((r) => {
       let s = startCooking(r);
       while (!foodOnPlate(r, s) && s.now < 180_000) {
@@ -1393,9 +1421,8 @@ check(
   const art = [
     ...new Set(
       [...ALL, ...later].flatMap((r) => [
-        ...(r.finish ?? []).map((m) =>
-          m === "garnish" ? garnishPicture(garnishOf(r.id)!) : finishTool(m),
-        ),
+        ...(r.finish ?? []).map(finishTool),
+        ...(garnishOf(r.id) ? [garnishPicture(garnishOf(r.id)!)] : []),
         ...r.steps.flatMap((s) =>
           s.kind === "basic" ? [] : [pictureOf(s), `tray-${pictureOf(s)}`],
         ),
@@ -1406,23 +1433,21 @@ check(
     "V5 every garnish, tool and cut has its picture",
     art.filter((f) => !fs.existsSync(`public/cook/${f}.webp`)),
   );
-  // the toss turns the player's plate into the painted dish still without its garnish (developer 2026-12-29); then the garnish falls and nothing else changes
-  const patch = (id: string) => `public/cook/dish/bare/${id}.webp`;
-  none(
-    "V7 every garnished dish has its painting without the garnish, and the garnish itself, in one file of 460 x 800",
-    ALL.filter((r) => garnishOf(r.id)).flatMap((r) => {
-      if (!fs.existsSync(patch(r.id))) return [r.id];
-      const head = fs.readFileSync(patch(r.id)).subarray(0, 30);
-      const alpha = head.toString("latin1", 12, 16) === "VP8X" && (head[20]! & 16) > 0;
-      const [w, h] = [head.readUIntLE(24, 3) + 1, head.readUIntLE(27, 3) + 1];
-      return alpha && w === 460 && h === 800 ? [] : [`${r.id} ${w}x${h}`];
-    }),
-  );
+  // RULE CHANGE (developer 2026-12-31): no spoon goes round and no garnish falls by itself: one tap, and the plate is the very painting the guest is served
+  {
+    const draw = fs.readFileSync("src/components/kc/cooking/stoveDraw.ts", "utf8");
+    const ms = Number(/FINISH_MS = (\d+)/.exec(draw)?.[1]);
+    check(
+      "V7 the plate turns straight into the finished painting, in under half a second, with no tool drawn over it",
+      ms > 0 && ms < 500 && !/drawTool|drawSprinkle|dish\/bare/.test(draw),
+      ms,
+    );
+  }
   const size = (look: string) => (/minced|smashed/.test(look) ? 0.13 : 0.17);
   none(
-    "V6 every piece ends inside the rim, each food shows several pieces, and it is the same every time",
+    "V6 every piece lies inside the rim, each food shows several pieces, and it is the same every time",
     [...ALL, ...later]
-      .filter((r) => r.finish?.[0] && r.finish[0] !== "garnish")
+      .filter((r) => r.finish?.[0])
       .filter((r) => {
         const spots = plateSpots(r, r.finish![0]!, size, 158 / 214);
         const few = r.steps.some(
@@ -1433,7 +1458,7 @@ check(
         );
         return (
           few ||
-          spots.some((p) => Math.hypot(p.x / 0.5, p.y / 0.5) > 1) ||
+          spots.some((p) => Math.hypot(p.x / 0.5, p.y / 0.5) > 0.9) ||
           JSON.stringify(spots) !== JSON.stringify(plateSpots(r, r.finish![0]!, size, 158 / 214))
         );
       })
@@ -1448,9 +1473,7 @@ console.log(
   const every = [...ALL, ...ALL.flatMap((r) => finishingRecipe(r.id) ?? [])];
   const steps = every.flatMap((r) => r.steps.map((s) => ({ r, s, hand: stepHand(s) })));
   const wrong = steps.filter(({ s, hand }) =>
-    s.kind === "basic"
-      ? !hand || hand === "rub"
-      : hand !== "drop" && hand !== "rub" && hand !== "strew",
+    s.kind === "basic" ? !hand || hand === "rub" : hand !== "drop" && hand !== "rub",
   );
   none(
     "B1 every step of every dish is a move of the hand: food is dragged (or rubbed on the toast), bottles pour, jars are shaken",
@@ -1475,50 +1498,53 @@ console.log(
       )
       .map(({ s }) => (s.kind === "basic" ? `${s.id} ${stepHand(s)}` : "")),
   );
+  // B7, B8: RULE CHANGE (developer 2026-12-31: "drop on the plate and that too together, but not every piece stick together like a ball, few pieces can stick together"; it was a few at a time)
   none(
-    "B3 every finish is a move of its own: tossed and stirred round, laid out with the tongs, garnish shaken or laid on",
+    "B7 a tray of cut food goes on the plate all together, in one go",
     every.flatMap((r) =>
-      (r.finish ?? [])
-        .filter((m) => {
-          const h = touchHand(r.id, m);
-          return m === "garnish" ? h !== "shake" && h !== "drop" : h !== "mix" && h !== "lay";
-        })
-        .map((m) => `${r.id} ${m}`),
+      r.steps.flatMap((s, i) =>
+        s.kind === "fresh" && startCooking(r).left[i]! > 1 ? [`${r.id} ${i}`] : [],
+      ),
     ),
   );
-  const cut = every.flatMap((r) =>
-    r.steps.flatMap((s, step) => (s.kind === "fresh" ? [{ r, s, step, goes: portionsOf(s) }] : [])),
-  );
+  const fell = every.flatMap((r) => {
+    const move = r.finish?.[0];
+    if (!move || r.steps.some((x) => x.kind === "fresh" && x.base)) return [];
+    const all = plateSpots(r, move, () => 0.17, 158 / 214);
+    return r.steps.flatMap((s, step) => {
+      const mine = all.filter((p) => p.step === step);
+      return s.kind === "basic" || mine.length < 5 ? [] : [{ id: `${r.id} ${step}`, mine }];
+    });
+  });
+  // (pieces of one food that lie over each other or touch are one little group)
+  const groups = (mine: (typeof fell)[number]["mine"], near: number) => {
+    const of = mine.map((_, i) => i);
+    const root = (i: number): number => (of[i] === i ? i : root(of[i]!));
+    mine.forEach((p, i) =>
+      mine.slice(0, i).forEach((o, j) => {
+        const apart = Math.hypot(p.x - o.x, (p.y - o.y) * (158 / 214));
+        if (apart < ((p.size + o.size) / 2) * near) of[root(i)] = root(j);
+      }),
+    );
+    const sizes = new Map<number, number>();
+    mine.forEach((_, i) => sizes.set(root(i), (sizes.get(root(i)) ?? 0) + 1));
+    return [...sizes.values()];
+  };
   none(
-    "B7 cut pieces go on the plate a few at a time (developer 2026-12-30): every fresh tray but bread, butter and rubbed garlic takes two or three goes, and each go brings some",
-    cut
-      .filter(({ r, s, step, goes }) => {
-        if ((s.base || pictureOf(s) === "butter" || stepHand(s) === "rub") !== (goes === 1))
-          return true;
-        const move = r.finish?.[0];
-        if (!move || move === "garnish" || r.steps.some((x) => x.kind === "fresh" && x.base))
-          return false;
-        const mine = plateSpots(r, move, () => 0.17, 158 / 214).filter((p) => p.step === step);
-        return Array.from({ length: goes }, (_, g) => g).some(
-          (g) => !mine.some((p) => p.portion === g),
-        );
-      })
-      .map(({ r, step }) => `${r.id} ${step}`),
-  );
-  none(
-    "B8 they fall loose over the plate, not in a clump: the pieces of one food reach at least a third of the plate across, inside the rim",
-    cut
-      .filter(({ r, step }) => {
-        const move = r.finish?.[0];
-        if (!move || move === "garnish" || r.steps.some((x) => x.kind === "fresh" && x.base))
-          return false;
-        const mine = plateSpots(r, move, () => 0.17, 158 / 214).filter((p) => p.step === step);
+    "B8 its pieces lie all over the plate, not in a ball: some touch, but no lump holds more than three quarters of them",
+    fell
+      .filter(({ mine }) => {
         const wide = Math.max(
-          ...mine.flatMap((p) => mine.map((o) => Math.hypot(p.x0 - o.x0, p.y0 - o.y0))),
+          ...mine.flatMap((p) => mine.map((o) => Math.hypot(p.x - o.x, p.y - o.y))),
         );
-        return (mine.length > 3 && wide < 0.33) || mine.some((p) => Math.hypot(p.x0, p.y0) > 0.43);
+        return wide < 0.33 || Math.max(...groups(mine, 0.55)) > Math.ceil(mine.length * 0.75);
       })
-      .map(({ r, step }) => `${r.id} ${step}`),
+      .map(({ id, mine }) => `${id} ${groups(mine, 0.55).join("+")}`),
+  );
+  check(
+    "B9 and a few do lie together: most trays have a group of two or more",
+    fell.filter(({ mine }) => Math.max(...groups(mine, 0.85)) >= 2).length > fell.length * 0.6,
+    [fell.filter(({ mine }) => Math.max(...groups(mine, 0.85)) >= 2).length, fell.length],
   );
   const line = (v: number) => Array.from({ length: 11 }, (_, i) => [i / 10, v] as const);
   check(
@@ -1528,12 +1554,82 @@ console.log(
   const view = fs.readFileSync("src/components/kc/cooking/CookGame.tsx", "utf8");
   const oven = fs.readFileSync("src/components/kc/game/OvenStep.tsx", "utf8");
   check(
-    "B5 a finger's tap does no step: only a key press (a click without a pointer) does it at once",
-    /if \(e\.detail === 0\) key\(\);/.test(view) && /if \(e\.detail !== 0\) return;/.test(oven),
+    // RULE CHANGE (developer 2026-12-31: "add tap select and drop on the plate"): a tap did nothing but say how
+    "B5 a tap picks up, the next tap on the plate or the pan puts down; a key press still does the step at once",
+    /data-testid="cook-put"/.test(view) &&
+      /if \(e\.detail === 0\) key\(\);/.test(view) &&
+      /if \(e\.detail !== 0\) return;/.test(oven),
+  );
+  const prep = fs.readFileSync("src/components/kc/game/Preparation.tsx", "utf8");
+  check(
+    "B10 the painted hand shows the moves in Levels 1 and 2 only, the first time through (developer 2026-12-31), at the stove and at the oven",
+    [1, 2].every(handShownAt) &&
+      ![3, 4, 20, 91].some(handShownAt) &&
+      /showHand = !!coachLevelId && handShownAt\(/.test(prep) &&
+      (prep.match(/showHand=\{showHand\}/g) ?? []).length === 3 &&
+      /if \(!ready \|\| !showHand\) return null;/.test(view) &&
+      /showHand && grip === move/.test(oven),
   );
   check(
     "B6 food browns slower while a hand is busy, so a careful player loses no star",
     HAND.HEAT_RATE <= 0.6 && /HAND\.HEAT_RATE/.test(view),
+  );
+}
+
+// C. The crew at the stove (developer 2026-12-31: "these chefs and other staffs doesn't have any role and they are not mandatory to hire at some point")
+console.log("C. The crew at the stove");
+{
+  const team = ["line-cook", "head-chef", "indian-chef", "asian-chef"];
+  const ids = (cuisine: string | null, who: readonly string[] = team) =>
+    crewFor(who, cuisine).map((m) => m.id);
+  check(
+    "C1 the Line Cook and the Head Chef stand at every dish, a specialist only at the dishes of the own cuisine",
+    ids(null).join() === "line-cook,head-chef" &&
+      ids("indian").join() === "line-cook,head-chef,indian-chef" &&
+      ids("korean").join() === "line-cook,head-chef,asian-chef" &&
+      ids("mexican").join() === "line-cook,head-chef" &&
+      ids("indian", []).length === 0,
+    [ids(null), ids("indian")],
+  );
+  const wok = ALL.find((r) => r.wares[0] === "wok")!;
+  const at = wok.steps.findIndex((x) => x.kind === "food");
+  const food = (wok.steps[at] as { food: CookFoodId }).food;
+  // (one thing in the pan, everything else done: it only browns)
+  const start = (): CookState => {
+    let st = startCooking(wok);
+    for (let i = 0; i < 40; i++) st = tick(wok, st, 50).state;
+    wok.steps.forEach((x, i) => {
+      if (x.kind === "basic" && i < at) st = act(wok, st, { kind: "step", step: i }).state;
+    });
+    return act(wok, st, { kind: "step", step: at }).state;
+  };
+  const until = (want: string, help: CookHelp, from = start()) => {
+    let st = from;
+    let ms = 0;
+    while (ms < 90_000 && st.hot.length && downPhase(st.hot[0]!) !== want) {
+      st = tick(wok, st, 50, help).state;
+      ms += 50;
+    }
+    return { ms, st };
+  };
+  const alone = until("golden", {});
+  const quick = until("golden", { quick: true });
+  check(
+    "C2 with a Line Cook raw food is done in about three quarters of the time",
+    alone.ms > 0 && quick.ms < alone.ms * 0.8 && quick.ms > alone.ms * 0.68,
+    [food, alone.ms, quick.ms],
+  );
+  const over = until("over", {}, alone.st).ms;
+  const calm = until("over", { calm: true }, alone.st).ms;
+  check("C3 with a Head Chef it stays golden much longer", calm > over * 1.35, [over, calm]);
+  check(
+    "C4 with the dish's own specialist nothing burns, however long it is left; alone it does",
+    until("burnt", {}).ms < 90_000 && until("burnt", { noBurn: true }).ms >= 90_000,
+  );
+  const crewSrc = fs.readFileSync("src/game/cooking/crew.ts", "utf8");
+  check(
+    "C5 the crew helps with time only: its file knows no money, stock or grade",
+    !/wallet|Ledger|inventory|grade[^,]/i.test(crewSrc.replace(/\/\*[\s\S]*?\*\//g, "")),
   );
 }
 

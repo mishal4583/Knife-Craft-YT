@@ -238,6 +238,23 @@ console.log("E. Earnings");
       stationCap(base, "coffee") === 24_000,
     "E2: the counter holds 4 hours at Tier 1 (1,200 cycles = $240); a huge clock jump still pays only the cap",
   );
+  // developer 2026-12-31 ("these chefs and other staffs doesn't have any role"): the Manager looks after the counters
+  const led: SaveData = {
+    ...s,
+    business: { ...s.business, staff: { hiredRoles: ["manager"] } },
+  };
+  const stale: SaveData = {
+    ...s,
+    business: { ...s.business, secondFloor: { ...s.business.secondFloor!, manager: true } },
+  };
+  assert(
+    floorEarnings(led, T0 + 4 * H) === 24_000 &&
+      floorEarnings(led, T0 + 5 * H) === 30_000 &&
+      floorEarnings(led, T0 + 100 * H) === 30_000 &&
+      floorPerHour(led) === floorPerHour(s) &&
+      floorEarnings(stale, T0 + 100 * H) === 24_000,
+    "M1: with a Manager on the team a counter holds one hour more (5 hours, $300), at the same pay an hour; a save cannot claim one",
+  );
   assert(
     floorEarnings(s, T0 - 5 * H) === 0,
     "E3: a clock set backwards earns nothing (never negative)",

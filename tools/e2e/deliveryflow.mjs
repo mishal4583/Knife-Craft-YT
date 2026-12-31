@@ -40,7 +40,7 @@ const saveAt = (n, business = {}) =>
     business: {
       ...MOVED_IN_BUSINESS,
       inventory: STOCK,
-      staff: { hiredRoles: ["server", "cashier"] },
+      staff: { hiredRoles: ["server", "cashier", "line-cook", "head-chef", "manager"] },
       // the Burger Festival is required before Level 6 since 2026-12-18: these saves have won it
       festivals: {
         v: 1,

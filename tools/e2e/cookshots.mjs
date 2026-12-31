@@ -33,7 +33,7 @@ const q = (id) => `[data-testid="${id}"]`;
 let planted = false;
 for (const [dish, kitchen] of dishes.flatMap((d) => kitchens.map((k) => [d, k]))) {
   // (only the first page waits for the whole network to be quiet: the stove says itself when its pictures are in)
-  const url = `${base}?cook=${dish}&kitchen=${kitchen}`;
+  const url = `${base}?cook=${dish}&kitchen=${kitchen}${process.env.KC_CREW ? `&crew=${process.env.KC_CREW}` : ""}`;
   if (planted) await page.goto(url, { waitUntil: "domcontentloaded" });
   else await plant(page, save, url);
   planted = true;
@@ -81,15 +81,15 @@ for (const [dish, kitchen] of dishes.flatMap((d) => kitchens.map((k) => [d, k]))
       await sleep(700);
       await pic();
     }
-    // KC_FINISH=1: every moment between the last food and the bell (the button, the spoon at work, the plate without its garnish, the garnish falling)
+    // KC_FINISH=1: every moment between the last food and the bell (the full plate with its button, the plate turning into the dish, the dish)
     if (process.env.KC_FINISH && at.target === "finish" && at.id) {
-      await sleep(500);
+      await sleep(700);
       await pic();
-      const garnish = await page.$eval(q(at.id), (el) => /garnish/i.test(el.textContent));
       await page.$eval(q(at.id), (el) => el.click());
-      await sleep(garnish ? 60 : 480);
+      await sleep(150);
       await pic();
-      await sleep(garnish ? 600 : 900);
+      await sleep(600);
+      await pic();
       continue;
     }
     if (at.id) {

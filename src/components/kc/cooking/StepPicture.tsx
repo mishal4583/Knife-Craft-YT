@@ -24,11 +24,7 @@ const marksOf = (move: StepMove, into: StepPic["into"], wet: boolean): readonly 
       return [wet ? "boil" : "flame"];
     case "cook":
       return into === "plate" || into === "oven" ? ["timer"] : ["steam", "timer"];
-    case "tossed":
-    case "laid":
-      return [];
-    case "garnish":
-      return ["in"];
+    case "finish":
     case "bell":
       return [];
   }
@@ -41,6 +37,7 @@ export const StepPicture = memo(function StepPicture({
   into,
   food,
   liquid,
+  garnish,
 }: StepPic & { kitchen: number }) {
   const vessel =
     move === "bell"
@@ -59,17 +56,10 @@ export const StepPicture = memo(function StepPicture({
           src={food}
           alt=""
           draggable={false}
-          className={cn("sp-food", move !== "in" && move !== "garnish" && "sp-food-inside")}
+          className={cn("sp-food", move !== "in" && "sp-food-inside")}
         />
       ) : null}
-      {move === "tossed" || move === "laid" ? (
-        <img
-          src={cookUrl(move === "tossed" ? "tool-spoon" : "tool-tongs")}
-          alt=""
-          draggable={false}
-          className="sp-tool"
-        />
-      ) : null}
+      {garnish ? <img src={garnish} alt="" draggable={false} className="sp-tool" /> : null}
       {marksOf(move, into, !!liquid).map((name) => (
         <img
           key={name}

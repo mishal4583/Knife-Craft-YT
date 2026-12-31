@@ -23,13 +23,8 @@ import {
   type Liquid,
   type WareId,
 } from "@/game/cooking/cookLine";
-import {
-  finishTool,
-  garnishOf,
-  garnishPicture,
-  sprinkled,
-  type FinishMove,
-} from "@/game/cooking/finishing";
+import { finishTool, garnishOf, garnishPicture, type FinishMove } from "@/game/cooking/finishing";
+import { isSpooned } from "@/game/cooking/hands";
 import { plateSpots, type Spot } from "./plateSpots";
 import {
   DISH,
@@ -68,12 +63,34 @@ export const STEP_ART = [
 export type StepArtName = (typeof STEP_ART)[number];
 export const stepArt = (name: StepArtName) => cookUrl(`step-${name}`);
 export const basicUrl = (id: BasicId) => cookUrl(`basic-${id}`);
+/** What the hand takes of a basic: a spoonful, a sprig, or the bottle itself. */
+export const inHand = (id: BasicId): string =>
+  isSpooned(id) ? `spoon-of-${id}` : id === "thyme" ? "garnish-thyme" : `basic-${id}`;
+/** The bowl while its spoon is in the hand (cheese has none). */
+export const bareUrl = (id: BasicId): string =>
+  cookUrl(isSpooned(id) && id !== "parmesan" && id !== "feta" ? `bare-${id}` : `basic-${id}`);
+/** The spoon's picture (scripts/make-cook-hand-art.py): where its bowl is and where the hand holds it, how far it tips; and so where the bowl is, from the hand, in widths. */
+export const SPOON = {
+  ratio: 280 / 352,
+  bowl: [0.244, 0.329],
+  grip: [0.75, 0.72],
+  tip: -22,
+} as const;
+const SPOON_BOWL = (() => {
+  const a = (SPOON.tip * Math.PI) / 180;
+  const x = SPOON.bowl[0] - SPOON.grip[0];
+  const y = (SPOON.bowl[1] - SPOON.grip[1]) * SPOON.ratio;
+  return { x: x * Math.cos(a) - y * Math.sin(a), y: x * Math.sin(a) + y * Math.cos(a) };
+})();
+/** The bowl of a tipped spoon `size` wide that is held at (x, y). */
+export const spoonBowl = (x: number, y: number, size: number) => ({
+  x: x + SPOON_BOWL.x * size,
+  y: y + SPOON_BOWL.y * size,
+});
+export const spoonSize = (pan: number): number => Math.min(180, Math.max(92, pan * 0.34));
 /** The finished dish on its plate: the very painting the guest is served, or null for a dish without one (and for meat that is still to be cut). */
 export const finishedUrl = (recipe: CookRecipe): string | null =>
   recipe.carve || !dishArtUrl(recipe.id) ? null : cookUrl(`dish/${recipe.id}`);
-/** The food that lies under that painting's garnish, and the garnish cut out of it (scripts/make-dish-bare.py): null for a dish that has none. */
-const bareUrl = (recipe: CookRecipe): string | null =>
-  finishedUrl(recipe) && garnishOf(recipe.id) ? cookUrl(`dish/bare/${recipe.id}`) : null;
 
 type Sheet = { w: number; h: number; cols: number; heap: number; size: number };
 /** Each picture's cell (px), how a heap of it lies in a pan (how many, and their size against the pan's width). The cells are FOODS' in scripts/make-cook-food-art.py. */
@@ -238,16 +255,21 @@ export const stovePictures = (
     ]),
   ].map((name) => ({ name, url: cookUrl(name) })),
   ...recipe.steps.flatMap((s) =>
-    s.kind === "basic" ? [{ name: `basic-${s.id}`, url: basicUrl(s.id) }] : [],
+    s.kind === "basic" ? [{ name: inHand(s.id), url: cookUrl(inHand(s.id)) }] : [],
   ),
+  ...(recipe.steps.some((s) => s.kind === "basic" && isSpooned(s.id))
+    ? [{ name: "spoon", url: cookUrl("spoon") }]
+    : []),
   ...(recipe.wares.includes("oven") ? [{ name: "tray", url: kitchenUrl(kitchen, "tray") }] : []),
-  // the last touches: the spoon or the tongs, and the garnish
-  ...(recipe.finish ?? []).map((move) => {
-    const name = move === "garnish" ? garnishPicture(garnishOf(recipe.id)!) : finishTool(move);
-    return { name, url: cookUrl(name) };
-  }),
+  // the button that finishes the plate: the spoon or the tongs, and the garnish
+  ...(recipe.finish ?? []).map((move) => ({
+    name: finishTool(move),
+    url: cookUrl(finishTool(move)),
+  })),
+  ...(recipe.finish && garnishOf(recipe.id)
+    ? [{ name: "garnish", url: cookUrl(garnishPicture(garnishOf(recipe.id)!)) }]
+    : []),
   ...(finishedUrl(recipe) ? [{ name: "dish", url: finishedUrl(recipe)! }] : []),
-  ...(bareUrl(recipe) ? [{ name: "bare", url: bareUrl(recipe)! }] : []),
 ];
 export type StoveArt = Partial<Record<string, HTMLImageElement>>;
 
@@ -261,6 +283,7 @@ export function warmStoveArt(recipe: CookRecipe, kitchen: number, wide: boolean)
   for (const url of [
     ...stovePictures(recipe, kitchen, wide).map((p) => p.url),
     ...trays,
+    ...recipe.steps.flatMap((s) => (s.kind === "basic" ? [basicUrl(s.id), bareUrl(s.id)] : [])),
     ...STEP_ART.map(stepArt),
     kitchenUrl(kitchen, "tray"),
     kitchenUrl(kitchen, "bell"),
@@ -299,8 +322,9 @@ export function loadStoveArt(
 type Point = { x: number; y: number };
 type Puff = {
   kind: "steam" | "smoke" | "drop" | "spark" | "fleck";
-  /** A fleck's colour. */
+  /** A fleck's colour, and where it lands. */
   tint?: string;
+  to?: Point;
   x: number;
   y: number;
   vx: number;
@@ -327,8 +351,8 @@ export type StoveMotion = {
   salted: Map<number, number>;
   /** When the plate turns into the finished dish. */
   dish: number | null;
-  /** The last touches, and when each began (finishing.ts). */
-  finish: { move: FinishMove; at: number }[];
+  /** When "Toss & garnish" was tapped (finishing.ts). */
+  finish: number | null;
   puffs: Puff[];
   words: Word[];
   nextPuff: number;
@@ -342,14 +366,14 @@ export type StoveMotion = {
     y: number;
     w: number;
     ground?: number;
+    /** It is a spoon: (x, y) is its bowl. */
+    spoon?: true;
   } | null;
-  /** How far the player has tossed or arranged the plate, 0-1; null when no hand is doing it. */
-  work: number | null;
 };
 
 export const newMotion = (): StoveMotion => ({
   t: 0,
-  finish: [],
+  finish: null,
   born: new Map(),
   flips: new Map(),
   tosses: new Map(),
@@ -364,10 +388,9 @@ export const newMotion = (): StoveMotion => ({
   nextPuff: 0,
   hand: null,
   pouring: null,
-  work: null,
 });
 
-/** Every frame: what is held follows the finger, what was let go glides home, and the plate stands where the player's spoon left it. */
+/** Every frame: what is held follows the finger, what was let go glides home. */
 export function moveHand(m: StoveMotion, dt: number) {
   const h = m.hand;
   if (h) {
@@ -376,8 +399,6 @@ export function moveHand(m: StoveMotion, dt: number) {
     h.y += (h.to.y - h.y) * k;
     if (!h.to.x && !h.to.y && Math.hypot(h.x, h.y) < 0.5) m.hand = null;
   }
-  const work = m.finish[0];
-  if (m.work !== null && work) work.at = m.t - m.work * TOSS_PLATE_MS;
 }
 
 const FLY_MS = 380;
@@ -386,36 +407,26 @@ const RUB_MS = 1100;
 const FLIP_MS = 420;
 const TOSS_MS = 620;
 const POUR_MS = 950;
+/** A spoonful is slower: it comes over the pan, is shaken out there, and goes back (developer 2026-12-31: "it goes too fast and not even visible properly"). */
+const SPOON_MS = 2100;
+export const pourMs = (id: BasicId): number =>
+  isSpooned(id) || id === "thyme" ? SPOON_MS : POUR_MS;
+/** How long a grain is in the air. */
+const FALL_MS = 620;
 
-/** The spoon goes round the plate, or the tongs lay the pieces out. */
-export const TOSS_PLATE_MS = 1300;
-/** The garnish falls on the dish. */
-export const GARNISH_MS = 520;
-/** One of the last touches begins: after the food has landed, and never before the one in front of it is over (a quick tap is kept, not lost). */
-export function touch(m: StoveMotion, move: FinishMove, calm: boolean) {
-  // (tossed by the player's own hand: it is done already)
-  if (m.work !== null) {
-    m.work = null;
-    m.finish = [{ move, at: m.t - TOSS_PLATE_MS }];
-    return;
-  }
-  const last = m.finish.at(-1);
-  const landed = Math.max(0, ...[...m.plated.values()].map((p) => p.at + FLY_MS));
-  const free = last ? last.at + (last.move === "garnish" ? GARNISH_MS : TOSS_PLATE_MS) : landed;
-  m.finish.push({ move, at: calm ? m.t : Math.max(m.t, free) });
+/** The pieces of one tray do not leave it at the same moment. */
+const SPILL_MS = 170;
+/** The plate turns into the finished dish. */
+export const FINISH_MS = 420;
+/** The one tap that finishes the plate: at once, or when the last food has landed. */
+export function touch(m: StoveMotion, calm: boolean) {
+  const landed = Math.max(0, ...[...m.plated.values()].map((p) => p.at + FLY_MS + SPILL_MS));
+  m.finish = calm ? m.t : Math.max(m.t, landed);
 }
-/** The spoon or the tongs are still at work: the next touch waits for them (a tap on it is kept). */
-export const atWork = (m: StoveMotion): boolean =>
-  m.finish.some((f) => f.move !== "garnish" && m.t < f.at + TOSS_PLATE_MS);
 /** The last touch is done and the bell lights up: a cooked dish steams. */
 export function finishDish(m: StoveMotion, plate: Box, calm: boolean, warm: boolean) {
   if (m.dish !== null) return;
-  const last = m.finish.at(-1);
-  m.dish = calm
-    ? m.t
-    : last
-      ? last.at + (last.move === "garnish" ? GARNISH_MS * 0.9 : TOSS_PLATE_MS)
-      : m.t + FLY_MS + 120;
+  m.dish = calm ? m.t : m.finish !== null ? m.finish + FINISH_MS : m.t + FLY_MS + 120;
   // (a salad does not steam)
   if (calm || !warm) return;
   for (let n = 0; n < 16; n++)
@@ -617,6 +628,7 @@ function puff(
   y: number,
   size: number,
   tint?: string,
+  to?: Point,
 ) {
   const r = Math.random; // looks only: nothing the rules read
   const fast = kind === "drop" || kind === "spark";
@@ -625,11 +637,12 @@ function puff(
     x,
     y,
     vx: (r() - 0.5) * (fast ? 0.16 : 0.018),
-    vy: kind === "fleck" ? 0.16 : fast ? -0.1 - r() * 0.13 : -0.035 - r() * 0.025,
+    vy: fast ? -0.1 - r() * 0.13 : -0.035 - r() * 0.025,
     born: m.t,
-    life: kind === "fleck" ? 420 : fast ? 480 : 1500 + r() * 700,
+    life: kind === "fleck" ? FALL_MS + r() * 180 : fast ? 480 : 1500 + r() * 700,
     size,
     ...(tint ? { tint } : {}),
+    ...(to ? { to } : {}),
   });
 }
 
@@ -698,19 +711,29 @@ function drawPuffs(ctx: CanvasRenderingContext2D, art: StoveArt, m: StoveMotion)
       if (p.kind === "smoke") ctx.filter = "brightness(0.45)";
       ctx.drawImage(im, x - w / 2, p.y + p.vy * age - h, w, h);
       ctx.restore();
+    } else if (p.kind === "fleck" && p.to) {
+      // a grain falls faster and faster, and lies where it lands; a dark edge shows white salt on pale food
+      const gx = p.x + (p.to.x - p.x) * q;
+      const gy = p.y + (p.to.y - p.y) * q * q;
+      ctx.beginPath();
+      ctx.arc(gx, gy + p.size * 0.35, p.size * 1.12, 0, Math.PI * 2);
+      ctx.fillStyle = "rgba(48,22,6,.5)";
+      ctx.fill();
+      ctx.beginPath();
+      ctx.arc(gx, gy, p.size, 0, Math.PI * 2);
+      ctx.fillStyle = p.tint ?? "#fff";
+      ctx.fill();
     } else {
-      const y = p.y + p.vy * age + (p.kind === "fleck" ? 0 : 0.00038 * age * age);
-      if (p.kind === "fleck") ctx.globalAlpha = 1 - q * 0.5;
+      const y = p.y + p.vy * age + 0.00038 * age * age;
       ctx.fillStyle =
         p.kind === "drop"
           ? `rgba(255,214,92,${1 - q})`
           : p.kind === "spark"
             ? `rgba(255,150,40,${1 - q})`
-            : (p.tint ?? "#fff");
+            : "#fff";
       ctx.beginPath();
       ctx.arc(x, y, p.size * (1 - q * 0.4), 0, Math.PI * 2);
       ctx.fill();
-      ctx.globalAlpha = 1;
     }
   }
 }
@@ -749,8 +772,8 @@ type BasicLook = {
 };
 const BASIC_LOOK: Readonly<Record<BasicId, BasicLook>> = {
   oil: { pour: "#ffd046", bits: { n: 16, size: 0.009, colours: ["#ffce40cc"], long: 1.3 } },
-  salt: { bits: { n: 16, size: 0.004, colours: ["#ffffffe0"] } },
-  pepper: { bits: { n: 30, size: 0.0045, colours: ["#2a1a10", "#4b3020"] } },
+  salt: { bits: { n: 34, size: 0.0068, colours: ["#ffffff", "#f1f4f6"] } },
+  pepper: { bits: { n: 34, size: 0.0066, colours: ["#2a1a10", "#4b3020"] } },
   soy: {
     pour: "#46200e",
     bits: { n: 16, size: 0.009, colours: ["#4a220eb3"], long: 1.3 },
@@ -758,7 +781,7 @@ const BASIC_LOOK: Readonly<Record<BasicId, BasicLook>> = {
   },
   water: { pour: "#cbe9f6", wide: true },
   stock: { pour: "#e2a546", wide: true },
-  spice: { bits: { n: 14, size: 0.004, colours: ["#c2620f", "#e08a1c"] }, tone: "255,186,70" },
+  spice: { bits: { n: 34, size: 0.006, colours: ["#d9730f", "#f0a01f"] }, tone: "255,186,70" },
   // (drawn as pats of its own, drawButter)
   butter: { tone: "255,226,130" },
   honey: {
@@ -766,12 +789,12 @@ const BASIC_LOOK: Readonly<Record<BasicId, BasicLook>> = {
     bits: { n: 14, size: 0.011, colours: ["#f5a623b8"], long: 1.5 },
     tone: "240,168,70",
   },
-  sugar: { bits: { n: 18, size: 0.004, colours: ["#ffffffd9"] } },
+  sugar: { bits: { n: 34, size: 0.0062, colours: ["#ffffff", "#fbf3e4"] } },
   vinegar: { pour: "#f0e8c4", bits: { n: 10, size: 0.007, colours: ["#fff6d499"], long: 1.3 } },
   cream: { pour: "#fff4dc", wide: true, spoon: "#fff6e2" },
   coconutmilk: { pour: "#fffdf4", wide: true, spoon: "#fffdf4" },
   sesameoil: { pour: "#b4601c", bits: { n: 12, size: 0.008, colours: ["#c26a1eb3"], long: 1.3 } },
-  sesame: { bits: { n: 34, size: 0.0055, colours: ["#f6dfa8", "#ecc983"], long: 1.7 } },
+  sesame: { bits: { n: 34, size: 0.0072, colours: ["#f6dfa8", "#ecc983"], long: 1.7 } },
   oyster: {
     pour: "#5a2a10",
     bits: { n: 12, size: 0.01, colours: ["#5a2a10b3"], long: 1.4 },
@@ -782,19 +805,19 @@ const BASIC_LOOK: Readonly<Record<BasicId, BasicLook>> = {
     bits: { n: 12, size: 0.008, colours: ["#b5651d99"], long: 1.3 },
     tone: "214,146,84",
   },
-  thyme: { bits: { n: 22, size: 0.006, colours: ["#5c7a34", "#7c9950"], long: 1.9 } },
-  oregano: { bits: { n: 26, size: 0.005, colours: ["#6b7a34", "#8a9448"], long: 1.5 } },
+  thyme: { bits: { n: 24, size: 0.0076, colours: ["#5c7a34", "#7c9950"], long: 1.9 } },
+  oregano: { bits: { n: 30, size: 0.0072, colours: ["#6b7a34", "#8a9448"], long: 1.5 } },
   mustard: { pour: "#d9a520", spoon: "#e0ae2c" },
   mayo: { pour: "#fff3cf", spoon: "#fff3cf" },
-  paprika: { bits: { n: 26, size: 0.0045, colours: ["#b8321a", "#d4522a"] } },
-  cumin: { bits: { n: 20, size: 0.0055, colours: ["#6d4320", "#8f5d30"], long: 2 } },
+  paprika: { bits: { n: 34, size: 0.006, colours: ["#b8321a", "#d4522a"] } },
+  cumin: { bits: { n: 24, size: 0.0066, colours: ["#6d4320", "#8f5d30"], long: 2 } },
   parmesan: { bits: { n: 18, size: 0.013, colours: ["#fff0c0", "#f6dd98"], long: 1.9 } },
   feta: { bits: { n: 13, size: 0.019, colours: ["#fffdf6", "#f3ecdc"], long: 1.2 } },
   batter: { pour: "#fbe3ae", wide: true },
   beans: { bits: { n: 11, size: 0.02, colours: ["#f6e6c4", "#ecd6a6"], long: 1.7 } },
   mint: { bits: { n: 9, size: 0.021, colours: ["#4f9a4a", "#6db35c"], long: 1.8 } },
   yogurt: { pour: "#ffffff", spoon: "#fffefa" },
-  chilliflakes: { bits: { n: 20, size: 0.0065, colours: ["#c62a18", "#e2571f"], long: 1.5 } },
+  chilliflakes: { bits: { n: 24, size: 0.0082, colours: ["#c62a18", "#e2571f"], long: 1.5 } },
   tahini: { pour: "#d9b27a", spoon: "#e2bf8a" },
   miso: {
     pour: "#b9792f",
@@ -940,6 +963,9 @@ function drawLeaf(ctx: CanvasRenderingContext2D, x: number, y: number, size: num
   ctx.stroke();
   ctx.restore();
 }
+/** Salt and sugar are seen where they fell, and melt away in a hot pan. */
+const MELTS: ReadonlySet<BasicId> = new Set(["salt", "sugar"]);
+const MELT_MS = 3200;
 /** What has been sprinkled or spooned over the food lying round (cx, cy); `unit` is the width of the pan or plate. */
 function drawAdded(
   ctx: CanvasRenderingContext2D,
@@ -952,17 +978,37 @@ function drawAdded(
   list.forEach(({ id, at: from }, k) => {
     const look = BASIC_LOOK[id];
     // (they lie there once the hand is over the pan)
-    const seen = clamp((t - from - 260) / 380);
+    const strewn = pourMs(id) === SPOON_MS;
+    const seen = clamp((t - from - 260) / (strewn ? 1000 : 380));
     if (seen <= 0) return;
+    const gone = hot && MELTS.has(id) ? clamp((t - from - MELT_MS) / 1800) : 0;
+    if (gone >= 1) return;
     ctx.save();
-    ctx.globalAlpha *= seen;
+    ctx.globalAlpha *= (strewn ? 1 : seen) * (1 - gone);
     const { bits, spoon } = look;
     if (id === "butter") drawButter(ctx, at, unit, hot ? clamp((t - from - 900) / 2600) : 0.12);
     if (bits)
       for (let n = 0; n < bits.n * seen; n++) {
         const a = noise(n, 41, k) * Math.PI * 2;
         const r = Math.sqrt(noise(n, 42, k));
-        const size = Math.max(0.9, unit * bits.size * (0.75 + noise(n, 43, k) * 0.5));
+        const size = Math.max(
+          strewn ? 1.1 : 0.9,
+          unit * bits.size * (0.75 + noise(n, 43, k) * 0.5),
+        );
+        if (strewn && id !== "feta") {
+          ctx.fillStyle = "rgba(48,22,6,.42)";
+          ctx.beginPath();
+          ctx.ellipse(
+            at.cx + Math.cos(a) * r * at.rx + size * 0.2,
+            at.cy + Math.sin(a) * r * at.ry + size * 0.55,
+            size * (bits.long ?? 1) * 1.05,
+            size * 1.05,
+            (noise(n, 44, k) - 0.5) * 2.6,
+            0,
+            Math.PI * 2,
+          );
+          ctx.fill();
+        }
         ctx.fillStyle = bits.colours[n % bits.colours.length]!;
         if (id === "feta" || id === "mint") {
           const [u, v] = [at.cx + Math.cos(a) * r * at.rx, at.cy + Math.sin(a) * r * at.ry];
@@ -993,6 +1039,56 @@ function drawAdded(
 /** The middle of what is seen of the pool on a pan's bottom: the front rim hides the rest. */
 const poolMiddle = ({ floor, mouth }: Pick<WareBox, "floor" | "mouth">) =>
   (floor.cy - floor.ry + Math.min(floor.cy + floor.ry, mouth.cy + mouth.ry)) / 2;
+/** Grains on their way from the spoon (or the sprig) into the food. */
+function strew(
+  m: StoveMotion,
+  id: BasicId,
+  from: Point,
+  spread: number,
+  bed: WareBox["bed"],
+  unit: number,
+) {
+  const bits = BASIC_LOOK[id].bits;
+  const tints = bits?.colours ?? ["#fff"];
+  const size = clamp((bits?.size ?? 0.005) * unit * 0.9, 1.6, 7);
+  if (m.puffs.length > 260 || Math.random() > 0.8) return;
+  const a = Math.random() * Math.PI * 2;
+  const r = Math.sqrt(Math.random());
+  puff(
+    m,
+    "fleck",
+    from.x + (Math.random() - 0.5) * spread,
+    from.y,
+    size * (0.8 + Math.random() * 0.4),
+    tints[Math.floor(Math.random() * tints.length)],
+    { x: bed.cx + Math.cos(a) * r * bed.rx * 0.95, y: bed.cy + Math.sin(a) * r * bed.ry * 0.95 },
+  );
+}
+/** The spoon, held at (x, y) and tipped by `tip` degrees: full, or as much of it as is left. */
+function drawSpoon(
+  ctx: CanvasRenderingContext2D,
+  art: StoveArt,
+  id: BasicId,
+  x: number,
+  y: number,
+  size: number,
+  tip: number,
+  left: number,
+) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate((tip * Math.PI) / 180);
+  const box = {
+    x: -size * SPOON.grip[0],
+    y: -size * SPOON.ratio * SPOON.grip[1],
+    w: size,
+    h: size * SPOON.ratio,
+  };
+  put(ctx, art["spoon"], box);
+  ctx.globalAlpha *= left;
+  put(ctx, art[inHand(id)], box);
+  ctx.restore();
+}
 /** Oil, water, soy, stock, salt or spice going in: the bottle tips over the pan (or the plate). */
 function drawPours(
   ctx: CanvasRenderingContext2D,
@@ -1001,7 +1097,7 @@ function drawPours(
   layout: StoveLayout,
   recipe: CookRecipe,
 ) {
-  m.pours = m.pours.filter((p) => m.t - p.at < POUR_MS);
+  m.pours = m.pours.filter((p) => m.t - p.at < pourMs(p.id));
   for (const p of m.pours) {
     const dish = layout.plate;
     const over = { cx: dish.x + dish.w / 2, cy: dish.y + dish.h * 0.46 };
@@ -1024,15 +1120,40 @@ function drawPours(
             mouth: { ...over, rx: dish.w * 0.42, ry: dish.h * 0.4 },
           }
         : layout.wares[p.ware];
-    const im = art[`basic-${p.id}`];
+    const im = art[inHand(p.id)];
     if (!box || !im) continue;
-    const q = (m.t - p.at) / POUR_MS;
+    const q = (m.t - p.at) / pourMs(p.id);
     const inOut = q < 0.2 ? ease(q / 0.2) : q > 0.8 ? 1 - ease((q - 0.8) / 0.2) : 1;
     const look = BASIC_LOOK[p.id];
     const shaken = look.pour === undefined;
+    const tall = "foot" in box ? box.foot - box.art.y : box.art.h;
+    if (isSpooned(p.id)) {
+      // only the spoon comes: it goes to and fro over the food and is empty at the end
+      const size = spoonSize(box.art.w);
+      const work = clamp((q - 0.2) / 0.55);
+      const sway = shaken ? Math.sin(m.t / 150) * box.bed.rx * 0.3 : 0;
+      const at = {
+        x: box.bed.cx + box.bed.rx * 0.1 + sway,
+        y: box.bed.cy - tall * 0.5 - 16 - (1 - inOut) * 50,
+      };
+      const hand = { x: at.x - SPOON_BOWL.x * size, y: at.y - SPOON_BOWL.y * size };
+      ctx.save();
+      ctx.globalAlpha = inOut;
+      const jog = shaken && work > 0 && work < 1 ? Math.sin(m.t / 38) * 4 : 0;
+      drawSpoon(ctx, art, p.id, hand.x, hand.y, size, SPOON.tip * inOut + jog, 1 - work ** 1.5);
+      ctx.restore();
+      if (work <= 0 || work >= 1) continue;
+      const from = { x: at.x - size * 0.05, y: at.y + size * 0.1 };
+      if (shaken) strew(m, p.id, from, size * 0.24, box.bed, box.art.w);
+      else if (look.pour) {
+        const to = { x: from.x - 4, y: from.y + (box.bed.cy - from.y) * ease(clamp(work / 0.2)) };
+        drawStream(ctx, from, to, size * 0.075, look.pour, false, m.t);
+      }
+      continue;
+    }
     const w = Math.max(76, box.art.w * 0.24);
     const x = box.mouth.cx + box.mouth.rx * 0.5;
-    const y = box.bed.cy - box.art.h * 0.42 - (1 - inOut) * 60;
+    const y = box.bed.cy - tall * 0.42 - (1 - inOut) * 60;
     ctx.save();
     ctx.globalAlpha = inOut;
     ctx.translate(x, y);
@@ -1041,17 +1162,7 @@ function drawPours(
     ctx.restore();
     if (q < 0.22 || q > 0.8) continue;
     if (look.pour === undefined) {
-      const tints = look.bits?.colours ?? ["#fff"];
-      const size = clamp((look.bits?.size ?? 0.004) * box.art.w * 0.8, 1.8, 7);
-      if (Math.random() < 0.8)
-        puff(
-          m,
-          "fleck",
-          box.bed.cx + (Math.random() - 0.5) * box.bed.rx * 1.9,
-          box.bed.cy - box.art.h * 0.2,
-          size,
-          tints[Math.floor(Math.random() * tints.length)],
-        );
+      strew(m, p.id, { x, y: y + w * 0.2 }, w * 0.5, box.bed, box.art.w);
       continue;
     }
     const mx = x - w * 0.42;
@@ -1097,20 +1208,22 @@ function drawHeldPour(ctx: CanvasRenderingContext2D, m: StoveMotion, layout: Sto
             : poolMiddle(box)
         : dish.y + dish.h * 0.5;
   if (look.pour === undefined) {
-    const tints = look.bits?.colours ?? ["#fff"];
-    const size = clamp((look.bits?.size ?? 0.004) * (box?.art.w ?? dish.w) * 0.8, 1.8, 7);
-    if (Math.random() < 0.85)
-      puff(
-        m,
-        "fleck",
-        p.x - p.w * 0.4 + (Math.random() - 0.5) * p.w * 0.5,
-        p.y + p.w * 0.2,
-        size,
-        tints[Math.floor(Math.random() * tints.length)],
-      );
+    const bed = box?.bed ?? {
+      cx: dish.x + dish.w / 2,
+      cy: dish.y + dish.h * 0.46,
+      rx: dish.w * 0.26,
+      ry: dish.h * 0.2,
+    };
+    const from = p.spoon
+      ? { x: p.x - p.w * 0.05, y: p.y + p.w * 0.1 }
+      : { x: p.x - p.w * 0.2, y: p.y + p.w * 0.2 };
+    // (never from under the food: they fall)
+    if (from.y < bed.cy) strew(m, p.id, from, p.w * 0.24, bed, box?.art.w ?? dish.w);
     return;
   }
-  const from = { x: p.x - p.w * 0.42, y: p.y + p.w * 0.2 };
+  const from = p.spoon
+    ? { x: p.x - p.w * 0.05, y: p.y + p.w * 0.1 }
+    : { x: p.x - p.w * 0.42, y: p.y + p.w * 0.2 };
   const to = { x: from.x - p.w * 0.1, y: Math.max(from.y + 14, ground) };
   const wide = p.w * (look.wide ? 0.15 : 0.075);
   drawStream(ctx, from, to, wide, look.pour, CLEAR.has(p.id), m.t);
@@ -1221,7 +1334,9 @@ const oily = (added: readonly { id: BasicId; at: number }[], t: number) =>
 const boiled = (brown: number) => (brown <= 2 ? brown * 0.55 : 1.1 + (brown - 2) * 1.9);
 
 function drawPan({ ctx, art, state, m, calm, recipe }: StoveScene, ware: WareId, box: WareBox) {
-  const { art: b, ring, mouth } = box;
+  const { art: b, ring, mouth, foot, grip } = box;
+  /** How high it stands over its foot (a long handle reaches lower). */
+  const tall = foot - b.y;
   const wet = ware === "pot" ? recipe.liquid : undefined;
   // the liquid lifts the food from the bottom of the pot to its surface
   const level = wet && m.filled !== null ? ease(clamp((m.t - m.filled - 180) / 700)) : 0;
@@ -1238,9 +1353,10 @@ function drawPan({ ctx, art, state, m, calm, recipe }: StoveScene, ware: WareId,
     put(ctx, art["burner"], ring);
     // the flame comes out from under the pan, all round its foot
     const flame = art["flame"];
-    const foot = b.y + b.h;
-    const cx = b.x + b.w * (ware === "pan" ? 0.355 : 0.5);
+    const cx = mouth.cx;
     shadow(ctx, cx, foot, b.w * 0.34, ring.h * 0.3, 0.6);
+    if (ware !== "pot")
+      shadow(ctx, grip.x - b.w * 0.1, grip.y + b.w * 0.05, b.w * 0.17, b.w * 0.045, 0.4);
     if (flame) {
       // (it burns on its own burner, inside the grate)
       const w = ring.w * 0.86;
@@ -1256,18 +1372,33 @@ function drawPan({ ctx, art, state, m, calm, recipe }: StoveScene, ware: WareId,
   const stuck = (state.still[ware] ?? 0) >= STICK_MS;
   const shake = stuck && !calm ? Math.sin(m.t / 28) * 1.6 : 0;
   ctx.save();
-  // the pan jerks up and back under a toss
+  // a toss: the hand on the handle pushes the pan away, lifts its far side and pulls it back
+  const push = Math.sin(tp * Math.PI * 2);
   const held = m.hand?.ware === ware ? m.hand : null;
-  ctx.translate(shake + lift * b.w * 0.02 + (held?.x ?? 0), -lift * b.h * 0.07 + (held?.y ?? 0));
+  ctx.translate(shake + (held?.x ?? 0), -lift * tall * 0.06 + (held?.y ?? 0));
+  if (lift > 0 && ware !== "pot" && ware !== "oven") {
+    ctx.translate(grip.x - push * b.w * 0.022, grip.y);
+    ctx.rotate(lift * 0.075);
+    ctx.translate(-grip.x, -grip.y);
+  }
   put(ctx, art[ware], b);
   const warm = clamp((state.warm[ware] ?? 0) / HOT_MS);
-  // what lies in the pan stays inside it
+  // what lies in the pan stays inside it: always, for the oil and the sauce (developer 2026-12-31: under a toss the oil stuck out over the front rim)
   ctx.save();
   ctx.beginPath();
   if (ware === "oven")
     ctx.rect(mouth.cx - mouth.rx, mouth.cy - mouth.ry, mouth.rx * 2, mouth.ry * 2);
   else ctx.ellipse(mouth.cx, mouth.cy, mouth.rx, mouth.ry, 0, 0, Math.PI * 2);
-  if (tp >= 1) ctx.clip();
+  ctx.clip();
+  // (it runs to the far side and back)
+  const pool =
+    tp < 1
+      ? {
+          ...box.floor,
+          cx: box.floor.cx - push * box.floor.rx * 0.13,
+          cy: box.floor.cy - lift * box.floor.ry * 0.1,
+        }
+      : box.floor;
   const added = m.added.get(ware) ?? [];
   // (stirred: the sauce goes round with the spoon)
   const stir = ware === "pot" ? ((toss?.n ?? 0) + ease(tp) - (toss && !calm ? 1 : 0)) * 0.9 : 0;
@@ -1277,7 +1408,7 @@ function drawPan({ ctx, art, state, m, calm, recipe }: StoveScene, ware: WareId,
     wet !== "cream" ? 1 : creamAt === undefined ? 0 : clamp((m.t - creamAt - 300) / 1500);
   const film = level < 1 ? filmOf(added, m.t) : null;
   if (film && ware !== "oven")
-    drawFilm(ctx, box.floor, film, m.t, warm, calm, {
+    drawFilm(ctx, pool, film, m.t, warm, calm, {
       // (what has run out over the pan already)
       ...(oily(added, m.t) ? { cold: art["film-oil"], hot: art["film-oil-hot"] } : {}),
       ...(added.some((a) => a.id === "butter" && filmOf([a], m.t))
@@ -1378,8 +1509,8 @@ function drawPan({ ctx, art, state, m, calm, recipe }: StoveScene, ware: WareId,
       if (tp < 1) {
         const own = clamp(tp * 1.15 - noise(i.id, spot.n) * 0.15);
         // a pot is stirred round, never thrown
-        const high = ware === "pot" ? 0.05 : 0.42 + noise(i.id, spot.n, 9) * 0.5;
-        y -= Math.sin(own * Math.PI) * b.h * high;
+        const high = ware === "pot" ? 0.05 : 0.34 + noise(i.id, spot.n, 9) * 0.36;
+        y -= Math.sin(own * Math.PI) * tall * high;
         turn += own * Math.PI * 2 * (noise(i.id, spot.n, 8) > 0.5 ? 1 : -1);
       }
       if (born && !calm) {
@@ -1406,10 +1537,18 @@ function drawPan({ ctx, art, state, m, calm, recipe }: StoveScene, ware: WareId,
     const born = m.born.get(h.id);
     return h.on === ware && !!born && m.t - born.at < FLY_MS + 260;
   });
-  if (flying && tp >= 1) {
+  if (flying) {
     // food still in the air is outside the pan: draw it over everything
     ctx.restore();
     ctx.save();
+  } else if (tp < 1) {
+    // tossed food is seen over the pan, and never through its front
+    ctx.restore();
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(b.x - b.w, mouth.cy - b.w * 2, b.w * 3, b.w * 2);
+    ctx.ellipse(mouth.cx, mouth.cy, mouth.rx, mouth.ry, 0, 0, Math.PI * 2);
+    ctx.clip();
   }
   bits.sort((x, y) => x.y - y.y).forEach((x) => x.draw());
   if (wet && level > 0) {
@@ -1448,7 +1587,7 @@ function drawPan({ ctx, art, state, m, calm, recipe }: StoveScene, ware: WareId,
   if (ware !== "oven" || state.hot.some((h) => h.on === ware))
     drawAdded(
       ctx,
-      added.filter((a) => !isPoured(a.id) && a.id !== "salt" && a.id !== "sugar"),
+      added.filter((a) => !isPoured(a.id)),
       m.t,
       { cx: bed.cx, cy: bed.cy, rx: bed.rx * 0.95, ry: bed.ry * 0.95 },
       b.w * 0.8,
@@ -1585,89 +1724,50 @@ function drawSlice(
 }
 
 const spots = new WeakMap<CookRecipe, readonly Spot[]>();
-/** How each piece of this dish lies on the plate, before and after it is tossed or arranged (plateSpots.ts); null for toast (it is laid slice by slice), and for a plate that goes to the board first. */
+/** How each piece of this dish lies on the plate (plateSpots.ts); null for toast (it is laid slice by slice), and for a plate that goes to the board first. */
 const spotsOf = (recipe: CookRecipe): readonly Spot[] | null => {
   const move = recipe.finish?.[0];
-  if (!move || move === "garnish" || recipe.steps.some((s) => s.kind === "fresh" && s.base))
-    return null;
+  if (!move || recipe.steps.some((s) => s.kind === "fresh" && s.base)) return null;
   const known = spots.get(recipe);
   if (known) return known;
   const made = plateSpots(recipe, move, (look) => sheetOf(look).size, DISH.ry / DISH.rx);
   spots.set(recipe, made);
   return made;
 };
-/** Every piece on the plate: as it fell there, on its way while the spoon goes round or the tongs lay it out, and where it stays. */
+/** How far a piece is on its way to its place, 0-1; `late` (0-1): when it leaves the tray, against the others of its tray. */
+const falling = (m: StoveMotion, k: number, late: number, calm: boolean): number => {
+  const move = m.plated.get(k);
+  return move && !calm ? clamp((m.t - move.at - late * SPILL_MS) / FLY_MS) : 1;
+};
+/** A piece that has just landed gives a little. */
+const settle = (f: number): number => Math.max(0, Math.sin(clamp((f - 0.72) / 0.28) * Math.PI));
+/** Every piece on the plate, as it fell there. */
 function drawSpots({ ctx, art, state, m, layout, recipe, calm }: StoveScene, all: readonly Spot[]) {
   const b = layout.plate;
   const cx = b.x + b.w * 0.5;
   const cy = b.y + b.h * 0.48;
   const soft = stewed(recipe);
-  const move = recipe.finish![0]!;
-  const began = m.finish[0]?.at;
-  const q = began === undefined ? 0 : calm ? 1 : clamp((m.t - began) / TOSS_PLATE_MS);
-  const round = move === "toss" || move === "stir";
   // the plate's entries of each step: a step of two portions fills its pieces in two goes
   const entries = new Map<number, number[]>();
   state.plate.forEach((p, k) => entries.set(p.step, [...(entries.get(p.step) ?? []), k]));
-  if (move === "skewer" && q > 0) {
-    const sticks = 1 + Math.max(...all.filter((s) => s.z < 500).map((s) => Math.floor(s.z / 10)));
-    ctx.save();
-    ctx.globalAlpha *= clamp(q * 4);
-    ctx.lineCap = "round";
-    for (let s = 0; s < sticks; s++) {
-      const v = (s - (sticks - 1) / 2) * (sticks === 3 ? 0.21 : 0.26);
-      const end = (u: number) =>
-        [cx + b.w * (u * 0.46 + v * 0.08), cy + b.h * (v - u * 0.16)] as const;
-      for (const [colour, w] of [
-        ["#8a5a2b", 0.017],
-        ["#d9a868", 0.01],
-      ] as const) {
-        ctx.strokeStyle = colour;
-        ctx.lineWidth = b.w * w;
-        ctx.beginPath();
-        ctx.moveTo(...end(-0.72));
-        ctx.lineTo(...end(0.72));
-        ctx.stroke();
-      }
-    }
-    ctx.restore();
-  }
-  // (until it is tossed, what fell last lies on top)
-  const fell = (s: Spot) => entries.get(s.step)?.[s.portion] ?? 0;
-  const drawn = [...all].sort((x, y) => (q > 0.45 ? x.z - y.z : fell(x) - fell(y)));
-  drawn.forEach((s) => {
-    const k = entries.get(s.step)?.[s.portion];
-    if (k === undefined) return;
+  // (what fell last lies on top; of one tray, what is in front)
+  const fell = (s: Spot) => entries.get(s.step)?.[s.portion] ?? -1;
+  for (const s of [...all].sort((x, y) => fell(x) - fell(y) || x.y - y.y)) {
+    const k = fell(s);
+    if (k < 0) continue;
     const p = state.plate[k]!;
-    const fly = m.plated.get(k);
-    const f = fly && !calm ? clamp((m.t - fly.at) / FLY_MS) : 1;
-    // one after the other under the tongs, all at once round the spoon
-    const own = round ? q : clamp(q * 1.7 - 0.7 * (s.z >= 200 ? 1 : (s.n % 7) / 7));
-    const e = ease(own);
-    let [x0, y0] = [s.x0, s.y0];
-    if (p.fresh && fly?.by) {
-      // the few pieces of one go lie a little towards the place they were let fall, inside the rim
-      const [u, v] = [(fly.from.x - cx) / b.w, (fly.from.y - cy) / b.h];
-      const far = Math.max(1, Math.hypot(u, v) / 0.3);
-      x0 = x0 * 0.92 + (u / far) * 0.1;
-      y0 = y0 * 0.92 + (v / far) * 0.1;
-    }
-    let x = x0 + (s.x - x0) * e;
-    let y = y0 + (s.y - y0) * e;
-    if (round) {
-      const a = e * Math.PI * 2;
-      const [c, d] = [Math.cos(a), Math.sin(a)];
-      [x, y] = [x * c - y * d, x * d + y * c];
-      y -= Math.abs(Math.sin(own * Math.PI * 3 + s.n * 1.7)) * Math.sin(own * Math.PI) * 0.09;
-    } else y -= Math.sin(own * Math.PI) * 0.14;
-    let px = cx + b.w * x;
-    let py = cy + b.h * y;
-    if (f < 1 && fly) {
-      px = fly.from.x + (px - fly.from.x) * ease(f);
-      py = fly.from.y + (py - fly.from.y) * ease(f) - Math.sin(f * Math.PI) * 46;
+    const from = m.plated.get(k)?.from;
+    const f = falling(m, k, s.late, calm);
+    let px = cx + b.w * s.x;
+    let py = cy + b.h * s.y;
+    if (f < 1 && from) {
+      // (out of the tray they start a little apart, and fall)
+      const e = 1 - (1 - f) ** 2;
+      const spread = b.w * 0.16;
+      px = from.x + s.x * spread + (px - from.x - s.x * spread) * e;
+      py = from.y + (py - from.y) * e * e - Math.sin(f * Math.PI) * 30;
     }
     const heat = p.quality >= 1 ? 2 : p.quality > 0.5 ? 2.2 : 2.45;
-    const turn = s.turn0 + (s.turn - s.turn0) * e + (round ? Math.sin(own * Math.PI) * 0.9 : 0);
     drawPiece(
       ctx,
       art,
@@ -1676,164 +1776,33 @@ function drawSpots({ ctx, art, state, m, layout, recipe, calm }: StoveScene, all
       p.fresh ? 0 : soft ? boiled(heat) : heat,
       px,
       py,
-      // (a little smaller while they lie loose, so that they lie side by side)
-      b.w * s.size * (0.76 + 0.24 * e),
-      turn,
+      b.w * s.size * (1 + 0.07 * settle(f)),
+      s.turn + (1 - f) * (s.n % 2 ? 1.3 : -1.3),
+      1 - 0.1 * settle(f),
     );
-  });
-}
-/** How far the spoon or the tongs are, 0-1 (1 when nothing is to be tossed or arranged and the garnish is on its way). */
-const worked = ({ m, recipe, calm }: StoveScene): number => {
-  if (recipe.finish?.[0] === "garnish") return m.finish.length ? 1 : 0;
-  const at = m.finish[0]?.at;
-  return at === undefined ? 0 : calm ? 1 : clamp((m.t - at) / TOSS_PLATE_MS);
-};
-/** Where the spoon is on its way round, and how far across the plate the tongs are. */
-const SPOON_FROM = 2.4;
-const TONGS = { from: -0.36, way: 0.72 } as const;
-/** The spoon or the tongs over the plate. */
-function drawTool({ ctx, art, m, layout, calm }: StoveScene) {
-  const work = m.finish[0];
-  // (in the player's own hand it is drawn over the canvas)
-  if (calm || !work || work.move === "garnish" || m.work !== null) return;
-  const b = layout.plate;
-  const cx = b.x + b.w * 0.5;
-  const cy = b.y + b.h * 0.48;
-  const q = (m.t - work.at) / TOSS_PLATE_MS;
-  const tool = finishTool(work.move);
-  const im = art[tool];
-  if (!im || q <= 0 || q >= 1) return;
-  const spoon = tool === "tool-spoon";
-  const h = b.w * 0.72;
-  const w = (h * im.width) / im.height;
-  // (its tip goes round with the food, or from place to place)
-  const a = ease(q) * Math.PI * 2 + SPOON_FROM;
-  const x = spoon ? cx + Math.cos(a) * b.w * 0.17 : cx + b.w * (TONGS.from + q * TONGS.way);
-  const y = spoon
-    ? cy + Math.sin(a) * b.h * 0.15
-    : cy - Math.abs(Math.sin(q * Math.PI * 4)) * b.h * 0.2 + b.h * 0.05;
-  ctx.save();
-  ctx.globalAlpha *= clamp(Math.min(q, 1 - q) * 8);
-  ctx.shadowColor = "rgba(40,18,4,.45)";
-  ctx.shadowBlur = 8;
-  ctx.shadowOffsetY = 6;
-  ctx.drawImage(im, x - w * (spoon ? 0.24 : 0.1), y - h * (spoon ? 0.82 : 0.95), w, h);
-  ctx.restore();
-}
-
-let sheet: CanvasRenderingContext2D | null = null;
-/** A spare sheet as big as a painted dish. */
-const spare = (): CanvasRenderingContext2D | null => {
-  if (!sheet) {
-    const c = document.createElement("canvas");
-    c.width = DISH.w;
-    c.height = DISH.h;
-    sheet = c.getContext("2d");
   }
-  return sheet;
-};
+}
+/** How far the plate has turned into the finished dish, 0-1. */
+const worked = ({ m, calm }: StoveScene): number =>
+  m.finish === null ? 0 : calm ? 1 : clamp((m.t - m.finish) / FINISH_MS);
 /**
- * THE DISH THE PLAYER MAKES IS THE DISH THAT IS SERVED (developer 2026-12-29: "it goes to this without even garnishing", "needs to match the final dish image"). Where the
- * spoon has been round, or the tongs have passed, the plate is the dish's own painting, still without its garnish; then the garnish falls on it, and nothing else changes.
+ * STRAIGHT INTO THE FINISHED DISH (RULE CHANGE, developer 2026-12-31: "make it directly convert to final dish"): one soft change with a little bounce, from the plate the
+ * player filled to the very painting the guest is served, its garnish on it. No spoon goes round and no garnish falls by itself any more.
  */
 function drawMade(scene: StoveScene): void {
-  const { ctx, art, m, layout, recipe, calm } = scene;
+  const { ctx, art, layout } = scene;
   const dish = art["dish"];
   const done = worked(scene);
   if (!dish || done <= 0) return;
   const b = layout.plate;
-  const bare = art["bare"];
   const k = b.w / (DISH.rx * 2);
-  const [x, y] = [b.x + b.w / 2 - DISH.cx * k, b.y + b.h / 2 - DISH.cy * k];
-  const lay = (im: CanvasImageSource, row = 0, up = 0) =>
-    ctx.drawImage(im, 0, row * DISH.h, DISH.w, DISH.h, x, y - up, DISH.w * k, DISH.h * k);
-  const garnish = m.finish.find((f) => f.move === "garnish");
-  const fall = !garnish ? 0 : calm ? 1 : clamp((m.t - garnish.at) / GARNISH_MS);
-  if (done >= 1) {
-    lay(dish);
-    if (!bare || fall >= 1) return;
-    const bits = sprinkled(garnishOf(recipe.id)!);
-    // (chopped herbs settle on the food, a sprig drops in one piece)
-    ctx.save();
-    ctx.globalAlpha *= 1 - clamp(bits ? (fall - 0.55) / 0.45 : (fall - 0.8) / 0.2);
-    lay(bare);
-    ctx.restore();
-    if (fall <= 0) return;
-    if (bits) {
-      drawSprinkle(scene, fall);
-      return;
-    }
-    ctx.save();
-    ctx.globalAlpha *= clamp(fall * 5);
-    lay(bare, 1, (1 - fall * fall) * b.h * 0.7);
-    ctx.restore();
-    return;
-  }
-  const s = spare();
-  if (!s) return;
-  s.save();
-  s.clearRect(0, 0, DISH.w, DISH.h);
-  if (finishTool(recipe.finish![0]!) === "tool-spoon") {
-    // behind the spoon, all the way round
-    const way = ease(done) * (Math.PI * 2 + 0.5);
-    const parts = 60;
-    for (let n = 0; n < parts; n++) {
-      const from = (n / parts) * Math.PI * 2;
-      const seen = clamp((way - from) / 0.5);
-      if (seen <= 0) break;
-      s.globalAlpha = seen;
-      s.beginPath();
-      s.moveTo(DISH.cx, DISH.cy);
-      s.arc(
-        DISH.cx,
-        DISH.cy,
-        DISH.w,
-        from + SPOON_FROM,
-        from + SPOON_FROM + (Math.PI * 2) / parts + 0.004,
-      );
-      s.fill();
-    }
-  } else {
-    const edge = DISH.cx + DISH.rx * 2 * (TONGS.from + done * (TONGS.way + 0.3) - 0.06);
-    const g = s.createLinearGradient(edge - 46, 0, edge, 0);
-    g.addColorStop(0, "#000");
-    g.addColorStop(1, "transparent");
-    s.fillStyle = g;
-    s.fillRect(0, 0, DISH.w, DISH.h);
-  }
-  s.globalAlpha = 1;
-  s.globalCompositeOperation = "source-in";
-  s.drawImage(dish, 0, 0, DISH.w, DISH.h);
-  if (bare) {
-    s.globalCompositeOperation = "source-atop";
-    s.drawImage(bare, 0, 0, DISH.w, DISH.h, 0, 0, DISH.w, DISH.h);
-  }
-  s.restore();
-  lay(s.canvas);
-}
-/** Chopped herbs on their way down. */
-function drawSprinkle({ ctx, art, layout, recipe }: StoveScene, q: number) {
-  const g = garnishOf(recipe.id)!;
-  const im = art[garnishPicture(g)];
-  if (!im) return;
-  const b = layout.plate;
-  const heap = g === "chives";
-  const count = heap ? 7 : 16;
-  const w = b.w * (heap ? 0.085 : 0.055);
-  const h = (w * im.height) / im.width;
-  for (let n = 0; n < count; n++) {
-    const own = clamp(q * 1.35 - 0.35 * noise(n, 71));
-    const r = Math.sqrt((n + 0.5) / count);
-    ctx.save();
-    ctx.globalAlpha *= clamp(own * 5) * (1 - clamp((q - 0.7) / 0.3));
-    ctx.translate(
-      b.x + b.w * (0.5 + Math.cos(n * 2.4) * r * 0.28),
-      b.y + b.h * (0.44 + Math.sin(n * 2.4) * r * 0.25) - (1 - own * own) * b.h * 0.7,
-    );
-    ctx.rotate(noise(n, 72) * 6);
-    ctx.drawImage(im, -w / 2, -h / 2, w, h);
-    ctx.restore();
-  }
+  const grow = 1 + 0.07 * Math.sin(done * Math.PI);
+  ctx.save();
+  ctx.globalAlpha *= clamp(done / 0.6);
+  ctx.translate(b.x + b.w / 2, b.y + b.h / 2);
+  ctx.scale(grow, grow);
+  ctx.drawImage(dish, 0, 0, DISH.w, DISH.h, -DISH.cx * k, -DISH.cy * k, DISH.w * k, DISH.h * k);
+  ctx.restore();
 }
 
 export function drawPlate(scene: StoveScene) {
@@ -1893,7 +1862,6 @@ export function drawPlate(scene: StoveScene) {
       false,
     );
     drawMade(scene);
-    drawTool(scene);
     return;
   }
   const meats = recipe.steps.reduce(
@@ -1906,12 +1874,14 @@ export function drawPlate(scene: StoveScene) {
     const look = lookAt(recipe, p.step, p.food);
     const s = sheetOf(look);
     const move = m.plated.get(k);
-    const q = move && !calm ? clamp((m.t - move.at) / FLY_MS) : 1;
     const from = move?.from ?? { x: cx, y: cy };
-    const place = (x: number, y: number) => ({
-      x: from.x + (x - from.x) * ease(q),
-      y: from.y + (y - from.y) * ease(q) - Math.sin(q * Math.PI) * 46,
-    });
+    const place = (x: number, y: number, late = 0) => {
+      const q = falling(m, k, late, calm);
+      return {
+        x: from.x + (x - from.x) * ease(q),
+        y: from.y + (y - from.y) * ease(q) - Math.sin(q * Math.PI) * 46,
+      };
+    };
     const heat = p.quality >= 1 ? 2 : p.quality > 0.5 ? 2.2 : 2.45;
     const brown = p.fresh ? 0 : soft ? boiled(heat) : heat;
     if (COOK_FOODS[p.food].turns) {
@@ -1955,6 +1925,7 @@ export function drawPlate(scene: StoveScene) {
         const at = place(
           cx + b.w * (u + (noise(k, n, 21) - 0.5) * sliceW * 0.62),
           cy + b.h * (v - 0.03 + (noise(k, n, 22) - 0.5) * sliceW * 0.46),
+          noise(k, n, 24),
         );
         const w = b.w * Math.min(0.15, s.size * (little ? 0.7 : 0.95));
         const sway = Math.sin(rub * Math.PI * 6) * b.w * sliceW * 0.16;
@@ -1992,7 +1963,11 @@ export function drawPlate(scene: StoveScene) {
       if (n % goes !== again % goes) continue;
       const r = Math.sqrt(noise(k, n, 21 + again));
       const a = noise(k, n, 22 + again) * Math.PI * 2;
-      const at = place(ox + Math.cos(a) * r * b.w * wide, oy + Math.sin(a) * r * b.h * wide * 0.85);
+      const at = place(
+        ox + Math.cos(a) * r * b.w * wide,
+        oy + Math.sin(a) * r * b.h * wide * 0.85,
+        noise(k, n, 24),
+      );
       const turn = (noise(k, n, 23) - 0.5) * (p.fresh ? 0.8 : 1.6);
       drawPiece(ctx, art, look, n, brown, at.x, at.y, size, turn);
     }
@@ -2006,7 +1981,6 @@ export function drawPlate(scene: StoveScene) {
     false,
   );
   drawMade(scene);
-  drawTool(scene);
 }
 
 /** The painted kitchen: everything that stands still, drawn once for a layout. Its bands (wall, hob, the hob's front, worktop, cabinets) each fill their place between the lines. */
