@@ -36,7 +36,7 @@ const DISHES: Readonly<Record<string, Line>> = {
   "mushroom-bruschetta": ["Bruschetta ai funghi", "pan: oil | salt thyme | butter"],
   "zucchini-garden-plate": ["Zucchini trifolate", "pan: oil | salt oregano; plate: parmesan"],
   "caprese-plate": ["Insalata caprese", "plate: oil salt pepper"],
-  "onion-rings-basket": ["Battered onion rings", "pot: batter oil | salt paprika"],
+  "onion-rings-basket": ["Battered onion rings", "fryer: batter; plate: salt paprika"],
   "garden-minestrone-base": ["Minestrone", "pot: oil | salt | stock beans"],
   "bruschetta-for-the-house": ["Bruschetta caprese", "plate: oil salt"],
   "mozzarella-tomato-skewers": ["Caprese skewers", "plate: oil salt oregano"],
@@ -100,7 +100,7 @@ const DISHES: Readonly<Record<string, Line>> = {
   "pumpkin-coconut-curry": ["Pumpkin coconut curry", "pot: oil | spice salt | coconutmilk"],
   "pumpkin-garlic-curry": ["Khatta meetha kaddu", "pot: oil | cumin spice sugar | stock"],
   "mango-garlic-chutney": ["Mango chutney", "pot: oil | spice sugar | vinegar"],
-  "indian-onion-rings-plate": ["Onion bhaji", "pot: batter oil | spice salt"],
+  "indian-onion-rings-plate": ["Onion bhaji", "fryer: batter; plate: salt spice"],
   "indian-steak-curry": ["Beef bhuna", "pot: oil | spice salt | stock"],
   "indian-chicken-rings": ["Chicken do pyaza", "pot: oil | spice | stock yogurt"],
   "eggplant-masala-prep": ["Baingan masala", "pot: oil | spice salt | stock"],
@@ -354,7 +354,10 @@ const DISHES: Readonly<Record<string, Line>> = {
     "pan: oil | salt pepper | butter honey",
   ],
   "finale-apple-cheddar": ["Ploughman's cheese and apple", "plate: honey mustard"],
-  "finale-onion-rings-smash": ["Onion rings with fried garlic", "pot: batter oil | salt pepper"],
+  "finale-onion-rings-smash": [
+    "Onion rings with fried garlic",
+    "fryer: batter; plate: salt pepper",
+  ],
   "finale-chicken-branch-grand": [
     "Roast-style grilled chicken",
     "grill: | salt paprika thyme |; plate: butter",
@@ -373,9 +376,39 @@ const DISHES: Readonly<Record<string, Line>> = {
     "grill: | salt pepper |; plate: oil parmesan",
   ],
   "ribeye-herb-butter": ["Entrecôte maître d'hôtel", "pan: oil; grill: | salt pepper |"],
+  // ───── the real dishes of 2027-01-01 that are made at the stove, in the fryer or on the cold board (the others: stationDishes.ts)
+  "greek-salad": ["Horiatiki", "plate: oil vinegar oregano olives feta"],
+  "kachumber-salad": ["Kachumber", "plate: lemonjuice cumin salt mint"],
+  "insalata-tricolore": ["Insalata tricolore", "plate: oil salt pepper"],
+  "salmon-florentine": [
+    "Saumon à la florentine",
+    "pan: butter | salt pepper | cream; plate: lemonjuice",
+  ],
+  "steak-frites": ["Steak frites", "grill: | salt pepper |; fryer: ; plate: butter"],
+  "fried-zucchini-sticks": ["Zucchine fritte", "fryer: batter; plate: salt pepper"],
+  "salmon-fish-chips": ["Fish and chips", "fryer: batter; plate: salt mayo"],
+  "onion-bhaji": ["Kanda bhaji", "fryer: batter; plate: salt spice yogurt mint"],
+  "zucchini-tzatziki": [
+    "Kolokithakia tiganita with tzatziki",
+    "fryer: batter; plate: salt yogurt mint",
+  ],
+  churros: ["Churros con chocolate", "plate: sugar chocolate"],
+  "sweet-potato-fries": ["Sweet potato fries", "plate: salt paprika mayo"],
+  "apple-bunuelos": ["Buñuelos de manzana", "fryer: batter; plate: sugar honey"],
+  "vegetable-tempura": ["Yasai tempura", "fryer: batter; plate: salt soy"],
+  "carne-asada-tacos": ["Tacos de carne asada", "grill: | salt cumin |"],
+  "chicken-tacos": ["Tacos de pollo con salsa de piña", "grill: | salt paprika |"],
+  "chicken-burrito-bowl": ["Burrito bowl", "grill: | salt cumin |; plate: rice beans"],
+  // (the six long pots of the second plan)
+  "pot-au-feu": ["Pot-au-feu", "pot: oil | salt thyme | stock; plate: mustard"],
+  "chili-con-carne": ["Chili con carne", "pot: oil | cumin | beans"],
+  "tom-kha-gai": ["Tom kha gai", "pot: stock | fishsauce | coconutmilk"],
+  massaman: ["Kaeng massaman", "pot: oil | spice fishsauce | coconutmilk peanut"],
+  "thai-green-curry": ["Kaeng khiao wan gai", "pot: oil | greencurry | coconutmilk"],
+  "japanese-beef-curry": ["Kare raisu", "pot: oil | | stock curryblock; plate: rice"],
 };
 
-const WARES: ReadonlySet<string> = new Set(["grill", "pan", "wok", "pot", "oven"]);
+const WARES: ReadonlySet<string> = new Set(["grill", "pan", "wok", "pot", "oven", "fryer"]);
 const words = (s: string | undefined) => (s ?? "").trim().split(/\s+/).filter(Boolean) as BasicId[];
 
 /** Every dish with a line of its own (camp-…). */

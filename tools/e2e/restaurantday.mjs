@@ -263,7 +263,7 @@ await doClosingChores(page);
 await clickButton(page, /^Close for the night/);
 await sleep(800);
 const afterClose = await readSave(page);
-await prepare("French Onion Base");
+await prepare("French Onion Soup");
 const day12 = await sheetText();
 check(
   "4c Close → Day 11; Level 21 opens it with the opening card — Breakfast, Lunch, Dinner (3 services from L21)",

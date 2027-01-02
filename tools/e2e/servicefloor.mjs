@@ -49,7 +49,7 @@ const FOOD = stocked([
   "cucumber",
   "carrot",
 ]);
-// Repaired 2026-12-05: the seed was the old numbering's Level 12 ("Bruschetta for the House", an order list that no longer exists in the 91-level campaign). It is now the
+// Repaired 2026-12-05: the seed was the old numbering's Level 12 ("Caprese Bruschetta", an order list that no longer exists in the 91-level campaign). It is now the
 // first service the Kitchen's own Open for service button starts after its required first plays (Level 4, as servicefloorstages.mjs).
 const saveAt12 = (reducedMotion = false) => {
   const s = seedSave({

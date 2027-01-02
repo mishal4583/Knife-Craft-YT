@@ -1,6 +1,4 @@
 import { useEffect, useRef, useState } from "react";
-import { fitCard } from "../common/useFitScale";
-import { ToonDlgButton, ToonPause } from "../toon/ToonDialog";
 import { PrepRushBridge, type PrepRushEvent } from "@/game/PrepRushBridge";
 import { PauseManager } from "@/game/PauseManager";
 import { AudioManager } from "@/game/AudioManager";
@@ -14,6 +12,7 @@ import {
 import { IconButton } from "../common/Buttons";
 import { KButton, Panel } from "../common/primitives";
 import type { ScreenId } from "../data";
+import { PauseButton, PauseCard } from "@/components/kc/toon/PauseCard";
 
 type Phase = "intro" | "playing" | "results";
 
@@ -173,23 +172,17 @@ export function PrepRush({ go }: { go: (s: ScreenId) => void }) {
         </div>
       ) : null}
 
-      {phase === "playing" && paused ? (
-        <div className="absolute inset-0 z-40 grid place-items-center bg-walnut-dark/40 backdrop-blur-[3px]">
-          <div data-testid="rush-paused" className="w-[74%] max-w-[320px]">
-            <ToonPause fitRef={fitCard}>
-              <ToonDlgButton look="green" onClick={() => PauseManager.resume()}>
-                Resume
-              </ToonDlgButton>
-              <ToonDlgButton look="cream" onClick={startRun}>
-                Restart Rush
-              </ToonDlgButton>
-              <ToonDlgButton look="cream" onClick={exit}>
-                Back to Orders
-              </ToonDlgButton>
-            </ToonPause>
-          </div>
-        </div>
-      ) : null}
+      <PauseCard open={phase === "playing" && paused} testId="rush-paused">
+        <PauseButton icon="resume" onClick={() => PauseManager.resume()}>
+          Resume
+        </PauseButton>
+        <PauseButton icon="restart" onClick={startRun}>
+          Restart Rush
+        </PauseButton>
+        <PauseButton icon="home" onClick={exit}>
+          Back to Orders
+        </PauseButton>
+      </PauseCard>
 
       {phase === "results" && result ? (
         <div className="absolute inset-0 z-30 grid place-items-center bg-walnut-dark/35 px-4 backdrop-blur-[2px]">

@@ -473,8 +473,9 @@ console.log(
   // RULE CHANGE (developer 2026-11-25, the coconut and mango audit: three coconut dishes and three mango dishes now PEEL first): recipe revenue $51,345.00 -> $51,740.00, quality bonuses $1,040.00 -> $1,048.00, net $284,965.00 -> $285,368.00; COGS ($11,373.00) and completion pay ($243,953.00) are unchanged (a Peel step is paid, it adds no ingredient).
   // RULE CHANGE (developer 2026-12-10: one own plate at Levels 4-10, and the optional guests from Level 11): revenue 51,740 -> 50,625, COGS 11,373 -> 11,223, quality bonus 1,048 -> 1,027, net 285,368 -> 284,382; the level completion pay 243,953 is unchanged.
   assert(
-    localTotals.grossRecipeRevenue === dollars(50625),
-    `T-P: recipe revenue unchanged at $50,625.00 with Local Market (got ${localTotals.grossRecipeRevenue})`,
+    // RULE CHANGE (developer 2027-01-01, ninety-three real dishes in place of the weak no-cook ones, no dish twice): revenue 50,625 -> 55,670, COGS 11,223 -> 12,288, quality bonus 1,027 -> 1,123, net 284,382 -> 288,458; the level completion pay is unchanged.
+    localTotals.grossRecipeRevenue === dollars(55670),
+    `T-P: recipe revenue unchanged at $55,670.00 with Local Market (got ${localTotals.grossRecipeRevenue})`,
   );
   assert(
     localTotals.completionRewards === dollars(243953),
@@ -482,12 +483,12 @@ console.log(
   );
   // RULE CHANGE (developer 2026-11-25, technique-realism audit: Sliced & Diced Steak, Onion Two Ways, Potato Two Ways and Bruschetta Trio now cut a FRESH second piece): the baseline revenue is $51,345.00 (was $51,275.00) and the net $284,965.00 (was $284,951.00 before this audit): the fresh onion of Onion Two Ways has its own Peel step, one more step, one more step's pay; COGS $11,373.00 (was $11,317.00); completion pay and quality bonuses are unchanged.
   assert(
-    localTotals.cogs === dollars(11223),
-    `T: baseline COGS unchanged at $11,223.00 with Local Market (got ${localTotals.cogs})`,
+    localTotals.cogs === dollars(12288),
+    `T: baseline COGS unchanged at $12,288.00 with Local Market (got ${localTotals.cogs})`,
   );
   assert(
-    localTotals.qualityBonus === dollars(1027),
-    `T: quality bonus unchanged at $1,027.00 with Local Market (got ${localTotals.qualityBonus})`,
+    localTotals.qualityBonus === dollars(1123),
+    `T: quality bonus unchanged at $1,123.00 with Local Market (got ${localTotals.qualityBonus})`,
   );
 
   for (const supplier of SUPPLIER_CATALOG) {

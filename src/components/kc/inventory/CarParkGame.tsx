@@ -32,13 +32,12 @@ import { useLandscape } from "@/components/kc/game/layoutMode";
 import { landscapeGameArt } from "@/game/landscapeArt";
 import { GameGuide } from "../howto/GameGuide";
 import { HelpDisc } from "../howto/HelpDisc";
-import { fitCard } from "../common/useFitScale";
-import { ToonDlgButton, ToonPause } from "../toon/ToonDialog";
 import { KButton } from "../common/primitives";
 import { ResultCard } from "../common/ResultCard";
 import { resultHero } from "../common/resultHeroes";
 import { toonArt } from "../toon/Toon";
 import "./CarPark.css";
+import { PauseButton, PauseCard } from "@/components/kc/toon/PauseCard";
 
 type Phase = "playing" | "paused" | "failed" | "cleared" | "won";
 const art = (name: string) => `${import.meta.env.BASE_URL}business/carpark/${name}.webp`;
@@ -642,21 +641,17 @@ export function CarParkGame({
           onDone={closeHowto}
         />
       ) : null}
-      {phase === "paused" ? (
-        <Veil>
-          <ToonPause fitRef={fitCard}>
-            <ToonDlgButton look="green" onClick={() => setPhase("playing")}>
-              Resume
-            </ToonDlgButton>
-            <ToonDlgButton look="cream" onClick={retry}>
-              Restart this lot
-            </ToonDlgButton>
-            <ToonDlgButton look="cream" onClick={onExit}>
-              Leave
-            </ToonDlgButton>
-          </ToonPause>
-        </Veil>
-      ) : null}
+      <PauseCard open={phase === "paused"} testId="carpark-paused" line="the cars will wait">
+        <PauseButton icon="resume" onClick={() => setPhase("playing")}>
+          Resume
+        </PauseButton>
+        <PauseButton icon="restart" onClick={retry}>
+          Restart this lot
+        </PauseButton>
+        <PauseButton icon="home" onClick={onExit}>
+          Leave
+        </PauseButton>
+      </PauseCard>
       {phase === "failed" && passed ? (
         <ResultCard
           testId="carpark-result"
@@ -741,13 +736,5 @@ export function CarParkGame({
         />
       ) : null}
     </main>
-  );
-}
-
-function Veil({ children }: { children: ReactNode }) {
-  return (
-    <div className="absolute inset-0 z-30 flex items-center justify-center overflow-hidden bg-[#21160f]/60 p-5 backdrop-blur-sm land:p-2">
-      {children}
-    </div>
   );
 }

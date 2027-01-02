@@ -51,10 +51,17 @@ import {
 import { makeSeededRand } from "../business/businessDeterministicRandom";
 import { isSystemLive } from "./restaurantProgression";
 import type { RecipeDefinition } from "../recipes/recipeTypes";
-import { dishServiceFor } from "./dishService";
+import { dishServiceFor, kitchenNameOf } from "./dishService";
 import { essentialsOut } from "./dailySupplies";
 import { KITCHEN_USES_PER_WASH, dirtyAfterUses, kitchenPiecesFor } from "./kitchenDirt";
 import { remapCampaignContent, remapCampaignThreshold } from "../levels/campaignSelection";
+
+/** Served in a glass or a small dish (2027-01-01), as the fruit cups are. */
+const EATEN_WITH_A_SPOON: ReadonlySet<string> = new Set([
+  "camp-peach-creme-brulee",
+  "camp-tropical-batido",
+  "camp-agua-fresca",
+]);
 
 /** Every number the restaurant's supplies use (configurable; not balanced — Economy TODO). */
 export const SERVICE_SUPPLY_RULES = {
@@ -232,7 +239,7 @@ export function coverPiecesFor(
   const pieces: SupplyId[] = d.cooking.includes("pot")
     ? ["soup-bowls", "soup-spoons"]
     : d.kind === "fruit"
-      ? /\bcup\b/i.test(recipe.name)
+      ? /\bcup\b/i.test(kitchenNameOf(recipe)) || EATEN_WITH_A_SPOON.has(recipe.id)
         ? ["dessert-plates", "teaspoons"]
         : ["dessert-plates", "dessert-forks"]
       : d.kind === "bread"
@@ -280,10 +287,11 @@ export function takeawayPiecesFor(
   levelNumber: number,
 ): { container: SupplyId; bag: SupplyId; extras: SupplyId[] } {
   const d = dishServiceFor(recipe);
-  const curry = /curry|masala|chutney|paste|relish/i.test(recipe.name);
-  const tub = /soup|base|salsa|sauce|dip|stock/i.test(recipe.name);
+  const curry = /curry|masala|chutney|paste|relish/i.test(kitchenNameOf(recipe));
+  const tub = /soup|base|salsa|sauce|dip|stock/i.test(kitchenNameOf(recipe));
   const parts = new Set(recipe.components.map((c) => c.ingredientId)).size;
-  const combo = d.shared || /mezze|platter|garden plate|trio/i.test(recipe.name) || parts >= 4;
+  const combo =
+    d.shared || /mezze|platter|garden plate|trio/i.test(kitchenNameOf(recipe)) || parts >= 4;
   const container: SupplyId =
     d.cooking.includes("pot") && curry
       ? "thali-containers"

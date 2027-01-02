@@ -19,7 +19,7 @@
  *  A. Active menu: before MENU_CHOICE_LEVEL every unlocked dish is on
  *     (saved switches ignored); from it the player's switches apply; never
  *     empty; a locked dish is never orderable, whatever the save says.
- *  D. Data untouched: 250 levels, 221 campaign recipes, 48 dishes.
+ *  D. Data untouched: 250 levels, 314 campaign recipes, 48 dishes.
  *  W. Wiring: the Menu screen gets the restaurant view only under
  *     RESTAURANT_MODE.
  *
@@ -49,6 +49,7 @@ import {
   restaurantLevelOf,
 } from "../src/game/restaurant/restaurantMenu.ts";
 import { BUSINESS_DISH_CATALOG } from "../src/game/business/businessDishCatalog.ts";
+import { NEW_DISH_IDS } from "../src/game/recipes/newDishes.ts";
 import { CAMPAIGN_RECIPES, getCampaignRecipe } from "../src/game/recipes/campaignRecipes.ts";
 import { LEVELS } from "../src/game/levels/levelDefinitions.ts";
 import { techniqueFirstLevel, TEACH_ALL_THROUGH_LEVEL } from "../src/game/coaching.ts";
@@ -96,6 +97,8 @@ function earliestLegal(dish: (typeof BUSINESS_DISH_CATALOG)[number]): number {
   for (const c of recipe.components)
     if (c.ingredientId in PROTEIN) at = Math.max(at, PROTEIN[c.ingredientId]!);
   if (dish.id === "biz-ribeye-herb-butter") at = Math.max(at, RIBEYE_FROM);
+  // RULE CHANGE (developer 2027-01-01, "add any new kind of equipment"): a dish of that day is cooked in the campaign first, so no guest ever brings a new piece of equipment.
+  if (NEW_DISH_IDS.includes(recipe.id.slice(5))) at = Math.max(at, recipe.unlockLevel);
   return at;
 }
 const legalBy = (lv: number) => BUSINESS_DISH_CATALOG.filter((d) => earliestLegal(d) <= lv).length;
@@ -111,19 +114,21 @@ assert(
     // (caprese, mushroom bruschetta, garden salad, garlic bread) are already legal at L5; 6 from L7.
     // 91-level campaign (2026-11-07): the curve's first two points (4 and 6 dishes) both land by L5, so the menu opens with 6.
     menuDishIdsAt(5).join() ===
-      "biz-caprese-salad,biz-mushroom-bruschetta,biz-garden-salad,biz-garlic-bread,biz-caprese-skewers,biz-tomato-bruschetta" &&
+      // RULE CHANGE (developer 2027-01-01, no dish twice): the Tomato Bruschetta was the Tomato Crostini again; the Calzone (from L13) is on the menu instead, and the pizza of Level 4 opens it.
+      "biz-caprese-salad,biz-mushroom-bruschetta,biz-garden-salad,biz-garlic-bread,biz-tomato-basil-crostini,biz-pizza-margherita" &&
     menuDishIdsAt(6).length === 6 &&
     menuDishIdsAt(7).length === 6 &&
     menuDishIdsAt(9).length === 6 &&
-    menuDishIdsAt(10).length === 7 &&
-    menuDishIdsAt(10).every(
+    menuDishIdsAt(11).length === 6 &&
+    menuDishIdsAt(12).length === 7 &&
+    menuDishIdsAt(12).every(
       (id) =>
         earliestLegal(BUSINESS_DISH_CATALOG.find((d) => d.id === id)!) <= dishUnlockLevel(id)!,
     ) &&
     menuTargetAt(4) === 0 &&
     menuTargetAt(5) === 6 &&
     menuTargetAt(7) === 6,
-  "M1: no menu in L1–4; it opens at L5 with its 6 dishes, 7 from L10, each one the player can already cut",
+  "M1: no menu in L1–4; it opens at L5 with its 6 dishes, 7 from L12, each one the player can already cut",
 );
 const curveMisses: string[] = [];
 for (const p of MENU_CURVE) {
@@ -155,7 +160,8 @@ assert(
   // Rule changed (developer 2026-10-25): also L5, the menu's new opening (target 4; only Garlic
   // Bread is legal before chop is taught at L6).
   // Rule changed (developer 2026-11-08): also L12 - the Mexican dishes of Levels 11-13 are starters, so the Mexican cuisine (and its dishes on the menu) waits for its chapter (L40).
-  shortfalls.join() === "10,12,61,68",
+  // RULE CHANGE (developer 2027-01-01): a new dish waits until the campaign has cooked it, so a few curve points are one to six dishes short.
+  shortfalls.join() === "10,12,23,41,55,61,68",
   `M2c: the only points the catalog can't reach are L10 (techniques not yet taught), L12 (the Mexican cuisine waits for its chapter) and L61–68 (the Asian dishes wait for their chef at L47 and the last cuisines) — ${shortfalls.join()}`,
 );
 const scheduled = MENU_UNLOCKS.flatMap((u) => [...u.dishIds]);
@@ -163,9 +169,10 @@ assert(
   scheduled.length === 48 &&
     new Set(scheduled).size === 48 &&
     scheduled.every((id) => dishIds.includes(id)) &&
-    menuDishIdsAt(77).length === 48 &&
-    menuDishIdsAt(76).length === 46,
-  "M3: all 48 catalog dishes are scheduled once, the full menu at L77",
+    // RULE CHANGE (developer 2027-01-01): the Bibimbap is last, after its level (was all 48 at L77, 46 at L76).
+    menuDishIdsAt(78).length === 48 &&
+    menuDishIdsAt(77).length === 47,
+  "M3: all 48 catalog dishes are scheduled once, the full menu at L78",
 );
 assert(
   MENU_UNLOCKS.every((u, i) => i === 0 || u.level > MENU_UNLOCKS[i - 1]!.level) &&
@@ -229,7 +236,7 @@ console.log("T. Tied to cuisine progression");
       // 148-level renumbering (2026-10-29): the menu opens with its 4 dishes at L5; 2 more arrive at L7.
       news11.dishes.length === 6 &&
       restaurantNewsAt(6).dishes.length === 0 &&
-      restaurantNewsAt(10).dishes.length === 1 &&
+      restaurantNewsAt(12).dishes.length === 1 &&
       restaurantNewsAt(6).chain === null &&
       restaurantNewsAt(11).chain === null &&
       !!news11.dishWhy &&
@@ -321,8 +328,9 @@ console.log("A. Active menu");
   assert(
     !canOrderDish(none, 12, lockedId) &&
       // 91-level campaign (2026-11-07): the Crostini join at L10, the Thai Basil Salmon at L77.
-      !canOrderDish(none, 9, "biz-tomato-basil-crostini") &&
-      canOrderDish(none, 10, "biz-tomato-basil-crostini") &&
+      // RULE CHANGE (developer 2027-01-01): the Crostini are there from L5; then (no dish twice) the Calzone took the Tomato Bruschetta's place, from L13.
+      !canOrderDish(none, 12, "biz-calzone") &&
+      canOrderDish(none, 13, "biz-calzone") &&
       !canOrderDish(none, 76, "biz-thai-basil-salmon") &&
       canOrderDish(none, 77, "biz-thai-basil-salmon"),
     "A4: a locked dish is never orderable, whatever the saved switches say",
@@ -345,8 +353,8 @@ console.log("A. Active menu");
 
 console.log("D. Data untouched");
 assert(
-  LEVELS.length === 91 && CAMPAIGN_RECIPES.length === 221 && BUSINESS_DISH_CATALOG.length === 48,
-  "D1: 91 levels, 221 campaign recipes, 48 menu dishes (a schedule over existing data)",
+  LEVELS.length === 91 && CAMPAIGN_RECIPES.length === 314 && BUSINESS_DISH_CATALOG.length === 48,
+  "D1: 91 levels, 314 campaign recipes, 48 menu dishes (a schedule over existing data)",
 );
 
 console.log("W. Wiring");

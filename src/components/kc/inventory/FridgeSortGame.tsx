@@ -39,11 +39,10 @@ import { useLandscape } from "@/components/kc/game/layoutMode";
 import { usePaused } from "@/components/kc/story/usePausableTimeout";
 import { landscapeGameArt } from "@/game/landscapeArt";
 import { GameGuide } from "../howto/GameGuide";
-import { fitCard } from "../common/useFitScale";
-import { ToonDlgButton, ToonPause } from "../toon/ToonDialog";
 import { TimeUpCard } from "@/components/kc/ads/TimeUpCard";
 import { NO_GAME_ADS, SORT_EXTRA_SECONDS, type GameAdsApi } from "@/game/ads/gameAds";
 import { resultHero } from "../common/resultHeroes";
+import { PauseButton, PauseCard } from "@/components/kc/toon/PauseCard";
 
 /**
  * FRIDGE SORT — the screen of the "Fridge Sort" mini-game (rules: business/fridgeSort.ts, plan: docs/planning/FRIDGE-SORT-MINIGAME-PLAN-2026-11-03.md).
@@ -1147,31 +1146,24 @@ export function FridgeSortGame({
       ) : null}
 
       {/* pause */}
-      {phase === "paused" ? (
-        <div
-          className="absolute inset-0 z-40 flex items-center justify-center overflow-hidden bg-black/70 p-6"
-          data-testid="sort-paused"
+      <PauseCard open={phase === "paused"} testId="sort-paused" line="the fridge will wait">
+        <PauseButton icon="resume" testId="sort-resume" onClick={resume}>
+          Resume
+        </PauseButton>
+        <PauseButton icon="restart" testId="sort-restart" onClick={() => restart(false)}>
+          Restart
+        </PauseButton>
+        <PauseButton
+          icon="skip"
+          testId="sort-skip"
+          onClick={() => {
+            onAction({ kind: "skip" });
+            onExit();
+          }}
         >
-          <ToonPause fitRef={fitCard}>
-            <ToonDlgButton look="green" onClick={resume} testId="sort-resume">
-              Resume
-            </ToonDlgButton>
-            <ToonDlgButton look="cream" testId="sort-restart" onClick={() => restart(false)}>
-              ↻ Restart
-            </ToonDlgButton>
-            <ToonDlgButton
-              look="cream"
-              testId="sort-skip"
-              onClick={() => {
-                onAction({ kind: "skip" });
-                onExit();
-              }}
-            >
-              Skip this crate
-            </ToonDlgButton>
-          </ToonPause>
-        </div>
-      ) : null}
+          Skip this crate
+        </PauseButton>
+      </PauseCard>
 
       {phase === "timeup" ? (
         <TimeUpCard

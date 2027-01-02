@@ -1130,7 +1130,8 @@ try {
       const game = readFileSync("src/components/kc/inventory/KitchenDispatchGame.tsx", "utf8");
       assert.ok(
         game.includes('data-testid="kd-choose"') &&
-          game.includes('data-testid="kd-levels"') &&
+          /<PauseButton[^>]*testId="kd-levels"/.test(game) && // (the shared pause card, 2027-01-01)
+          game.includes('testId: "kd-levels"') &&
           game.includes("<LevelPicker"),
         "the badge and the result card open the picker",
       );

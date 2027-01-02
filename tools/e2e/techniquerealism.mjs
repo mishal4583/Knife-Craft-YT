@@ -1,6 +1,6 @@
 // Technique realism (developer 2026-11-25: "sliced and diced beef: only one steak is present and it is only diced"; "it shows rock mince and while cutting it only requires slicing"), restaurant build, REAL gameplay:
 //   R1  Level 32 (Garlic & Ginger Curry Paste): the garlic and the ginger are Rock Minced in 10 cuts (a fine grid, both ways), not the 12 parallel taps that played like Slice;
-//   R2  Level 18, Sliced & Diced Steak: the steak is sliced in 12 cuts, then dicing starts on a FRESH whole steak (the board shows a whole steak again, not the sliced one), 6 dice cuts, and the
+//   R2  Level 18, Wafu Steak with Onion: the steak is sliced in 12 cuts, then dicing starts on a FRESH whole steak (the board shows a whole steak again, not the sliced one), 6 dice cuts, and the
 //       order card reads "Slice one steak, then dice a fresh one for the bowl";
 //   R3  the steak is really used (the stock falls; that the dish counts TWO steaks is proven by technique-realism-qa E1);
 //   R4  no console errors.
@@ -106,11 +106,11 @@ async function watch(level, ingredients, roles, maxMs, onChange) {
       }
     },
   );
-  const dish = seen.filter((s) => /Sliced & Diced Steak/i.test(s.order));
+  const dish = seen.filter((s) => /Wafu Steak with Onion/i.test(s.order));
   const slice = dish.find((s) => s.ing.includes("Steak") && s.tech === "slice");
   const dice = dish.find((s) => s.ing.includes("Steak") && s.tech === "dice");
   check(
-    "R2 Sliced & Diced Steak: the steak is sliced in 12 cuts, then diced in 6 (a second steak step)",
+    "R2 Wafu Steak with Onion: the steak is sliced in 12 cuts, then diced in 6 (a second steak step)",
     !!slice && slice.m === 12 && !!dice && dice.m === 6,
     { slice: slice && slice.m, dice: dice && dice.m },
   );

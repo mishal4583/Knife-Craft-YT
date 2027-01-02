@@ -5,15 +5,18 @@ import { StaffPortrait } from "../business/StaffCard";
 
 /** How long the crew says what it does when a dish starts. */
 const SAYS_MS = 3200;
+/** Who has said it since the game was opened: once each is enough, the words stand over the cookware (2027-01-02: they came back at every dish). */
+const said = new Set<string>();
 
-/** The team members beside the player at the stove (game/cooking/crew.ts): their faces, and in a few words what each does; a tap says it again. */
+/** The team members beside the player at the stove (game/cooking/crew.ts): their faces, and in a few words what each does, once each; a tap says it again. */
 export function StoveCrew({ crew, top }: { crew: readonly CrewMember[]; top: number }) {
-  const [open, setOpen] = useState(true);
+  const [open, setOpen] = useState(() => crew.some((m) => !said.has(m.id)));
   useEffect(() => {
     if (!open) return;
+    crew.forEach((m) => said.add(m.id));
     const t = window.setTimeout(() => setOpen(false), SAYS_MS);
     return () => window.clearTimeout(t);
-  }, [open]);
+  }, [open, crew]);
   if (crew.length === 0) return null;
   return (
     <div className="ck-crew" style={{ top }} data-testid="cook-crew">

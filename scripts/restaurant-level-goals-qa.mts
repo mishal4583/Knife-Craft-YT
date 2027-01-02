@@ -118,8 +118,9 @@ console.log("S. Stars = the engine's grade");
       ),
     });
   const s = played({
-    "camp-garden-tomato-cucumber": 96,
-    "camp-tomato-basil-toast": 72,
+    // RULE CHANGE (developer 2027-01-01, real dishes in place of the weak ones, no dish twice): Level 1 is the Greek Salad, Level 4 the Pizza Margherita.
+    "camp-greek-salad": 96,
+    "camp-pizza-margherita": 72,
     "camp-bruschetta-for-the-house": 88,
   });
   assert(
@@ -182,11 +183,11 @@ console.log("I. Ingredient list (Level 9+)");
     },
   });
   const before = JSON.stringify(s);
-  const l9 = dishIngredientsFor(s, level(4)); // Tomato Basil Toast + Caprese Plate (91-level campaign: the Caprese Plate is part of Level 4)
-  const caprese = l9.find((d) => d.dish === "Caprese Plate");
+  const l9 = dishIngredientsFor(s, level(4)); // RULE CHANGE (developer 2027-01-01): Level 4 is the Pizza Margherita alone (it was Tomato Basil Toast + Caprese Plate)
+  const caprese = l9.find((d) => d.dish === "Pizza Margherita");
   const l12 = dishIngredientsFor(at(10), level(9));
   assert(
-    l9.length === 2 &&
+    l9.length === 1 &&
       !!caprese &&
       caprese.rows.map((r) => r.ingredientId).join() === "tomato,mozzarella,basil" &&
       caprese.rows.find((r) => r.ingredientId === "basil")!.have === 0.1 &&
@@ -194,8 +195,8 @@ console.log("I. Ingredient list (Level 9+)");
       l12
         .map((d) => d.dish)
         .sort()
-        .join("|") === "Bruschetta for the House|Eggplant Antipasto",
-    "I1: Level 4 lists its Caprese Plate's ingredients with the fridge's amount, changes nothing; Level 9 its two dishes",
+        .join("|") === "Caprese Bruschetta|Grilled Eggplant Antipasto",
+    "I1: Level 4 lists its Pizza Margherita's ingredients with the fridge's amount, changes nothing; Level 9 its two dishes",
     { l9, l12: l12.map((d) => d.dish) },
   );
 }
@@ -216,12 +217,14 @@ console.log("D. Grandma's lines");
 console.log("P. Pass 2 review fixes intact");
 {
   assert(
-    // 148 levels (2026-10-29/30): the menu opens at L5 (7 legal dishes at L11); real stock from Level 1.
+    // 148 levels (2026-10-29/30): the menu opens at L5 (7 legal dishes at L11 until 2027-01-01); real stock from Level 1.
     inventoryMenuOf(at(3)).length === 0 &&
-      inventoryMenuOf(at(11)).length === 7 &&
+      // RULE CHANGE (developer 2027-01-01, real dishes): a dish is on the menu once its level has cooked it, and the Calzone is cooked at Level 13 now, so 6 at L11 and 9 at L15.
+      inventoryMenuOf(at(11)).length === 6 &&
+      inventoryMenuOf(at(15)).length === 9 &&
       isFirstStockService(at(1), 1) &&
       !isFirstStockService(at(4), 4),
-    "P1: Inventory menu by level (none at L3, 7 at L11); the first stock hand-over at Level 1 by progression",
+    "P1: Inventory menu by level (none at L3, 6 at L11, 9 at L15); the first stock hand-over at Level 1 by progression",
   );
 }
 

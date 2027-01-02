@@ -8,6 +8,7 @@ import {
   COOK_FOODS,
   HOT_MS,
   STICK_MS,
+  dippedStep,
   downPhase,
   phaseOf,
   RUBBED,
@@ -17,6 +18,7 @@ import {
   upHeat,
   type BasicId,
   type CookFoodId,
+  type CookPhase,
   type CookRecipe,
   type CookState,
   type HotItem,
@@ -52,7 +54,7 @@ import {
   surfaceOf,
 } from "./stoveLiquid";
 
-const BASE = import.meta.env.BASE_URL;
+const BASE = import.meta.env?.BASE_URL ?? "/"; // (no env in the QA scripts)
 export const cookUrl = (name: string) => `${BASE}cook/${name}.webp`;
 /** The painted marks of the cooking steps (scripts/make-cook-steps-art.py): arrows, small signs, and the pieces of the strip and the recipe card. */
 export const STEP_ART = [
@@ -192,16 +194,44 @@ const HEAPS: Readonly<Record<string, readonly [cell: number, heap: number, size:
   "lettuce-chopped": [150, 4, 0.25],
   "avocado-half": [112, 3, 0.22],
   "mango-slice": [112, 4, 0.18],
+  // in the fryer
+  "onion-sliced-battered": [150, 6, 0.24],
+  "zucchini-battered": [112, 8, 0.17],
+  "zucchini-sticks-battered": [112, 9, 0.18],
+  "salmon-strip-battered": [150, 4, 0.27],
+  "sweetpotato-slice-battered": [112, 5, 0.18],
+  "broccoli-battered": [112, 5, 0.18],
+  "carrot-sticks-battered": [112, 6, 0.18],
+  "apple-slice-battered": [112, 7, 0.19],
+  "potato-sticks": [112, 13, 0.17],
+  "sweetpotato-sticks": [112, 13, 0.17],
+  churro: [150, 5, 0.29],
+  croquette: [112, 7, 0.19],
+  samosa: [150, 4, 0.27],
+  springroll: [150, 5, 0.28],
+  empanada: [150, 4, 0.28],
+  falafel: [112, 8, 0.17],
+  fishcake: [112, 5, 0.2],
+  "chicken-cube-battered": [112, 8, 0.17],
+  "chicken-cube-crisp": [112, 8, 0.17],
+  "chicken-cube-glazed": [112, 8, 0.17],
+  "chicken-cube-sweetsour": [112, 8, 0.17],
   fennel: [112, 3, 0.18],
 };
 /** A whole steak or breast: one look, laid level. */
 const WHOLE: Sheet = { w: 248, h: 172, cols: 1, heap: 1, size: 0.295 };
+/** A tortilla (stages one under the other). */
+const TORTILLA: Sheet = { w: 380, h: 228, cols: 1, heap: 1, size: 0.3 };
 const PIECE = [112, 8, 0.15] as const;
 /** One slice off a steak, a breast or a fillet that was cooked whole (make-bugs2-art.py `slices`). */
 const CUT_MEAT = /^(steak|chicken|salmon)-slice$/;
-const sheetOf = (picture: string): Sheet => {
+/** ... and off what was baked in pastry (make-new-dishes-extra.py `slice_of`). */
+const CUT_PASTRY = /^(wellington|croute)-slice$/;
+export const sheetOf = (picture: string): Sheet => {
   if (CUT_MEAT.test(picture)) return { w: 200, h: 200, cols: 1, heap: 5, size: 0.3 };
-  if (picture === "steak" || picture === "chicken") return WHOLE;
+  if (CUT_PASTRY.test(picture)) return { w: 200, h: 200, cols: 1, heap: 3, size: 0.4 };
+  if (picture === "steak" || picture === "chicken" || picture === "cutlet") return WHOLE;
+  if (picture === "tortilla") return TORTILLA;
   const [cell, heap, size] = HEAPS[picture] ?? PIECE;
   return { w: cell, h: cell, cols: 6, heap, size };
 };
@@ -226,10 +256,9 @@ export const stovePictures = (
   ...(onTable(recipe) && recipe.wares.includes("pan")
     ? [{ name: "solo", url: kitchenUrl(kitchen, "solo") }]
     : []),
-  ...["burner", "cloth", ...recipe.wares.filter((w) => w !== "oven")].map((name) => ({
-    name,
-    url: kitchenUrl(kitchen, name),
-  })),
+  ...["burner", "cloth", ...recipe.wares.filter((w) => w !== "oven" && w !== "fryer")].map(
+    (name) => ({ name, url: kitchenUrl(kitchen, name) }),
+  ),
   ...[
     ...new Set([
       "steam",
@@ -237,11 +266,12 @@ export const stovePictures = (
       "plate",
       "flame",
       ...(recipe.wares.includes("oven") ? ["oven"] : []),
-      ...(recipe.liquid ? [`soup-${recipe.liquid}`] : []),
-      ...(recipe.liquid === "oil" ? ["soup-oil-hot"] : []),
+      ...(recipe.wares.includes("fryer") ? ["eq-fryer", "eq-basket"] : []),
+      ...(recipe.liquid && !recipe.wares.includes("fryer") ? [`soup-${recipe.liquid}`] : []),
+      ...(recipe.liquid === "oil" && !recipe.wares.includes("fryer") ? ["soup-oil-hot"] : []),
       // the light on the oil in a pan, cold and hot, and butter that foams
       ...recipe.steps.flatMap((s) =>
-        s.kind !== "basic" || s.on === "pot" || s.on === "plate"
+        s.kind !== "basic" || s.on === "pot" || s.on === "plate" || s.on === "fryer"
           ? []
           : s.id === "butter"
             ? ["film-butter"]
@@ -291,16 +321,23 @@ export function warmStoveArt(recipe: CookRecipe, kitchen: number, wide: boolean)
     new Image().src = url;
 }
 
-/** `done` once every picture is in; `late` for each one that comes after the player has been let in already. */
-export function loadStoveArt(
+/** The dish's own list of pictures. */
+export const loadStoveArt = (
   recipe: CookRecipe,
   kitchen: number,
   wide: boolean,
   done: () => void,
   late: () => void,
+): StoveArt => loadPictures(stovePictures(recipe, kitchen, wide), done, late);
+/** A picture that does not come is asked for this many times more. */
+const PICTURE_TRIES = 3;
+/** `done` once every picture is in; `late` for each one that comes after the player has been let in already. */
+export function loadPictures(
+  wanted: readonly { name: string; url: string }[],
+  done: () => void,
+  late: () => void,
 ): StoveArt {
   const art: StoveArt = {};
-  const wanted = stovePictures(recipe, kitchen, wide);
   let left = wanted.length;
   const one = () => {
     left -= 1;
@@ -313,7 +350,13 @@ export function loadStoveArt(
       one();
       late();
     };
-    im.onerror = one;
+    // (a picture lost on a weak connection is asked for again: without this the dish was cooked with no kitchen behind it)
+    let tries = 0;
+    im.onerror = () => {
+      tries += 1;
+      if (tries > PICTURE_TRIES) return one();
+      window.setTimeout(() => (im.src = url), 700 * tries);
+    };
     im.src = url;
   }
   return art;
@@ -401,11 +444,11 @@ export function moveHand(m: StoveMotion, dt: number) {
   }
 }
 
-const FLY_MS = 380;
+export const FLY_MS = 380;
 /** Garlic rubbed on the warm toast. */
 const RUB_MS = 1100;
-const FLIP_MS = 420;
-const TOSS_MS = 620;
+export const FLIP_MS = 420;
+export const TOSS_MS = 620;
 const POUR_MS = 950;
 /** A spoonful is slower: it comes over the pan, is shaken out there, and goes back (developer 2026-12-31: "it goes too fast and not even visible properly"). */
 const SPOON_MS = 2100;
@@ -443,12 +486,12 @@ export function finishDish(m: StoveMotion, plate: Box, calm: boolean, warm: bool
 }
 
 /** The same "random" number for the same piece every time (0-1). */
-function noise(a: number, b: number, c = 0): number {
+export function noise(a: number, b: number, c = 0): number {
   const s = Math.sin(a * 127.1 + b * 311.7 + c * 74.7) * 43758.5453;
   return s - Math.floor(s);
 }
-const clamp = (v: number, lo = 0, hi = 1) => Math.min(hi, Math.max(lo, v));
-const ease = (p: number) => 1 - (1 - p) ** 3;
+export const clamp = (v: number, lo = 0, hi = 1) => Math.min(hi, Math.max(lo, v));
+export const ease = (p: number) => 1 - (1 - p) ** 3;
 
 /** 0 raw, 1 cooking, 2 golden, 3 burnt, and everything between. */
 export function browning(food: CookFoodId, heat: number): number {
@@ -459,7 +502,7 @@ export function browning(food: CookFoodId, heat: number): number {
   return 2 + clamp((g - f.goldenMs) / f.overMs);
 }
 
-function drawPiece(
+export function drawPiece(
   ctx: CanvasRenderingContext2D,
   art: StoveArt,
   food: string,
@@ -494,7 +537,7 @@ function drawPiece(
   ctx.restore();
 }
 
-function shadow(
+export function shadow(
   ctx: CanvasRenderingContext2D,
   x: number,
   y: number,
@@ -514,7 +557,7 @@ function shadow(
   ctx.restore();
 }
 
-function glow(
+export function glow(
   ctx: CanvasRenderingContext2D,
   x: number,
   y: number,
@@ -535,7 +578,7 @@ function glow(
   ctx.restore();
 }
 
-const put = (ctx: CanvasRenderingContext2D, im: HTMLImageElement | undefined, b: Box) => {
+export const put = (ctx: CanvasRenderingContext2D, im: HTMLImageElement | undefined, b: Box) => {
   if (im) ctx.drawImage(im, b.x, b.y, b.w, b.h);
 };
 
@@ -559,6 +602,18 @@ function dial(
         : phase === "over"
           ? 1 - (heat - f.cookMs - f.goldenMs) / f.overMs
           : 1;
+  drawDial(ctx, phase, p, x, y, r, t);
+}
+/** `p`: how much of it is filled, 0-1. */
+export function drawDial(
+  ctx: CanvasRenderingContext2D,
+  phase: CookPhase,
+  p: number,
+  x: number,
+  y: number,
+  r: number,
+  t: number,
+) {
   const color =
     phase === "raw"
       ? "#ffd45e"
@@ -607,7 +662,12 @@ function dial(
 }
 
 /** A heap's pieces: where each lies in the bed, stirred to a new place by every toss. */
-function heapSpots(i: HotItem, look: string, bed: WareBox["bed"], tosses: number) {
+export function heapSpots(
+  i: Pick<HotItem, "id">,
+  look: string,
+  bed: WareBox["bed"],
+  tosses: number,
+) {
   const s = sheetOf(look);
   return Array.from({ length: s.heap }, (_, n) => {
     const r = Math.sqrt(noise(i.id, n, tosses * 3 + 1)) * 0.96;
@@ -621,7 +681,7 @@ function heapSpots(i: HotItem, look: string, bed: WareBox["bed"], tosses: number
   });
 }
 
-function puff(
+export function puff(
   m: StoveMotion,
   kind: Puff["kind"],
   x: number,
@@ -644,6 +704,19 @@ function puff(
     ...(tint ? { tint } : {}),
     ...(to ? { to } : {}),
   });
+}
+
+/** Opens a dish whose pictures are late: after 6 s without the small ones, after 20 s without its room. Returns its stop. */
+export function openLate(hasRoom: () => boolean, go: () => void): () => void {
+  let left = 20_000 - 6000;
+  let timer = 0;
+  const look = () => {
+    if (hasRoom() || left <= 0) return go();
+    left -= 300;
+    timer = window.setTimeout(look, 300);
+  };
+  timer = window.setTimeout(look, 6000);
+  return () => window.clearTimeout(timer);
 }
 
 export function addWord(m: StoveMotion, text: string, x: number, y: number, good: boolean) {
@@ -693,7 +766,7 @@ function breathe(
   }
 }
 
-function drawPuffs(ctx: CanvasRenderingContext2D, art: StoveArt, m: StoveMotion) {
+export function drawPuffs(ctx: CanvasRenderingContext2D, art: StoveArt, m: StoveMotion) {
   m.puffs = m.puffs.filter((p) => m.t - p.born < p.life);
   for (const p of m.puffs) {
     const age = m.t - p.born;
@@ -738,7 +811,7 @@ function drawPuffs(ctx: CanvasRenderingContext2D, art: StoveArt, m: StoveMotion)
   }
 }
 
-function drawWords(ctx: CanvasRenderingContext2D, m: StoveMotion) {
+export function drawWords(ctx: CanvasRenderingContext2D, m: StoveMotion) {
   m.words = m.words.filter((w) => m.t - w.born < 1100);
   for (const w of m.words) {
     const q = (m.t - w.born) / 1100;
@@ -825,6 +898,39 @@ const BASIC_LOOK: Readonly<Record<BasicId, BasicLook>> = {
     tone: "206,148,78",
   },
   lemonjuice: { pour: "#fbe98a", bits: { n: 10, size: 0.007, colours: ["#fdeea099"], long: 1.3 } },
+  egg: { pour: "#f5b62c", wide: true },
+  beatenegg: { pour: "#f7c542", wide: true },
+  olives: { bits: { n: 7, size: 0.024, colours: ["#2c1f2e", "#43304a"], long: 1.25 } },
+  rice: { bits: { n: 70, size: 0.011, colours: ["#fffaf0", "#f3ead8"], long: 2.1 } },
+  crumbs: { bits: { n: 50, size: 0.008, colours: ["#e9b766", "#d99b45"], long: 1.3 } },
+  chips: { bits: { n: 9, size: 0.03, colours: ["#eeb54a", "#dd9a2e"], long: 1.3 } },
+  milk: { pour: "#fffdf6", wide: true },
+  chocolate: { pour: "#4a2312", spoon: "#4f2614" },
+  custard: { pour: "#f7dd8a", wide: true },
+  meringue: { spoon: "#fffdf8" },
+  dough: {},
+  pastry: {},
+  tortilla: {},
+  ice: {},
+  stickyrice: {},
+  roll: {},
+  eggnoodles: {},
+  seaweed: {},
+  crepebatter: { pour: "#f6e3b2", wide: true },
+  rounds: {},
+  springwrap: {},
+  dumplingwrap: {},
+  filo: {},
+  sweetsour: { pour: "#d8481c", spoon: "#d8481c", tone: "232,110,52" },
+  corndough: {},
+  chickpeas: { bits: { n: 26, size: 0.042, colours: ["#e8bd72", "#d9a552"], long: 1.1 } },
+  peanut: { pour: "#b9783a", spoon: "#bf7e3e", tone: "206,148,88" },
+  ricenoodles: {},
+  greencurry: { pour: "#6f8f2c", spoon: "#6f8f2c", tone: "168,182,84" },
+  glassnoodles: {},
+  ricecakes: {},
+  chillipaste: { pour: "#a31c10", spoon: "#a31c10", tone: "222,92,56" },
+  curryblock: { bits: { n: 5, size: 0.03, colours: ["#8a5a22", "#a06c2c"], long: 1.3 } },
 };
 export const isPoured = (id: BasicId): boolean => BASIC_LOOK[id].pour !== undefined;
 /** Two pats of butter; in a hot pan they melt away. */
@@ -967,7 +1073,7 @@ function drawLeaf(ctx: CanvasRenderingContext2D, x: number, y: number, size: num
 const MELTS: ReadonlySet<BasicId> = new Set(["salt", "sugar"]);
 const MELT_MS = 3200;
 /** What has been sprinkled or spooned over the food lying round (cx, cy); `unit` is the width of the pan or plate. */
-function drawAdded(
+export function drawAdded(
   ctx: CanvasRenderingContext2D,
   list: readonly { id: BasicId; at: number }[],
   t: number,
@@ -1031,7 +1137,14 @@ function drawAdded(
     if (spoon) {
       const x = at.cx + at.rx * (0.42 - k * 0.5);
       const y = at.cy + at.ry * 0.5;
-      drawDollop(ctx, spoon, x, y, unit * 0.058 * (0.4 + 0.6 * seen), k);
+      drawDollop(
+        ctx,
+        spoon,
+        x,
+        y,
+        unit * (id === "meringue" ? 0.15 : 0.058) * (0.4 + 0.6 * seen),
+        k,
+      );
     }
     ctx.restore();
   });
@@ -1090,7 +1203,7 @@ function drawSpoon(
   ctx.restore();
 }
 /** Oil, water, soy, stock, salt or spice going in: the bottle tips over the pan (or the plate). */
-function drawPours(
+export function drawPours(
   ctx: CanvasRenderingContext2D,
   art: StoveArt,
   m: StoveMotion,
@@ -1102,10 +1215,7 @@ function drawPours(
     const dish = layout.plate;
     const over = { cx: dish.x + dish.w / 2, cy: dish.y + dish.h * 0.46 };
     // (the batter goes over the food in its tray, not into the hot oil)
-    const dip =
-      p.id === "batter"
-        ? layout.trays[recipe.steps.findIndex((x) => x.kind === "food" && x.on === p.ware)]
-        : undefined;
+    const dip = p.id === "batter" ? layout.trays[dippedStep(recipe, p.ware)] : undefined;
     const inTray = dip && { cx: dip.x + dip.w / 2, cy: dip.y + dip.h * 0.4 };
     const box = inTray
       ? {
@@ -1191,7 +1301,7 @@ function drawPours(
 }
 
 /** What runs or falls out of the bottle in the player's own hand. */
-function drawHeldPour(ctx: CanvasRenderingContext2D, m: StoveMotion, layout: StoveLayout) {
+export function drawHeldPour(ctx: CanvasRenderingContext2D, m: StoveMotion, layout: StoveLayout) {
   const p = m.pouring;
   if (!p) return;
   const look = BASIC_LOOK[p.id];
@@ -1594,7 +1704,16 @@ function drawPan({ ctx, art, state, m, calm, recipe }: StoveScene, ware: WareId,
     );
   ctx.restore();
   ctx.restore();
-  // one dial a food, in a row over the pan
+  drawDials({ ctx, art, state, m, recipe }, ware, box, soft);
+}
+
+/** One dial a food, in a row over the pan. */
+function drawDials(
+  { ctx, art, state, m, recipe }: Pick<StoveScene, "ctx" | "art" | "state" | "m" | "recipe">,
+  ware: WareId,
+  { art: b, mouth }: WareBox,
+  soft: boolean,
+) {
   const cooking = state.hot.filter((h) => h.on === ware);
   const r = dialSize(b.w);
   const gap = r * 3.9;
@@ -1622,6 +1741,195 @@ function drawPan({ ctx, art, state, m, calm, recipe }: StoveScene, ware: WareId,
     );
     dial(ctx, i, x + gap * 0.22, y, r * 0.86, m.t);
   });
+}
+
+/** The basket's picture: its rim's middle, and where its opening and the foot of its front are (parts of it). */
+const BASKET = { ratio: 1.153, w: 0.72, top: 0.041, rim: 0.42, mesh: 0.642 } as const;
+/**
+ * THE DEEP FRYER (2027-01-01): the food lies in its basket in the hot oil, which bubbles while it is raw and grows quiet when it is golden. The basket is lifted out to the plate.
+ */
+/**
+ * The fryer with its basket: what is under the food and what is before it. `held`: how far the basket was taken up; it is seen whole then, with the food in it. For the stove and
+ * for the stations (stationDraw.ts), each of which draws its own food in between.
+ */
+export function fryerAround(
+  ctx: CanvasRenderingContext2D,
+  art: StoveArt,
+  { art: b, bed, mouth }: Pick<WareBox, "art" | "bed" | "mouth">,
+  held: Point | null,
+  t: number,
+  calm: boolean,
+) {
+  const inOil = (draw: () => void) => {
+    ctx.save();
+    ctx.beginPath();
+    ctx.roundRect(
+      mouth.cx - mouth.rx,
+      mouth.cy - mouth.ry,
+      mouth.rx * 2,
+      mouth.ry * 2,
+      mouth.ry * 0.5,
+    );
+    ctx.clip();
+    draw();
+    ctx.restore();
+  };
+  const lifted = held !== null && Math.hypot(held.x, held.y) > 0;
+  const w = b.w * BASKET.w;
+  const basket = {
+    x: mouth.cx - w / 2 + (held?.x ?? 0),
+    y: mouth.cy - mouth.ry * 0.92 + (held?.y ?? 0),
+    w,
+    h: w * BASKET.ratio,
+  };
+  const wire = art["eq-basket"];
+  // what is seen of the basket in the oil: its far side and its rim; its front is under the oil, its handle over the fryer's front
+  const sunk = () => {
+    if (!wire) return;
+    inOil(() => put(ctx, wire, basket));
+    const from = 0.3457;
+    const handle = [0.37, 0.63] as const;
+    ctx.drawImage(
+      wire,
+      wire.width * handle[0],
+      wire.height * from,
+      wire.width * (handle[1] - handle[0]),
+      wire.height * (1 - from),
+      basket.x + basket.w * handle[0],
+      basket.y + basket.h * from,
+      basket.w * (handle[1] - handle[0]),
+      basket.h * (1 - from),
+    );
+  };
+  // the oil shimmers when it is hot, and boils up round what is raw
+  const bubbles = (many: number, round: number) => {
+    if (calm) return;
+    for (let n = 0; n < many; n++) {
+      const life = (t / (520 + 260 * noise(n, 5)) + noise(n, 6)) % 1;
+      const turn = Math.floor(t / (520 + 260 * noise(n, 5)) + noise(n, 6));
+      const a = noise(n, 7, turn) * Math.PI * 2;
+      const r = Math.sqrt(noise(n, 8, turn)) * round;
+      ctx.beginPath();
+      ctx.ellipse(
+        mouth.cx + Math.cos(a) * mouth.rx * 0.86 * r,
+        mouth.cy + mouth.ry * 0.18 + Math.sin(a) * mouth.ry * 0.66 * r,
+        b.w * 0.011 * (0.5 + life),
+        b.w * 0.008 * (0.5 + life),
+        0,
+        0,
+        Math.PI * 2,
+      );
+      ctx.fillStyle = `rgba(255,236,166,${0.5 * (1 - life)})`;
+      ctx.fill();
+      ctx.strokeStyle = `rgba(255,250,220,${0.75 * (1 - life)})`;
+      ctx.lineWidth = 1;
+      ctx.stroke();
+    }
+  };
+  return {
+    lifted,
+    inOil,
+    bubbles,
+    // (carried to the plate: the whole basket is seen, and the food in it)
+    bed: lifted
+      ? {
+          cx: basket.x + basket.w * 0.5,
+          cy: basket.y + basket.h * 0.28,
+          rx: basket.w * 0.3,
+          ry: basket.h * 0.0823,
+        }
+      : bed,
+    /** `warm` 0-1: the oil. */
+    under: (warm: number) => {
+      put(ctx, art["eq-fryer"], b);
+      inOil(() => {
+        if (warm > 0) glow(ctx, mouth.cx, mouth.cy, mouth.rx, mouth.ry, "255,190,60", 0.16 * warm);
+        bubbles(Math.round(10 * warm), 1);
+      });
+      if (lifted) put(ctx, wire, basket);
+      else sunk();
+    },
+    /** The front of a basket that was lifted is before the food. */
+    front: () => {
+      if (!lifted || !wire) return;
+      const cut = BASKET.rim - 0.02;
+      ctx.drawImage(
+        wire,
+        0,
+        wire.height * cut,
+        wire.width,
+        wire.height * (1 - cut),
+        basket.x,
+        basket.y + basket.h * cut,
+        basket.w,
+        basket.h * (1 - cut),
+      );
+    },
+  };
+}
+/** The oil round the foot of what floats in it. */
+export const inFryer = (ctx: CanvasRenderingContext2D, x: number, y: number, width: number) =>
+  sink(ctx, x, y, width * 0.8, [214, 140, 22], 0.55);
+function drawFryer(scene: StoveScene, box: WareBox) {
+  const { ctx, art, state, m, calm, recipe } = scene;
+  const { art: b } = box;
+  const warm = clamp((state.warm["fryer"] ?? 0) / HOT_MS);
+  const inside = state.hot.filter((h) => h.on === "fryer");
+  const held = m.hand?.ware === "fryer" ? m.hand : null;
+  const raw = inside.filter((h) => downPhase(h) === "raw").length;
+  const busy = inside.length ? 0.35 + 0.65 * (raw / inside.length) : 0;
+  const fryer = fryerAround(ctx, art, box, held, m.t, calm);
+  const { lifted, bed: bedAt } = fryer;
+  fryer.under(warm);
+  type Bit = { y: number; draw: () => void };
+  const bits: Bit[] = [];
+  let flying = false;
+  for (const i of inside) {
+    const look = lookAt(recipe, i.step, i.food);
+    const width = b.w * sheetOf(look).size;
+    const born = m.born.get(i.id);
+    for (const spot of heapSpots(i, look, bedAt, 0)) {
+      let { x, y } = spot;
+      const rest = y;
+      const fly = born && !calm ? clamp((m.t - born.at - spot.n * 14) / FLY_MS) : 1;
+      if (born && fly < 1) {
+        flying = true;
+        x = born.from.x + (x - born.from.x) * ease(fly);
+        y = born.from.y + (y - born.from.y) * ease(fly) - Math.sin(fly * Math.PI) * 60;
+      } else if (!calm && !lifted) y += Math.sin(m.t / 170 + spot.n * 2.1 + i.id) * 1.3 * busy;
+      const brown = clamp(
+        browning(i.food, i.heat[0]) + (noise(i.id, spot.n, 11) - 0.5) * 0.25,
+        0,
+        3,
+      );
+      bits.push({
+        y: rest,
+        draw: () => {
+          drawPiece(ctx, art, look, spot.n, brown, x, y, width, spot.turn);
+          // (it floats: its foot is in the oil)
+          if (fly >= 1 && !lifted) inFryer(ctx, x, y, width);
+        },
+      });
+    }
+  }
+  const food = () => bits.sort((x, y) => x.y - y.y).forEach((x) => x.draw());
+  if (flying || lifted) food();
+  else
+    fryer.inOil(() => {
+      food();
+      fryer.bubbles(Math.round(46 * busy), 1);
+    });
+  const added = (m.added.get("fryer") ?? []).filter((a) => !isPoured(a.id));
+  drawAdded(
+    ctx,
+    added,
+    m.t,
+    { ...bedAt, rx: bedAt.rx * 0.95, ry: bedAt.ry * 0.95 },
+    b.w * 0.8,
+    false,
+  );
+  fryer.front();
+  drawDials(scene, "fryer", box, false);
 }
 
 /** Small things that go on top of the dish, not beside it. */
@@ -1783,13 +2091,13 @@ function drawSpots({ ctx, art, state, m, layout, recipe, calm }: StoveScene, all
   }
 }
 /** How far the plate has turned into the finished dish, 0-1. */
-const worked = ({ m, calm }: StoveScene): number =>
+export const worked = ({ m, calm }: Pick<StoveScene, "m" | "calm">): number =>
   m.finish === null ? 0 : calm ? 1 : clamp((m.t - m.finish) / FINISH_MS);
 /**
  * STRAIGHT INTO THE FINISHED DISH (RULE CHANGE, developer 2026-12-31: "make it directly convert to final dish"): one soft change with a little bounce, from the plate the
  * player filled to the very painting the guest is served, its garnish on it. No spoon goes round and no garnish falls by itself any more.
  */
-function drawMade(scene: StoveScene): void {
+export function drawMade(scene: Pick<StoveScene, "ctx" | "art" | "layout" | "m" | "calm">): void {
   const { ctx, art, layout } = scene;
   const dish = art["dish"];
   const done = worked(scene);
@@ -1870,7 +2178,18 @@ export function drawPlate(scene: StoveScene) {
   );
   let laidMeat = 0;
   const seen = new Map<number, number>();
-  state.plate.forEach((p, k) => {
+  // (a whole fillet lies ON the spinach it was cooked with, not lost under it; what is laid round it stays in front)
+  const onTop = (p: (typeof state.plate)[number]) =>
+    !p.fresh && !COOK_FOODS[p.food].turns && sheetOf(lookAt(recipe, p.step, p.food)).heap <= 2;
+  const under = (p: (typeof state.plate)[number]) => !p.fresh && places.indexOf(p.step) < 0;
+  const entries = state.plate.map((p, k) => ({ p, k }));
+  const last = entries.reduce((n, e, i) => (under(e.p) && !onTop(e.p) ? i : n), -1);
+  const order = [
+    ...entries.filter((e, i) => i <= last && !onTop(e.p)),
+    ...entries.filter((e, i) => i <= last && onTop(e.p)),
+    ...entries.slice(last + 1),
+  ];
+  order.forEach(({ p, k }) => {
     const look = lookAt(recipe, p.step, p.food);
     const s = sheetOf(look);
     const move = m.plated.get(k);
@@ -1985,7 +2304,72 @@ export function drawPlate(scene: StoveScene) {
 
 /** The painted kitchen: everything that stands still, drawn once for a layout. Its bands (wall, hob, the hob's front, worktop, cabinets) each fill their place between the lines. */
 /** The shade of what stands on the worktop: dark at its foot, soft round it, longer on the side away from the window. */
-function standsHere(ctx: CanvasRenderingContext2D, b: Box) {
+/**
+ * The shadow a thing throws on what it stands on, in its own shape and close round its foot (developer 2027-01-01: "the pan is not properly kept on the table"): a soft oval under
+ * it left the pan hanging over the worktop. Kept small, so that it is soft when it is drawn big; made once for each picture. `cell`: one picture of a row.
+ */
+const SHADES = new WeakMap<object, Map<string, HTMLCanvasElement>>();
+export function castShadow(
+  ctx: CanvasRenderingContext2D,
+  im: HTMLImageElement | HTMLCanvasElement | undefined,
+  b: Box,
+  cell: Box | null = null,
+  alpha = 1,
+) {
+  if (!im) return;
+  const from = cell ?? { x: 0, y: 0, w: im.width, h: im.height };
+  const key = `${from.x}:${from.w}`;
+  const mine = SHADES.get(im) ?? new Map<string, HTMLCanvasElement>();
+  SHADES.set(im, mine);
+  let shade = mine.get(key);
+  if (!shade) {
+    shade = document.createElement("canvas");
+    const w = 56;
+    const h = Math.max(8, Math.round((w * from.h) / from.w));
+    const edge = 6;
+    shade.width = w + edge * 2;
+    shade.height = h + edge * 2;
+    const c = shade.getContext("2d");
+    if (!c) return;
+    // (drawn a few times, a little beside itself: soft at the edge)
+    c.globalAlpha = 0.16;
+    for (let n = 0; n < 12; n++) {
+      const a = (n / 12) * Math.PI * 2;
+      const r = n % 2 ? 1.2 : 2.6;
+      c.drawImage(
+        im,
+        from.x,
+        from.y,
+        from.w,
+        from.h,
+        edge + Math.cos(a) * r,
+        edge + Math.sin(a) * r,
+        w,
+        h,
+      );
+    }
+    c.globalAlpha = 1;
+    c.globalCompositeOperation = "source-in";
+    c.fillStyle = "#2a1204";
+    c.fillRect(0, 0, shade.width, shade.height);
+    mine.set(key, shade);
+  }
+  // (as flat as the thing itself is drawn: a pizza on the oven's floor lies flatter than its picture)
+  const k = b.w / 56;
+  const l = b.h / (shade.height - 12);
+  const [w, h] = [shade.width * k, shade.height * l];
+  const x = b.x - 6 * k;
+  const y = b.y - 6 * l;
+  ctx.save();
+  // the light comes from the window at the left: a wide soft shade to the right of it, and a dark line at its foot
+  ctx.globalAlpha *= 0.34 * alpha;
+  ctx.drawImage(shade, x + b.w * 0.025, y + b.h * 0.1, w, h);
+  ctx.globalAlpha *= 1.9;
+  ctx.drawImage(shade, x + b.w * 0.004, y + Math.max(2, b.w * 0.014), w, h);
+  ctx.restore();
+}
+
+export function standsHere(ctx: CanvasRenderingContext2D, b: Box) {
   shadow(ctx, b.x + b.w * 0.54, b.y + b.h * 0.84, b.w * 0.62, b.h * 0.25, 0.4);
   shadow(ctx, b.x + b.w * 0.5, b.y + b.h * 0.965, b.w * 0.54, b.h * 0.07, 0.75);
 }
@@ -2025,7 +2409,7 @@ export function drawRoom(
       );
   }
   for (const r of spare) put(ctx, art["burner"], r);
-  for (const w of ["grill", "oven"] as const) {
+  for (const w of ["grill", "oven", "fryer"] as const) {
     const box = layout.wares[w];
     if (!box) continue;
     const b = box.art;
@@ -2056,11 +2440,13 @@ export function drawStove(scene: StoveScene, W: number, H: number) {
     const box = layout.wares[w];
     if (!box || w === carried) continue;
     if (w === "grill") drawGrill(scene, box);
+    else if (w === "fryer") drawFryer(scene, box);
     else drawPan(scene, w, box);
   }
   drawPlate(scene);
   // (a pan on its way to the plate is over it)
-  if (carried && layout.wares[carried]) drawPan(scene, carried, layout.wares[carried]);
+  if (carried === "fryer" && layout.wares.fryer) drawFryer(scene, layout.wares.fryer);
+  else if (carried && layout.wares[carried]) drawPan(scene, carried, layout.wares[carried]);
   drawPuffs(ctx, scene.art, m);
   drawPours(ctx, scene.art, m, layout, recipe);
   drawHeldPour(ctx, m, layout);

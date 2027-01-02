@@ -17,6 +17,7 @@ import os from "node:os";
 import path from "node:path";
 import { execSync } from "node:child_process";
 import { pathToFileURL } from "node:url";
+import { NEW_DISH_IDS } from "../src/game/recipes/newDishes.ts";
 import { CAMPAIGN_RECIPES, getCampaignRecipe } from "../src/game/recipes/campaignRecipes.ts";
 import { dishKindFor } from "../src/game/recipes/dishKind.ts";
 import { dishServiceFor } from "../src/game/restaurant/dishService.ts";
@@ -84,11 +85,19 @@ console.log("A. The Peach & Cheddar Board");
 console.log("B. Every other recipe");
 {
   const others = recipes.filter((r) => r.id !== BOARD);
+  // RULE CHANGE (developer 2027-01-01, real dish names): a renamed dish keeps the profile its old words gave it, so the baseline reads it by those (`kitchenName`);
+  // the 45 new dishes say their own (`COOKED_ON` in dishService.ts) and have no baseline.
   const changed = others
-    .filter((r) => JSON.stringify(dishServiceFor(r)) !== JSON.stringify(baseline.dishServiceFor(r)))
+    .filter((r) => !NEW_DISH_IDS.includes(r.id.slice(5)))
+    .filter(
+      (r) =>
+        JSON.stringify(dishServiceFor(r)) !==
+        JSON.stringify(baseline.dishServiceFor({ ...r, name: r.kitchenName ?? r.name })),
+    )
     .map((r) => r.id);
   assert(
-    recipes.length === 221 && others.length === 220 && changed.length === 0,
+    // RULE CHANGE (developer 2027-01-01, real dishes in place of the weak ones, no dish twice): 45 new recipes, then 48 more, so 314 (221 before).
+    recipes.length === 314 && others.length === 313 && changed.length === 0,
     `B1: the other ${others.length} recipe profiles equal ${BASE}'s`,
     { total: recipes.length, changed },
   );
@@ -113,7 +122,16 @@ console.log("D. Nothing else moved");
     cwd: ROOT,
     encoding: "utf8",
   });
-  assert(diff.trim() === "", "D1: dishKind.ts is identical to the baseline", diff.slice(0, 200));
+  // RULE CHANGE (developer 2027-01-01): one line of it reads a renamed dish's old words now; nothing else may differ.
+  const lines = diff.split("\n").filter((l) => /^[-+][^-+]/.test(l));
+  assert(
+    lines.length === 2 &&
+      lines[0]!.slice(1).trim() === 'const names = `${dishName} ${recipe?.name ?? ""}`;' &&
+      lines[1]!.slice(1).trim() ===
+        'const names = `${dishName} ${recipe?.kitchenName ?? recipe?.name ?? ""}`;',
+    "D1: dishKind.ts is the baseline's but for the old words of a renamed dish",
+    lines,
+  );
   // Rule changed (developer 2026-11-03): ovenStep.ts gained the bread film's timings and the burnt zone, so the whole file can no longer be
   // diffed against the baseline. What this suite guards is WHICH dishes use the oven: that list must be byte-identical.
   const listOf = (src: string) => /export const OVEN_STEP_RECIPES[\s\S]*?\];/.exec(src)?.[0] ?? "";

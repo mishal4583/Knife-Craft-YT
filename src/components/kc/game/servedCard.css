@@ -110,6 +110,7 @@
   font-family: var(--font-display);
   font-size: 18px;
   line-height: 1.1;
+  white-space: nowrap;
   color: #245c10;
 }
 /* their words */
@@ -351,6 +352,27 @@
     padding: 46px 8px 0;
   }
   html:not([data-orient="landscape"]) .sv-dish {
+    display: none;
+  }
+  /* two ways on: side by side, so the pay above them is never under the bar */
+  html:not([data-orient="landscape"]) .sv-actions:has(> button:nth-of-type(2):last-of-type) {
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+  html:not([data-orient="landscape"])
+    .sv-actions:has(> button:nth-of-type(2):last-of-type)
+    > button {
+    min-height: 48px;
+    padding-inline: 6px;
+    font-size: 14px;
+    line-height: 1.1;
+  }
+  html:not([data-orient="landscape"]) .sv-actions:has(> button:nth-of-type(2):last-of-type) > p {
+    grid-column: 1 / -1;
+  }
+  html:not([data-orient="landscape"])
+    .sv-actions:has(> button:nth-of-type(2):last-of-type)
+    .cd-btn-pic {
     display: none;
   }
   .sv-quote {

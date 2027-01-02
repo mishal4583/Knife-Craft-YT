@@ -183,6 +183,20 @@ assert(
   /if \(this\.cleanup\) return true;/.test(body(scene, "private coachBlocked(): boolean {")),
   "A14: no knife demonstration over the cloth",
 );
+// Found playing every level at 320x568 (2027-01-02): the order card lay over the board's far edge, the last scraps were under it, and the wiping never ended; and a colour of 263
+// spilled into the red, so the cloth was bright pink for the first third.
+assert(
+  /cleaning=\{cleaningBoard\}/.test(prep) &&
+    /kc-prep-hud\[data-cleaning\] \.kc-prep-card \{\s*pointer-events: none;/.test(
+      read("src/styles.css"),
+    ) &&
+    /data-prep-title/.test(read("src/components/kc/game/GameHUD.tsx")),
+  "A14b: while the cloth is out the order card is two lines and lets every stroke through",
+);
+assert(
+  /setTint\(Phaser\.Display\.Color\.GetColor\(255, Math\.min\(255, t \+ 8\), t\)\)/.test(scene),
+  "A14c: the cloth's tint stays a colour (no part over 255)",
+);
 // Developer 2026-10-24 ("make the cleaning a little slow and satisfying"; then "make the
 // user wipe the board each and every corner, don't make it too easy"): the cloth rubs the
 // mess AND a film over the whole board away over many strokes (was: one broad scraper sweep).

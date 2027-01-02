@@ -163,7 +163,8 @@ assert(
 console.log("R. Recipe requirements");
 const all = [...CAMPAIGN_RECIPES, ...BUSINESS_ONLY_RECIPES];
 assert(
-  CAMPAIGN_RECIPES.length === 221 &&
+  // RULE CHANGE (developer 2027-01-01): 45 real dishes joined, then 48 more (no dish twice) (221 before).
+  CAMPAIGN_RECIPES.length === 314 &&
     all.every((r) => {
       const req = recipeRequirements(r);
       const items = ingredientInstancesFor(r);
@@ -175,7 +176,7 @@ assert(
         )
       );
     }),
-  "R1: all 221 campaign recipes (+ the Business-only one) have stock needs, one per PHYSICAL item prepared (consecutive steps on the same ingredient are one item unless chainBreak)",
+  "R1: all 314 campaign recipes (+ the Business-only one) have stock needs, one per PHYSICAL item prepared (consecutive steps on the same ingredient are one item unless chainBreak)",
 );
 assert(
   all.every((r) =>

@@ -111,6 +111,7 @@ import "./festival.css";
 import { GameGuide } from "../howto/GameGuide";
 import { HelpDisc } from "../howto/HelpDisc";
 import { festivalGuideScenes } from "./FestivalGuideScenes";
+import { PauseButton, PauseCard, PauseRow } from "@/components/kc/toon/PauseCard";
 
 type Phase = "intro" | "play" | "result";
 /** A customer who has just left, drawn for a moment: happily served, or walking off. */
@@ -1532,51 +1533,34 @@ export function FestivalGame({
         />
       ) : null}
 
-      {stopped && !rescue && !guide && phase === "play" ? (
-        <div className="fest-veil" data-testid="fest-paused">
-          <section className="fest-card">
-            <h2 className="fest-title">
-              <img src={toonArt("timer")} alt="" aria-hidden="true" draggable={false} />
-              Paused
-            </h2>
-            <button
-              type="button"
-              className="fest-primary"
-              onClick={ui(() => {
-                setPaused(false);
-                PauseManager.resume();
-              })}
-              data-testid="fest-resume"
-            >
-              Resume
-            </button>
-            <button
-              type="button"
-              className="fest-secondary"
-              onClick={ui(openGuide)}
-              data-testid="fest-pause-help"
-            >
-              How to play
-            </button>
-            <button
-              type="button"
-              className="fest-secondary"
-              onClick={ui(onAgain)}
-              data-testid="fest-restart"
-            >
-              Restart
-            </button>
-            <button
-              type="button"
-              className="fest-secondary"
-              onClick={ui(onExit)}
-              data-testid="fest-leave"
-            >
-              Leave
-            </button>
-          </section>
-        </div>
-      ) : null}
+      <PauseCard
+        many
+        open={stopped && !rescue && !guide && phase === "play"}
+        testId="fest-paused"
+        line="the crowd will wait"
+      >
+        <PauseButton
+          icon="resume"
+          testId="fest-resume"
+          onClick={() => {
+            setPaused(false);
+            PauseManager.resume();
+          }}
+        >
+          Resume
+        </PauseButton>
+        <PauseButton icon="help" testId="fest-pause-help" onClick={openGuide}>
+          How to play
+        </PauseButton>
+        <PauseRow>
+          <PauseButton icon="restart" testId="fest-restart" onClick={onAgain}>
+            Restart
+          </PauseButton>
+          <PauseButton icon="home" testId="fest-leave" onClick={onExit}>
+            Leave
+          </PauseButton>
+        </PauseRow>
+      </PauseCard>
 
       {phase === "result" && result ? (
         <>

@@ -23,6 +23,7 @@ import { generateOrder } from "../service/OrderGenerator";
 import { makeSeededRand } from "../business/businessDeterministicRandom";
 import { businessDishForRecipeId } from "../business/businessServiceCatalog";
 import { activeMenuRecipes } from "./restaurantMenu";
+import { looksAlike, notOfTheService } from "./guestVariety";
 import { dishesUnlockedAt } from "./restaurantProgression";
 import { serviceStockCheck, serviceUsesStock } from "./campaignStock";
 import { asPlate } from "./prepBatch";
@@ -113,8 +114,19 @@ export function pickGuestDish(
 ): RecipeDefinition | null {
   const n = levelNumber(level.id);
   if (portionsInStock(save, n, forecast, reserve) > 0) return forecast;
-  const pool = orderPool(save, level, poolReserve);
-  if (pool.length === 0) return null;
+  const all = orderPool(save, level, poolReserve);
+  if (all.length === 0) return null;
+  // (the guests' rules hold here too: not the service's own dish, not one just ordered, unless nothing else is in stock)
+  const allowed = new Set(
+    notOfTheService(
+      level,
+      all.map((e) => e.recipe),
+    ).map((r) => r.id),
+  );
+  const fresh = all.filter(
+    (e) => allowed.has(e.recipe.id) && !recent.some((r) => looksAlike(r, e.recipe)),
+  );
+  const pool = fresh.length ? fresh : all.filter((e) => allowed.has(e.recipe.id));
   const weights = new Map(pool.map((e) => [e.recipe.id, e.weight]));
   return generateOrder(
     {

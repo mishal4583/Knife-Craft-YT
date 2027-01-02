@@ -982,7 +982,8 @@ export const INGREDIENTS: Record<IngredientId, IngredientDefinition> = {
     // trimming a potato's skin away IS peeling it; a separate near-
     // duplicate technique wasn't worth the extra peel-first-guard risk —
     // see the phase report's documented gap).
-    techniques: ["peel", "halve", "chop", "dice"],
+    // "julienne": chips (developer 2027-01-01, steak frites): thick even sticks, the long way.
+    techniques: ["peel", "halve", "chop", "dice", "julienne"],
     shape: "ellipse",
     difficulty: 2,
     bandTopClear: 0.03,
@@ -2007,7 +2008,7 @@ export const INGREDIENTS: Record<IngredientId, IngredientDefinition> = {
     id: "sweetpotato",
     name: "Sweet Potato",
     category: "Vegetable",
-    techniques: ["slice", "dice", "halve", "peel"],
+    techniques: ["slice", "dice", "halve", "peel", "julienne"],
     peelDecoupled: true,
     shape: "taper",
     difficulty: 2,

@@ -35,6 +35,10 @@
  */
 import type { RecipeDefinition } from "./recipeTypes";
 import { LEVELS } from "../levels/levelDefinitions";
+import { campaignCuisineChapterOf } from "../levels/campaignSelection";
+import { DISH_NAMES, DISH_SAYS } from "./dishNames";
+import { NEW_DISHES } from "./newDishes";
+import { recipePay } from "./recipePay";
 
 const PLATE = { id: "plate", name: "Plate" };
 const BOWL = { id: "bowl", name: "Bowl" };
@@ -982,8 +986,8 @@ const SOURCE_CAMPAIGN_RECIPES: RecipeDefinition[] = [
       },
     ],
     destinations: [
-      { id: "bruschetta", name: "Bruschetta" },
-      { id: "soup", name: "Soup Base" },
+      { id: "bruschetta", name: "Plate" },
+      { id: "soup", name: "Bowl" },
     ],
     batchable: false,
     chefInstruction: "Peel the onion. Halve the onion. Slice the onion. Dice the onion.",
@@ -3143,7 +3147,7 @@ const SOURCE_CAMPAIGN_RECIPES: RecipeDefinition[] = [
     ],
     destinations: [PLATE],
     batchable: false,
-    chefInstruction: "Slice the chicken clean — the new protein geometry, its own knife feel.",
+    chefInstruction: "Slice the chicken clean and even.",
     customerDialogue: "Just the chicken, sliced.",
     basePayment: 110,
     unlockLevel: 101,
@@ -8092,7 +8096,7 @@ const SECOND_INGREDIENT: Record<
   },
   "camp-onion-two-ways": {
     add: [{ ingredientId: "carrot", technique: "dice", resultingState: "diced", to: "soup" }],
-    chefInstruction: "Peel the onion, halve it and slice it for the bruschetta. Peel a fresh onion and dice it for the soup, with the carrot.",
+    chefInstruction: "Peel the onion, halve it and slice it. Peel a fresh onion and dice it, then dice the carrot.",
     customerDialogue: "Onion two ways: sliced for bruschetta, diced for soup.",
   },
   "camp-potato-veloute-base": {
@@ -8123,7 +8127,7 @@ const SECOND_INGREDIENT: Record<
   },
   "camp-chicken-slice-intro": {
     add: [{ ingredientId: "cucumber", technique: "slice", resultingState: "sliced" }],
-    chefInstruction: "Slice the chicken clean — the new protein geometry, its own knife feel — then slice the cucumber.",
+    chefInstruction: "Slice the chicken clean and even, then slice the cucumber.",
     customerDialogue: "Sliced chicken, with some cucumber.",
   },
   "camp-chicken-halve-slice": {
@@ -8216,13 +8220,26 @@ function withSecondIngredient(recipe: RecipeDefinition): RecipeDefinition {
 }
 
 /** Recipe unlocks follow their first retained appearance in the curated campaign. */
-export const CAMPAIGN_RECIPES: RecipeDefinition[] = SOURCE_CAMPAIGN_RECIPES.map(withSecondIngredient).map((recipe) => {
+export const CAMPAIGN_RECIPES: RecipeDefinition[] = [
+  ...SOURCE_CAMPAIGN_RECIPES.map(withSecondIngredient),
+  ...NEW_DISHES,
+].map((recipe) => {
   const levelIndex = LEVELS.findIndex((level) =>
     (level.recipePoolIds ?? []).includes(recipe.id) ||
     (level.batchGroupRecipeIds ?? []).includes(recipe.id) ||
     level.recipeId === recipe.id,
   );
-  return levelIndex < 0 ? recipe : { ...recipe, unlockLevel: levelIndex + 1 };
+  const unlockLevel = levelIndex < 0 ? recipe.unlockLevel : levelIndex + 1;
+  return {
+    ...recipe,
+    name: DISH_NAMES[recipe.id] ?? recipe.name,
+    ...(DISH_NAMES[recipe.id] ? { kitchenName: recipe.name } : null),
+    customerDialogue: DISH_SAYS[recipe.id] ?? recipe.customerDialogue,
+    unlockLevel,
+    // (the new dishes carry no number of their own: theirs is the formula's)
+    basePayment:
+      recipe.basePayment || recipePay(recipe, campaignCuisineChapterOf(unlockLevel)),
+  };
 });
 
 export function getCampaignRecipe(id: string): RecipeDefinition | undefined {

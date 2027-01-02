@@ -42,10 +42,9 @@ import { useLandscape } from "@/components/kc/game/layoutMode";
 import { usePaused } from "@/components/kc/story/usePausableTimeout";
 import { landscapeGameArt } from "@/game/landscapeArt";
 import { GameGuide } from "../howto/GameGuide";
-import { fitCard } from "../common/useFitScale";
-import { ToonDlgButton, ToonPause } from "../toon/ToonDialog";
 import { ResultCard } from "../common/ResultCard";
 import { resultHero } from "../common/resultHeroes";
+import { PauseButton, PauseCard } from "@/components/kc/toon/PauseCard";
 
 /**
  * FRIDGE CHECK — the screen of the closing-night inspection (rules: restaurant/fridgeCheck.ts, plan: docs/planning/FRIDGE-CHECK-MINIGAME-PLAN-2026-11-06.md).
@@ -868,35 +867,28 @@ function Round({
       ) : null}
 
       {/* pause */}
-      {phase === "paused" ? (
-        <div
-          className="absolute inset-0 z-40 flex items-center justify-center overflow-hidden bg-black/70 p-6"
-          data-testid="fc-paused"
+      <PauseCard open={phase === "paused"} testId="fc-paused" line="the fridge will wait">
+        <PauseButton icon="resume" testId="fc-resume" onClick={resume}>
+          Resume
+        </PauseButton>
+        <PauseButton icon="restart" testId="fc-restart" onClick={onRestart}>
+          Restart
+        </PauseButton>
+        <PauseButton
+          icon={practice || !skipMarksDone ? "home" : "skip"}
+          testId="fc-skip"
+          onClick={() => {
+            sendAnalyticsEvent("fridge_check_skipped", { level, stage });
+            onSkip();
+          }}
         >
-          <ToonPause fitRef={fitCard}>
-            <ToonDlgButton look="green" onClick={resume} testId="fc-resume">
-              Resume
-            </ToonDlgButton>
-            <ToonDlgButton look="cream" testId="fc-restart" onClick={onRestart}>
-              ↻ Restart
-            </ToonDlgButton>
-            <ToonDlgButton
-              look="cream"
-              testId="fc-skip"
-              onClick={() => {
-                sendAnalyticsEvent("fridge_check_skipped", { level, stage });
-                onSkip();
-              }}
-            >
-              {practice
-                ? "Leave the check"
-                : skipMarksDone
-                  ? "Skip it: chore done, no stars"
-                  : "Leave for now"}
-            </ToonDlgButton>
-          </ToonPause>
-        </div>
-      ) : null}
+          {practice
+            ? "Leave the check"
+            : skipMarksDone
+              ? "Skip it: chore done, no stars"
+              : "Leave for now"}
+        </PauseButton>
+      </PauseCard>
 
       {/* the result */}
       {phase === "done" && result ? (

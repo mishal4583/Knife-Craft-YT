@@ -181,7 +181,8 @@ console.log("G. Only a level's own orders are batched (guests and walk-ins are o
   let allPlate = true;
   let ownBatched = true;
   // RULE CHANGE (developer 2026-12-16): no guests before L21 (was L11), and L21/L22/L25-28/L30 are batch tables with none, so the sample is L23, 24, 29, 40, 60, 80.
-  for (const n of [23, 24, 29, 40, 60, 80]) {
+  // RULE CHANGE (developer 2027-01-01): Levels 24, 60 and 80 are shared tables now: L22, 23, 29, 40, 62, 81.
+  for (const n of [22, 23, 29, 40, 62, 81]) {
     const level = getLevel(`level-${n}`)!;
     for (const r of [...menuGuestQueue(s, level), ...walkInQueue(s, level)]) {
       guestsSeen++;

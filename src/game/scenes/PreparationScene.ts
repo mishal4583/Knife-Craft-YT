@@ -1454,7 +1454,7 @@ export class PreparationScene extends Phaser.Scene {
 
     this.stepIndex = index;
     this.ingredient = step.cooked
-      ? asCooked(INGREDIENTS[step.ingredientId])
+      ? asCooked(INGREDIENTS[step.ingredientId], step.cooked)
       : INGREDIENTS[step.ingredientId];
     // Phase 18 — a cluster ingredient's Chop resolves to a grid (Dice's own
     // fields), not the shared parallel/continuousTap Chop every other
@@ -2729,14 +2729,14 @@ export class PreparationScene extends Phaser.Scene {
     // Phase 3 (D): a special variant's look, painted over the ingredient's
     // own texture inside its silhouette — the pieces (cut from this
     // canvas) and so the plate carry it.
-    const cooked = !!this.steps[this.stepIndex]?.cooked;
-    if (cooked) paintCookedOverlay(tex.context, this.ingredientId, this.ingRx, this.ingRy);
+    const cooked = this.steps[this.stepIndex]?.cooked;
+    if (cooked) paintCookedOverlay(tex.context, this.ingredientId, this.ingRx, this.ingRy, cooked);
     if (this.variantHere()) paintVariantOverlay(tex.context, this.variant!);
     tex.refresh();
     // A food with a painted picture that is still on its way: it is painted over the moment it arrives (pieces and all, as after a resize).
     this.photoWait?.();
     const photo = cooked
-      ? cookedPhoto(this.ingredientId)
+      ? cookedPhoto(this.ingredientId, cooked)
       : BOARD_PHOTOS.find((p): p is BoardPhoto => p === this.ingredientId);
     this.photoWait = photo ? onBoardPhoto(photo, () => this.onScaleResize()) : undefined;
     this.ingredientCanvas = tex.canvas;
@@ -3955,7 +3955,8 @@ export class PreparationScene extends Phaser.Scene {
   /** The current ingredient is this order's special variant. */
   /** A special variant's colour while it is on the board (its juice and scraps take it), else undefined. */
   private variantTint(): number | undefined {
-    if (this.steps[this.stepIndex]?.cooked) return cookedCrumb(this.ingredientId);
+    const how = this.steps[this.stepIndex]?.cooked;
+    if (how) return cookedCrumb(this.ingredientId, how);
     return this.variantHere() ? VARIANTS[this.variant!].fleck : undefined;
   }
 
@@ -4334,7 +4335,8 @@ export class PreparationScene extends Phaser.Scene {
         const progress = cleanProgress();
         // A tint creeps into the cloth as it picks the mess up.
         const t = Math.round(255 - 26 * progress);
-        c.img.setTint(Phaser.Display.Color.GetColor(255, t + 8, t));
+        // (255 at most: one more spills into the red and the cloth turned bright pink for the first third of the wiping, 2027-01-02)
+        c.img.setTint(Phaser.Display.Color.GetColor(255, Math.min(255, t + 8), t));
         const pct = Math.floor(progress * 100);
         if (pct !== c.sentProgress) {
           c.sentProgress = pct;
@@ -5361,9 +5363,14 @@ export class PreparationScene extends Phaser.Scene {
     this.redrawIngredientTexture();
     const whole = this.pieces[0]!;
     const old = this.pieceImages.get(whole);
-    if (old) this.destroyPieceImage(old);
+    // (the half-peeled one stays under it until it is covered: without it the food was gone for a moment)
     const fresh = this.createPieceImage(whole);
-    fresh.setAlpha(0);
+    if (old) {
+      old.setDepth(fresh.depth - 0.1);
+      this.time.delayedCall(PEEL.REVEAL_MS, () => {
+        if (old.active) this.destroyPieceImage(old);
+      });
+    }
     this.pieceImages.set(whole, fresh);
     this.tweens.add({
       targets: fresh,
@@ -6521,35 +6528,17 @@ export class PreparationScene extends Phaser.Scene {
       return img;
     });
 
-    // The recipe's final cut (see commitCut's `isFinalCut`): no progressive
-    // reveal and no settle nudge — the pieces go straight to the plating
-    // handoff, so they must be fully opaque the moment they exist rather
-    // than mid-fade. createPieceImage() starts them at alpha 0; snap them
-    // up now. For a single-cut technique (Halve) this is also the first
-    // cut, so without this the 90 ms reveal has not run a single frame by
-    // the time closeOutCurrentIngredient banks them for plating.
-    if (immediate) {
-      for (const img of addedImages) img.setAlpha(1);
-      return;
-    }
+    // The halves lie exactly where the whole piece lay, so they are there at once (2027-01-02: they faded in from nothing over the bare board, and after every cut the
+    // food blinked). Pieces painted over the next frames show as they are painted, over the piece they replace.
+    for (const img of addedImages) img.setAlpha(1);
+    // The recipe's final cut (see commitCut's `isFinalCut`): no settle nudge, the pieces go straight to the plating handoff.
+    if (immediate) return;
 
-    // The seam opens under the blade progressively — skin resists, then
-    // glides (the ingredient's resistance curve) — reveal the newly-split
-    // pieces with that SAME timing, as a fade (a crop-wipe doesn't
-    // generalize to an arbitrary polygon the way it did for a single
-    // horizontal band).
-    const resistance = this.ingredient.resistance;
-    const revealMs = Math.max(CUT_FEEL.CUT_REVEAL_MIN_MS, CUT_FEEL.CUT_REVEAL_MS);
-    const state = { k: 0 };
-    const applyReveal = () => {
-      const eased = revealEase(state.k, resistance);
-      for (const img of addedImages) img.setAlpha(eased);
-    };
+    // The seam opens when the blade is through: the pieces part after CUT_REVEAL_MS.
     const tweenConfig: Phaser.Types.Tweens.TweenBuilderConfig = {
-      targets: state,
+      targets: { k: 0 },
       k: 1,
-      duration: revealMs,
-      onUpdate: applyReveal,
+      duration: Math.max(CUT_FEEL.CUT_REVEAL_MIN_MS, CUT_FEEL.CUT_REVEAL_MS),
       onComplete: () => {
         // Proteins only (`depth.spread` present): fan pieces along the
         // cut's own normal instead of purely radially — see
@@ -8049,29 +8038,6 @@ export class PreparationScene extends Phaser.Scene {
     paintKnife(g, profile, shape, visual, shadow);
     this.knifeFx?.draw(g, profile, g.visible ? alpha : 0);
   }
-}
-
-/** knifecraft.html resistAt/revealProgress: time fraction -> spatial progress, skin drags, flesh glides. */
-function revealEase(k: number, curve: readonly (readonly [number, number])[]): number {
-  const resistAt = (x: number): number => {
-    for (let i = 1; i < curve.length; i++) {
-      const cur = curve[i]!;
-      if (x <= cur[0]) {
-        const prev = curve[i - 1]!;
-        const span = cur[0] - prev[0] || 1;
-        return prev[1] + (cur[1] - prev[1]) * ((x - prev[0]) / span);
-      }
-    }
-    return curve[curve.length - 1]![1];
-  };
-  const N = 16;
-  let tot = 0;
-  let acc = 0;
-  for (let i = 0; i < N; i++) tot += 1 - resistAt((i + 0.5) / N);
-  const upto = Math.floor(k * N);
-  for (let i = 0; i < upto; i++) acc += 1 - resistAt((i + 0.5) / N);
-  if (upto < N) acc += (1 - resistAt((upto + 0.5) / N)) * (k * N - upto);
-  return tot ? Phaser.Math.Clamp(acc / tot, 0, 1) : k;
 }
 
 function travelledVelocity(path: RecordedPoint[]): number {

@@ -536,11 +536,12 @@ function buy(save: SaveData, id: string, qty: number) {
       BUSINESS_ONLY_RECIPES.some((r) => r.id === ribeye.sourceRecipeId) &&
       !CAMPAIGN_RECIPES.some((r) => r.id === ribeye.sourceRecipeId) &&
       // The 2026-10-15 redesign added one butter dish to the campaign (and the L2 practice recipe, removed again 2026-10-30).
-      CAMPAIGN_RECIPES.length === 221 &&
+      CAMPAIGN_RECIPES.length === 314 && // RULE CHANGE (developer 2027-01-01): 45 real dishes joined, then 48 more (no dish twice); the soufflé uses butter too
       CAMPAIGN_RECIPES.filter((r) => r.components.some((c) => c.ingredientId === "butter"))
         .map((r) => r.id)
-        .join() === "camp-herb-butter-vegetable-plate",
-    "15: Ribeye with Herb Butter stays Business-only; the campaign's 221 recipes use butter only in the Herb Butter Vegetable Plate (2026-10-15)",
+        .join() ===
+        "camp-herb-butter-vegetable-plate,camp-cheese-souffle,camp-garden-quiche,camp-salmon-en-croute,camp-garlic-naan",
+    "15: Ribeye with Herb Butter stays Business-only; the campaign's 314 recipes use butter only in the Herb Butter Vegetables, the Cheese Soufflé, the quiche, the salmon in pastry and the garlic naan",
   );
   const inv = Object.fromEntries(
     ["steak", "butter", "parsley", "garlic"].map((id) => [

@@ -1,6 +1,6 @@
 // The Mexican Chef is introduced early (developer 2026-10-17), restaurant build:
 //   1. Level 11: the check's news says Mexican cuisine is coming at L16 with its chef.
-//   2. Level 16 (the first Mexican dish, Beetroot & Orange Plate): the check needs the Mexican
+//   2. Level 16 (the first Mexican dish, Beetroot & Orange Salad): the check needs the Mexican
 //      Chef (ⓘ reason) and asks to hire the chef; Hire → Staff → hire (free: no money, no ledger)
 //      → back: the requirement is met.
 //   2c. the Staff card names her: Chef Marisol (intro line behind ⓘ).
@@ -87,7 +87,7 @@ check(
 
 // ---------- 2. Level 16: hire the chef ----------
 await boot(page, saveAt(16, 500));
-await openLevel("Beetroot & Orange Plate");
+await openLevel("Beetroot & Orange Salad");
 const staff = await pscStaff();
 const hireBtn = await page.evaluate(() =>
   [...document.querySelectorAll('[data-testid="pre-service-check"] button')]

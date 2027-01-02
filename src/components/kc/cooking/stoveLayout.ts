@@ -57,7 +57,7 @@ export type StoveLayout = {
 
 /** Does this dish cook on the worktop (grill, oven), not on the kitchen's hob? */
 export const onTable = (recipe: CookRecipe): boolean =>
-  recipe.wares.some((w) => w === "grill" || w === "oven");
+  recipe.wares.some((w) => w === "grill" || w === "oven" || w === "fryer");
 /** The painted room a dish is cooked in (public/cook/k<n>-...): with the kitchen's hob, or without it for the grill. */
 export const roomOf = (recipe: CookRecipe, wide: boolean) =>
   `${onTable(recipe) ? "bare-" : ""}${wide ? "wide" : "tall"}` as const;
@@ -113,6 +113,13 @@ const ART: Record<
     mouth: [0.5, 0.303, 0.365, 0.28],
     // (the painted bottom's far edge is the bright line at 0.34)
     floor: [0.5, 0.6, 0.32, 0.255],
+  },
+  // (its bath of oil; the basket hangs in it, its handle out over the front)
+  fryer: {
+    ratio: 0.9339,
+    bed: [0.486, 0.4326, 0.2624, 0.0934],
+    mouth: [0.486, 0.4178, 0.3741, 0.1868],
+    grip: [0.486, 0.845],
   },
   oven: { ratio: 470 / 640, bed: [0.43, 0.6, 0.19, 0.05], mouth: [0.43, 0.52, 0.3, 0.25] },
 };
@@ -174,13 +181,13 @@ function station(
 
 /** The grill or the oven, `w` wide at most, its feet on the worktop at `foot`. */
 function standing(
-  ware: "grill" | "oven",
+  ware: "grill" | "oven" | "fryer",
   x: number,
   w: number,
   top: number,
   foot: number,
 ): WareBox {
-  const { ratio, bed, mouth } = ART[ware];
+  const { ratio, bed, mouth, grip } = ART[ware];
   const most =
     ware === "grill"
       ? (foot - top - 8) / ratio
@@ -191,7 +198,9 @@ function standing(
   return {
     art,
     foot,
-    grip: { x: at.cx, y: at.cy },
+    grip: grip
+      ? { x: art.x + art.w * grip[0]!, y: art.y + art.h * grip[1]! }
+      : { x: at.cx, y: at.cy },
     bed: inside(art, bed),
     mouth: at,
     floor: inside(art, bed),
@@ -364,9 +373,20 @@ export function stoveLayout(
   if (table) {
     // in the hob's place, their feet where its foot was
     const foot = edge + (counter - edge) * (wide ? 0.86 : 0.5);
-    const box = recipe.wares.includes("grill") ? "grill" : "oven";
-    if (!two) {
-      const w = wide ? Math.min(W * 0.36, 640) : W * 0.88;
+    const box = recipe.wares.includes("grill")
+      ? "grill"
+      : recipe.wares.includes("fryer")
+        ? "fryer"
+        : "oven";
+    if (two === "fryer") {
+      const gap = wide ? W * 0.025 : 4;
+      const a = standing("grill", 0, wide ? W * 0.31 : (W - gap - 8) * 0.56, top, foot);
+      const b = standing("fryer", 0, wide ? W * 0.2 : (W - gap - 8) * 0.44, top, foot);
+      const x = (W - a.art.w - gap - b.art.w) / 2;
+      wares.grill = standing("grill", x, a.art.w, top, foot);
+      wares.fryer = standing("fryer", x + a.art.w + gap, b.art.w, top, foot);
+    } else if (!two) {
+      const w = wide ? Math.min(W * 0.36, 640) : W * (box === "fryer" ? 0.66 : 0.88);
       wares[box] = standing(box, (W - w) / 2, w, top, foot);
     } else {
       const gap = wide ? W * 0.025 : 4;

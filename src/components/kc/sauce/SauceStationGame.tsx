@@ -95,8 +95,9 @@ import { landscapeGameArt } from "@/game/landscapeArt";
 import { GameGuide } from "../howto/GameGuide";
 import { HelpDisc } from "../howto/HelpDisc";
 import { fitCard } from "../common/useFitScale";
-import { ToonDialog, ToonDlgButton, ToonPause, ToonPill } from "../toon/ToonDialog";
+import { ToonDialog, ToonDlgButton, ToonPill } from "../toon/ToonDialog";
 import { ResultCard } from "../common/ResultCard";
+import { PauseButton, PauseCard } from "@/components/kc/toon/PauseCard";
 
 /**
  * SAUCE STATION — the screen (rules: business/sauceStation.ts, plan: docs/planning/SAUCE-STATION-MINIGAME-PLAN-2026-11-08.md).
@@ -1499,31 +1500,24 @@ function Round({
         />
       ) : null}
 
-      {phase === "paused" ? (
-        <div
-          className="absolute inset-0 z-40 flex items-center justify-center overflow-hidden bg-black/70 p-6"
-          data-testid="sauce-paused"
+      <PauseCard open={phase === "paused"} testId="sauce-paused" line="the sauce will wait">
+        <PauseButton icon="resume" testId="sauce-resume" onClick={resume}>
+          Resume
+        </PauseButton>
+        <PauseButton icon="restart" testId="sauce-restart" onClick={onRestart}>
+          Restart
+        </PauseButton>
+        <PauseButton
+          icon="home"
+          testId="sauce-skip"
+          onClick={() => {
+            onAction({ kind: "skip" });
+            onExit();
+          }}
         >
-          <ToonPause fitRef={fitCard}>
-            <ToonDlgButton look="green" onClick={resume} testId="sauce-resume">
-              Resume
-            </ToonDlgButton>
-            <ToonDlgButton look="cream" testId="sauce-restart" onClick={onRestart}>
-              ↻ Restart
-            </ToonDlgButton>
-            <ToonDlgButton
-              look="cream"
-              testId="sauce-skip"
-              onClick={() => {
-                onAction({ kind: "skip" });
-                onExit();
-              }}
-            >
-              Leave the station
-            </ToonDlgButton>
-          </ToonPause>
-        </div>
-      ) : null}
+          Leave the station
+        </PauseButton>
+      </PauseCard>
 
       {phase === "done" && result ? (
         <ResultPanel

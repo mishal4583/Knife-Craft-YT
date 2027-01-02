@@ -1,13 +1,13 @@
 // Transformation Phase E (2026-10-25) — the oven for the four baguette dishes, restaurant build.
-// Only Avocado Baguette Toast has a level (L47, a late service: five hires and takeaway
+// Only Avocado Toast has a level (L47, a late service: five hires and takeaway
 // supplies), and the other three are on no level. So, on the development server
 // (KC_URL = `npm run dev`), the test puts each dish in Level 6's place in memory (the page's
 // own LevelManager module; nothing saved) — the oven is chosen by recipe, not by level.
-//   B1–B4 Avocado Baguette Toast, Baguette Rounds, Baguette & Cheddar Rounds, Baguette
+//   B1–B4 Avocado Toast, Baguette Rounds, Baguette & Cheddar Rounds, Baguette
 //         Crostini Prep: after the cut the oven appears (no cooking film) with a baguette
 //         tray (🥖 ×3), "Take it out", the Knife Report, then Serve writes one settlement
 //         entry and the wallet moves by exactly the new ledger entries.
-//   B5 mid-bake (Avocado Baguette Toast) at 390×844 and 320×568: the baguette tray, no
+//   B5 mid-bake (Avocado Toast) at 390×844 and 320×568: the baguette tray, no
 //      sideways scroll, a 48 px button on screen.
 //   B6 no console errors.
 // On a production build the swap is impossible: the test says so and exits 1.
@@ -36,7 +36,7 @@ const { browser, page, logs } = await launch();
 // (the development server sends some 470 files one by one: its first page takes about a minute)
 page.setDefaultNavigationTimeout(120_000);
 const CASES = [
-  ["B1", "camp-avocado-baguette-toast", "Avocado Baguette Toast", ["baguette", "avocado", "lemon"]],
+  ["B1", "camp-avocado-baguette-toast", "Avocado Toast", ["baguette", "avocado", "lemon"]],
   ["B2", "camp-baguette-rounds", "Baguette Rounds", ["baguette"]],
   [
     "B3",
@@ -44,7 +44,7 @@ const CASES = [
     "Baguette & Cheddar Rounds",
     ["baguette", "cheddar", "apple"],
   ],
-  ["B4", "camp-baguette-crostini-prep", "Baguette Crostini Prep", ["baguette", "tomato"]],
+  ["B4", "camp-baguette-crostini-prep", "Tomato Crostini", ["baguette", "tomato"]],
 ].filter(([id]) => !process.env.KC_CASES || process.env.KC_CASES.split(",").includes(id)); // KC_CASES=B1,B2: parts side by side
 const N = 6;
 const saveAt = (food) => {
@@ -201,7 +201,7 @@ for (const [id, swap, dish, food] of CASES) {
   );
   if (views)
     check(
-      "B5 Avocado Baguette Toast mid-bake at 390×844 and 320×568: the 🥖 tray, no sideways scroll, a 48 px button on screen",
+      "B5 Avocado Toast mid-bake at 390×844 and 320×568: the 🥖 tray, no sideways scroll, a 48 px button on screen",
       Object.values(views).every(
         (v) => v?.state === "baking" && baguetteTray(v) && v.overflow <= 0 && v.buttonOn,
       ),

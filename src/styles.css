@@ -2128,12 +2128,26 @@ html.kc-reduced-motion .kc-clean-sheen {
 [data-orient="landscape"] .kc-prep .kc-prep-card {
   max-width: calc(max(calc(50cqw - 45.6cqh), 236px) - 20px);
 }
+/* The tip stands under the order card too, never over the food on the board. */
+[data-orient="landscape"] .kc-prep .kc-prep-tip {
+  justify-content: flex-start;
+  padding: 0;
+  max-width: calc(max(calc(50cqw - 45.6cqh), 236px) - 20px);
+}
 /* The HUD's strip spans the width over the board's top: only its card and buttons take a touch. */
-[data-orient="landscape"] .kc-prep .kc-prep-hud {
+.kc-prep .kc-prep-hud {
   pointer-events: none;
 }
-[data-orient="landscape"] .kc-prep .kc-prep-hud :is(button, a, .kc-prep-card) {
+.kc-prep .kc-prep-hud :is(button, a, .kc-prep-card) {
   pointer-events: auto;
+}
+/* While the board is wiped, the card is the order and the dish's name only, and a stroke goes through it: the whole board must be seen and reached. */
+.kc-prep .kc-prep-hud[data-cleaning] > :not(:first-child),
+.kc-prep .kc-prep-hud[data-cleaning] .kc-prep-card > [data-prep-title] ~ * {
+  display: none;
+}
+.kc-prep .kc-prep-hud[data-cleaning] .kc-prep-card {
+  pointer-events: none;
 }
 /* The how-to cards (coach, first-level guides) go in the left column, under the order card,
    so they never cover the board. */

@@ -47,14 +47,14 @@ export function CutPathViz({
           />
         ))}
       </svg>
-      <div className="absolute inset-x-0 bottom-0 flex justify-center gap-2 bg-walnut-dark/55 py-[3px] font-ui text-[8.5px] font-bold uppercase tracking-wide text-ivory/85">
+      <div className="absolute inset-x-0 bottom-0 flex justify-center gap-1.5 bg-walnut-dark/70 py-[3px] font-ui text-[8.5px] font-bold text-ivory">
         <span className="flex items-center gap-1">
-          <i className="block h-[2px] w-3 bg-gold" />
-          ideal
+          <i className="block h-[2px] w-2 bg-gold" />
+          Ideal
         </span>
         <span className="flex items-center gap-1">
-          <i className="block h-[2px] w-3 bg-sage" />
-          yours
+          <i className="block h-[2px] w-2 bg-sage" />
+          Yours
         </span>
       </div>
     </div>

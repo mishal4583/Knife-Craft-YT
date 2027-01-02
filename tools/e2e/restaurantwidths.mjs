@@ -83,7 +83,7 @@ const screens = [
       await sleep(600);
       await page.evaluate(() => {
         const h = [...document.querySelectorAll("p")].find(
-          (p) => p.textContent.trim() === "Potato Curry Base",
+          (p) => p.textContent.trim() === "Aloo Curry",
         );
         let n = h;
         for (let i = 0; i < 8 && n; i++) {

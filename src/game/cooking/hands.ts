@@ -47,13 +47,21 @@ const SPOONED: ReadonlySet<BasicId> = new Set([
   "mustard",
   "tahini",
   "yogurt",
+  ...(["peanut", "greencurry", "chillipaste", "sweetsour"] as const),
 ]);
 export const isSpooned = (id: BasicId): boolean => SPOONED.has(id);
-const DROPPED: ReadonlySet<BasicId> = new Set(["butter", "beans", "mint"]);
+const DROPPED: ReadonlySet<BasicId> = new Set([
+  ...(["butter", "beans", "mint", "egg", "dough", "olives", "rice", "pastry", "crumbs"] as const),
+  ...(["tortilla", "chips", "ice", "meringue", "stickyrice"] as const),
+  ...(["roll", "eggnoodles", "seaweed", "rounds", "springwrap", "dumplingwrap", "filo"] as const),
+  ...(["corndough", "chickpeas", "ricenoodles", "glassnoodles", "ricecakes"] as const),
+  "curryblock",
+]);
 
+export const basicHand = (id: BasicId): StepHand =>
+  DROPPED.has(id) ? "drop" : SHAKEN.has(id) ? "shake" : "pour";
 export function stepHand(step: CookStep): StepHand {
-  if (step.kind === "basic")
-    return DROPPED.has(step.id) ? "drop" : SHAKEN.has(step.id) ? "shake" : "pour";
+  if (step.kind === "basic") return basicHand(step.id);
   // (smashed garlic in a salsa is no toast: it is dropped in like the rest)
   return step.kind === "fresh" && step.warm && step.look === RUBBED ? "rub" : "drop";
 }

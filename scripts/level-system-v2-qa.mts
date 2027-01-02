@@ -69,7 +69,11 @@ assert(Object.keys(CHAPTER_TITLES).length === 13, `2: exactly 13 chapters (${Obj
 
 // ============================== RECIPES ==============================
 // 221 since 2026-10-30: the L2 practice recipe was removed with the practice level.
-assert(CAMPAIGN_RECIPES.length === 221, `9: exactly 221 campaign recipes (${CAMPAIGN_RECIPES.length})`);
+// RULE CHANGE (developer 2027-01-01): 45 real dishes joined, then 48 more (no dish twice) (314); the old ones stay for old saves.
+assert(
+  CAMPAIGN_RECIPES.length === 314,
+  `9: exactly 314 campaign recipes (${CAMPAIGN_RECIPES.length})`,
+);
 {
   const ids = CAMPAIGN_RECIPES.map((r) => r.id);
   const names = CAMPAIGN_RECIPES.map((r) => r.name);
@@ -80,8 +84,8 @@ assert(CAMPAIGN_RECIPES.length === 221, `9: exactly 221 campaign recipes (${CAMP
 assert(
   CAMPAIGN_RECIPES.filter((r) => r.components.some((c) => c.ingredientId === ("butter" as IngredientId)))
     .map((r) => r.id)
-    .join() === "camp-herb-butter-vegetable-plate",
-  "12: butter only in the Herb Butter Vegetable Plate",
+    .join() === "camp-herb-butter-vegetable-plate,camp-cheese-souffle,camp-garden-quiche,camp-salmon-en-croute,camp-garlic-naan", // RULE CHANGE (2027-01-01): and the soufflé, the quiche, the salmon in pastry and the naan
+  "12: butter only in the Herb Butter Vegetables, the Cheese Soufflé, the quiche, the salmon in pastry and the garlic naan",
 );
 {
   let validIngredients = true;
@@ -133,11 +137,13 @@ assert(CAMPAIGN_INGREDIENT_IDS.has("butter" as IngredientId), "18: butter is in 
 // ============================== NEW INGREDIENT COVERAGE ==============================
 const NEW_ING_EXPECTED: Record<string, { count: number; first: number; last: number }> = {
   // The 91-level campaign's coverage (re-recorded 2026-11-07 after the campaign plan; was 15 / 17 / 7 / 17 / 19 levels in the 148-level one).
-  ginger: { count: 11, first: 20, last: 82 },
-  chilli: { count: 9, first: 33, last: 76 },
-  cilantro: { count: 3, first: 44, last: 72 },
-  springonion: { count: 13, first: 47, last: 86 },
-  lime: { count: 12, first: 13, last: 75 }, // first-20 plan (2026-11-08): Avocado & Lime at Level 13
+  // RULE CHANGE (developer 2027-01-01, ninety-three real dishes, no dish twice):
+  // was ginger 11 [20..82], chilli 9 [33..76], cilantro 3 [44..72], springonion 13 [47..86], lime 12 [13..75].
+  ginger: { count: 11, first: 20, last: 88 },
+  chilli: { count: 13, first: 33, last: 85 },
+  cilantro: { count: 3, first: 44, last: 84 },
+  springonion: { count: 16, first: 47, last: 86 },
+  lime: { count: 14, first: 40, last: 75 }, // (Avocado & Lime left Level 13 with the real dishes)
 };
 for (const [ing, expected] of Object.entries(NEW_ING_EXPECTED)) {
   const levels: number[] = [];

@@ -1,5 +1,5 @@
 // Coconut and mango are peeled first (developer 2026-11-25: "how can coconut be chopped without peeling the shell"), restaurant build.
-// A real service of Level 71 with one saved Salmon & Coconut ticket, played by the solver; a recorder in the page notes every step the HUD shows:
+// A real service of Level 71 with one saved Salmon Choo Chee ticket, played by the solver; a recorder in the page notes every step the HUD shows:
 //   C1 the coconut's steps come in the order PEEL, HALVE, CHOP (the first coconut step is "n% peeled", never a cut), after the salmon's slice
 //   C2 the order is FOUR steps ("STEP n OF 4") and the card says "Peel the coconut"
 //   C3 the dish is served and paid (it can be finished)

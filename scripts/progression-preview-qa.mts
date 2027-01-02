@@ -625,13 +625,14 @@ const INVESTMENT_NAMES = [
     // RULE CHANGE (developer 2026-11-25, the coconut and mango audit: three coconut dishes and three mango dishes now PEEL first): recipe revenue $51,345.00 -> $51,740.00, quality bonuses $1,040.00 -> $1,048.00, net $284,965.00 -> $285,368.00; COGS ($11,373.00) and completion pay ($243,953.00) are unchanged (a Peel step is paid, it adds no ingredient).
     // RULE CHANGE (developer 2026-12-10: one own plate at Levels 4-10, and the optional guests from Level 11): revenue 51,740 -> 50,625, COGS 11,373 -> 11,223, quality bonus 1,048 -> 1,027, net 285,368 -> 284,382; the level completion pay 243,953 is unchanged.
     v2.status === 0 &&
-      has("Gross recipe revenue", "\\$50,625\\.00") &&
+      // RULE CHANGE (developer 2027-01-01, ninety-three real dishes in place of the weak no-cook ones, no dish twice): revenue 50,625 -> 55,670, COGS 11,223 -> 12,288, quality bonus 1,027 -> 1,123, net 284,382 -> 288,458; the level completion pay is unchanged.
+      has("Gross recipe revenue", "\\$55,670\\.00") &&
       has("Level-completion rewards", "\\$243,953\\.00") &&
-      has("Total COGS", "\\$11,223\\.00") &&
-      has("Total quality bonuses", "\\$1,027\\.00") &&
-      has("Total net campaign result", "\\$284,382\\.00"),
+      has("Total COGS", "\\$12,288\\.00") &&
+      has("Total quality bonuses", "\\$1,123\\.00") &&
+      has("Total net campaign result", "\\$288,458\\.00"),
     // RULE CHANGE (developer 2026-11-25, technique-realism audit: Sliced & Diced Steak, Onion Two Ways, Potato Two Ways and Bruschetta Trio now cut a FRESH second piece): the baseline revenue is $51,345.00 (was $51,275.00) and the net $284,965.00 (was $284,951.00 before this audit): the fresh onion of Onion Two Ways has its own Peel step, one more step, one more step's pay; COGS $11,373.00 (was $11,317.00); completion pay and quality bonuses are unchanged.
-    "G: Economy V2 freeze exact — $50,625.00 / $243,953.00 / $11,223.00 / $1,027.00 / $284,382.00 (91-level campaign baseline, re-recorded 2026-11-08 (the first-20-levels dishes; before: 51,560 / 243,953 / 11,337 / 1,047 / 285,223 after the 2026-11-07 campaign plan))",
+    "G: Economy V2 freeze exact — $55,670.00 / $243,953.00 / $12,288.00 / $1,123.00 / $288,458.00 (91-level campaign baseline, re-recorded 2026-11-08 (the first-20-levels dishes; before: 51,560 / 243,953 / 11,337 / 1,047 / 285,223 after the 2026-11-07 campaign plan))",
   );
 }
 

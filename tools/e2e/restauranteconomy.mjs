@@ -144,7 +144,7 @@ check(
 
 // ---------- 2. Whole-day stocking ----------
 await boot(page, saveAt(21, 500_000));
-await prepare("French Onion Base");
+await prepare("French Onion Soup");
 const d = await day();
 await page.evaluate(() =>
   document.querySelector('[data-testid="psc-day-stock"]')?.scrollIntoView({ block: "center" }),
@@ -182,7 +182,7 @@ check(
 
 // ---------- 3. $0: supplier credit, no Emergency Service (rule changed 2026-10-10) ----------
 await boot(page, saveAt(21, 0));
-await prepare("French Onion Base");
+await prepare("French Onion Soup");
 const sheet = await page.evaluate(
   () =>
     document.querySelector('[data-testid="pre-service-check"]')?.innerText.replace(/\s+/g, " ") ??
@@ -213,7 +213,7 @@ for (const [w, h] of [
 ]) {
   await page.setViewport({ width: w, height: h, deviceScaleFactor: 1, hasTouch: true });
   await boot(page, saveAt(21, 500_000));
-  await prepare("French Onion Base");
+  await prepare("French Onion Soup");
   const m = await page.evaluate(() => {
     const el = document.querySelector('[data-testid="pre-service-check"]');
     const card = document.querySelector('[data-testid="psc-day-stock"]');

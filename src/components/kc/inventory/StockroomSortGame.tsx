@@ -38,12 +38,11 @@ import { useWindowSize } from "@/components/kc/game/useWindowSize";
 import { landscapeGameArt } from "@/game/landscapeArt";
 import { GameGuide } from "../howto/GameGuide";
 import { NextRow } from "../howto/guideScenes";
-import { fitCard } from "../common/useFitScale";
-import { ToonDlgButton, ToonPause } from "../toon/ToonDialog";
 import { ResultCard } from "../common/ResultCard";
 import { TimeUpCard } from "@/components/kc/ads/TimeUpCard";
 import { NO_GAME_ADS, SORT_EXTRA_SECONDS, type GameAdsApi } from "@/game/ads/gameAds";
 import { resultHero } from "../common/resultHeroes";
+import { PauseButton, PauseCard } from "@/components/kc/toon/PauseCard";
 
 /**
  * THE CABINET STANDS ON THE FLOOR (developer 2026-12-09, their picture of a wooden "Restaurant Inventory" cabinet). Where its feet go in each
@@ -1084,31 +1083,24 @@ export function StockroomSortGame({
       ) : null}
 
       {/* pause */}
-      {phase === "paused" ? (
-        <div
-          className="absolute inset-0 z-40 flex items-center justify-center overflow-hidden bg-black/70 p-6"
-          data-testid="stock-paused"
+      <PauseCard open={phase === "paused"} testId="stock-paused" line="the shelves will wait">
+        <PauseButton icon="resume" testId="stock-resume" onClick={resume}>
+          Resume
+        </PauseButton>
+        <PauseButton icon="restart" testId="stock-restart" onClick={() => resetFor(round)}>
+          Restart
+        </PauseButton>
+        <PauseButton
+          icon="skip"
+          testId="stock-skip"
+          onClick={() => {
+            onAction({ kind: "skip" });
+            onExit();
+          }}
         >
-          <ToonPause fitRef={fitCard}>
-            <ToonDlgButton look="green" onClick={resume} testId="stock-resume">
-              Resume
-            </ToonDlgButton>
-            <ToonDlgButton look="cream" testId="stock-restart" onClick={() => resetFor(round)}>
-              ↻ Restart
-            </ToonDlgButton>
-            <ToonDlgButton
-              look="cream"
-              testId="stock-skip"
-              onClick={() => {
-                onAction({ kind: "skip" });
-                onExit();
-              }}
-            >
-              Skip this delivery
-            </ToonDlgButton>
-          </ToonPause>
-        </div>
-      ) : null}
+          Skip this delivery
+        </PauseButton>
+      </PauseCard>
 
       {/* the result */}
       {phase === "timeup" ? (

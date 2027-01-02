@@ -3,7 +3,7 @@
 // The Level Complete card closes itself within seconds (and when the screen changes), so `watchBanner` installs a page-side observer that records the card's text, its
 // tiles and its box THE MOMENT it appears; `bannerSeen` reads it back.
 import { sleep } from "./harness.mjs";
-import { playToReport } from "./solver.mjs";
+import { geometryFromCanvas, playToReport } from "./solver.mjs";
 
 /** Call BEFORE boot(): records every Level Complete card that appears, with a screenshot-ready flag. */
 export async function watchBanner(page) {
@@ -157,6 +157,10 @@ export async function driveService(
     holdAtServe = false,
     // Presses the served card's "Menu guest n/m" / "Walk-in n/m" button (the optional guest after the level's own orders) instead of going straight to Next Customer.
     guests = false,
+    // Aims the cuts by the canvas as it stands (geometryFromCanvas), as the newer tests do.
+    geom = false,
+    // Ends when the player is back in the Kitchen after serving, instead of opening the next service while the Level Complete card is still on its way (everylevel.mjs).
+    oneService = false,
   } = {},
 ) {
   const t0 = Date.now();
@@ -223,7 +227,7 @@ export async function driveService(
     const prep = await page.evaluate(
       () =>
         !!document.querySelector("[data-game-viewport] canvas") &&
-        /STEP \d+ OF \d+|peeled|\d+\/\d+/.test(document.body.innerText) &&
+        /STEP \d+ OF \d+|peeled|\d+\/\d+|clean the board/i.test(document.body.innerText) &&
         ![...document.querySelectorAll("button")].some(
           (b) =>
             /^(Serve to|Prepare Again|Back to Kitchen|Continue)/.test(
@@ -235,7 +239,10 @@ export async function driveService(
     if (prep && !auto) {
       steps.push("cut");
       log("cut");
-      const r = await playToReport(page, { maxMs: 100000 });
+      const r = await playToReport(page, {
+        maxMs: 100000,
+        ...(geom ? { geom: await geometryFromCanvas(page) } : {}),
+      });
       if (!r.ok) steps.push("cut-failed");
       await sleep(500);
       continue;
@@ -296,6 +303,20 @@ export async function driveService(
         continue;
       }
     }
+    if (
+      oneService &&
+      steps.some((s) => /^Serve to /.test(s)) &&
+      (await page.evaluate(
+        () =>
+          !document.querySelector(
+            '[data-game-viewport] canvas, [data-testid="service-floor"], [data-testid="served-dish"]',
+          ) &&
+          [...document.querySelectorAll("button")].some((b) =>
+            /^Open for service$/i.test(b.textContent.trim()),
+          ),
+      ))
+    )
+      return { ok: true, steps, home: true };
     const label = await clickFirst(
       page,
       auto

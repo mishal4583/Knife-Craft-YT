@@ -46,7 +46,9 @@ export const StepPicture = memo(function StepPicture({
         ? cookUrl("plate")
         : into === "oven"
           ? cookUrl("oven")
-          : kitchenUrl(kitchen, into);
+          : into === "fryer"
+            ? cookUrl("eq-fryer")
+            : kitchenUrl(kitchen, into);
   return (
     <span className="sp" data-move={move} data-into={into} aria-hidden="true">
       <img src={vessel} alt="" draggable={false} className="sp-vessel" />

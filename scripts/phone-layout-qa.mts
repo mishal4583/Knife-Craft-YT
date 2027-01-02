@@ -54,39 +54,46 @@ console.log("A. Overlays that fit a short screen");
 
   // RULE CHANGE (developer 2026-12-19, the shared result card): the five games' RESULT cards are no longer drawn here; they end through `ResultCard`, which fits itself
   // whole into its room with `FitInBox` (never scrolls). `result-card-qa` guards that every game uses it; the guides and pause cards below stay as they were.
-  const plain = [
-    ["src/components/kc/inventory/FridgeSortGame.tsx", ["sort-paused"]],
-    ["src/components/kc/inventory/StockroomSortGame.tsx", ["stock-paused"]],
-    ["src/components/kc/sauce/SauceStationGame.tsx", ["sauce-paused"]],
-    ["src/components/kc/inventory/DeliveryInspectionGame.tsx", ["insp-paused"]],
-    ["src/components/kc/restaurant/FridgeCheckGame.tsx", ["fc-paused"]],
+  // RULE CHANGE (developer 2027-01-01, "Design the pause card for the whole game, including for all minigames"): every pause is the ONE `PauseCard` (toon/PauseCard.tsx), with its own
+  // veil, which centres and clips, and its own `fitCard`. So each game is asked that it uses it (and draws no pause card of its own), and the fit is asked of the shared card.
+  const pauses = [
+    ["src/components/kc/inventory/FridgeSortGame.tsx", "sort-paused"],
+    ["src/components/kc/inventory/StockroomSortGame.tsx", "stock-paused"],
+    ["src/components/kc/sauce/SauceStationGame.tsx", "sauce-paused"],
+    ["src/components/kc/inventory/DeliveryInspectionGame.tsx", "insp-paused"],
+    ["src/components/kc/restaurant/FridgeCheckGame.tsx", "fc-paused"],
+    ["src/components/kc/inventory/CarParkGame.tsx", "carpark-paused"],
+    ["src/components/kc/inventory/DessertRunGame.tsx", "dr-overlay"],
+    ["src/components/kc/inventory/KitchenDispatchGame.tsx", "kd-overlay"],
+    ["src/components/kc/festival/FestivalGame.tsx", "fest-paused"],
+    ["src/components/kc/prepRush/PrepRush.tsx", "rush-paused"],
+    ["src/components/kc/game/Preparation.tsx", "prep-paused"],
   ] as const;
   const notScrolling: string[] = [];
-  for (const [f, ids] of plain) {
-    const s = read(f);
-    for (const id of ids) {
-      const at = s.indexOf(`data-testid="${id}"`);
-      const win = at < 0 ? "" : s.slice(Math.max(0, at - 260), at + 360);
-      // RULE CHANGE (developer 2026-12-16, "optimize all the cards ... according to the screen size and do not show the scroll bar"): these cards no longer scroll inside a scrolling overlay (the
-      // card sat at the top and ran off a short window): the overlay centres and clips, and the card shrinks to its room (`kc-fit`, `ref={fitCard}`; card-fit-qa F guards it).
-      // RULE CHANGE (developer 2026-12-23, the cartoon card pass): the guides and pause cards are drawn by the shared `ToonGuide` / `ToonPause` (toon/ToonDialog.tsx), which take the
-      // `fitCard` ref as `fitRef` and carry `kc-fit m-auto` themselves (checked below).
-      const shared = /fitRef=\{fitCard\}/.test(win) && /<ToonPause/.test(win);
-      if (
-        !/flex items-center justify-center overflow-hidden/.test(win) ||
-        !(shared || (/ref=\{fitCard\}/.test(win) && /kc-fit/.test(win) && /\bm-auto\b/.test(win)))
-      )
-        notScrolling.push(`${f}:${id}`);
-    }
+  for (const [f, id] of pauses) {
+    const card = read(f).match(/<PauseCard[\s\S]*?<\/PauseCard>/g) ?? [];
+    if (
+      card.length !== 1 ||
+      !card[0].includes(`testId="${id}"`) ||
+      !/<PauseButton\s+icon="resume"/.test(card[0]) ||
+      />\s*Paused\s*</.test(read(f))
+    )
+      notScrolling.push(`${f}:${id}`);
   }
-  const dlg = read("src/components/kc/toon/ToonDialog.tsx");
+  const pause = read("src/components/kc/toon/PauseCard.tsx");
+  const pauseCss = read("src/components/kc/toon/pauseCard.css");
   assert(
-    (dlg.match(/className="kc-fit m-auto/g) ?? []).length === 1 && /ref=\{fitRef\}/.test(dlg),
-    "A2b: ToonPause carries the fit ref and kc-fit m-auto",
+    /ref=\{fitCard\}\s+className="pz-card kc-fit kc-fit-split"/.test(pause) &&
+      /\.pz-veil \{[^}]*align-items: center;[^}]*justify-content: center;[^}]*overflow: hidden;/.test(
+        pauseCss,
+      ) &&
+      /--fit-reserve: \d+px/.test(pauseCss) &&
+      /\.pz-body \{[^}]*min-height: 0;[^}]*overflow-y: auto;/.test(pauseCss),
+    "A2b: the pause card fits its window (its hat counted), and in a very short one only its buttons scroll",
   );
   assert(
     notScrolling.length === 0,
-    "A2: each plain guide, pause and result card is centred by its overlay and fits its window (kc-fit), with no scrolling host",
+    "A2: every game pauses with the one shared PauseCard, Resume first, and draws none of its own",
     notScrolling,
   );
 

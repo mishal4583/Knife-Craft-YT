@@ -3,13 +3,22 @@
  * are drawn by code (textures/*Texture.ts); these few are Codex's paintings, made in the very outline the board cuts along (public/board/, scripts/make-bread-art.py and
  * make-cooked-meat-art.py), so no cut, peel, grade or piece changes. A picture that is not there yet is null: the drawn food is shown, and `onBoardPhoto` paints it over.
  */
-export type BoardPhoto = "bread" | "baguette" | "cooked-chicken" | "cooked-steak" | "cooked-salmon";
+export type BoardPhoto =
+  | "bread"
+  | "baguette"
+  | "cooked-chicken"
+  | "cooked-steak"
+  | "cooked-salmon"
+  | "cooked-wellington"
+  | "cooked-croute";
 export const BOARD_PHOTOS: readonly BoardPhoto[] = [
   "bread",
   "baguette",
   "cooked-chicken",
   "cooked-steak",
   "cooked-salmon",
+  "cooked-wellington",
+  "cooked-croute",
 ];
 
 const url = (name: BoardPhoto) => `${import.meta.env?.BASE_URL ?? "./"}board/${name}.webp`;

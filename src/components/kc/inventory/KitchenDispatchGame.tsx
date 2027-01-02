@@ -69,6 +69,7 @@ import { guideDue } from "@/game/howto/gameGuides";
 import { GameGuide } from "../howto/GameGuide";
 import { HelpDisc } from "../howto/HelpDisc";
 import { fitCard } from "../common/useFitScale";
+import { PauseButton, PauseCard, PauseRow } from "@/components/kc/toon/PauseCard";
 
 type Phase = "play" | "won" | "lost";
 /** A quiet spell (ms) after which one crate that can leave right now glows, with its door. */
@@ -1175,62 +1176,6 @@ export function KitchenDispatchGame({
             <CookHelp {...cookJob} testId="kd-cook" />
           </HelperReadyCard>
         ) : null}
-        {paused && phase === "play" ? (
-          <div
-            className="absolute inset-0 z-20 grid place-items-center bg-[#2b1a10]/65 p-5"
-            data-testid="kd-overlay"
-            data-phase="paused"
-          >
-            <div
-              className={`w-full rounded-[28px] border-2 border-[#e6c579] bg-[#fff4dc] p-4 text-center shadow-2xl ${wide ? "max-w-[min(88%,420px)]" : "max-w-[88%]"}`}
-            >
-              <p className="text-3xl" aria-hidden="true">
-                ⏸️
-              </p>
-              <h2 className="mt-1 text-2xl font-black">Paused</h2>
-              <p className="text-xs font-bold text-[#8a5a2c]" data-testid="kd-card-level">
-                Level {playLevel} · {vanLevelLine(playLevel)}
-              </p>
-              <div className="mt-3 grid gap-2">
-                <button
-                  type="button"
-                  onClick={() => setPaused(false)}
-                  data-testid="kd-resume"
-                  className="min-h-12 rounded-2xl bg-[#557b47] p-3 font-bold text-white"
-                >
-                  Resume
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setAttempt((a) => a + 1)}
-                  data-testid="kd-restart"
-                  className="min-h-12 rounded-2xl border border-[#cfb58a] p-3 font-bold"
-                >
-                  Restart
-                </button>
-                <CookHelp off={required} {...cookJob} testId="kd-cook" className="w-full" />
-                <div className="grid grid-cols-2 gap-2">
-                  <button
-                    type="button"
-                    onClick={() => setPicking(true)}
-                    data-testid="kd-levels"
-                    className="min-h-12 rounded-2xl border border-[#cfb58a] p-2 font-bold"
-                  >
-                    All levels
-                  </button>
-                  <button
-                    type="button"
-                    onClick={onExit}
-                    data-testid="kd-leave"
-                    className="min-h-12 rounded-2xl border border-[#cfb58a] p-2 font-bold"
-                  >
-                    Leave
-                  </button>
-                </div>
-              </div>
-            </div>
-          </div>
-        ) : null}
       </div>
       {guide ? (
         <GameGuide id="kitchen-dispatch" testId="kd-guide" onDone={() => setGuide(false)} />
@@ -1281,6 +1226,34 @@ export function KitchenDispatchGame({
           </div>
         </div>
       ) : null}
+      <PauseCard
+        many
+        open={paused && !picking && phase === "play"}
+        testId="kd-overlay"
+        line="the van will wait"
+        note={
+          <>
+            Level {playLevel} · {vanLevelLine(playLevel)}
+          </>
+        }
+        noteTestId="kd-card-level"
+      >
+        <PauseButton icon="resume" testId="kd-resume" onClick={() => setPaused(false)}>
+          Resume
+        </PauseButton>
+        <PauseButton icon="restart" testId="kd-restart" onClick={() => setAttempt((a) => a + 1)}>
+          Restart
+        </PauseButton>
+        <CookHelp off={required} {...cookJob} testId="kd-cook" className="w-full" />
+        <PauseRow>
+          <PauseButton icon="levels" testId="kd-levels" onClick={() => setPicking(true)}>
+            All levels
+          </PauseButton>
+          <PauseButton icon="home" testId="kd-leave" onClick={onExit}>
+            Leave
+          </PauseButton>
+        </PauseRow>
+      </PauseCard>
       {picking ? (
         <LevelPicker
           testId="kd-picker"

@@ -32,6 +32,8 @@ const LIQUIDS: Readonly<Record<Liquid, { body: Rgb; solid: number; thick?: true 
   oil: { body: [222, 160, 30], solid: 0.74 },
   tomato: { body: [198, 52, 24], solid: 1, thick: true },
   curry: { body: [222, 142, 30], solid: 1, thick: true },
+  green: { body: [164, 178, 84], solid: 1, thick: true },
+  carrot: { body: [236, 128, 24], solid: 1, thick: true },
   cream: { body: [240, 218, 170], solid: 1, thick: true },
 };
 

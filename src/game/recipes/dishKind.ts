@@ -72,7 +72,7 @@ export function dishKindFor(recipeId: string, dishName: string): DishKind {
     recipe.components.length > 0 &&
     recipe.components.every((c) => INGREDIENTS[c.ingredientId]?.category === "Fruit");
   if (allFruit || DESSERT_RECIPE_IDS.has(recipeId)) return "fruit";
-  const names = `${dishName} ${recipe?.name ?? ""}`;
+  const names = `${dishName} ${recipe?.kitchenName ?? recipe?.name ?? ""}`;
   if (SALAD_RECIPE_IDS.has(recipeId) || SALAD_NAME.test(names)) return "salad";
   if (CURRY_RECIPE_IDS.has(recipeId) || CURRY_NAME.test(names)) return "curry";
   if (

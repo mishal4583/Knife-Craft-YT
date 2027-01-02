@@ -139,8 +139,9 @@ const kinds = (s: SaveData) =>
 const plain = recipe(/^Sliced Tomato Plate$/);
 // 150-level campaign (developer 2026-10-15): the old Pickled Onion Rings and Steak Curry Bowl
 // left the campaign, so the lookup found nothing; the same kinds of dish that are still in it.
-const fried = recipe(/^Onion Rings Basket$/);
-const curry = recipe(/^Potato Curry Base$/);
+const fried = recipe(/^Onion Rings$/);
+// (real dish names since 2027-01-01)
+const curry = recipe(/^Aloo Curry$/);
 
 console.log("C. Catalog");
 {

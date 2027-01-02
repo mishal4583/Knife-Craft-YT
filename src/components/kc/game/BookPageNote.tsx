@@ -4,6 +4,7 @@ import { AudioManager } from "@/game/AudioManager";
 import { VARIANT_MEMORIES, memoryFor, type PresentationTier } from "@/game/signatureDishes";
 import { VARIANTS, withArticle, type VariantId } from "@/game/specialVariants";
 import { TierBadge, TIER_STYLE } from "../signature/TierBadge";
+import { dishArtUrl } from "@/game/dishArt";
 import { cn } from "@/lib/utils";
 
 /**
@@ -34,6 +35,8 @@ export function BookPageNote({
   }, []);
   // A service recipe's emoji is its cuisine's flag, which some systems draw as
   // two letters ("IT"): show a plate instead.
+  // (the dish's own painted plate where it has one: a book page shows the dish, not one of its vegetables)
+  const art = dishArtUrl(recipeId);
   const picture = /\p{Regional_Indicator}/u.test(emoji) ? "🍽️" : emoji;
 
   return (
@@ -50,7 +53,17 @@ export function BookPageNote({
         )}
         aria-hidden="true"
       >
-        {picture}
+        {art ? (
+          <img
+            src={art}
+            alt=""
+            draggable={false}
+            className="h-10 w-10 object-contain"
+            data-testid="book-note-art"
+          />
+        ) : (
+          picture
+        )}
         {variant ? (
           <span className="absolute -right-1.5 -top-1.5 text-[15px]">
             {VARIANTS[variant].emoji}

@@ -6,7 +6,16 @@
 // NOT covered here (check by hand): finishing Level 13 shows "Sofia liked it and will be back" on the Level Complete card. The rule is in `regular-guest-qa` (R15) and
 // the wiring is one line in App.tsx; a full three-order Level 13 play through the page was too slow and unreliable to keep as a browser check.
 // Screenshots: out/regularguest-*.png. Prints PASS/FAIL per check and exits 1 on any failure.
-import { launch, boot, seedSave, MOVED_IN_BUSINESS, sleep, clickButton, shot } from "./harness.mjs";
+import {
+  launch,
+  boot,
+  seedSave,
+  MOVED_IN_BUSINESS,
+  REQUIRED_PLAYS_DONE,
+  sleep,
+  clickButton,
+  shot,
+} from "./harness.mjs";
 import { serviceSave } from "./servicedrive.mjs";
 
 const results = [];
@@ -29,7 +38,12 @@ const save = (level) =>
         tickets: { [`level-${level}`]: [RECIPE] },
       },
     },
-    business: { staff: { hiredRoles: ["server", "cashier", "prep-cook", "line-cook", "cleaner"] } },
+    // (the required first plays done and this service's purchase made: 2026-12-08 and 2026-12-18)
+    business: {
+      ...REQUIRED_PLAYS_DONE,
+      expansion: { paidLevel: level },
+      staff: { hiredRoles: ["server", "cashier", "prep-cook", "line-cook", "cleaner"] },
+    },
     seedSave,
     MOVED_IN_BUSINESS,
   });

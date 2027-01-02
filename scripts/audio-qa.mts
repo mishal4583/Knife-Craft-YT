@@ -701,8 +701,16 @@ console.log("Z. Mini-game sounds");
   assert(
     /const ui = \(fn: \(\) => void\) => \(\) => \{\s*AudioManager\.playSfx\("tap"\)/.test(fest) &&
       // (the result card takes its buttons as data, `onClick: ui(...)`, since it moved to the shared ResultCard; both spellings count, all 13 of them)
-      (fest.match(/onClick(?:=\{|: )ui\(/g) ?? []).length >= 13 &&
-      !/onClick=\{onAgain\}|onClick=\{onExit\}|onClick=\{onList\}/.test(fest) &&
+      // RULE CHANGE (developer 2027-01-01, one pause card for the whole game): the pause's buttons are `PauseButton`s, and that button plays the tap itself
+      (fest.match(/onClick(?:=\{|: )ui\(/g) ?? []).length +
+        (fest.match(/<PauseButton\b/g) ?? []).length >=
+        13 &&
+      /export function PauseButton[\s\S]*?onClick=\{\(\) => \{\s*AudioManager\.playSfx\("tap"\)/.test(
+        read("src/components/kc/toon/PauseCard.tsx"),
+      ) &&
+      !/onClick=\{onAgain\}|onClick=\{onExit\}|onClick=\{onList\}/.test(
+        fest.replace(/<PauseButton\b[\s\S]*?<\/PauseButton>/g, ""),
+      ) &&
       /AudioManager\.playSfx\("tap"\)/.test(select),
     "F2: the festival's stage, pause, restart, leave and result buttons tap, and so do the festival list's Play and Back",
   );

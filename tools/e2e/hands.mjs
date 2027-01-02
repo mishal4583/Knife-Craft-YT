@@ -34,26 +34,100 @@ const finger = (page) => {
     },
   };
 };
+/** The promo films play the game many times slower (tools/e2e/promo): there a hand waits as much longer. 1 in every test. */
+const SLOW = Number(process.env.KC_HAND_SLOW || 1);
 const glide = async (f, a, b, n = 8) => {
   for (let i = 1; i <= n; i++) {
     await f.to({ x: a.x + ((b.x - a.x) * i) / n, y: a.y + ((b.y - a.y) * i) / n });
-    await sleep(12);
+    await sleep(12 * SLOW);
   }
 };
 /** Round and round `at` until `done` says so. */
 const rub = async (f, at, rx, ry, done, ms = 5000) => {
-  const end = Date.now() + ms;
+  const end = Date.now() + ms * SLOW;
   for (let i = 0; Date.now() < end; i++) {
     const a = i * 0.7;
     await f.to({ x: at.x + Math.cos(a) * rx, y: at.y + Math.sin(a) * ry });
-    await sleep(14);
+    await sleep(14 * SLOW);
     if (i % 5 === 4 && (await done())) return true;
   }
   return false;
 };
 
+/** Where the food under the flame is palest, on the page. */
+const palest = (page) =>
+  page.evaluate(() => {
+    const g = document.querySelector('[data-testid="cook-game"]');
+    const a = g.getBoundingClientRect();
+    const [x, y] = (g.dataset.pale ?? "").split(",").map(Number);
+    return Number.isFinite(y) ? { x: a.left + x, y: a.top + y } : null;
+  });
+
+/** The work at another station (StationGame.tsx, 2027-01-01): what its `data-how` asks for, with the whole hand, or with taps only. Null when it is not that kind of moment. */
+async function stationHand(page, taps = false) {
+  const d = await page.evaluate(() => {
+    const g = document.querySelector('[data-testid="cook-game"]');
+    if (!g?.dataset.station || g.dataset.target !== "ware") return null;
+    const r = document.querySelector('[data-testid="cook-ware-station"]').getBoundingClientRect();
+    const a = document.querySelector('[data-testid="cook-game"]').getBoundingClientRect();
+    return {
+      how: g.dataset.how,
+      r: { x: r.left, y: r.top, w: r.width, h: r.height },
+      w: a.width,
+      step: document.querySelector('[data-testid="cook-guide"]').dataset.step,
+    };
+  });
+  if (!d) return null;
+  const f = finger(page);
+  const at = middle(d.r);
+  const done = () =>
+    page.$eval(
+      '[data-testid="cook-game"]',
+      (g, was) =>
+        g.dataset.target !== "ware" ||
+        document.querySelector('[data-testid="cook-guide"]').dataset.step !== was,
+      d.step,
+    );
+  const end = Date.now() + 9000 * SLOW;
+  if (taps) {
+    for (let i = 0; Date.now() < end && !(await done()); i++) {
+      const flame = d.how === "flame";
+      // (a player holds the flame where the food is still pale)
+      const p = (flame && (await palest(page))) || at;
+      await f.down(p);
+      await f.up();
+      await sleep(flame ? 680 : 90);
+    }
+    return d.how;
+  }
+  await f.down(at);
+  if (d.how === "hold") while (Date.now() < end && !(await done())) await sleep(60);
+  else if (d.how === "rub" || d.how === "pound")
+    await rub(f, at, d.r.w * 0.24, d.r.h * 0.16, done, 9000);
+  else if (d.how === "flame") {
+    // (2027-01-01: it swept the whole board, beside the food as often as over it; a player moves to what is still pale)
+    let p = at;
+    let to = null;
+    for (let i = 0; Date.now() < end && !(await done()); i++) {
+      if (!to || Math.hypot(to.x - p.x, to.y - p.y) < 4) to = (await palest(page)) ?? at;
+      const far = Math.hypot(to.x - p.x, to.y - p.y);
+      const by = Math.min(1, 14 / Math.max(far, 1));
+      p = { x: p.x + (to.x - p.x) * by, y: p.y + (to.y - p.y) * by };
+      await f.to(p);
+      await sleep(16 * SLOW);
+    }
+  } else {
+    const [dx, dy] = d.how === "toss" ? [56, 0] : d.how === "pull" ? [0, 60] : [0, -60];
+    await glide(f, at, { x: at.x + dx, y: at.y + dy }, 6);
+  }
+  await f.up();
+  return d.how;
+}
+
 /** One move at the stove. Returns what it did, null while there is nothing to do but watch, "served" at the end. */
 export async function cookHand(page) {
+  const worked = await stationHand(page);
+  if (worked) return worked;
   const d = await page.evaluate(() => {
     const g = document.querySelector('[data-testid="cook-game"]');
     if (!g || g.dataset.served === "1") return "served";
@@ -94,7 +168,7 @@ export async function cookHand(page) {
   await f.down(from);
   const gone = async () => !(await page.$('[data-testid="cook-held"]'));
   if (d.target === "step") {
-    await page.waitForSelector(".ck-aim", { timeout: 1000 }).catch(() => null);
+    await page.waitForSelector(".ck-aim", { timeout: 1000 * SLOW }).catch(() => null);
     const aim = await rectOf(page, ".ck-aim");
     if (!aim) {
       await f.up();
@@ -105,7 +179,7 @@ export async function cookHand(page) {
     if (d.hand === "pour")
       await page
         .waitForFunction(() => !document.querySelector('[data-testid="cook-held"]'), {
-          timeout: 3000,
+          timeout: 3000 * SLOW,
         })
         .catch(() => null);
     else if (d.hand !== "drop") await rub(f, to, aim.w * 0.2, aim.h * 0.18, gone);
@@ -122,6 +196,8 @@ export async function cookHand(page) {
 
 /** The same move with taps only: food, a bottle or a full pan is picked up by one tap and put down by the next; everything else is one tap. */
 export async function cookTwoTaps(page) {
+  const worked = await stationHand(page, true);
+  if (worked) return worked;
   const d = await page.evaluate(() => {
     const g = document.querySelector('[data-testid="cook-game"]');
     if (!g || g.dataset.served === "1") return "served";

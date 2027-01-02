@@ -40,6 +40,9 @@ import { SCENARIOS, runScenario, type ScenarioResult } from "./economy-final-sim
 import { $ } from "./restaurantCampaignSim.mts";
 import { LAST_CAMPAIGN_LEVEL as LAST } from "../src/game/restaurant/restaurantProgression.ts";
 import { dollars } from "../src/game/money.ts";
+import { getLevel } from "../src/game/levels/LevelManager.ts";
+import { serviceFridgeUnits } from "../src/game/restaurant/fridgeUpgradeNeed.ts";
+import { rollServiceTickets } from "../src/game/restaurant/serviceTickets.ts";
 import { KITCHEN_UPGRADE_CATALOG } from "../src/game/kitchen/kitchenUpgradeDefinitions.ts";
 import {
   RESTAURANT_INVESTMENT_RULES,
@@ -165,12 +168,20 @@ console.log("V. Investment value");
   // service late in the campaign takes more guests (saver 570 → 800) and needs more stock at once: the
   // saver's service-by-service peak was 40 (the Basic fridge), it is now about 80–90; Phase 9A (developer 2026-11-01) raised the Commercial fridge to 100 and the Professional to 240 so it fits. What the check still
   // proves: stocking one service at a time needs clearly less fridge than stocking the whole day.
+  // RULE CHANGE (developer 2027-01-01, real dishes, no dish twice): more different foods lie on the shelf, so the saver, who also stocks up for every optional guest, fills the
+  // Commercial fridge at L53 and the Pre-Service Check asks for the Professional one there ($4,800 with about $143,000 in the till); its peak is that fridge's now (239.8, was 99.9
+  // of 100). What nobody may need is measured itself instead of by that peak: the own orders of every service, bought from nothing, fit the Basic fridge's 40.
+  const own = Array.from({ length: LAST }, (_, i) =>
+    serviceFridgeUnits(DEFAULT_SAVE, i + 1, rollServiceTickets(getLevel(`level-${i + 1}`)!)),
+  );
+  const ownMost = Math.max(...own);
   assert(
     c250.fridgePeak > 40 &&
       c250.fridgePeak <= c250.fridgeCap &&
-      a250.fridgePeak < c250.fridgePeak &&
-      a250.fridgePeak <= 100,
-    `V3: whole-day stocking outgrows the Basic fridge by L${LAST} (completionist L91 ${atL(R.C!, 91).fridgePeak}, L${LAST} ${c250.fridgePeak} of ${c250.fridgeCap}); service-by-service stocking needs less than that and fits the Commercial fridge's 100 (saver ${a250.fridgePeak})`,
+      a250.fridgePeak <= a250.fridgeCap &&
+      ownMost > 20 &&
+      ownMost <= 40,
+    `V3: whole-day stocking outgrows the Basic fridge by L${LAST} (completionist L91 ${atL(R.C!, 91).fridgePeak}, L${LAST} ${c250.fridgePeak} of ${c250.fridgeCap}); one service's own orders never need more than the Basic fridge's 40 (most ${ownMost}, L${own.indexOf(ownMost) + 1}); the saver, who stocks for every guest, peaks at ${a250.fridgePeak} of ${a250.fridgeCap}`,
   );
   assert(
     R.E!.stats.qualityBy.supplier! > 0 && R.D!.final > R.C!.final,

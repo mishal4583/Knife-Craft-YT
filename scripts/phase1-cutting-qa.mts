@@ -229,8 +229,10 @@ assert(
   "I3: value columns never shrink (no clipped '100'), and are the original 62 px from 390 px",
 );
 assert(
-  /min-w-0 flex-1 truncate/.test(report),
-  "I4: the Rhythm line's text truncates instead of widening the column",
+  // 2027-01-02: it read "stead…" on a 320 px phone. The words wrap inside the same column now: never wider, never cut
+  /min-w-0 flex-1 font-ui[^"]*">\s*\{result\.rhythmBonus/.test(report) &&
+    !/(truncate|whitespace-nowrap)[^"]*">\s*\{result\.rhythmBonus/.test(report),
+  "I4: the Rhythm line's text wraps inside its column: it never widens it and is never cut off",
 );
 
 console.log("\nG. Replay (B6) and economy safety");

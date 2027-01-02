@@ -10,6 +10,7 @@
  *  K7 landscape; K8 no errors
  * Run: KC_YOUTUBE_STANDIN=1 KC_LEVELS=2,3 KC_COOK_PARTS=pause,retry,replay,wide,crew node tools/e2e/cooklevel.mjs   (parts can run side by side)
  */
+import fs from "node:fs";
 import {
   launch,
   boot,
@@ -24,6 +25,7 @@ import {
   REQUIRED_PLAYS_DONE,
   ROUTINE_DONE_DAY_1,
 } from "./harness.mjs";
+import { serviceSave } from "./servicedrive.mjs";
 import { cookTap, geometryFromCanvas, playToReport } from "./solver.mjs";
 
 let failed = 0;
@@ -34,11 +36,19 @@ const check = (id, ok, detail) => {
 const levels = (process.env.KC_LEVELS ?? "2,3,5,6,8,10").split(",").map(Number).filter(Boolean);
 const parts = (process.env.KC_COOK_PARTS ?? "pause,retry,replay,wide,crew").split(",");
 const FOOD =
-  "tomato cucumber potato carrot bread garlic basil mozzarella mushroom baguette chicken zucchini onion eggplant steak".split(
+  "tomato cucumber potato carrot bread garlic basil mozzarella mushroom baguette chicken zucchini onion eggplant steak salmon pepper lemon beetroot orange cabbage corn lime avocado asparagus".split(
     " ",
   );
+const EVERY_FOOD = [
+  ...fs
+    .readFileSync("src/game/levels/campaignSelection.ts", "utf8")
+    .split("CAMPAIGN_150_INGREDIENT_FIRST_USE_LEVEL")[1]
+    .split("};")[0]
+    .matchAll(/^ {2}([a-z]+):/gm),
+].map((m) => m[1]);
 /** Their first dish bakes in the oven first. */
-const BAKED = new Set([3, 4, 5, 9]);
+// (RULE CHANGE, developer 2027-01-01: Level 4 is the Pizza Margherita, made at the pizza oven, and the first table of Level 9 orders the grilled eggplant)
+const BAKED = new Set([3, 5]);
 const saveAt = (n, done = n - 1) =>
   seedSave({
     credits: 90_000,
@@ -62,6 +72,30 @@ const saveAt = (n, done = n - 1) =>
       campaignVersion: 4,
     },
     story: { introDone: true, milestoneMask: 0xffff, finaleSeen: true },
+  });
+/** From Level 12 on a service needs its crew, its supplies and its purchases: a save that has them all (serviceSave). */
+const lateSaveAt = (n) =>
+  serviceSave({
+    level: n,
+    quantity: 60,
+    ingredients: EVERY_FOOD,
+    seedSave,
+    MOVED_IN_BUSINESS: { ...MOVED_IN_BUSINESS, ...REQUIRED_PLAYS_DONE },
+    business: {
+      staff: {
+        hiredRoles: [
+          "server",
+          "cashier",
+          ...(n >= 15 ? ["line-cook"] : []),
+          ...(n >= 24 ? ["head-chef"] : []),
+          ...(n >= 28 ? ["manager"] : []),
+          ...(n >= 30 ? ["prep-cook"] : []),
+          ...(n >= 41 ? ["cleaner"] : []),
+        ],
+      },
+      refrigerator: { refrigeratorId: "commercial-refrigerator" },
+      expansion: { paidLevel: n },
+    },
   });
 const { browser, page, logs } = await launch();
 const q = (id) => `[data-testid="${id}"]`;
@@ -109,7 +143,7 @@ const money = (s) => [
 ];
 
 for (const n of levels) {
-  const ready = await startLevel(saveAt(n));
+  const ready = await startLevel(n < 12 ? saveAt(n) : lateSaveAt(n));
   if (!ready) {
     await shot(page, `cooklevel-${n}-nostart`);
     check(`K1 level ${n} starts`, false);
@@ -124,14 +158,18 @@ for (const n of levels) {
   if (BAKED.has(n)) check(`K2 level ${n}: baked in the oven first`, cut.log.includes("oven"));
   const before = money(await readSave(page));
   check(`K6 level ${n}: no Skip on the first play`, !(await has("cook-skip")));
-  check(`K9 level ${n}: nobody at the stove who was not hired`, !(await has("cook-crew")));
+  if (n < 15)
+    check(`K9 level ${n}: nobody at the stove who was not hired`, !(await has("cook-crew")));
   await page.waitForSelector(`${q("cook-game")}[data-ready="1"]`, { timeout: 8000 });
   await sleep(300);
   await shot(page, `cooklevel-${n}-stove`);
   // a level may open with any dish of its pool: cookware on the stove means it is cooked, none means a cold plate
-  const cold = await page.evaluate(
-    () => document.querySelector('[data-testid="cook-step"]')?.dataset.wares === "",
-  );
+  // (Level 42 is a blended drink: made at a station, but nothing in it meets any heat)
+  const cold =
+    n === 42 ||
+    (await page.evaluate(
+      () => document.querySelector('[data-testid="cook-step"]')?.dataset.wares === "",
+    ));
   const rest = await play({ maxMs: 90000 });
   await sleep(700);
   const r = await report();

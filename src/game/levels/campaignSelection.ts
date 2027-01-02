@@ -22,15 +22,13 @@ export const CAMPAIGN_148_SOURCE_LEVEL_NUMBERS: readonly number[] = [
   // Selected from the remainder of the 250-level catalog after the quality pass.
   // 2026-10-15 review: old 61, 91, 112 and 152 repeated another retained level's
   // exact recipes; old 68, 90, 119 and 157 (new dishes / a mixed pool) replace them.
-  32,33,34,35,36,37,39,40,41,43,44,45,46,50,
-  51,52,54,57,58,60,68,62,64,67,70,71,74,76,
-  81,82,84,85,87,89,90,94,98,100,
-  101,102,104,105,106,107,108,109,110,111,119,113,114,115,116,118,120,
-  121,123,124,125,127,128,130,132,133,135,139,140,142,143,144,145,146,149,150,
-  157,153,154,156,158,160,161,162,163,165,166,170,171,172,173,175,178,181,183,184,185,188,
-  201,202,203,204,206,208,209,210,211,212,213,214,216,218,219,220,
-  221,222,223,224,226,228,230,233,238,240,
-  241,242,243,244,245,246,248,250,
+  32, 33, 34, 35, 36, 37, 39, 40, 41, 43, 44, 45, 46, 50, 51, 52, 54, 57, 58, 60, 68, 62, 64, 67,
+  70, 71, 74, 76, 81, 82, 84, 85, 87, 89, 90, 94, 98, 100, 101, 102, 104, 105, 106, 107, 108, 109,
+  110, 111, 119, 113, 114, 115, 116, 118, 120, 121, 123, 124, 125, 127, 128, 130, 132, 133, 135,
+  139, 140, 142, 143, 144, 145, 146, 149, 150, 157, 153, 154, 156, 158, 160, 161, 162, 163, 165,
+  166, 170, 171, 172, 173, 175, 178, 181, 183, 184, 185, 188, 201, 202, 203, 204, 206, 208, 209,
+  210, 211, 212, 213, 214, 216, 218, 219, 220, 221, 222, 223, 224, 226, 228, 230, 233, 238, 240,
+  241, 242, 243, 244, 245, 246, 248, 250,
 ];
 
 /** The plan, flattened: every new level with its chapter. */
@@ -63,14 +61,15 @@ export const CAMPAIGN_148_TO_NEW: readonly number[] = (() => {
  * The chapters as the player meets them, strictly in play order. Each entry is the chapter's first level. (Order changed 2026-11-07:
  * the old Japanese chapter is now "The Meat & Fish Counter", chapter 3; Chinese precedes the two Encore chapters.)
  */
-export const CAMPAIGN_150_CHAPTERS: readonly { firstLevel: number; id: string; title: string }[] = (() => {
-  let first = 1;
-  return CAMPAIGN_PLAN_CHAPTERS.map((chapter) => {
-    const entry = { firstLevel: first, id: chapter.id, title: chapter.title };
-    first += chapter.levels.length;
-    return entry;
-  });
-})();
+export const CAMPAIGN_150_CHAPTERS: readonly { firstLevel: number; id: string; title: string }[] =
+  (() => {
+    let first = 1;
+    return CAMPAIGN_PLAN_CHAPTERS.map((chapter) => {
+      const entry = { firstLevel: first, id: chapter.id, title: chapter.title };
+      first += chapter.levels.length;
+      return entry;
+    });
+  })();
 
 /** The display chapter (1–13) of new campaign level `n`. */
 export function campaignChapterOf(n: number): number {
@@ -99,7 +98,12 @@ export function campaignCuisineChapterOf(n: number): number {
 
 /** Maps a retained old source level to its new level number (any old level whose content the plan keeps, moves or merges). */
 export const CAMPAIGN_150_OLD_TO_NEW: Readonly<Record<number, number>> = Object.freeze(
-  Object.fromEntries(CAMPAIGN_148_SOURCE_LEVEL_NUMBERS.map((oldLevel, index) => [oldLevel, CAMPAIGN_148_TO_NEW[index]!])),
+  Object.fromEntries(
+    CAMPAIGN_148_SOURCE_LEVEL_NUMBERS.map((oldLevel, index) => [
+      oldLevel,
+      CAMPAIGN_148_TO_NEW[index]!,
+    ]),
+  ),
 );
 
 /** The previous level (1–148) that an old threshold falls on: the first retained old level at or after it (149 = past the end). */
@@ -107,7 +111,9 @@ function previousLevelAtOrAfter(oldLevel: number): number {
   // The list is not sorted (the opening levels come from the middle of the old catalog): take the smallest old number at or after it.
   let best = Infinity;
   for (const n of CAMPAIGN_148_SOURCE_LEVEL_NUMBERS) if (n >= oldLevel && n < best) best = n;
-  return best === Infinity ? CAMPAIGN_148_SOURCE_LEVEL_NUMBERS.length + 1 : CAMPAIGN_148_SOURCE_LEVEL_NUMBERS.indexOf(best) + 1;
+  return best === Infinity
+    ? CAMPAIGN_148_SOURCE_LEVEL_NUMBERS.length + 1
+    : CAMPAIGN_148_SOURCE_LEVEL_NUMBERS.indexOf(best) + 1;
 }
 
 /**
@@ -117,7 +123,9 @@ function previousLevelAtOrAfter(oldLevel: number): number {
  */
 export function remapCampaignContent(oldLevel: number): number {
   const p = previousLevelAtOrAfter(oldLevel);
-  return p > CAMPAIGN_148_SOURCE_LEVEL_NUMBERS.length ? CAMPAIGN_PLAN_LEVELS.length : CAMPAIGN_148_TO_NEW[p - 1]!;
+  return p > CAMPAIGN_148_SOURCE_LEVEL_NUMBERS.length
+    ? CAMPAIGN_PLAN_LEVELS.length
+    : CAMPAIGN_148_TO_NEW[p - 1]!;
 }
 
 /** Previous levels 1-56 (everything before the old Japanese chapter) keep their play order in the new campaign. */
@@ -153,7 +161,10 @@ export function remapCampaignThreshold(oldLevel: number): number {
   if (p <= PREVIOUS_BEFORE_MOVED_BLOCK) return CAMPAIGN_148_TO_NEW[p - 1]!;
   const base = CAMPAIGN_148_TO_NEW[PREVIOUS_BEFORE_MOVED_BLOCK - 1]!;
   const span = CAMPAIGN_148_SOURCE_LEVEL_NUMBERS.length - PREVIOUS_BEFORE_MOVED_BLOCK;
-  return Math.min(last, base + Math.ceil(((p - PREVIOUS_BEFORE_MOVED_BLOCK) * (last - base)) / span));
+  return Math.min(
+    last,
+    base + Math.ceil(((p - PREVIOUS_BEFORE_MOVED_BLOCK) * (last - base)) / span),
+  );
 }
 
 /** `remapCampaignThreshold`, made monotone in the old number: for catalogs whose prices rise with their unlock level. */
@@ -198,21 +209,21 @@ export const CAMPAIGN_150_INGREDIENT_FIRST_USE_LEVEL: Readonly<Record<string, nu
   orange: 11,
   pepper: 12,
   corn: 12,
-  avocado: 13,
-  lime: 13,
-  fennel: 14,
+  avocado: 38,
+  lime: 40,
+  fennel: 59,
   lemon: 14,
   steak: 15,
   salmon: 16,
-  kiwi: 17,
-  watermelon: 17,
+  kiwi: 61,
+  watermelon: 61,
   cabbage: 18,
-  radish: 19,
+  radish: 78,
   asparagus: 19,
   ginger: 20,
   celery: 23,
   spinach: 26,
-  tofu: 26,
+  tofu: 47,
   butter: 28,
   apple: 29,
   parsley: 30,
@@ -227,14 +238,14 @@ export const CAMPAIGN_150_INGREDIENT_FIRST_USE_LEVEL: Readonly<Record<string, nu
   cilantro: 44,
   broccoli: 47,
   springonion: 47,
-  artichoke: 50,
-  lettuce: 50,
+  artichoke: 56,
+  lettuce: 68,
   turnip: 58,
   peach: 59,
-  cheddar: 59,
-  pomegranate: 63,
-  grapes: 64,
+  cheddar: 44,
+  pomegranate: 68,
+  grapes: 65,
   strawberry: 64,
   greenbean: 71,
-  pear: 78,
+  pear: 80,
 };

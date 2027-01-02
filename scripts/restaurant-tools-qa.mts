@@ -126,17 +126,20 @@ console.log("D. Dish service");
       getCampaignRecipe(id)!,
     ),
   );
+  // (found by the name the kitchen knows it by: the menu names are the real ones since 2027-01-01, dishNames.ts)
   const d = (id: string) => dishServiceFor(getCampaignRecipe(id)!);
   assert(
     all.every((r) => !!dishServiceFor(r).kind) &&
       d("camp-garlic-bread").cooking.includes("oven") &&
       d("camp-onion-rings-basket").cooking.includes("fry") &&
       d("camp-garden-minestrone-base").cooking.includes("pot") &&
-      dishServiceFor(all.find((r) => /Ribeye/.test(r.name))!).protein === "steak" &&
-      dishServiceFor(all.find((r) => /Skewers/.test(r.name))!).skewer &&
+      dishServiceFor(all.find((r) => /Ribeye/.test(r.kitchenName ?? r.name))!).protein ===
+        "steak" &&
+      dishServiceFor(all.find((r) => /Skewers/.test(r.kitchenName ?? r.name))!).skewer &&
       // Rule changed (developer 2026-11-08): Level 9 serves the Eggplant Antipasto, so the "for Two" check reads the recipe by id.
       dishServiceFor(getCampaignRecipe("camp-family-antipasto-for-two")!).shared &&
-      dishServiceFor(all.find((r) => /Caprese Plate/.test(r.name))!).cheese &&
+      // (RULE CHANGE, developer 2027-01-01: the Caprese Plate left the line-ups, read by id)
+      d("camp-caprese-plate").cheese &&
       dishServiceFor(all[0]!) === dishServiceFor(all[0]!),
     `D1: every one of the campaign's ${all.length} dishes is read (oven / fry / pot / protein / skewer / shared / cheese), cached`,
   );
@@ -171,7 +174,7 @@ console.log("C. The check");
         .map((r) => r.id)
         .sort()
         .join() === "frying-pans,tongs" &&
-      c6first.rows.find((r) => r.id === "frying-pans")!.dishes.includes("Sliced Chicken Plate") &&
+      c6first.rows.find((r) => r.id === "frying-pans")!.dishes.includes("Teriyaki Chicken") &&
       c6first.missingCost > 0 &&
       c6bought.applies &&
       c6bought.ready,

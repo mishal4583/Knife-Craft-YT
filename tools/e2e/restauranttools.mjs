@@ -5,7 +5,7 @@
 //      oven mitts, frying pans, stock pot …) and START is not blocked.
 //   2. Buy on the list → the Market's Culinary card for that tool, preselected → Buy → back: the
 //      tool leaves the list; one supply-equipment-purchase entry for its price.
-//   3. Level 12 (Bruschetta for the House, the first oven dish in the 150-level campaign) without
+//   3. Level 12 (Caprese Bruschetta, the first oven dish in the 150-level campaign) without
 //      a sheet pan and oven mitts: the "🍳 Kitchen tools" rows say why, START waits ("Restock to
 //      start"); buying both opens START.
 //   4. Level 12 with $0 (no ads on the mock platform): supplier credit brings the tools, START opens.
@@ -174,7 +174,7 @@ check(
   { card, list: s2?.list, entries },
 );
 
-// ---------- 3. Level 12: Bruschetta for the House waits for its tools ----------
+// ---------- 3. Level 12: Caprese Bruschetta waits for its tools ----------
 await boot(page, saveAt(12, 500000, GRANDMA));
 await openToday();
 const s3 = await sheet();

@@ -42,6 +42,7 @@ import {
 } from "../levels/campaignSelection";
 import { LEVELS } from "../levels/levelDefinitions";
 import { getCampaignRecipe } from "../recipes/campaignRecipes";
+import { NEW_DISH_IDS } from "../recipes/newDishes";
 import { getBusinessDish } from "../business/businessDishCatalog";
 
 /**
@@ -438,23 +439,28 @@ const SOURCE_MENU_UNLOCKS: readonly { level: number; dishIds: readonly string[];
   },
   {
     level: 15,
-    dishIds: ["biz-caprese-skewers", "biz-tomato-bruschetta"],
-    why: "Two more Italian starters from the same ingredients.",
+    dishIds: ["biz-tomato-basil-crostini"],
+    why: "One more Italian starter from the same ingredients.",
   },
   {
     level: 20,
-    dishIds: ["biz-tomato-basil-crostini"],
-    why: "Your diced tomatoes are good enough for crostini now.",
+    dishIds: ["biz-calzone"],
+    why: "The pizza oven is hot: a folded pizza joins the menu.",
   },
   {
     level: 25,
-    dishIds: ["biz-fennel-artichoke-salad", "biz-zucchini-fennel-salad"],
-    why: "You learned julienne and radial cuts — salads that need them join the menu.",
+    dishIds: ["biz-fennel-artichoke-salad", "biz-fried-zucchini-sticks"],
+    why: "You learned julienne and radial cuts: two dishes that need them join the menu.",
   },
   {
     level: 31,
-    dishIds: ["biz-peach-cheddar-board", "biz-celery-apple-salad"],
-    why: "The French bistro chapter opens: our first French dishes.",
+    dishIds: ["biz-celery-apple-salad"],
+    why: "The French bistro chapter opens: our first French dish.",
+  },
+  {
+    level: 31,
+    dishIds: ["biz-peach-creme-brulee"],
+    why: "The torch is ready for a crème brûlée.",
   },
   {
     level: 35,
@@ -463,8 +469,8 @@ const SOURCE_MENU_UNLOCKS: readonly { level: number; dishIds: readonly string[];
   },
   {
     level: 41,
-    dishIds: ["biz-insalata-di-pomodoro", "biz-tomato-lettuce-salad", "biz-asparagus-persillade"],
-    why: "Chiffonade dishes join the menu, as the restaurant gets busier.",
+    dishIds: ["biz-pizza-margherita", "biz-tomato-lettuce-salad", "biz-ratatouille"],
+    why: "The restaurant gets busier: a pizza, a green salad and a ratatouille join the menu.",
   },
   {
     level: 51,
@@ -478,27 +484,27 @@ const SOURCE_MENU_UNLOCKS: readonly { level: number; dishIds: readonly string[];
   },
   {
     level: 71,
-    dishIds: [
-      "biz-kachumber-salad",
-      "biz-kiwi-watermelon-plate",
-      "biz-cucumber-pomegranate-salad",
-      "biz-eggplant-masala",
-    ],
+    dishIds: ["biz-kachumber-salad", "biz-eggplant-masala"],
     why: "The Mediterranean chapter opens (with the Mediterranean Chef), and one more curry.",
   },
   {
+    level: 71,
+    dishIds: ["biz-agua-fresca"],
+    why: "The blender runs: a cold drink joins the menu.",
+  },
+  {
     level: 81,
-    dishIds: [
-      "biz-avocado-corn-salad",
-      "biz-beet-orange-salad",
-      "biz-sweet-potato-hash",
-      "biz-strawberry-grape-cup",
-    ],
-    why: "The Mexican chapter opens: four dishes for the Mexican Chef.",
+    dishIds: ["biz-beet-orange-salad", "biz-sweet-potato-hash", "biz-strawberry-grape-cup"],
+    why: "The Mexican chapter opens: three dishes for the Mexican Chef.",
+  },
+  {
+    level: 81,
+    dishIds: ["biz-corn-quesadilla", "biz-chicken-tacos", "biz-apple-bunuelos"],
+    why: "Warm tortillas and the fryer: new Mexican plates join the menu.",
   },
   {
     level: 101,
-    dishIds: ["biz-tomato-chicken-curry", "biz-greek-lemon-chicken", "biz-carne-asada-corn"],
+    dishIds: ["biz-tomato-chicken-curry", "biz-chicken-souvlaki", "biz-carne-asada-tacos"],
     why: "Meat arrives in the kitchen: chicken and steak dishes.",
   },
   {
@@ -513,8 +519,8 @@ const SOURCE_MENU_UNLOCKS: readonly { level: number; dishIds: readonly string[];
   },
   {
     level: 111,
-    dishIds: ["biz-salmon-sashimi"],
-    why: "The Asian Chef's salmon sashimi joins the menu.",
+    dishIds: ["biz-flamed-salmon-nigiri"],
+    why: "The Asian Chef's flamed salmon nigiri joins the menu.",
   },
   {
     level: 121,
@@ -522,19 +528,23 @@ const SOURCE_MENU_UNLOCKS: readonly { level: number; dishIds: readonly string[];
       "biz-tofu-broccoli-stirfry",
       "biz-cabbage-cauliflower-stirfry",
       "biz-chicken-broccoli",
-      "biz-green-bean-tofu-stirfry",
       "biz-black-pepper-chicken",
     ],
-    why: "The Chinese chapter opens: five stir-fries for the Asian Chef.",
+    why: "The Chinese chapter opens: four stir-fries for the Asian Chef.",
   },
   {
     level: 141,
-    dishIds: ["biz-thai-cucumber-salad", "biz-mango-pineapple-cup", "biz-thai-basil-chicken"],
+    dishIds: ["biz-tam-taeng", "biz-mango-sticky-rice", "biz-thai-basil-chicken"],
     why: "The Thai chapter opens: three Thai dishes.",
   },
   {
     level: 161,
-    dishIds: ["biz-korean-pear-radish-salad", "biz-garlic-chicken", "biz-thai-basil-salmon"],
+    dishIds: [
+      "biz-bibimbap",
+      "biz-korean-pear-radish-salad",
+      "biz-garlic-chicken",
+      "biz-thai-basil-salmon",
+    ],
     why: "The Korean chapter opens — and the full menu of 48 is ready.",
   },
 ];
@@ -580,6 +590,8 @@ function dishLegalLevel(dishId: string): number {
   const recipe = getCampaignRecipe(dish?.sourceRecipeId ?? "");
   let at = Math.max(cutsReadyLevel(dishId), cuisineFor(dish?.cuisineId ?? null).firstLevel);
   for (const c of recipe?.components ?? []) at = Math.max(at, PROTEIN_FIRST[c.ingredientId] ?? 0);
+  // A dish of 2027-01-01 is cooked in the campaign first: no guest ever brings a new piece of equipment.
+  if (recipe && NEW_DISH_IDS.includes(recipe.id.slice(5))) at = Math.max(at, recipe.unlockLevel);
   if (dishId === "biz-ribeye-herb-butter") at = Math.max(at, remapCampaignContent(106));
   return at;
 }

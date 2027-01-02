@@ -306,11 +306,11 @@ function payMilestones(run: Tracker, save: SaveData): SaveData {
 /** The six-dish menu a simulated Business player runs (everything else off the menu). */
 export const BUSINESS_FOCUS_MENU = [
   "biz-garden-salad",
-  "biz-tomato-bruschetta",
+  "biz-calzone",
   "biz-garlic-bread",
   "biz-potato-curry",
   "biz-spinach-curry",
-  "biz-greek-lemon-chicken",
+  "biz-chicken-souvlaki", // RULE CHANGE (developer 2027-01-01, better real dishes): it took the place of the Greek lemon chicken
 ];
 
 export function focusBusinessMenu(save: SaveData): SaveData {

@@ -7,7 +7,7 @@
 //   3. Bulk buying: the card's 10 preset shows the bulk saving (−5%, tiers 5/10/25 since
 //      2026-10-17); buying it writes ONE ledger entry for exactly the quoted (discounted) total.
 //   4. Supplies: napkins' 10 preset buys 10 packs at the bulk price, one ledger entry.
-//   5. Level 36 (Onion Tomato Masala Base; was Level 52): the check lists the staff the service
+//   5. Level 36 (Bhuna Masala; was Level 52): the check lists the staff the service
 //      needs (the Indian and Mexican chefs, a Prep Cook, a Server) with the reason and blocks
 //      START; Hire → Staff (free) → back: every requirement met.
 //   6. Before Level 150 the back office has no Business Day (one-restaurant note) and the
@@ -228,7 +228,7 @@ check(
 
 // ---------- 5. Level 36: staff requirements ----------
 await boot(page, saveAt(36, 5000));
-await openLevel("Onion Tomato Masala Base");
+await openLevel("Bhuna Masala");
 let staff = await page.evaluate(() =>
   [...document.querySelectorAll("[data-psc-staff]")].map((r) => ({
     id: r.getAttribute("data-psc-staff"),

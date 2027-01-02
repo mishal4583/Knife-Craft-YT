@@ -5,6 +5,7 @@ import {
   STICK_MS,
   act,
   cookedThrough,
+  dippedStep,
   downPhase,
   guideOf,
   isBurnt,
@@ -40,13 +41,29 @@ import { helpOf, type CrewMember } from "@/game/cooking/crew";
 import { cn } from "@/lib/utils";
 import { holdPointer } from "../common/holdPointer";
 import { toonArt } from "../toon/Toon";
+import { GuideStrip } from "./GuideStrip";
+import { FinishPics, HeldThing, PaintedHand, Served, type Held, type Show } from "./StoveParts";
+import {
+  BADGE,
+  HINT_MS,
+  LIFT,
+  PAINT_MS,
+  SERVE_MS,
+  box,
+  grab,
+  grow,
+  inBox,
+  middle,
+  press,
+} from "./stoveHand";
 import { RecipeCard } from "./RecipeCard";
 import { StepPicture } from "./StepPicture";
 import { StoveCrew } from "./StoveCrew";
-import { pictureOfGuide } from "./stepPic";
+import { pictureOfGuide, pictureOfStep } from "./stepPic";
 import { grillSpot, stoveLayout, type Box, type StoveLayout } from "./stoveLayout";
 import {
   addWord,
+  openLate,
   bareUrl,
   basicUrl,
   cookUrl,
@@ -73,18 +90,13 @@ import "./cook.css";
 const NOBODY: readonly CrewMember[] = [];
 
 const BASE = import.meta.env.BASE_URL;
-/** The painted wooden number badge, for the style sheet (cook.css `.ck-num`). */
-const BADGE = `url("${new URL(stepArt("badge"), document.baseURI).href}")`;
-const PAINT_MS = 90;
-const HINT_MS = 1700;
-/** From the bell to the result. */
-const SERVE_MS = 1900;
 const TOSS_LABEL: Record<WareId, string> = {
   grill: "The grill",
   pan: "Shake the pan",
   wok: "Toss the wok",
   pot: "Stir the pot",
   oven: "The oven",
+  fryer: "The fryer basket",
 };
 /** What one finger is doing. Points are in the stove's own px. */
 type Hold = {
@@ -113,48 +125,14 @@ type Hold = {
   spoon: number;
   stop: () => void;
 };
-/** The picture under the finger. */
-type Held = {
-  src: string;
-  size: number;
-  aim: Box | null;
-  hand: StepHand | "stir";
-  /** A spoonful: the spoon under it, as it empties. */
-  spoon?: true;
-};
 /** What a tap has picked up: the next tap, on the plate or the pan, puts it there. */
 type Picked = { kind: "step"; step: number } | { kind: "ware"; ware: WareId };
 const samePick = (a: Picked | null, b: Picked): boolean =>
   !!a &&
   a.kind === b.kind &&
   (a.kind === "step" ? a.step : a.ware) === (b.kind === "step" ? b.step : b.ware);
-const grow = (b: Box, by: number): Box => ({
-  x: b.x - b.w * by,
-  y: b.y - b.h * by,
-  w: b.w * (1 + 2 * by),
-  h: b.h * (1 + 2 * by),
-});
-const inBox = (b: Box, x: number, y: number) =>
-  x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h;
-/** The picture is held a little above the finger, so it can be seen. */
-const LIFT = 26;
 /** Where the hand is seen: a spoon taken from the first bowl stays whole on the screen. */
 const handX = (h: { x: number; spoon: number }) => Math.max(h.x, h.spoon * 0.72);
-
-const box = (b: Box) => ({ left: b.x, top: b.y, width: b.w, height: b.h });
-const middle = (b: Box) => ({ x: b.x + b.w / 2, y: b.y + b.h / 2 });
-
-/** Taken hold of the moment it is touched; a keyboard's or a switch's click does the whole step at once. */
-const grab = (hold: (e: React.PointerEvent) => void, key: () => void) => ({
-  onPointerDown: (e: React.PointerEvent) => {
-    if (e.button === 0) hold(e);
-  },
-  onClick: (e: React.MouseEvent) => {
-    if (e.detail === 0) key();
-  },
-});
-/** The bell and "Toss & garnish" are tapped. */
-const press = (fn: () => void) => grab(fn, fn);
 
 /**
  * THE STOVE (real cooking, developer 2026-12-24; plan docs/planning/REAL-COOKING-PLAN-V2-2026-12-24.md, step 1). One dish cooked by hand: the cut food waits in
@@ -253,11 +231,11 @@ export function CookGame({
     artRef.current = loadStoveArt(recipe, kitchen, wide, go, () => {
       if (alive && readyRef.current) setPictures((n) => n + 1);
     });
-    // a picture that never comes must not hold the dish up
-    const late = window.setTimeout(go, 6000);
+    // a picture that never comes must not hold the dish up (the room itself is waited for longer)
+    const late = openLate(() => !!artRef.current["room"], go);
     return () => {
       alive = false;
-      window.clearTimeout(late);
+      late();
     };
   }, [recipe, kitchen, wide]);
 
@@ -773,7 +751,7 @@ export function CookGame({
   const aimOf = (step: number): Box => {
     const s = recipe.steps[step]!;
     if (s.kind === "basic" && s.id === "batter") {
-      const dip = recipe.steps.findIndex((x) => x.kind === "food" && x.on === s.on);
+      const dip = dippedStep(recipe, s.on);
       if (dip >= 0) return layout.trays[dip]!;
     }
     return s.kind === "fresh" || s.on === "plate" ? layout.plate : layout.wares[s.on]!.art;
@@ -839,12 +817,6 @@ export function CookGame({
       null,
     );
   };
-  /** What the painted hand shows: from where to where, and how it moves there. */
-  type Show = {
-    from: { x: number; y: number };
-    to?: { x: number; y: number };
-    move: "drag" | "swipe" | "shake" | "circle" | "tap";
-  };
   const show = ((): Show | null => {
     if (!ready || !showHand) return null;
     switch (at.kind) {
@@ -904,7 +876,7 @@ export function CookGame({
           ? "bowl"
           : "plate"
         : s.kind === "basic" && s.id === "batter"
-          ? "onion rings"
+          ? "tray"
           : s.kind === "fresh"
             ? "plate"
             : s.on;
@@ -933,53 +905,26 @@ export function CookGame({
 
       <StoveCrew crew={crew} top={layout.guide.y + layout.guide.h + 8} />
 
-      {/* what to do now, always: its picture, its words and how far the dish is; a tap opens the whole recipe */}
-      <button
-        type="button"
-        className={cn("ck-guide", guide.urgent && "ck-urgent")}
-        style={box(layout.guide)}
-        data-testid="cook-guide"
-        data-step={now + 1}
-        data-steps={steps.length}
-        aria-haspopup="dialog"
+      <GuideStrip
+        at={layout.guide}
+        text={hint || waiting?.text || guide.text}
+        picture={
+          <StepPicture
+            key={`${now}-${pic.move}`}
+            kitchen={kitchen}
+            move={pic.move}
+            into={pic.into}
+            food={pic.food}
+            liquid={pic.liquid}
+            garnish={pic.garnish}
+          />
+        }
+        done={steps.map((s) => stepDone(recipe, view, s))}
+        now={now}
+        urgent={!!guide.urgent}
         disabled={served}
-        onClick={() => setBook(true)}
-      >
-        <img src={stepArt("leaves")} alt="" className="ck-leaf" />
-        <img src={stepArt("leaves")} alt="" className="ck-leaf ck-leaf-right" />
-        <b className="ck-num" aria-hidden="true">
-          {now + 1}
-        </b>
-        <StepPicture
-          key={`${now}-${pic.move}`}
-          kitchen={kitchen}
-          move={pic.move}
-          into={pic.into}
-          food={pic.food}
-          liquid={pic.liquid}
-          garnish={pic.garnish}
-        />
-        <span className="ck-guide-text" role="status">
-          {hint || waiting?.text || guide.text}
-        </span>
-        <span className="ck-progress">
-          <span className="ck-steps" aria-hidden="true">
-            {steps.map((s, i) => (
-              <i
-                key={i}
-                className={cn(
-                  "ck-dot",
-                  i === now ? "ck-dot-now" : stepDone(recipe, view, s) && "ck-dot-done",
-                )}
-              />
-            ))}
-          </span>
-          <span className="ck-pill">
-            Step {now + 1} of {steps.length}
-          </span>
-        </span>
-        <img src={stepArt("book")} alt="See the whole recipe" className="ck-book-icon" />
-      </button>
+        onOpen={() => setBook(true)}
+      />
 
       {/* the trays and the basics */}
       {(finishing ? [] : recipe.steps).map((s, i) => {
@@ -1037,7 +982,7 @@ export function CookGame({
                 ) : null}
               </span>
             )}
-            <span className="ck-name">{name}</span>
+            <span className={cn("ck-name", name.length > 8 && "ck-name-long")}>{name}</span>
             {s.kind === "food" && s.count > 1 && left > 0 ? (
               <span className="ck-count">{left}</span>
             ) : null}
@@ -1060,12 +1005,7 @@ export function CookGame({
           aria-label={finishText(recipe.id, move)}
           {...press(() => tap({ kind: "finish" }))}
         >
-          <span className="ck-touch-pics">
-            <img src={cookUrl(finishTool(move))} alt="" draggable={false} />
-            {herb ? <img src={cookUrl(garnishPicture(herb))} alt="" draggable={false} /> : null}
-          </span>
-          <b>{finishLabel(recipe.id, move)}</b>
-          {view.finished ? <img src={stepArt("ready")} alt="" className="ck-touch-tick" /> : null}
+          <FinishPics dish={recipe.id} move={move} done={view.finished > 0} />
         </button>
       ) : null}
 
@@ -1161,63 +1101,30 @@ export function CookGame({
           aria-hidden="true"
         />
       ) : null}
-      {held?.src ? (
-        <div
-          ref={heldRef}
-          className="ck-held"
-          data-testid="cook-held"
-          data-hand={held.hand}
-          data-spoon={held.spoon ? "1" : undefined}
-          data-over="0"
-          aria-hidden="true"
-          style={{ ["--size" as string]: `${held.size}px` }}
-        >
-          {held.spoon ? <img src={cookUrl("spoon")} alt="" draggable={false} /> : null}
-          <img src={held.src} alt="" draggable={false} className="ck-spoonful" />
-          {["drop", "strew", "stir"].includes(held.hand) ? null : <b />}
-        </div>
-      ) : null}
+      {held?.src ? <HeldThing held={held} at={heldRef} /> : null}
       {show && !held && !waiting && !served ? (
-        <img
-          key={`${at.kind}-${show.move}-${show.from.x.toFixed(0)}-${show.from.y.toFixed(0)}`}
-          src={`${BASE}festival/ui/hand.webp`}
-          alt=""
-          aria-hidden="true"
-          draggable={false}
-          className="ck-hand"
-          data-move={show.move}
-          data-calm={reducedMotion ? "1" : "0"}
-          style={{
-            left: show.from.x,
-            top: show.from.y,
-            ["--dx" as string]: `${(show.to ?? show.from).x - show.from.x}px`,
-            ["--dy" as string]: `${(show.to ?? show.from).y - show.from.y}px`,
-          }}
-        />
+        <PaintedHand show={show} id={at.kind} calm={reducedMotion} />
       ) : null}
 
       {book && !served ? (
         <RecipeCard
-          recipe={recipe}
-          state={view}
+          steps={steps.map((s) => ({
+            text: s.text,
+            done: stepDone(recipe, view, s),
+            picture: <StepPicture kitchen={kitchen} {...pictureOfStep(recipe, s)} />,
+          }))}
           now={now}
-          kitchen={kitchen}
           onClose={() => setBook(false)}
         />
       ) : null}
 
       {served ? (
-        <div className="ck-served" data-testid="cook-served">
-          {finishedUrl(recipe) ? (
-            <img src={finishedUrl(recipe)!} alt="" className="ck-served-dish" />
-          ) : null}
-          <b className="ck-served-name">{recipe.carve ? "Cooked! Now cut the meat" : name}</b>
-          {recipe.real && recipe.real.toLowerCase() !== name.toLowerCase() ? (
-            <span className="ck-served-real" data-testid="cook-real">
-              Real dish: {recipe.real}
-            </span>
-          ) : null}
-        </div>
+        <Served
+          picture={finishedUrl(recipe)}
+          title={recipe.carve ? "Cooked! Now cut the meat" : name}
+          name={name}
+          real={recipe.real}
+        />
       ) : null}
     </div>
   );

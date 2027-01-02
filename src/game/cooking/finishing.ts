@@ -5,8 +5,8 @@
  * fail: it costs nothing and changes no star, pay or stock. Pure data and words; the tap is cookLine.ts `act`, the picture stoveDraw.ts.
  */
 
-/** toss: everything is mixed. stir: a bowl of soup or sauce. arrange: each food has its own place. skewer: threaded on wooden sticks. */
-export type FinishMove = "toss" | "stir" | "arrange" | "skewer";
+/** toss: everything is mixed. stir: a bowl of soup or sauce. arrange: each food has its own place. skewer: threaded on wooden sticks. slice: a pizza or an omelette is cut. */
+export type FinishMove = "toss" | "stir" | "arrange" | "skewer" | "slice";
 export type GarnishId =
   | "parsley"
   | "chopped-parsley"
@@ -30,18 +30,22 @@ const GARNISHED: Readonly<Record<GarnishId, string>> = {
     "italian-lettuce-tomato italian-chicken-artichoke italian-chicken-branch french-turnip-carrot french-salmon-asparagus " +
     "peach-cheddar-board french-carrot-batch-b asparagus-persillade-cup salmon-persillade turnip-persillade-bowl med-salmon-lemon " +
     "med-chicken-watermelon beetroot-pomegranate-plate med-lemon-3way-a med-lemon-3way-b finale-steak-salmon-batch-b " +
-    "finale-apple-cheddar finale-garlic-grand-b",
+    "finale-apple-cheddar finale-garlic-grand-b chicken-souvlaki steak-frites shakshuka" +
+    " cheesesteak potato-croquettes beef-empanadas falafel beef-stroganoff",
   "chopped-parsley":
     "diced-tomato-cup garlic-bread bruschetta-trio mushroom-bruschetta julienne-vegetable-medley baguette-rounds " +
     "rock-minced-garlic-herb mushroom-garlic-saute-prep julienne-trio-potato baguette-crostini-prep avocado-baguette-toast " +
-    "pomegranate-garnish med-salmon-branch finale-onion-rings-smash ribeye-herb-butter",
+    "pomegranate-garnish med-salmon-branch finale-onion-rings-smash ribeye-herb-butter fried-zucchini-sticks salmon-fish-chips " +
+    "spinach-omelette salmon-florentine salmon-paella",
   basil:
     "sliced-tomato-plate tomato-basil-toast caprese-plate bruschetta-for-the-house mozzarella-tomato-skewers italian-garden-plate " +
     "julienne-pepper-ribbons eggplant-antipasto caprese-skewers-batch family-antipasto-for-two chiffonade-herb-garnish " +
     "herb-butter-vegetable-plate three-herb-garnish thai-basil-garlic-base thai-chicken-basil thai-chicken-branch thai-aromatic-batch-a " +
     "thai-aromatic-batch-b thai-aromatic-batch-c italian-caprese-lettuce italian-basil-batch-a italian-basil-batch-b " +
     "italian-mozzarella-3way-a italian-mozzarella-3way-b italian-mozzarella-3way-c med-cucumber-batch-a fusion2-salmon-basil " +
-    "fusion2-pepper-batch-b finale-garlic-grand-c",
+    "fusion2-pepper-batch-b finale-garlic-grand-c pizza-margherita pizza-capricciosa zucchini-frittata chicken-parmigiana " +
+    "insalata-tricolore ratatouille chicken-provencal pineapple-fried-rice" +
+    " calzone eggplant-parmigiana garden-quiche thai-green-curry",
   coriander:
     "potato-curry-base onion-tomato-masala-base cauliflower-chop-bowl pumpkin-curry-dice aromatic-garlic-smash " +
     "spinach-curry cauliflower-curry mango-onion-relish potato-tomato-curry pea-tomato-curry pumpkin-coconut-curry pumpkin-garlic-curry " +
@@ -49,18 +53,25 @@ const GARNISHED: Readonly<Record<GarnishId, string>> = {
     "fresh-tomato-salsa thai-salmon-coconut thai-cucumber-peapod thai-salmon-mango indian-onion-rings-plate indian-steak-curry " +
     "indian-chicken-rings eggplant-masala-prep indian-potato-branch indian-tomato-3way-a indian-tomato-3way-b indian-tomato-3way-c " +
     "latin-steak-corn latin-chicken-avocado-grapes sweet-potato-strawberry-plate latin-pepper-batch-a latin-pepper-batch-b " +
-    "latin-chicken-branch latin-avocado-3way-a latin-avocado-3way-b latin-avocado-3way-c",
+    "latin-chicken-branch latin-avocado-3way-a latin-avocado-3way-b latin-avocado-3way-c onion-bhaji chicken-tikka " +
+    "carne-asada-tacos chicken-tacos guacamole-chips fire-roasted-salsa corn-quesadilla sweet-potato-fries chicken-burrito-bowl " +
+    "tam-taeng steamed-ginger-salmon" +
+    " vegetable-samosas garlic-naan chicken-fajitas chicken-enchiladas lomo-saltado chicken-arepas chili-con-carne tom-kha-gai thai-fish-cakes massaman",
   "chopped-coriander":
-    "pineapple-mango-fresh indian-onion-batch-a indian-onion-batch-b finale-nine-cuisine-sampler",
+    "pineapple-mango-fresh indian-onion-batch-a indian-onion-batch-b finale-nine-cuisine-sampler anticuchos",
   mint:
     "orange-rose-garnish coconut-prep lemon-garnish thai-mango-pineapple med-kiwi-watermelon pomegranate-apple-plate " +
-    "med-cucumber-batch-b med-lemon-3way-c latin-grapes-strawberry finale-kiwi-lemon-plate",
+    "med-cucumber-batch-b med-lemon-3way-c latin-grapes-strawberry finale-kiwi-lemon-plate kachumber-salad tarte-tatin " +
+    "tropical-batido peach-creme-brulee agua-fresca churros apple-bunuelos mango-sticky-rice kiwi-pavlova" +
+    " chicken-biryani",
   dill:
     "fresh-cucumber-plate zucchini-fennel-julienne spinach-fennel-chiffonade-plate fennel-celery-julienne italian-artichoke-fennel " +
-    "french-peach-garnish",
+    "french-peach-garnish zucchini-tzatziki" +
+    " spanakopita",
   thyme:
     "halved-potato-bowl french-onion-base mushroom-duxelles-prep french-steak-turnip french-carrot-batch-a french-steak-branch " +
-    "finale-chicken-grand finale-steak-salmon-batch-a finale-garlic-grand-a",
+    "finale-chicken-grand finale-steak-salmon-batch-a finale-garlic-grand-a cheese-souffle" +
+    " mushroom-crepes pot-au-feu beef-wellington salmon-papillote potage-crecy chicken-pot-pie",
   rosemary: "finale-chicken-branch-grand",
   chives:
     "spinach-peapod-bowl chicken-slice-intro chicken-halve-slice chicken-halve-dice chicken-garden-plate steak-slice-intro " +
@@ -73,11 +84,15 @@ const GARNISHED: Readonly<Record<GarnishId, string>> = {
     "korean-chicken-branch fusion-salmon-cabbage fusion-steak-spinach radish-pear-fusion-cup fusion-mushroom-batch-a " +
     "fusion-mushroom-batch-b fusion-salmon-branch fusion-carrot-3way-a fusion-carrot-3way-b fusion-carrot-3way-c " +
     "fusion2-chicken-broccoli green-bean-tofu-wok-bowl fusion2-pepper-batch-a fusion2-steak-branch fusion2-garlic-3way-a " +
-    "fusion2-garlic-3way-b fusion2-garlic-3way-c",
+    "fusion2-garlic-3way-b fusion2-garlic-3way-c egg-fried-rice okonomiyaki bibimbap" +
+    " oyakodon spring-rolls steamed-dumplings",
 };
 /** Their paintings show no garnish: their button says "Toss" or "Arrange" alone. */
 const PLAIN =
-  "onion-rings-basket garlic-curry-paste mango-chutney-base chicken-julienne-cabbage mushroom-spinach-bowl thai-greenbean-pepper korean-chicken-spinach";
+  "onion-rings-basket garlic-curry-paste mango-chutney-base chicken-julienne-cabbage mushroom-spinach-bowl thai-greenbean-pepper korean-chicken-spinach " +
+  "greek-salad flamed-salmon-nigiri vegetable-tempura " +
+  "chicken-katsu beef-sukiyaki baja-fish-tacos chicken-satay pad-thai tteokbokki kimchi-stew chicken-ramen salmon-sushi-rolls banh-mi japanese-beef-curry " +
+  "chicken-yakisoba salmon-onigiri sweet-sour-chicken japchae kimbap korean-fried-chicken salmon-en-croute";
 
 /** Nothing is mixed here: slices, wedges and boards are laid out side by side. (Meat that is cut after the stove always is.) */
 const LAID_OUT: ReadonlySet<string> = new Set(
@@ -86,7 +101,8 @@ const LAID_OUT: ReadonlySet<string> = new Set(
     "eggplant-plate avocado-plate beetroot-plate latin-garden-plate salmon-slice-intro salmon-avocado-plate salmon-cucumber-radish italian-caprese-lettuce " +
     "italian-basil-batch-b italian-mozzarella-3way-a italian-mozzarella-3way-b italian-mozzarella-3way-c chiffonade-herb-garnish beetroot-pomegranate-plate " +
     "latin-avocado-3way-a latin-avocado-3way-b latin-avocado-3way-c indian-onion-rings-plate finale-apple-cheddar finale-onion-rings-smash finale-kiwi-lemon-plate " +
-    "potato-onion-gratin-prep julienne-trio-potato peeled-potato-bowl"
+    "potato-onion-gratin-prep julienne-trio-potato peeled-potato-bowl " +
+    "insalata-tricolore fried-zucchini-sticks salmon-fish-chips onion-bhaji zucchini-tzatziki churros sweet-potato-fries apple-bunuelos vegetable-tempura"
   ).split(" "),
 );
 const SKEWERS: ReadonlySet<string> = new Set([
@@ -142,6 +158,7 @@ const LABELS: Readonly<Record<FinishMove, string>> = {
   stir: "Stir",
   arrange: "Arrange",
   skewer: "Thread",
+  slice: "Slice",
 };
 /** The button's words: "Toss & garnish", or "Toss" for a dish whose painting has no garnish. */
 export const finishLabel = (recipeId: string, move: FinishMove): string =>
@@ -156,10 +173,16 @@ export const finishText = (recipeId: string, move: FinishMove): string => {
       ? "Give it a gentle stir"
       : move === "skewer"
         ? "Thread it on the skewers"
-        : "Arrange it on the plate";
+        : move === "slice"
+          ? "Cut it into slices"
+          : "Arrange it on the plate";
 };
 /** The picture of a garnish (public/cook/garnish-<name>.webp); a chopped one is the same herb in small bits. */
 export const garnishPicture = (g: GarnishId): string => `garnish-${g.replace("chopped-", "")}`;
 /** The tool that does it. */
-export const finishTool = (move: FinishMove): "tool-spoon" | "tool-tongs" =>
-  move === "toss" || move === "stir" ? "tool-spoon" : "tool-tongs";
+export const finishTool = (move: FinishMove): "tool-spoon" | "tool-tongs" | "tool-cutter" =>
+  move === "slice"
+    ? "tool-cutter"
+    : move === "toss" || move === "stir"
+      ? "tool-spoon"
+      : "tool-tongs";

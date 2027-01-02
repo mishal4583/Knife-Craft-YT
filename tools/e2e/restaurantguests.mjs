@@ -138,7 +138,7 @@ const saveAt = (n, credits, inventory = {}) =>
 // ---------- 1. Level 11: the guest is offered after the level's own order ----------
 const LEVEL = getLevel("level-11");
 await boot(page, saveAt(11, 5000, ALL_FOOD));
-await prepare("Beetroot & Orange Plate");
+await prepare("Beetroot & Orange Salad");
 const own = await cookAndServe();
 const offer = await guestButton();
 const finishShown = /Next Customer|Back to Kitchen/.test(await flat());
@@ -259,7 +259,7 @@ if (closing) {
   await clickButton(page, /^Close for the night/);
   await sleep(600);
 }
-await prepare("Beetroot & Orange Plate");
+await prepare("Beetroot & Orange Salad");
 await cookAndServe();
 check("4b a replay offers no menu guest", (await guestButton()) === null);
 
@@ -267,7 +267,7 @@ check("4b a replay offers no menu guest", (await guestButton()) === null);
 // (RULE CHANGE: the game now offers another dish you do have when it can, so the fridge holds nothing any menu dish is made of)
 const OWN_FOOD = Object.fromEntries(["beetroot", "orange"].map((id) => [id, ALL_FOOD[id]]));
 await boot(page, saveAt(11, 5000, OWN_FOOD));
-await prepare("Beetroot & Orange Plate");
+await prepare("Beetroot & Orange Salad");
 await cookAndServe();
 const stockOffer = await guestButton();
 await shot(page, "restaurant-guest-nostock");

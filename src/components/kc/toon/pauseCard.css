@@ -1,0 +1,324 @@
+/* THE PAUSE CARD (PauseCard.tsx; developer 2027-01-01, their mock-up). Every class is `pz-`: nothing here styles another screen.
+   Sizes follow the mock-up (its card is 1108 x 549 px in a 1811 x 868 window): `--pz-k` is one mock-up px. */
+.pz-veil {
+  position: absolute;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  padding: 12px;
+  background: rgb(38 20 8 / 0.5);
+  backdrop-filter: blur(5px);
+  container-type: size;
+  animation: pz-in 0.18s ease-out both;
+}
+.pz-card {
+  --pz-k: 0.56px;
+  --pz-up: calc(var(--pz-k) * 126);
+  /* the hat stands outside the card: the room it needs (common/useFitScale.ts) */
+  --fit-reserve: 96px; /* (a plain number: the script reads it) */
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: min(100%, 350px);
+  margin: var(--pz-up) auto 0;
+  padding: 0 0 38px;
+  border-radius: calc(var(--pz-k) * 69);
+  background: radial-gradient(120% 90% at 50% 30%, #fff3d8 0%, #fde8c4 60%, #f8dcb0 100%);
+  box-shadow:
+    0 5px 0 #8a4a10,
+    0 18px 34px rgb(30 12 2 / 0.55);
+  text-align: center;
+  color: #6e3d17;
+}
+.pz-frame {
+  position: absolute;
+  inset: calc(var(--pz-k) * -3);
+  z-index: 1;
+  border: solid transparent;
+  border-width: calc(var(--pz-k) * 84);
+  border-image-slice: 84;
+  border-image-width: calc(var(--pz-k) * 84);
+  border-image-repeat: stretch;
+  pointer-events: none;
+}
+/* the painted wall along the card's top: dark at the edges, cream in the middle, as the pictures' own */
+.pz-band {
+  position: relative;
+  flex: none;
+  height: calc(var(--pz-k) * 222);
+  margin: calc(var(--pz-k) * 17) calc(var(--pz-k) * 17) 0;
+  border-radius: calc(var(--pz-k) * 54) calc(var(--pz-k) * 54) 0 0;
+  overflow: hidden;
+}
+.pz-pot,
+.pz-books {
+  position: absolute;
+  bottom: 0;
+  height: calc(var(--pz-k) * 222);
+  width: auto;
+  max-width: none;
+}
+.pz-pot {
+  left: 0;
+}
+.pz-books {
+  right: 0;
+}
+.pz-leaf {
+  position: absolute;
+  left: calc(var(--pz-k) * 28);
+  bottom: calc(var(--pz-k) * 26);
+  width: calc(var(--pz-k) * 58);
+  pointer-events: none;
+}
+.pz-leaf-r {
+  left: auto;
+  right: calc(var(--pz-k) * 28);
+  transform: scaleX(-1);
+}
+.pz-plaque {
+  position: absolute;
+  left: 50%;
+  top: calc(var(--pz-k) * -130);
+  z-index: 2;
+  width: calc(var(--pz-k) * 496);
+  aspect-ratio: 496 / 200;
+  margin: 0;
+  transform: translateX(-50%);
+  filter: drop-shadow(0 4px 4px rgb(60 25 5 / 0.35));
+}
+.pz-plaque img {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.pz-plaque span {
+  position: absolute;
+  inset: 44% 0 13%;
+  display: grid;
+  place-items: center;
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: calc(var(--pz-k) * 66);
+  line-height: 1;
+  color: #fff6e0;
+  text-shadow:
+    0 2px 0 #7c1408,
+    0 3px 5px rgb(80 10 0 / 0.6);
+}
+.pz-line {
+  position: relative;
+  z-index: 2;
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin: 4px 24px 0;
+  font-family: var(--font-ui);
+  font-weight: 800;
+  font-size: 15px;
+  line-height: 1.2;
+}
+.pz-line::before,
+.pz-line::after {
+  content: "";
+  width: 34px;
+  height: 2px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, transparent, #c08d52);
+}
+.pz-line::after {
+  background: linear-gradient(90deg, #c08d52, transparent);
+}
+.pz-note {
+  position: relative;
+  z-index: 2;
+  flex: none;
+  margin: 6px 20px 0;
+  font-family: var(--font-ui);
+  font-weight: 800;
+  font-size: 13px;
+  line-height: 1.2;
+}
+.pz-body {
+  position: relative;
+  z-index: 2;
+  flex: 1 1 auto;
+  min-height: 0;
+  display: grid;
+  align-content: start;
+  gap: 9px;
+  margin: 0 22px;
+  padding: 10px 4px 6px;
+  overflow-y: auto;
+}
+.pz-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 9px;
+}
+.pz-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  width: 100%;
+  min-height: 50px;
+  padding: 6px 14px;
+  border: 2px solid #b97a2c;
+  border-radius: 999px;
+  background: linear-gradient(#fffaf0 0%, #fdeccd 55%, #f7dcaf 100%);
+  box-shadow:
+    inset 0 2px 0 rgb(255 255 255 / 0.85),
+    0 3px 5px rgb(110 60 15 / 0.35);
+  font-family: var(--font-display);
+  font-size: 20px;
+  line-height: 1.05;
+  color: #5a2f10;
+  cursor: pointer;
+}
+.pz-btn svg {
+  flex: none;
+  width: 28px;
+  height: 28px;
+  color: #8b4d1c;
+}
+.pz-row .pz-btn {
+  gap: 8px;
+  padding: 6px 8px;
+  font-size: 16.5px;
+}
+.pz-row .pz-btn svg {
+  width: 20px;
+  height: 20px;
+}
+.pz-btn.pz-go {
+  min-height: 54px;
+  border: 2px solid #1f6a0d;
+  background: linear-gradient(#58ad22 0%, #3a8f14 50%, #256f0b 100%);
+  box-shadow:
+    inset 0 2px 0 rgb(200 240 140 / 0.6),
+    0 0 0 1.5px #e0a63e,
+    0 4px 7px rgb(60 40 5 / 0.45);
+  font-size: 24px;
+  color: #fffdee;
+  text-shadow: 0 2px 0 rgb(20 70 10 / 0.7);
+}
+.pz-go svg {
+  color: #fffdee;
+}
+/* the narrowest phones: the two pictures would meet */
+@container (max-width: 345px) {
+  .pz-card {
+    --pz-k: 0.49px;
+    --fit-reserve: 88px;
+  }
+}
+/* a tablet held upright */
+@container (min-width: 600px) and (max-aspect-ratio: 13/10) {
+  .pz-card {
+    --pz-k: 0.78px;
+    --fit-reserve: 124px;
+    width: 486px;
+  }
+  .pz-line {
+    font-size: 20px;
+  }
+  .pz-note {
+    font-size: 17px;
+  }
+  .pz-body {
+    gap: 12px;
+    margin: 0 32px;
+  }
+  .pz-btn {
+    min-height: 64px;
+    font-size: 26px;
+  }
+  .pz-row .pz-btn {
+    font-size: 22px;
+  }
+  .pz-btn.pz-go {
+    min-height: 70px;
+    font-size: 31px;
+  }
+}
+/* a window on its side: the mock-up itself, the line between the two pictures */
+@container (min-aspect-ratio: 13/10) {
+  .pz-card {
+    --pz-k: 0.585px;
+    --pz-up: calc(var(--pz-k) * 82);
+    --fit-reserve: 72px;
+    width: min(100%, calc(var(--pz-k) * 1108));
+    padding-bottom: 24px;
+  }
+  .pz-band {
+    height: calc(var(--pz-k) * 198);
+  }
+  .pz-plaque {
+    top: calc(var(--pz-k) * -86);
+  }
+  .pz-leaf {
+    width: calc(var(--pz-k) * 78);
+  }
+  .pz-body.pz-many {
+    display: flex;
+    flex-wrap: wrap;
+    width: calc(var(--pz-k) * 950);
+  }
+  .pz-many > * {
+    flex: 1 1 calc(50% - 6px);
+    width: auto;
+  }
+  .pz-many > .pz-row {
+    display: contents;
+  }
+  .pz-many > .pz-row > * {
+    flex: 1 1 calc(50% - 6px);
+    width: auto;
+  }
+  .pz-many > .pz-go {
+    flex-basis: 100%;
+  }
+  .pz-line {
+    position: absolute;
+    left: 28%;
+    right: 28%;
+    top: calc(var(--pz-k) * 124);
+    margin: 0;
+    font-size: 16px;
+  }
+  .pz-note {
+    position: absolute;
+    left: 28%;
+    right: 28%;
+    top: calc(var(--pz-k) * 163);
+    margin: 0;
+  }
+  .pz-body {
+    width: calc(var(--pz-k) * 800 + 8px);
+    max-width: calc(100% - 44px);
+    margin: 0 auto;
+    padding-top: 8px;
+  }
+  .pz-btn {
+    font-size: 21px;
+  }
+  .pz-row .pz-btn {
+    font-size: 19px;
+  }
+}
+@keyframes pz-in {
+  from {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pz-veil {
+    animation: none;
+  }
+}

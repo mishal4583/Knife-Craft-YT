@@ -81,40 +81,46 @@ export function KnifeReport({
         <div className="flex justify-center">
           <ToonRibbon tone="walnut">Knife Report</ToonRibbon>
         </div>
-        <p className="text-center font-display text-[15px] text-[var(--toon-ink)]/90">
+        {/* (the ribbon's tails hang 11 px under it) */}
+        <p className="mt-3.5 text-center font-display text-[15px] leading-tight text-[var(--toon-ink)]/90">
           {dishName} · {stepName}
         </p>
-        <p className="mt-2 text-center leading-tight">
-          <ToonNum
-            size="xl"
-            tone={
-              result.qualityLabel === "Masterful"
-                ? "gold"
-                : result.qualityLabel === "Clean"
-                  ? "green"
-                  : "cream"
-            }
-          >
-            {result.qualityLabel}
-          </ToonNum>
-        </p>
-        {/* Level 1–10 UX pass: the line follows the grade (the same words as the
-            per-cut toast) instead of "looked lovely" for every result. */}
-        <p className="text-center font-display text-[17px] text-olive">
-          {ENCOURAGEMENT[result.qualityLabel]}
-        </p>
-        {cookStars ? (
-          <div className="mt-1.5 flex justify-center">
-            <span
-              className="toon-chip"
-              style={{ paddingLeft: 12 }}
-              data-testid="knife-report-cooking"
-              data-stars={cookStars}
+        {/* (in a wide window the grade stands beside its line and the cooking stars: the card fits whole, its buttons off its edge) */}
+        <div className="land:mt-1.5 land:flex land:items-center land:justify-center land:gap-5">
+          <p className="mt-2 text-center leading-tight land:mt-0">
+            <ToonNum
+              size="xl"
+              tone={
+                result.qualityLabel === "Masterful"
+                  ? "gold"
+                  : result.qualityLabel === "Clean"
+                    ? "green"
+                    : "cream"
+              }
             >
-              Cooking <ToonStars n={cookStars} size={22} />
-            </span>
+              {result.qualityLabel}
+            </ToonNum>
+          </p>
+          <div>
+            {/* Level 1–10 UX pass: the line follows the grade (the same words as the
+            per-cut toast) instead of "looked lovely" for every result. */}
+            <p className="text-center font-display text-[17px] text-olive">
+              {ENCOURAGEMENT[result.qualityLabel]}
+            </p>
+            {cookStars ? (
+              <div className="mt-1.5 flex justify-center">
+                <span
+                  className="toon-chip"
+                  style={{ paddingLeft: 12 }}
+                  data-testid="knife-report-cooking"
+                  data-stars={cookStars}
+                >
+                  Cooking <ToonStars n={cookStars} size={22} />
+                </span>
+              </div>
+            ) : null}
           </div>
-        ) : null}
+        </div>
 
         {/* Phase 1 (B4) — the celebration, and (B5) the honest improvement
             line under it. Both are omitted entirely when this run did not
@@ -220,8 +226,8 @@ export function KnifeReport({
               <span className="w-[68px] shrink-0 font-ui text-[12px] font-bold text-walnut/90">
                 Rhythm
               </span>
-              <span className="min-w-0 flex-1 truncate font-ui text-[12px] text-walnut/90">
-                {result.rhythmBonus > 0 ? "steady pace" : "a steady pace adds a bonus"}
+              <span className="min-w-0 flex-1 font-ui text-[12px] leading-[1.15] text-walnut/90">
+                {result.rhythmBonus > 0 ? "steady pace" : "uneven"}
               </span>
               <span className="min-w-7 shrink-0 text-right font-ui text-[12px] font-extrabold text-olive @min-[390px]:w-[62px]">
                 +{result.rhythmBonus}

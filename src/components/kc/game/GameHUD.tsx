@@ -64,6 +64,7 @@ export function GameHUD({
   onPause,
   fever = false,
   wordUp = false,
+  cleaning = false,
 }: {
   order: DailyOrder;
   gameplay: GameplayState;
@@ -90,6 +91,8 @@ export function GameHUD({
   fever?: boolean;
   /** A cut word is up above the board: the progress dashes fade, so they never run through it. */
   wordUp?: boolean;
+  /** The board is being wiped: the card keeps the order and the dish only and lets every stroke through (2027-01-02: at 320 px it lay over the board's far edge, and the last scraps under it could not be seen). */
+  cleaning?: boolean;
 }) {
   const pipRows = counts
     ? [
@@ -99,7 +102,10 @@ export function GameHUD({
     : [{ n: totalPieces, done: gameplay.cutProgress }];
   const combo = comboMeter(gameplay.currentCombo);
   return (
-    <div className="kc-prep-hud absolute inset-x-0 top-0 z-20 flex flex-col items-stretch gap-1.5 p-3">
+    <div
+      className="kc-prep-hud absolute inset-x-0 top-0 z-20 flex flex-col items-stretch gap-1.5 p-3"
+      {...(cleaning ? { "data-cleaning": "" } : {})}
+    >
       <div className="flex items-start justify-between gap-2">
         <div
           className="kc-prep-card paper max-w-[64%] -rotate-[1.4deg] rounded-[10px] [@media(max-width:360px)]:max-w-[72%] border border-walnut/20 px-3 py-2 shadow-soft"
@@ -108,12 +114,15 @@ export function GameHUD({
           <p className="font-ui text-[10px] font-extrabold uppercase tracking-[0.18em] text-caramel">
             {order.day}'s Order
           </p>
-          <p className="truncate font-display text-[15.5px] font-black leading-tight text-walnut-dark">
+          <p
+            data-prep-title
+            className="truncate font-display text-[15.5px] font-black leading-tight text-walnut-dark"
+          >
             {order.name}
           </p>
           {guide ? (
             <p
-              className="line-clamp-2 font-hand text-[13px] leading-snug text-walnut/90"
+              className="line-clamp-2 font-hand text-[13px] leading-snug text-walnut/90 [@media(max-width:360px)]:line-clamp-1"
               data-testid="hud-customer-line"
             >
               “{guide.customerLine}”
@@ -161,7 +170,9 @@ export function GameHUD({
           {/* Pass 3: a multi-step dish's checklist lists the steps the chef's note
               repeats, so the note gives the card's room back to the board. */}
           {order.note && !(guide && guide.checklist.length > 0) ? (
-            <p className="mt-0.5 font-hand text-[13px] leading-snug text-caramel">{order.note}</p>
+            <p className="mt-0.5 font-hand text-[13px] leading-snug text-caramel [@media(max-width:360px)]:text-[12px] [@media(max-width:360px)]:leading-[14.5px]">
+              {order.note}
+            </p>
           ) : null}
           {/* Level 1–10 UX pass: the step / destination line sits on the card
               (it used to float under it at 9 px, 70% opacity — barely legible
@@ -249,8 +260,8 @@ export function GameHUD({
           wraps here and simply grows this row, never the card above or
           the step/pips below it. */}
       {batchHint ? (
-        <div className="flex justify-center px-2">
-          <p className="paper max-w-full rounded-2xl border border-gold/40 bg-gold/20 px-3 py-1.5 text-center font-hand text-[13px] leading-snug text-walnut-dark shadow-soft">
+        <div className="kc-prep-tip flex justify-center px-2">
+          <p className="paper max-w-full rounded-2xl border border-gold/60 bg-ivory px-3 py-1.5 text-center font-hand text-[13px] leading-snug text-walnut-dark shadow-soft [@media(max-width:360px)]:px-2 [@media(max-width:360px)]:py-1 [@media(max-width:360px)]:text-[12px]">
             {batchHint}
           </p>
         </div>

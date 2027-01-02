@@ -104,7 +104,7 @@ await boot(
   page,
   seedSave({
     // A level's own order needs its stock (from Level 3): the fridge holds what Levels 13
-    // and 14 use (Italian Garden Plate, Garden Minestrone Base).
+    // and 14 use (Ciambotta, Minestrone).
     business: {
       ...MOVED_IN_BUSINESS,
       inventory: Object.fromEntries(
@@ -126,7 +126,7 @@ await boot(
 );
 await sleep(800);
 const atStart = chunkRequests();
-const playedL13 = await playLevel("Italian Garden Plate");
+const playedL13 = await playLevel("Ciambotta");
 check(
   "1 startup and the campaign (Kitchen, Order Board, Level 13 played and served) never load the Restaurant chunk",
   atStart === 0 && playedL13 && chunkRequests() === 0,
@@ -182,7 +182,7 @@ const market = /Knives/.test(await body()) && /Cutting Boards/.test(await body()
 check("3b the Market still works", market);
 
 // ---------- 4. Back to the campaign ----------
-const playedL14 = await playLevel("Garden Minestrone Base");
+const playedL14 = await playLevel("Minestrone");
 check("4 back in the campaign, Level 14 opens, plays and is served", playedL14);
 
 const errors = logs.filter((l) => /pageerror|error:/.test(l) && !/favicon/.test(l));

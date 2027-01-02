@@ -73,13 +73,14 @@ export const EVT = {
  * as the old single-ingredient session did — this is a strict superset,
  * not a parallel system.
  */
+export type InPastry = "wellington" | "croute";
 export type PrepStep = {
   ingredientId: IngredientId;
   techniqueId: TechniqueId;
   /** Phase 16 — mirrors PreparationStep.chainBreak (levelTypes.ts) through to the scene; see that field's own doc. */
   chainBreak?: boolean;
-  /** This meat was cooked whole before it is cut (cooking/cookRecipes.ts carvedMeats): it lies on the board cooked. */
-  cooked?: true;
+  /** This meat was cooked whole before it is cut (cooking/cookRecipes.ts carvedMeats): it lies on the board cooked; baked in its pastry: which. */
+  cooked?: true | InPastry;
   /**
    * Task: "shared-destination plating composition fix" — mirrors
    * PreparationStep.destination (levelTypes.ts, already the join of every

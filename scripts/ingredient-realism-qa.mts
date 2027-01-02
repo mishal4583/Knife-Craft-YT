@@ -46,7 +46,11 @@ for (const r of CAMPAIGN_RECIPES) {
 }
 // 222 since the 2026-10-15 150-level redesign added the L2 practice recipe.
 // 221 since 2026-10-30 (the L2 practice recipe was removed with the practice level).
-assert(CAMPAIGN_RECIPES.length === 221 && !dup, `2: all 221 recipes resolve with unique ids (${CAMPAIGN_RECIPES.length})`);
+// RULE CHANGE (developer 2027-01-01): 45 real dishes joined, then 48 more (no dish twice): 314.
+assert(
+  CAMPAIGN_RECIPES.length === 314 && !dup,
+  `2: all 314 recipes resolve with unique ids (${CAMPAIGN_RECIPES.length})`,
+);
 
 // ===== 3: all technique references resolve (engine-supported per ingredient). =====
 assert(
@@ -141,9 +145,11 @@ assert(
       usesIngredient(turnip, "turnip") &&
       usesIngredient(asparagus, "asparagus") &&
       // The 2026-10-15 redesign brought butter back in one dish, whose name says so.
+      // RULE CHANGE (developer 2027-01-01): real dishes carry their real names, so the butter of a soufflé (greases the dish), a quiche, a salmon in
+      // pastry and a naan (brushed on) is not in the name.
       CAMPAIGN_RECIPES.filter((r) => r.components.some((c) => c.ingredientId === "butter"))
         .map((r) => r.name)
-        .every((n) => /butter/i.test(n)),
+        .every((n) => /butter|soufflé|quiche|en croûte|naan/i.test(n)),
     "12: the three persillade recipes each name the ingredient they actually use; the one butter dish names its butter",
   );
 }
@@ -170,7 +176,7 @@ assert(
   // same way "Sweet Potato"/"Herb Butter" already are — added for the Level System v2
   // migration's new "Eggplant & Green Onion Wok Bowl".
   const SUBSTRING_EXCLUSIONS: Record<string, RegExp> = {
-    onion: /Green Onion/i,
+    onion: /(Green|Spring) Onion/i,
   };
   let mismatches = 0;
   for (const r of CAMPAIGN_RECIPES) {

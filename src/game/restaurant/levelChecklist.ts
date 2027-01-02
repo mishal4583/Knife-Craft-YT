@@ -12,7 +12,11 @@ export function starText(stars: number): string {
 
 /** On the board: the loaf is the baker's, ready baked (developer 2026-12-29: "the bread needs to be baked in the oven, right?"). The Market keeps its short name. */
 export const boardName = (id: IngredientId): string =>
-  id === "bread" ? "Baked loaf" : INGREDIENTS[id].name;
+  id === "bread"
+    ? "Baked loaf"
+    : id === "springonion"
+      ? "Spring Onion" // (as the recipe line and the stove call it; the Market's "Green Onion / Scallion" took two lines)
+      : INGREDIENTS[id].name;
 
 export type ChecklistItem = { label: string; state: "done" | "now" | "todo" };
 

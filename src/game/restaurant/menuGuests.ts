@@ -10,9 +10,9 @@
  *
  *  - each guest orders a dish from the active menu at the level being
  *    played (`activeMenuRecipes`: unlocked AND switched on; a locked or
- *    switched-off dish never appears), picked by the existing OrderGenerator
- *    (no dish twice in a row) from a seeded generator, so the same level
- *    always brings the same guests (deterministic, testable);
+ *    switched-off dish never appears), picked by guestVariety.ts (never the
+ *    service's own dish, none twice nor again in the next three services) from a
+ *    seeded generator, so the same level always brings the same guests;
  *  - the guest is cooked with the existing cutting engine as an extra ticket
  *    of the same service, pays the dish's menu price through the existing
  *    Business payment rule (`businessCustomerPayment`), uses real stock from
@@ -43,12 +43,10 @@ import type { LevelProgress } from "../levels/LevelManager";
 import { getLevel, isCompleted } from "../levels/LevelManager";
 import { levelNumber } from "../levels/levelMastery";
 import type { RecipeDefinition } from "../recipes/recipeTypes";
-import { generateOrder } from "../service/OrderGenerator";
-import { makeSeededRand } from "../business/businessDeterministicRandom";
 import { businessDishForRecipeId } from "../business/businessServiceCatalog";
 import type { BusinessDish } from "../business/businessDishCatalog";
 import { businessCustomerPayment } from "../business/BusinessServiceManager";
-import { activeMenuRecipes } from "./restaurantMenu";
+import { guestOrders } from "./guestVariety";
 import {
   OPTIONAL_GUESTS_FROM_LEVEL,
   menuGuestsPerService,
@@ -57,7 +55,7 @@ import {
 import { serviceStockCheck } from "./campaignStock";
 import { guestDemandFor, type GuestDemand } from "./guestDemand";
 import { ticketsFor } from "./serviceTickets";
-import { dishWeight, pickGuestDish } from "./orderPool";
+import { newDishWeight, pickGuestDish } from "./orderPool";
 import { asPlate, atLevel } from "./prepBatch";
 
 /** The guests a service of `level` brings, in order (pure; same every time for the same menu). */
@@ -65,25 +63,9 @@ export function menuGuestQueue(save: SaveData, level: LevelDefinition): RecipeDe
   if (level.batchGroupRecipeIds?.length) return [];
   const n = levelNumber(level.id);
   const count = menuGuestsFor(save, n);
-  const pool = activeMenuRecipes(save.business.menuActivation, n);
-  if (count === 0 || pool.length === 0) return [];
-  const rand = makeSeededRand(n * 104729 + 17);
-  const guests: RecipeDefinition[] = [];
-  for (let i = 0; i < count; i++) {
-    const pick = generateOrder(
-      {
-        unlockedRecipes: pool,
-        recentRecipeIds: guests.map((r) => r.id),
-        recentCuisineIds: guests.map((r) => r.cuisineId),
-        // Phase 2 (decision Q6): a dish new on the menu is ordered more often, a popular (pricier)
-        // one a little less (orderPool.ts dishWeight).
-        weightOf: (r) => dishWeight(save, r, n),
-      },
-      rand,
-    );
-    if (!pick) break;
-    guests.push(pick);
-  }
+  if (count === 0) return [];
+  // Which dish: never the service's own, never twice, the least ordered first (guestVariety.ts); a dish new on the menu comes sooner.
+  const guests = guestOrders(save.business.menuActivation, level, newDishWeight).slice(0, count);
   // Menu guests order one plate at a time (prepBatch.ts: only the level's own orders are batched).
   return guests.map(asPlate);
 }
@@ -165,30 +147,18 @@ export function serviceGuestPlan(save: SaveData, n: number): ServiceGuestPlan {
   };
 }
 
-/** The walk-ins of `level`, in order (seeded on their own: the menu guests' picks never move). */
+/** The walk-ins of `level`, in order (the menu guests' picks never move for them). */
 export function walkInQueue(save: SaveData, level: LevelDefinition): RecipeDefinition[] {
   if (level.batchGroupRecipeIds?.length) return [];
   const n = levelNumber(level.id);
   const count = walkInsFor(save, n);
-  const pool = activeMenuRecipes(save.business.menuActivation, n);
-  if (count === 0 || pool.length === 0) return [];
-  const guests = menuGuestQueue(save, level);
-  const rand = makeSeededRand(n * 7919 + 31);
-  const out: RecipeDefinition[] = [];
-  for (let i = 0; i < count; i++) {
-    const recent = [...guests, ...out];
-    const pick = generateOrder(
-      {
-        unlockedRecipes: pool,
-        recentRecipeIds: recent.map((r) => r.id),
-        recentCuisineIds: recent.map((r) => r.cuisineId),
-        weightOf: (r) => dishWeight(save, r, n),
-      },
-      rand,
-    );
-    if (!pick) break;
-    out.push(pick);
-  }
+  if (count === 0) return [];
+  // (the next of the same order list, after the menu guests)
+  const first = menuGuestQueue(save, level).length;
+  const out = guestOrders(save.business.menuActivation, level, newDishWeight).slice(
+    first,
+    first + count,
+  );
   return out.map(asPlate);
 }
 

@@ -22,8 +22,9 @@ export const EARLY_SURPRISES: Readonly<Record<number, EarlySurprise>> = {
   9: { event: "giant" },
   10: { event: "rush-hour" },
   11: { guest: "giant-eater" },
-  16: { event: "perfect-plating" },
-  17: { event: "grandma" },
+  // (swapped 2027-01-01: one of Level 17's dishes is now the souvlaki, whose dice are too few cuts for Grandma's combo)
+  16: { event: "grandma" },
+  17: { event: "perfect-plating" },
   19: { event: "rush-hour" },
 };
 

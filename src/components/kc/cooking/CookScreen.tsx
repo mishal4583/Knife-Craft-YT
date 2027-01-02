@@ -1,18 +1,20 @@
 import { useMemo, useState } from "react";
 import {
-  COOK_PREVIEW,
+  PREVIEW_DISHES,
   cookPreviewKitchen,
   cookPreviewCrew,
   cookPreviewIndex,
   cookRecipe,
 } from "@/game/cooking/cookRecipes";
 import type { CookResult } from "@/game/cooking/cookLine";
+import { stationDish } from "@/game/cooking/stationDishes";
 import { AudioManager } from "@/game/AudioManager";
 import { ResultCard } from "../common/ResultCard";
 import { useEscapeClose } from "../common/useEscapeClose";
 import { crewFor } from "@/game/cooking/crew";
 import { getCampaignRecipe } from "@/game/recipes/campaignRecipes";
 import { CookGame } from "./CookGame";
+import { StationGame } from "./StationGame";
 
 const BASE = import.meta.env.BASE_URL;
 const TITLES = {
@@ -35,30 +37,32 @@ export function CookScreen({
   const [index, setIndex] = useState(() => cookPreviewIndex());
   const [round, setRound] = useState(0);
   const [result, setResult] = useState<CookResult | null>(null);
-  const recipe = cookRecipe(COOK_PREVIEW[index]!)!;
+  const id = PREVIEW_DISHES[index]!;
+  const dish = useMemo(() => stationDish(id, getCampaignRecipe(id)?.name), [id]);
+  const recipe = dish ?? cookRecipe(id)!;
   useEscapeClose(onExit);
   const play = (at: number) => {
     setResult(null);
     setIndex(at);
     setRound((n) => n + 1);
   };
-  const game = useMemo(
-    () => (
-      <CookGame
-        key={`${recipe.id}-${round}`}
-        recipe={recipe}
-        kitchen={cookPreviewKitchen()}
-        reducedMotion={reducedMotion}
-        showHand={index < 2}
-        crew={crewFor(cookPreviewCrew(), getCampaignRecipe(recipe.id)?.cuisineId ?? null)}
-        onDone={(r) => {
-          AudioManager.playSfx("gameWin");
-          setResult(r);
-        }}
-      />
-    ),
-    [recipe, round, index, reducedMotion],
-  );
+  const game = useMemo(() => {
+    const same = {
+      kitchen: cookPreviewKitchen(),
+      reducedMotion,
+      showHand: index < 2 || !!dish,
+      crew: crewFor(cookPreviewCrew(), getCampaignRecipe(recipe.id)?.cuisineId ?? null),
+      onDone: (r: CookResult) => {
+        AudioManager.playSfx("gameWin");
+        setResult(r);
+      },
+    };
+    return "moves" in recipe ? (
+      <StationGame key={`${recipe.id}-${round}`} dish={recipe} {...same} />
+    ) : (
+      <CookGame key={`${recipe.id}-${round}`} recipe={recipe} {...same} />
+    );
+  }, [recipe, dish, round, index, reducedMotion]);
   return (
     <div className="ck-screen absolute inset-0" data-testid="cook-screen">
       {game}
@@ -95,7 +99,7 @@ export function CookScreen({
             label: "Next dish",
             icon: "play",
             testId: "cook-next",
-            onClick: () => play((index + 1) % COOK_PREVIEW.length),
+            onClick: () => play((index + 1) % PREVIEW_DISHES.length),
           }}
           row={[
             {

@@ -13,6 +13,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { DEFAULT_SAVE, type SaveData } from "../src/game/SaveManager.ts";
+import { bringsEquipment } from "../src/game/cooking/equipment.ts";
 import {
   DINE_IN_FROM_LEVEL,
   FIRST_SHOPPING_LEVEL,
@@ -148,8 +149,18 @@ console.log("B. The first 20 dishes");
   }
   assert(
     // Levels 10 (the fridge), 14 and 15 bring no new ingredient (L10/L14 are system levels); every other level has one.
-    firstNew.every((n, i) => n > 0 || [9, 13, 14].includes(i) || i === 19 - 19),
-    "B1: every one of the first 20 levels brings a new ingredient, except the system levels 10 and 14",
+    // RULE CHANGE (developer 2027-01-01, "add any new kind of equipment to increase players engagement"): Level 17 brings the coals instead of a new ingredient.
+    // (no dish twice: Level 13 is two dishes the player has never made, the calzone and the layered eggplant; the avocado waits for Level 38)
+    firstNew.every(
+      (n, i) =>
+        n > 0 ||
+        [9, 12, 13, 14].includes(i) ||
+        i === 19 - 19 ||
+        (levels[i]!.recipePoolIds ?? [levels[i]!.recipeId]).some((id) =>
+          bringsEquipment(id, i + 1),
+        ),
+    ),
+    "B1: every one of the first 20 levels brings a new ingredient or a new piece of equipment, except Level 13 and the system levels 10 and 14",
     { firstNew, names },
   );
   const l2 = ing(1);

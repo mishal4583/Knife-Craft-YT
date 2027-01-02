@@ -48,8 +48,14 @@ const sheets = JSON.parse(read("scripts/dish-sheets.json")) as {
   const third = sheets
     .filter((s) => s.folder === "Bug Fix 2 Assets")
     .flatMap((s) => s.dishes.map((d) => d.id));
-  const ids = [...new Set([...first, ...again, ...third])];
-  const dup = [first, again, third].flatMap((l) => l.filter((id, i) => l.indexOf(id) !== i));
+  // (and the 45 real dishes of 2027-01-01: batch 1 and 2)
+  const fourth = sheets
+    .filter((s) => s.folder === "New Dishes Assets")
+    .flatMap((s) => s.dishes.map((d) => d.id));
+  const ids = [...new Set([...first, ...again, ...third, ...fourth])];
+  const dup = [first, again, third, fourth].flatMap((l) =>
+    l.filter((id, i) => l.indexOf(id) !== i),
+  );
   const missing = recipes.filter((id) => !ids.includes(id));
   const unknown = ids.filter((id) => !recipes.includes(id));
   assert(
@@ -64,9 +70,15 @@ const sheets = JSON.parse(read("scripts/dish-sheets.json")) as {
     sheets.every((s) =>
       s.folder === "Bug Fix 2 Assets"
         ? s.cols === 4 && s.rows === 3 && s.dishes.length <= 12 && /^plates-\d\d$/.test(s.sheet)
-        : s.folder
-          ? s.cols === 3 && s.rows === 2 && s.dishes.length === 6 && /^dishes-\d$/.test(s.sheet)
-          : s.cols === 4 && s.rows === 4 && s.dishes.length <= 16 && /^DS-\d\d$/.test(s.sheet),
+        : s.folder === "New Dishes Assets"
+          ? // (the last three sheets hold three rows; two are painted again from Codex's own pictures: fix-new-plates.py)
+            s.cols === 4 && s.rows <= 4 && s.dishes.length <= 16 && /^plates-\db?$/.test(s.sheet)
+          : s.folder === "Visual Fix Assets"
+            ? // (one plate painted again: the souvlaki with its peppers)
+              s.cols === 1 && s.rows === 1 && s.dishes.length === 1
+            : s.folder
+              ? s.cols === 3 && s.rows === 2 && s.dishes.length === 6 && /^dishes-\d$/.test(s.sheet)
+              : s.cols === 4 && s.rows === 4 && s.dishes.length <= 16 && /^DS-\d\d$/.test(s.sheet),
     ),
     `A2: ${sheets.length} sheets, each dish in its own cell`,
   );

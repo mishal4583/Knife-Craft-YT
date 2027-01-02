@@ -144,11 +144,12 @@ console.log("K. Cuts before dishes (2026-10-17 audit)");
     "K1: no menu dish joins before the campaign has cooked every cut it needs",
     early,
   );
-  const salad = MENU_UNLOCKS.find((u) => u.dishIds.includes("biz-zucchini-fennel-salad"));
+  // RULE CHANGE (developer 2027-01-01, no-cook menu dishes became cooked ones): the Fried Zucchini Sticks took its place, and wait for julienne the same way.
+  const salad = MENU_UNLOCKS.find((u) => u.dishIds.includes("biz-fried-zucchini-sticks"));
   // It waits for julienne (L14 in the 91-level campaign, 2026-11-07); the menu schedule seats it at the L23 curve point.
   assert(
     !!salad && salad.level >= 14 && salad.level <= 23,
-    "K2: the Zucchini & Fennel Salad waits for julienne (L14 at the earliest; seated at L23, was L18-19 in the 148-level campaign)",
+    "K2: the Fried Zucchini Sticks wait for julienne (L14 at the earliest, L23 at the latest; the Zucchini & Fennel Salad before them was L18-19 in the 148-level campaign)",
     salad?.level,
   );
 }

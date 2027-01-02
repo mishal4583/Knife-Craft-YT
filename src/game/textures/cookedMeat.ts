@@ -4,6 +4,7 @@
  * inside the raw food's own shape; every piece is cut from that canvas, so the slices and the plate carry the crust. Until the painting is here the raw picture is browned by code.
  * A cut opens the cooked inside: white chicken, a rosy steak, pale flaky salmon. Looks only: no cut rule, score or price reads this.
  */
+import type { InPastry } from "../events";
 import type { IngredientDefinition, IngredientId } from "../definitions";
 import { BOARD_PHOTOS, boardPhoto, type BoardPhoto } from "./boardPhotos";
 
@@ -73,12 +74,59 @@ const COOKED: Partial<Record<IngredientId, Cooked>> = {
   },
 };
 
+/** Baked whole in its pastry (developer 2027-01-01): golden crust, and inside the meat, the mushrooms or the spinach, and the pale layers of the pastry. */
+const PASTRY: Readonly<Record<InPastry, Cooked>> = {
+  wellington: {
+    sear: "rgb(240,190,110)",
+    crust: ["rgba(246,188,90,0.8)", "rgba(190,110,34,0.84)"],
+    marks: "patches",
+    mark: "rgba(120,60,16,0.5)",
+    face: {
+      px: 9,
+      stops: [
+        [0, "#D9707C"],
+        [0.5, "#C8606A"],
+        [0.62, "#5E4028"],
+        [0.76, "#F1D79C"],
+        [0.92, "#D99A44"],
+        [1, "rgba(190,110,34,0)"],
+      ],
+    },
+    depth: { lit: "#E8AE58", mid: "#C98436", low: "#8A4E1A", rim: "rgba(110,58,18,0.35)" },
+    crumb: 0xdca050,
+  },
+  croute: {
+    sear: "rgb(244,200,120)",
+    crust: ["rgba(250,196,96,0.8)", "rgba(200,120,38,0.84)"],
+    marks: "patches",
+    mark: "rgba(130,66,16,0.5)",
+    face: {
+      px: 9,
+      stops: [
+        [0, "#FFC3A0"],
+        [0.5, "#F9AE86"],
+        [0.62, "#4E7A34"],
+        [0.76, "#F3DCA4"],
+        [0.92, "#DDA04A"],
+        [1, "rgba(200,120,38,0)"],
+      ],
+    },
+    depth: { lit: "#EEB660", mid: "#D08C3A", low: "#92541C", rim: "rgba(110,58,18,0.32)" },
+    crumb: 0xe0a654,
+  },
+};
+/** How it was cooked: on its own (PrepStep.cooked true), or in which pastry. */
+type How = true | InPastry;
+const cookedOf = (id: IngredientId, how: How): Cooked | undefined =>
+  how === true ? COOKED[id] : PASTRY[how];
+
 /** The brown crumbs of a cooked meat, for the board and the blade. */
-export const cookedCrumb = (id: IngredientId): number | undefined => COOKED[id]?.crumb;
+export const cookedCrumb = (id: IngredientId, how: How = true): number | undefined =>
+  cookedOf(id, how)?.crumb;
 
 /** The same meat, cooked inside: only the colours of its cut faces and sides change. */
-export function asCooked(food: IngredientDefinition): IngredientDefinition {
-  const c = COOKED[food.id];
+export function asCooked(food: IngredientDefinition, how: How = true): IngredientDefinition {
+  const c = cookedOf(food.id, how);
   if (!c || !food.depth || !food.face) return food;
   return {
     ...food,
@@ -88,8 +136,8 @@ export function asCooked(food: IngredientDefinition): IngredientDefinition {
 }
 
 /** The painting of this meat when it is cooked. */
-export const cookedPhoto = (id: IngredientId): BoardPhoto | undefined =>
-  BOARD_PHOTOS.find((p) => p === `cooked-${id}`);
+export const cookedPhoto = (id: IngredientId, how: How = true): BoardPhoto | undefined =>
+  BOARD_PHOTOS.find((p) => p === `cooked-${how === true ? id : how}`);
 /** How far the paintings reach past the food's outline, above and below (`SPARE` in scripts/make-cooked-meat-art.py). */
 const PHOTO_SPARE = 1.06;
 
@@ -99,11 +147,12 @@ export function paintCookedOverlay(
   id: IngredientId,
   rx: number,
   ry: number,
+  how: How = true,
 ): void {
-  const c = COOKED[id];
+  const c = cookedOf(id, how);
   if (!c) return;
   const { width: w, height: h } = ctx.canvas;
-  const name = cookedPhoto(id);
+  const name = cookedPhoto(id, how);
   const im = name && boardPhoto(name);
   if (im) {
     ctx.save();

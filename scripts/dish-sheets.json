@@ -2207,5 +2207,539 @@
         "emoji": "🥩"
       }
     ]
+  },
+  {
+    "sheet": "plates-1",
+    "folder": "New Dishes Assets",
+    "cols": 4,
+    "rows": 4,
+    "dishes": [
+      {
+        "id": "camp-greek-salad",
+        "name": "Greek Salad",
+        "emoji": "🥗"
+      },
+      {
+        "id": "camp-pizza-margherita",
+        "name": "Pizza Margherita",
+        "emoji": "🍕"
+      },
+      {
+        "id": "camp-zucchini-frittata",
+        "name": "Zucchini Frittata",
+        "emoji": "🍳"
+      },
+      {
+        "id": "camp-fried-zucchini-sticks",
+        "name": "Fried Zucchini Sticks",
+        "emoji": "🥒"
+      },
+      {
+        "id": "camp-flamed-salmon-nigiri",
+        "name": "Flamed Salmon Nigiri",
+        "emoji": "🍣"
+      },
+      {
+        "id": "camp-chicken-souvlaki",
+        "name": "Chicken Souvlaki",
+        "emoji": "🍢"
+      },
+      {
+        "id": "camp-salmon-fish-chips",
+        "name": "Salmon Fish & Chips",
+        "emoji": "🐟"
+      },
+      {
+        "id": "camp-ratatouille",
+        "name": "Ratatouille",
+        "emoji": "🍅"
+      },
+      {
+        "id": "camp-chicken-provencal",
+        "name": "Chicken Provençal",
+        "emoji": "🍗"
+      },
+      {
+        "id": "camp-spinach-omelette",
+        "name": "Spinach Omelette",
+        "emoji": "🍳"
+      },
+      {
+        "id": "camp-salmon-florentine",
+        "name": "Salmon Florentine",
+        "emoji": "🐟"
+      },
+      {
+        "id": "camp-tarte-tatin",
+        "name": "Tarte Tatin",
+        "emoji": "🍎"
+      },
+      {
+        "id": "camp-steak-frites",
+        "name": "Steak Frites",
+        "emoji": "🥩"
+      },
+      {
+        "id": "camp-onion-bhaji",
+        "name": "Onion Bhaji",
+        "emoji": "🧅"
+      },
+      {
+        "id": "camp-chicken-tikka",
+        "name": "Chicken Tikka",
+        "emoji": "🍢"
+      },
+      {
+        "id": "camp-kachumber-salad",
+        "name": "Kachumber Salad",
+        "emoji": "🥗"
+      }
+    ]
+  },
+  {
+    "sheet": "plates-2",
+    "folder": "New Dishes Assets",
+    "cols": 4,
+    "rows": 4,
+    "dishes": [
+      {
+        "id": "camp-shakshuka",
+        "name": "Shakshuka",
+        "emoji": "🍳"
+      },
+      {
+        "id": "camp-carne-asada-tacos",
+        "name": "Carne Asada Tacos",
+        "emoji": "🌮"
+      },
+      {
+        "id": "camp-guacamole-chips",
+        "name": "Guacamole & Chips",
+        "emoji": "🥑"
+      },
+      {
+        "id": "camp-tropical-batido",
+        "name": "Tropical Batido",
+        "emoji": "🥭"
+      },
+      {
+        "id": "camp-chicken-tacos",
+        "name": "Chicken Tacos, Pineapple Salsa",
+        "emoji": "🌮"
+      },
+      {
+        "id": "camp-corn-quesadilla",
+        "name": "Corn & Cheese Quesadilla",
+        "emoji": "🧀"
+      },
+      {
+        "id": "camp-fire-roasted-salsa",
+        "name": "Fire-Roasted Salsa",
+        "emoji": "🌶️"
+      },
+      {
+        "id": "camp-egg-fried-rice",
+        "name": "Egg Fried Rice",
+        "emoji": "🍚"
+      },
+      {
+        "id": "camp-steamed-ginger-salmon",
+        "name": "Steamed Ginger Salmon",
+        "emoji": "🐟"
+      },
+      {
+        "id": "camp-pizza-capricciosa",
+        "name": "Pizza Capricciosa",
+        "emoji": "🍕"
+      },
+      {
+        "id": "camp-chicken-parmigiana",
+        "name": "Chicken Parmigiana",
+        "emoji": "🍗"
+      },
+      {
+        "id": "camp-insalata-tricolore",
+        "name": "Insalata Tricolore",
+        "emoji": "🥗"
+      },
+      {
+        "id": "camp-peach-creme-brulee",
+        "name": "Peach Crème Brûlée",
+        "emoji": "🍑"
+      },
+      {
+        "id": "camp-cheese-souffle",
+        "name": "Cheese Soufflé",
+        "emoji": "🧀"
+      },
+      {
+        "id": "camp-agua-fresca",
+        "name": "Watermelon Agua Fresca",
+        "emoji": "🍉"
+      },
+      {
+        "id": "camp-zucchini-tzatziki",
+        "name": "Fried Zucchini & Tzatziki",
+        "emoji": "🥒"
+      }
+    ]
+  },
+  {
+    "sheet": "plates-3",
+    "folder": "New Dishes Assets",
+    "cols": 4,
+    "rows": 4,
+    "dishes": [
+      {
+        "id": "camp-churros",
+        "name": "Churros & Strawberries",
+        "emoji": "🍓"
+      },
+      {
+        "id": "camp-sweet-potato-fries",
+        "name": "Sweet Potato Fries",
+        "emoji": "🍠"
+      },
+      {
+        "id": "camp-anticuchos",
+        "name": "Anticuchos",
+        "emoji": "🍢"
+      },
+      {
+        "id": "camp-chicken-burrito-bowl",
+        "name": "Chicken Burrito Bowl",
+        "emoji": "🥣"
+      },
+      {
+        "id": "camp-apple-bunuelos",
+        "name": "Apple Buñuelos",
+        "emoji": "🍎"
+      },
+      {
+        "id": "camp-tam-taeng",
+        "name": "Tam Taeng",
+        "emoji": "🥗"
+      },
+      {
+        "id": "camp-mango-sticky-rice",
+        "name": "Mango Sticky Rice",
+        "emoji": "🥭"
+      },
+      {
+        "id": "camp-pineapple-fried-rice",
+        "name": "Pineapple Fried Rice",
+        "emoji": "🍍"
+      },
+      {
+        "id": "camp-bibimbap",
+        "name": "Bibimbap",
+        "emoji": "🍚"
+      },
+      {
+        "id": "camp-vegetable-tempura",
+        "name": "Vegetable Tempura",
+        "emoji": "🥦"
+      },
+      {
+        "id": "camp-okonomiyaki",
+        "name": "Okonomiyaki",
+        "emoji": "🥞"
+      },
+      {
+        "id": "camp-salmon-paella",
+        "name": "Salmon Paella",
+        "emoji": "🥘"
+      },
+      {
+        "id": "camp-kiwi-pavlova",
+        "name": "Kiwi Pavlova",
+        "emoji": "🥝"
+      }
+    ]
+  },
+  {
+    "sheet": "plates-4b",
+    "folder": "New Dishes Assets",
+    "cols": 4,
+    "rows": 3,
+    "dishes": [
+      {
+        "id": "camp-calzone",
+        "name": "Calzone",
+        "emoji": "🥟"
+      },
+      {
+        "id": "camp-eggplant-parmigiana",
+        "name": "Eggplant Parmigiana",
+        "emoji": "🍆"
+      },
+      {
+        "id": "camp-cheesesteak",
+        "name": "Cheesesteak Sandwich",
+        "emoji": "🥪"
+      },
+      {
+        "id": "camp-chicken-katsu",
+        "name": "Chicken Katsu",
+        "emoji": "🍗"
+      },
+      {
+        "id": "camp-chicken-yakisoba",
+        "name": "Chicken Yakisoba",
+        "emoji": "🍜"
+      },
+      {
+        "id": "camp-oyakodon",
+        "name": "Oyakodon",
+        "emoji": "🍳"
+      },
+      {
+        "id": "camp-beef-sukiyaki",
+        "name": "Beef Sukiyaki",
+        "emoji": "🍲"
+      },
+      {
+        "id": "camp-salmon-onigiri",
+        "name": "Salmon Onigiri",
+        "emoji": "🍙"
+      },
+      {
+        "id": "camp-mushroom-crepes",
+        "name": "Mushroom Crêpes",
+        "emoji": "🥞"
+      },
+      {
+        "id": "camp-potato-croquettes",
+        "name": "Potato Croquettes",
+        "emoji": "🥔"
+      },
+      {
+        "id": "camp-pot-au-feu",
+        "name": "Pot-au-Feu",
+        "emoji": "🍲"
+      },
+      {
+        "id": "camp-garden-quiche",
+        "name": "Garden Quiche",
+        "emoji": "🥧"
+      }
+    ]
+  },
+  {
+    "sheet": "plates-5",
+    "folder": "New Dishes Assets",
+    "cols": 4,
+    "rows": 3,
+    "dishes": [
+      {
+        "id": "camp-beef-wellington",
+        "name": "Beef Wellington",
+        "emoji": "🥩"
+      },
+      {
+        "id": "camp-vegetable-samosas",
+        "name": "Vegetable Samosas",
+        "emoji": "🥟"
+      },
+      {
+        "id": "camp-garlic-naan",
+        "name": "Garlic Naan",
+        "emoji": "🫓"
+      },
+      {
+        "id": "camp-chicken-fajitas",
+        "name": "Sizzling Chicken Fajitas",
+        "emoji": "🌮"
+      },
+      {
+        "id": "camp-beef-empanadas",
+        "name": "Beef Empanadas",
+        "emoji": "🥟"
+      },
+      {
+        "id": "camp-chicken-enchiladas",
+        "name": "Chicken Enchiladas",
+        "emoji": "🌯"
+      },
+      {
+        "id": "camp-baja-fish-tacos",
+        "name": "Baja Fish Tacos",
+        "emoji": "🌮"
+      },
+      {
+        "id": "camp-spring-rolls",
+        "name": "Spring Rolls",
+        "emoji": "🥢"
+      },
+      {
+        "id": "camp-sweet-sour-chicken",
+        "name": "Sweet & Sour Chicken",
+        "emoji": "🍍"
+      },
+      {
+        "id": "camp-steamed-dumplings",
+        "name": "Steamed Dumplings",
+        "emoji": "🥟"
+      },
+      {
+        "id": "camp-salmon-papillote",
+        "name": "Salmon en Papillote",
+        "emoji": "🐟"
+      },
+      {
+        "id": "camp-potage-crecy",
+        "name": "Potage Crécy",
+        "emoji": "🥕"
+      }
+    ]
+  },
+  {
+    "sheet": "plates-6",
+    "folder": "New Dishes Assets",
+    "cols": 4,
+    "rows": 3,
+    "dishes": [
+      {
+        "id": "camp-spanakopita",
+        "name": "Spanakopita",
+        "emoji": "🥧"
+      },
+      {
+        "id": "camp-lomo-saltado",
+        "name": "Lomo Saltado",
+        "emoji": "🥩"
+      },
+      {
+        "id": "camp-chicken-arepas",
+        "name": "Chicken & Avocado Arepas",
+        "emoji": "🥑"
+      },
+      {
+        "id": "camp-falafel",
+        "name": "Falafel",
+        "emoji": "🧆"
+      },
+      {
+        "id": "camp-chili-con-carne",
+        "name": "Chili con Carne",
+        "emoji": "🌶️"
+      },
+      {
+        "id": "camp-chicken-satay",
+        "name": "Chicken Satay",
+        "emoji": "🍢"
+      },
+      {
+        "id": "camp-pad-thai",
+        "name": "Pad Thai",
+        "emoji": "🍜"
+      },
+      {
+        "id": "camp-tom-kha-gai",
+        "name": "Tom Kha Gai",
+        "emoji": "🥥"
+      },
+      {
+        "id": "camp-thai-fish-cakes",
+        "name": "Thai Fish Cakes",
+        "emoji": "🐟"
+      },
+      {
+        "id": "camp-massaman",
+        "name": "Massaman Beef Curry",
+        "emoji": "🍛"
+      },
+      {
+        "id": "camp-thai-green-curry",
+        "name": "Thai Green Curry",
+        "emoji": "🍛"
+      },
+      {
+        "id": "camp-japchae",
+        "name": "Japchae",
+        "emoji": "🍜"
+      }
+    ]
+  },
+  {
+    "sheet": "plates-7b",
+    "folder": "New Dishes Assets",
+    "cols": 4,
+    "rows": 3,
+    "dishes": [
+      {
+        "id": "camp-kimbap",
+        "name": "Kimbap",
+        "emoji": "🍙"
+      },
+      {
+        "id": "camp-tteokbokki",
+        "name": "Tteokbokki",
+        "emoji": "🌶️"
+      },
+      {
+        "id": "camp-korean-fried-chicken",
+        "name": "Korean Fried Chicken",
+        "emoji": "🍗"
+      },
+      {
+        "id": "camp-kimchi-stew",
+        "name": "Kimchi Stew",
+        "emoji": "🍲"
+      },
+      {
+        "id": "camp-chicken-ramen",
+        "name": "Chicken Ramen",
+        "emoji": "🍜"
+      },
+      {
+        "id": "camp-salmon-sushi-rolls",
+        "name": "Salmon Sushi Rolls",
+        "emoji": "🍣"
+      },
+      {
+        "id": "camp-beef-stroganoff",
+        "name": "Beef Stroganoff",
+        "emoji": "🍄"
+      },
+      {
+        "id": "camp-banh-mi",
+        "name": "Bánh Mì",
+        "emoji": "🥖"
+      },
+      {
+        "id": "camp-japanese-beef-curry",
+        "name": "Japanese Beef Curry",
+        "emoji": "🍛"
+      },
+      {
+        "id": "camp-chicken-pot-pie",
+        "name": "Chicken Pot Pie",
+        "emoji": "🥧"
+      },
+      {
+        "id": "camp-chicken-biryani",
+        "name": "Chicken Biryani",
+        "emoji": "🍚"
+      },
+      {
+        "id": "camp-salmon-en-croute",
+        "name": "Salmon en Croûte",
+        "emoji": "🐟"
+      }
+    ]
+  },
+  {
+    "sheet": "sheet-chicken-souvlaki",
+    "folder": "Visual Fix Assets",
+    "cols": 1,
+    "rows": 1,
+    "dishes": [
+      {
+        "id": "camp-chicken-souvlaki",
+        "name": "Chicken Souvlaki",
+        "emoji": "🍢"
+      }
+    ]
   }
 ]

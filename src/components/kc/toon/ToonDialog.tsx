@@ -154,25 +154,3 @@ export function ToonDlgButton({
     </button>
   );
 }
-
-/** The pause card: a timer on the ribbon, the game's own buttons below (first green, the rest cream). */
-export function ToonPause({
-  fitRef,
-  children,
-}: {
-  fitRef?: Ref<HTMLElement>;
-  children: ReactNode;
-}) {
-  return (
-    <ToonDialog
-      ref={fitRef}
-      inline
-      title="Paused"
-      emblem="timer"
-      maxWidth={300}
-      className="kc-fit m-auto"
-    >
-      <div className="td-buttons">{children}</div>
-    </ToonDialog>
-  );
-}

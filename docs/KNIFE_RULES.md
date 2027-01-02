@@ -25,7 +25,7 @@ checks it. Run the QA after any change to cutting:
 | Rule | In the game | Code | QA |
 | --- | --- | --- | --- |
 | Slices go **across** the food (rondelles on carrot, cucumber, zucchini, leek; slices on tomato) — Level 1's style | Vertical cut lines for every cutting step, the knife vertical with the tip up | `primaryCutAxis` (cutPlan.ts) | cut-rules A1 (all 250 levels + Endless) |
-| Horizontal lines **only when absolutely necessary** | (1) julienne: "slice it lengthwise into even slabs … into uniform strips"; (2) Dice's cross cuts: "slice across them into evenly sized cubes"; (3) a food drawn clearly taller than wide | `cutsLengthwise` (julienne), `liveAxis` (Dice), `TALL_ASPECT` | cut-rules A2–A5 |
+| Horizontal lines **only when absolutely necessary** | (1) julienne: "slice it lengthwise into even slabs … into uniform strips" (since 2027-01-01 also potato and sweet potato: thick chips); (2) Dice's cross cuts: "slice across them into evenly sized cubes"; (3) a food drawn clearly taller than wide | `cutsLengthwise` (julienne), `liveAxis` (Dice), `TALL_ASPECT` | cut-rules A2–A5 |
 | Chiffonade: roll the leaves, slice **perpendicular to the roll** | Across the roll: vertical lines | `primaryCutAxis` | cut-rules A1 |
 | Dice / brunoise: strips first, then across them | Dice: vertical slices first, then the horizontal cross cuts | `liveAxis` + `primaryCutAxis` | cut-rules A5 |
 

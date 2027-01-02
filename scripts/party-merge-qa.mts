@@ -55,8 +55,9 @@ const cutsOf = (r: RecipeDefinition, skip: readonly number[] = []) =>
     .reduce((t, c) => t + (TECHNIQUES[c.technique]?.requiredCuts ?? 0), 0);
 
 const ONE_PLATE = [4, 5, 7, 8, 9, 10];
-const MERGED = [13, 18, 19, 20, 25, 26, 27, 28, 30];
-const LEFT_PARTIES = [14, 17, 23, 24, 29];
+// RULE CHANGE (developer 2027-01-01, no dish twice, real dishes): the line-ups changed; these are the tables that share a prep now, and Levels 4 and 7 ask for one dish of their own.
+const MERGED = [13, 20, 21, 22, 24, 25, 26, 28, 36, 37, 46, 55, 57, 63, 67, 69, 74, 76, 83, 84, 86];
+const LEFT_PARTIES = [14, 17, 18, 19, 23, 27, 29];
 
 console.log(
   "A. The optional guests start at Level 21 (RULE CHANGE, developer 2026-12-16: was 11, and the schedule is a third lighter)",
@@ -126,8 +127,10 @@ console.log("B. One own plate at Levels 4 to 10");
   for (const n of ONE_PLATE) {
     const l = level(n);
     assert(
-      ordersRequired(l) === 1 && (l.recipePoolIds?.length ?? 0) === 2 && !l.batchGroupRecipeIds,
-      `B${n}: Level ${n} asks for one order from its two dishes`,
+      ordersRequired(l) === 1 &&
+        (l.recipePoolIds?.length ?? 0) === ([4, 7].includes(n) ? 1 : 2) &&
+        !l.batchGroupRecipeIds,
+      `B${n}: Level ${n} asks for one order from its dishes`,
       { orders: ordersRequired(l), pool: l.recipePoolIds },
     );
   }
@@ -172,12 +175,13 @@ console.log("C. Parties that share a prep are one table");
   );
 }
 
+const perms = <T,>(a: T[]): T[][] =>
+  a.length <= 1
+    ? [a]
+    : a.flatMap((x, i) => perms([...a.slice(0, i), ...a.slice(i + 1)]).map((p) => [x, ...p]));
+
 console.log("D. The engine: whole chains, in any order, never twice");
 {
-  const perms = <T,>(a: T[]): T[][] =>
-    a.length <= 1
-      ? [a]
-      : a.flatMap((x, i) => perms([...a.slice(0, i), ...a.slice(i + 1)]).map((p) => [x, ...p]));
   let savedTotal = 0;
   let sepTotal = 0;
   for (const n of MERGED) {
@@ -191,6 +195,7 @@ console.log("D. The engine: whole chains, in any order, never twice");
     for (const order of perms(recipes.map((_, i) => i))) {
       let g: BatchGroupSession = createBatchGroupSession(l.id, recipes, () => 0, 1, false, true);
       let cuts = 0;
+      const known = new Set<string>();
       for (const i of order) {
         const id = g.orders[i]!.order.id;
         const skip = batchSkipSteps(g, id);
@@ -218,8 +223,12 @@ console.log("D. The engine: whole chains, in any order, never twice");
           cuts += cutsOf(recipes[i]!, skip);
           const before = g.session.outputs.length;
           g = recordBatchGroupComponents(g, id);
-          // one output per component actually cut, none for a skipped one
-          if (g.session.outputs.length - before !== comps.length - skip.length) neverTwice = false;
+          // one output per component actually cut, none for a skipped one; (2027-01-01, L67 and L69) a second avocado halved on its way to slices, or a second garlic peeled,
+          // is cut again but adds no second "halved avocado"
+          const keys = comps.map((c) => `${c.ingredientId}:${c.technique}:${c.resultingState}`);
+          const fresh = keys.filter((k, at) => !skip.includes(at) && !known.has(k)).length;
+          if (g.session.outputs.length - before !== fresh) neverTwice = false;
+          keys.forEach((k) => known.add(k));
         }
       }
       if (
@@ -251,11 +260,11 @@ console.log("D. The engine: whole chains, in any order, never twice");
     sepTotal += separate;
   }
   console.log(
-    `  (the nine merged levels: ${sepTotal} required cuts alone, ${sepTotal - savedTotal} as one table, ${savedTotal} fewer)`,
+    `  (the ${MERGED.length} merged levels: ${sepTotal} required cuts alone, ${sepTotal - savedTotal} as one table, ${savedTotal} fewer)`,
   );
   assert(
     savedTotal >= 80,
-    "D-total: the merge saves at least 80 required cuts over the nine levels",
+    "D-total: the merge saves at least 80 required cuts over the merged levels",
     savedTotal,
   );
 }
@@ -289,6 +298,53 @@ console.log("D2. A plate that is done is never asked to skip everything");
   );
 }
 
+console.log("D3. Every guest's plate is cut and cooked by the player");
+{
+  // (2027-01-02, Level 67: both other dishes had made every cut of the third, so it was READY before its turn and went straight to "Serve", with a score of 0)
+  const asleep: string[] = [];
+  const empty: string[] = [];
+  let whole = 0;
+  LEVELS.forEach((l, at) => {
+    if (!l.shareCommonPrep || !l.batchGroupRecipeIds) return;
+    const recipes = l.batchGroupRecipeIds.map((id) => getCampaignRecipe(id)!);
+    for (const order of perms(recipes.map((_, i) => i))) {
+      let g = createBatchGroupSession(l.id, recipes, () => 0, 1, false, true);
+      for (const i of order) {
+        const o = g.orders[i]!;
+        if (o.order.status === "READY") asleep.push(`${at + 1} ${o.recipe.name}`);
+        const skip = batchSkipSteps(g, o.order.id);
+        if (skip.length >= o.recipe.components.length) empty.push(`${at + 1} ${o.recipe.name}`);
+        g = recordBatchGroupComponents(g, o.order.id, 90);
+        if (g.orders[i]!.order.status === "READY" && g.orders[i]!.order.preparationScore === 90)
+          whole++;
+        else empty.push(`${at + 1} ${o.recipe.name} not ready`);
+      }
+    }
+  });
+  assert(asleep.length === 0, "D3a: no plate is ready before its own turn", asleep.slice(0, 4));
+  assert(
+    empty.length === 0 && whole > 0,
+    `D3b: every plate leaves something to cut, and is ready with its own score after it (${whole} plates)`,
+    empty.slice(0, 4),
+  );
+  const l = level(67);
+  let seed = 1;
+  const rand = () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646;
+  let twice = 0;
+  for (let k = 0; k < 400; k++) {
+    const g = createBatchGroupSession(
+      l.id,
+      l.batchGroupRecipeIds!.map((id) => getCampaignRecipe(id)!),
+      rand,
+      1,
+      false,
+      true,
+    );
+    if (new Set(g.orders.map((o) => o.customer.name)).size < g.orders.length) twice++;
+  }
+  assert(twice === 0, "D3c: two guests of one table never have the same name", twice);
+}
+
 console.log("E. Nothing else moved");
 {
   // the old batch levels (flagged components only) behave as before: no skipping
@@ -304,17 +360,22 @@ console.log("E. Nothing else moved");
     }
   }
   assert(
-    old.length >= 15 && !skipsAnything,
+    // RULE CHANGE (developer 2027-01-01): more of the batch levels share a prep now, so six are left without (16 before).
+    old.length === 6 && !skipsAnything,
     `E1: the ${old.length} existing batch levels never skip a step (they share only their flagged components, as before)`,
   );
   // no recipe was given a batchable flag by this change (they drive the Kitchen Assistant and Cleaver bonuses): the file is untouched against HEAD
-  const changed = execSync("git diff --name-only HEAD -- src/game/recipes/campaignRecipes.ts", {
+  // RULE CHANGE (developer 2027-01-01): the file now also takes in the 45 new dishes and the real names, so what is read is the lines that set a flag.
+  const changed = execSync("git diff -U0 HEAD -- src/game/recipes/campaignRecipes.ts", {
     cwd: root,
     encoding: "utf8",
-  }).trim();
+  })
+    .split("\n")
+    .filter((l) => /^[-+][^-+]/.test(l) && /batchable/.test(l))
+    .join("\n");
   assert(
     changed === "",
-    "E2: campaignRecipes.ts is untouched (no recipe flag added; staff and knife COGS bonuses unchanged)",
+    "E2: no recipe flag was added or removed in campaignRecipes.ts (staff and knife COGS bonuses unchanged)",
     changed,
   );
 }

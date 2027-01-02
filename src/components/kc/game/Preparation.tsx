@@ -74,11 +74,14 @@ import { CutResultPanel } from "./CutResultPanel";
 import { KnifeReport } from "./KnifeReport";
 import { CookStep } from "../cooking/CookStep";
 import { kitchenOf, warmStoveArt } from "../cooking/stoveDraw";
+import { warmStationArt } from "../cooking/stationDraw";
+import { bakedWhole, stationDish } from "@/game/cooking/stationDishes";
 import { carveSteps, carvedMeats, cookRecipe, finishingRecipe } from "@/game/cooking/cookRecipes";
 import type { CookResult } from "@/game/cooking/cookLine";
 import { getCampaignRecipe } from "@/game/recipes/campaignRecipes";
 import { crewFor } from "@/game/cooking/crew";
 import { handShownAt } from "@/game/cooking/hands";
+import { bringsEquipment } from "@/game/cooking/equipment";
 import { levelNumber } from "@/game/levels/levelMastery";
 import { taughtTechniques, showsBeginnerHint, COACH_TEXT, CUT_WAYS } from "@/game/coaching";
 import { GameAdButton } from "@/components/kc/ads/GameAdButton";
@@ -122,7 +125,7 @@ import {
   type PartyDish,
 } from "@/game/restaurant/serviceFloor";
 import type { KitchenMapArtStage } from "@/game/kitchen/kitchenMapArt";
-import { Panel, KButton, DustMotes } from "../common/primitives";
+import { DustMotes } from "../common/primitives";
 import { ServiceHireSheet } from "./ServiceHireSheet";
 import type { ServiceHirePrompt, ServiceHireRole } from "@/game/restaurant/serviceHire";
 import { dollars } from "@/game/money";
@@ -132,6 +135,7 @@ import kitchenBg from "@/assets/kitchen-bg.jpg";
 import { landscapeKitchenArt } from "@/game/landscapeArt";
 import { CustomerBust } from "@/components/kc/common/CustomerBust";
 import { useLandscape } from "./layoutMode";
+import { PauseButton, PauseCard } from "@/components/kc/toon/PauseCard";
 
 /** Inserts any Peel step a must-peel ingredient is missing, so no session can soft-lock (see prepStepGuards.ts). The HUD and the scene both index this same list. */
 function completableSteps(steps: readonly PreparationStep[]): PreparationStep[] {
@@ -255,7 +259,7 @@ export function Preparation({
     onCashCollected?: () => void;
     /** §20 — advances the queue (or finishes a campaign level — see `nextLabel`) and remounts Preparation for the new current order. */
     onNextOrder: () => void;
-    /** Phase 3 §16 — a one-sentence batching hint ("Batch tip: ...") when the active and next order share a real component; null otherwise. Presentation only, never gameplay-affecting. */
+    /** Phase 3 §16 — a one-sentence batching hint when the active and next order share a real component; null otherwise. Presentation only, never gameplay-affecting. */
     batchHint?: string | null;
     /** A merged party (developer 2026-12-10): the steps an earlier plate of the table already prepared for this one (indexes into the recipe's steps); they are not cut again. */
     skipSteps?: readonly number[];
@@ -458,7 +462,7 @@ export function Preparation({
     techniqueId: s.technique,
     ...(s.chainBreak ? { chainBreak: true } : {}),
     ...(s.destination ? { destination: s.destination } : {}),
-    ...(carved.includes(s.ingredient) ? { cooked: true as const } : {}),
+    ...(carved.includes(s.ingredient) ? { cooked: bakedWhole(dishId)?.as ?? (true as const) } : {}),
   }));
   const firstStep = steps[0]!;
   // Phase C: this dish's bread is baked in the interactive oven first.
@@ -471,12 +475,19 @@ export function Preparation({
     [team, dishCuisine],
   );
   const ovenStep = !!ovenCooking && ovenStepFor(view.recipeId);
-  /** How the dish is cooked at the stove (cookRecipes.ts); null only for a dish the kitchen does not know. */
+  /** How the dish is cooked at the stove (cookRecipes.ts); null for one made at another station, and for a dish the kitchen does not know. */
   const cookPlan = useMemo(() => cookRecipe(view.recipeId), [view.recipeId]);
+  /** How it is made at another station (stationDishes.ts): the pizza oven, the coals, the mortar ... */
+  const stationPlan = useMemo(
+    () => stationDish(view.recipeId, view.title),
+    [view.recipeId, view.title],
+  );
+  const cooksAt = cookPlan ?? stationPlan;
   /** The plate of a dish whose meat is cut last (null for every other dish). */
   const finishPlan = useMemo(() => finishingRecipe(view.recipeId), [view.recipeId]);
   useEffect(() => {
     if (cookPlan) warmStoveArt(cookPlan, kitchenOf(kitchenSkin), landscape);
+    if (stationPlan) warmStationArt(stationPlan, kitchenOf(kitchenSkin), landscape);
     if (finishPlan) warmStoveArt(finishPlan, kitchenOf(kitchenSkin), landscape);
     if (ovenStep)
       warmOvenArt(
@@ -485,7 +496,7 @@ export function Preparation({
         kitchenOf(kitchenSkin),
         landscape,
       );
-  }, [cookPlan, finishPlan, kitchenSkin, landscape, ovenStep, view.recipeId]);
+  }, [cookPlan, stationPlan, finishPlan, kitchenSkin, landscape, ovenStep, view.recipeId]);
   // The dining room too, from the moment the order opens (the floor may come before or after the cutting).
   const roomUrl = floor ? diningRoomUrl(floor.stage, landscape, floor.mapUrl) : null;
   useEffect(() => {
@@ -729,8 +740,11 @@ export function Preparation({
   // Real cooking after every dish (developer 2026-12-24): "off", "ready" while the plate is plated, then "baking" (the bread's oven) and
   // "cooking" (the stove) once the hands have taken it away.
   // "finishing": the meat was cut after the stove, and the plate is arranged and garnished now (developer 2026-12-29).
-  /** The painted hand at the stove and the oven: only the first time through the first levels (developer 2026-12-31). */
-  const showHand = !!coachLevelId && handShownAt(levelNumber(coachLevelId));
+  /** The painted hand at the stove and the oven: only the first time through the first levels (developer 2026-12-31), and the first time with a new piece of equipment (2027-01-01). */
+  const showHand =
+    !!coachLevelId &&
+    (handShownAt(levelNumber(coachLevelId)) ||
+      bringsEquipment(view.recipeId, levelNumber(coachLevelId)));
   const [cooking, setCooking] = useState<"off" | "ready" | "baking" | "cooking" | "finishing">(
     "off",
   );
@@ -780,6 +794,11 @@ export function Preparation({
   }, [stoveFirst, floorMode, phase, cookIsCutting]);
   // At the stove nobody in the dining room loses patience (developer 2026-12-24).
   const atTheStove = cooking === "baking" || cooking === "cooking" || cooking === "finishing";
+  /** On a phone under 380 px the order card leaves no room beside it while cutting: the notes say it with a picture, a number and the bar. */
+  const narrowHide =
+    !atTheStove && phase !== "result"
+      ? "[@media(max-width:379px)_and_(max-aspect-ratio:13/10)]:hidden"
+      : "";
   // Phase 2 (developer 2026-10-30): cleaning the board is other work — the door clock waits.
   const cleaningBoard = cleanupOffered && phase === "prep";
   const onOtherWork = service?.onOtherWork;
@@ -998,7 +1017,7 @@ export function Preparation({
           milestoneTimer.current = window.setTimeout(() => setComboMilestone(null), COMBO.TOAST_MS);
         }
       } else if (event.type === "STOVE_WAIT") {
-        if (cookedRef.current || !cookPlan) bridge.meatCooked(browned());
+        if (cookedRef.current || !cooksAt) bridge.meatCooked(browned());
         else if (event.payload.stepIndex === 0) setStoveFirst(true);
         else cookNow();
       } else if (event.type === "PLATING_STARTED") {
@@ -1089,7 +1108,7 @@ export function Preparation({
         // The player cooks the dish, then the Knife Report.
         if (cookedRef.current && cookedRef.current !== "skipped" && finishPlan)
           setCooking("finishing");
-        else if (cookedRef.current || (!ovenStep && !cookPlan)) {
+        else if (cookedRef.current || (!ovenStep && !cooksAt)) {
           setCooking("off");
           setPhase("result");
         } else setCooking(ovenStep ? "baking" : "cooking");
@@ -1441,6 +1460,7 @@ export function Preparation({
         }}
         totalPieces={activeStep.requiredCuts}
         fever={!!fever}
+        cleaning={cleaningBoard}
         counts={activeTechnique.counts}
         progressByAxis={progressByAxis}
         {...(activeTechnique.interactionMode === "peel"
@@ -1472,7 +1492,12 @@ export function Preparation({
       phase === "prep" &&
       (orderSpecials.chaos || orderSpecials.variant || personality) ? (
         <div
-          className="pointer-events-none absolute inset-x-0 top-[22%] z-30 flex justify-center px-4"
+          // (on a short phone the order card reaches down to the board: the message stands on the counter, unless the cloth's card is there)
+          className={`pointer-events-none absolute inset-x-0 top-[22%] z-30 flex justify-center px-4 ${
+            cleaningBoard
+              ? ""
+              : "[@media(max-height:679px)_and_(max-aspect-ratio:13/10)]:bottom-[7%] [@media(max-height:679px)_and_(max-aspect-ratio:13/10)]:top-auto"
+          }`}
           data-testid="specials-card"
           data-chaos={orderSpecials.chaos ?? ""}
           data-variant={orderSpecials.variant ?? ""}
@@ -1530,9 +1555,10 @@ export function Preparation({
           </div>
         </div>
       ) : null}
+      {/* (at the bottom right: at the top they lay over the order card's tip, 2027-01-02) */}
       {regularWaiting === "showing" && phase === "prep" ? (
         <div
-          className="pointer-events-none absolute left-3 top-[22%] z-20"
+          className="pointer-events-none absolute bottom-[26%] right-3 z-20"
           data-testid="regular-waiting"
         >
           <span className="anim-pop rounded-full border border-gold/40 bg-walnut-dark/75 px-2.5 py-1 font-ui text-[12px] font-extrabold text-gold shadow-soft">
@@ -1542,7 +1568,7 @@ export function Preparation({
       ) : null}
       {orderSpecials.chaos === "grandma" && phase === "prep" && !specialsCard ? (
         <div
-          className="pointer-events-none absolute right-3 top-[22%] z-20"
+          className="pointer-events-none absolute bottom-[13%] right-3 z-20"
           data-testid="grandma-progress"
         >
           <span className="rounded-full border border-gold/40 bg-walnut-dark/75 px-2.5 py-1 font-ui text-[12px] font-extrabold text-gold shadow-soft">
@@ -1681,60 +1707,48 @@ export function Preparation({
         </div>
       ) : null}
 
-      {paused ? (
-        <div className="absolute inset-0 z-40 flex items-center justify-center bg-walnut-dark/40 backdrop-blur-[3px]">
-          <Panel className="anim-pop w-[74%] p-5 text-center" tone="cream">
-            <p className="font-display text-[22px] font-black tracking-tight text-walnut-dark">
-              Paused
-            </p>
-            <p className="mt-1 font-hand text-[17px] text-walnut/90">the kitchen will wait</p>
-            <div className="mt-4 space-y-2">
-              <KButton
-                full
-                onClick={() => {
-                  bridge.resumeGame();
-                  levelResumed();
-                }}
-              >
-                Resume
-              </KButton>
-              <KButton
-                full
-                variant="cream"
-                onClick={() => {
-                  // Phase 4.5 fix: restarting from the pause overlay used to
-                  // reset gameplay state (onRestart) without ever calling
-                  // PauseManager.resume() — the scene itself stayed
-                  // Phaser-paused (tweens/update loop frozen) even though
-                  // the pause OVERLAY closed, since `paused` only flips via
-                  // PauseManager's own subscription. Resume first, always.
-                  bridge.resumeGame();
-                  levelResumed();
-                  restart();
-                }}
-              >
-                Restart Prep
-              </KButton>
-              <KButton
-                full
-                variant="ghost"
-                onClick={() => {
-                  // Phase 4.5 fix: this used to navigate to Kitchen without
-                  // resuming, so PauseManager stayed paused=true globally —
-                  // the NEXT Preparation mount (any level) immediately
-                  // subscribed into that stale true and rendered paused
-                  // from the first frame. Exiting a session must always
-                  // leave PauseManager unpaused behind it.
-                  bridge.resumeGame();
-                  onExit();
-                }}
-              >
-                {service?.isBusinessOrder ? "Back to Service" : "Back to Kitchen"}
-              </KButton>
-            </div>
-          </Panel>
-        </div>
-      ) : null}
+      <PauseCard open={paused} testId="prep-paused">
+        <PauseButton
+          icon="resume"
+          onClick={() => {
+            bridge.resumeGame();
+            levelResumed();
+          }}
+        >
+          Resume
+        </PauseButton>
+        <PauseButton
+          icon="restart"
+          onClick={() => {
+            // Phase 4.5 fix: restarting from the pause overlay used to
+            // reset gameplay state (onRestart) without ever calling
+            // PauseManager.resume() — the scene itself stayed
+            // Phaser-paused (tweens/update loop frozen) even though
+            // the pause OVERLAY closed, since `paused` only flips via
+            // PauseManager's own subscription. Resume first, always.
+            bridge.resumeGame();
+            levelResumed();
+            restart();
+          }}
+        >
+          Restart Prep
+        </PauseButton>
+        <PauseButton
+          icon="home"
+          onClick={() => {
+            // Phase 4.5 fix: this used to navigate to Kitchen without
+            // resuming, so PauseManager stayed paused=true globally —
+            // the NEXT Preparation mount (any level) immediately
+            // subscribed into that stale true and rendered paused
+            // from the first frame. Exiting a session must always
+            // leave PauseManager unpaused behind it.
+            bridge.resumeGame();
+            onExit();
+          }}
+        >
+          {service?.isBusinessOrder ? "Back to Service" : "Back to Kitchen"}
+        </PauseButton>
+      </PauseCard>
 
       {cookBusy ? (
         <div
@@ -1749,66 +1763,99 @@ export function Preparation({
           </p>
         </div>
       ) : null}
-      {platesWaiting > 0 && !floorMode ? (
-        <div
-          data-testid="party-held"
-          className="pointer-events-none absolute left-1/2 top-2 z-[60] -translate-x-1/2 rounded-full bg-walnut-dark/80 px-3 py-1 font-ui text-[12px] font-extrabold text-ivory shadow-soft"
-        >
-          🍽️ {platesWaiting} {platesWaiting === 1 ? "plate" : "plates"} ready for the table
-        </div>
-      ) : null}
-      {service?.door && service.door.waiting > 0 ? (
-        <div
-          data-testid="door-queue"
-          data-waiting={service.door.waiting}
-          data-patience={
-            service.door.patience === null ? "" : Math.round(service.door.patience * 100)
-          }
-          // (at the stove it hangs under the instruction card: the top row holds the dish's name and Skip)
-          className={`pointer-events-none absolute right-2 z-[60] flex items-center gap-1.5 rounded-full bg-walnut-dark/80 px-3 py-1 font-ui text-[12.5px] font-extrabold text-ivory shadow-soft ${
-            cooking === "cooking"
-              ? "top-[150px] [@media(min-aspect-ratio:13/10)]:top-[76px]"
-              : "top-2"
-          }`}
-        >
-          🚪 {service.door.waiting} waiting
-          {service.door.patience !== null ? (
-            <span aria-hidden className="block h-1.5 w-8 overflow-hidden rounded-full bg-ivory/25">
+      {/* What goes on in the dining room meanwhile, one note under the other. At the stove the top belongs to the dish's name and the instruction card, and the right side to the crew:
+          on the left, under the card. While cutting the left is the order card's: on the right, under the pause button. (2027-01-02: they lay over each other, over the dish's name,
+          over the pause button, and in a wide window over the instruction itself; `tools/e2e/everylevel.mjs` E5.) */}
+      <div
+        data-testid="floor-notes"
+        className={`pointer-events-none absolute z-[60] grid gap-0.5 ${
+          atTheStove
+            ? "left-2 top-[154px] justify-items-start [@media(max-height:679px)_and_(max-aspect-ratio:13/10)]:top-[130px] [@media(min-aspect-ratio:13/10)]:top-[78px]"
+            : phase !== "result" && phase !== "complete" && !floorMode
+              ? "right-2 top-[66px] justify-items-end"
+              : floorMode
+                ? "right-2 top-2 justify-items-end"
+                : "left-2 top-2 justify-items-start"
+        }`}
+      >
+        {platesWaiting > 0 && !floorMode && phase !== "complete" ? (
+          <div
+            data-testid="party-held"
+            className="w-max rounded-full bg-walnut-dark/80 px-2 py-0.5 font-ui text-[12px] font-extrabold text-ivory shadow-soft"
+          >
+            🍽️ {platesWaiting}{" "}
+            <span className={narrowHide}>{platesWaiting === 1 ? "plate " : "plates "}</span>ready
+          </div>
+        ) : null}
+        {service?.door && service.door.waiting > 0 ? (
+          <div
+            data-testid="door-queue"
+            data-waiting={service.door.waiting}
+            data-patience={
+              service.door.patience === null ? "" : Math.round(service.door.patience * 100)
+            }
+            className={`flex w-max items-center gap-x-1 gap-y-0.5 rounded-[16px] bg-walnut-dark/80 px-2 py-0.5 font-ui text-[12.5px] font-extrabold text-ivory shadow-soft ${
+              atTheStove ? "" : "max-w-[126px] flex-wrap justify-end"
+            }`}
+          >
+            🚪 {service.door.waiting} <span className={narrowHide}>waiting</span>
+            {/* (the faces show the patience themselves) */}
+            {service.door.patience !== null && (narrowHide || !service.door.faces?.length) ? (
               <span
-                className={`block h-full rounded-full ${service.door.patience > 0.35 ? "bg-sage" : "bg-tomato"}`}
-                style={{ width: `${Math.round(service.door.patience * 100)}%` }}
-              />
-            </span>
-          ) : null}
-          {/* Phase 2 step 4: a face per person at the door, ringed by the patience they have left. */}
-          {(service.door.faces ?? []).slice(0, 4).map((f) => (
-            <span
-              key={f.id}
-              data-door-face={f.kind}
-              data-hurried={f.hurried ? "true" : undefined}
-              className="grid h-6 w-6 place-items-center rounded-full text-[13px] leading-none"
-              style={{
-                background:
-                  f.patience === null
-                    ? "var(--color-ivory)"
-                    : `conic-gradient(${f.patience > 0.35 ? "var(--color-sage)" : "var(--color-tomato)"} ${Math.round(f.patience * 360)}deg, rgba(255,250,240,0.25) 0deg)`,
-              }}
-            >
-              <span className="grid h-[18px] w-[18px] place-items-center rounded-full bg-walnut-dark">
-                {f.hurried ? "⏱️" : f.kind === "walk-in" ? "🚶" : f.kind === "order" ? "👤" : "🍽️"}
+                aria-hidden
+                className={`h-1.5 w-8 overflow-hidden rounded-full bg-ivory/25 ${
+                  service.door.faces?.length
+                    ? "hidden [@media(max-width:379px)_and_(max-aspect-ratio:13/10)]:block"
+                    : "block"
+                }`}
+              >
+                <span
+                  className={`block h-full rounded-full ${service.door.patience > 0.35 ? "bg-sage" : "bg-tomato"}`}
+                  style={{ width: `${Math.round(service.door.patience * 100)}%` }}
+                />
               </span>
-            </span>
-          ))}
-        </div>
-      ) : null}
-      {walkOutNote ? (
-        <div
-          data-testid="walk-out-note"
-          className="pointer-events-none absolute right-2 top-11 z-[60] rounded-full bg-tomato/90 px-3 py-1 font-ui text-[12.5px] font-extrabold text-ivory shadow-soft"
-        >
-          🙁 A guest left — the wait was too long
-        </div>
-      ) : null}
+            ) : null}
+            {/* Phase 2 step 4: a face per person at the door, ringed by the patience they have left. */}
+            {(service.door.faces ?? []).slice(0, 4).map((f) => (
+              <span
+                key={f.id}
+                data-door-face={f.kind}
+                data-hurried={f.hurried ? "true" : undefined}
+                className={`grid h-6 w-6 place-items-center rounded-full text-[13px] leading-none ${narrowHide}`}
+                style={{
+                  background:
+                    f.patience === null
+                      ? "var(--color-ivory)"
+                      : `conic-gradient(${f.patience > 0.35 ? "var(--color-sage)" : "var(--color-tomato)"} ${Math.round(f.patience * 360)}deg, rgba(255,250,240,0.25) 0deg)`,
+                }}
+              >
+                <span className="grid h-[18px] w-[18px] place-items-center rounded-full bg-walnut-dark">
+                  {f.hurried
+                    ? "⏱️"
+                    : f.kind === "walk-in"
+                      ? "🚶"
+                      : f.kind === "order"
+                        ? "👤"
+                        : "🍽️"}
+                </span>
+              </span>
+            ))}
+          </div>
+        ) : null}
+        {walkOutNote ? (
+          <div
+            data-testid="walk-out-note"
+            className={`w-max rounded-[16px] bg-tomato px-2 py-1 text-center font-ui text-[12px] font-extrabold leading-tight text-ivory shadow-soft ${
+              atTheStove
+                ? "max-w-[150px]"
+                : "max-w-[126px] [@media(max-width:379px)_and_(max-aspect-ratio:13/10)]:max-w-[76px]"
+            }`}
+          >
+            {/* (beside the order card there is room for a few words only) */}
+            {atTheStove ? "🙁 A guest left: the wait was too long" : "🙁 A guest left"}
+          </div>
+        ) : null}
+      </div>
       {hirePrompt && service?.hire?.prompts[hirePrompt] ? (
         <ServiceHireSheet prompt={service.hire.prompts[hirePrompt]!} onHire={answerHire} />
       ) : null}
@@ -1931,16 +1978,16 @@ export function Preparation({
           onDone={(doneness) => {
             // (it lies on the plate just as brown as it came out)
             setToast(servedStage(doneness));
-            if (cookPlan) setCooking("cooking");
+            if (cooksAt) setCooking("cooking");
             else cookingDone("skipped");
           }}
         />
       ) : null}
 
-      {cooking === "cooking" && cookPlan ? (
+      {cooking === "cooking" && cooksAt ? (
         <CookStep
           kitchen={kitchenOf(kitchenSkin)}
-          recipe={cookPlan}
+          plan={cooksAt}
           name={view.title}
           {...(ovenStep ? { toast } : {})}
           reducedMotion={!!floor?.reducedMotion}
@@ -1958,7 +2005,7 @@ export function Preparation({
       {cooking === "finishing" && finishPlan ? (
         <CookStep
           kitchen={kitchenOf(kitchenSkin)}
-          recipe={finishPlan}
+          plan={finishPlan}
           name={view.title}
           reducedMotion={!!floor?.reducedMotion}
           showHand={showHand}

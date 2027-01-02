@@ -19,6 +19,7 @@
  *   advanceServiceSession                       (current -> recent,
  *                                                 next -> current, new next)
  */
+import { boardName } from "../restaurant/levelChecklist";
 import type { CustomerOrder } from "../customers/customerTypes";
 import { CUSTOMER_REACTIONS, type CustomerDefinition } from "../customers/customerTypes";
 import { randomCustomer } from "../customers/customerDefinitions";
@@ -32,7 +33,7 @@ import {
   assignOutput,
   isDestinationComplete,
 } from "../organization/organizationManager";
-import { INGREDIENTS, TECHNIQUES } from "../definitions";
+import { TECHNIQUES } from "../definitions";
 import { sessionForRecipe, destinationsForRecipe, isRecipeReady } from "./RecipeValidator";
 import { generateOrder } from "./OrderGenerator";
 import {
@@ -111,8 +112,9 @@ function buildServiceOrder(
   recipe: RecipeDefinition,
   chapter: number | undefined,
   rand: () => number,
+  taken: readonly string[] = [],
 ): ServiceOrder {
-  const customer = randomCustomer(rand);
+  const customer = randomCustomer(rand, taken);
   return {
     order: createCustomerOrder(customer.id, recipe, chapter),
     customer,
@@ -158,7 +160,9 @@ export function createServiceSession(
   }
   const current = activate(buildServiceOrder(firstRecipe, chapter, rand));
   const secondRecipe = pickNextRecipe(pool, [firstRecipe.id], [firstRecipe.cuisineId], rand);
-  const next = secondRecipe ? buildServiceOrder(secondRecipe, chapter, rand) : null;
+  const next = secondRecipe
+    ? buildServiceOrder(secondRecipe, chapter, rand, [current.customer.id])
+    : null;
   return {
     levelId,
     ...(chapter !== undefined ? { chapter } : {}),
@@ -278,7 +282,12 @@ export function advanceServiceSession(
   const newNextRecipe = session.tickets
     ? (session.tickets[session.completedCount + 2] ?? null)
     : pickNextRecipe(pool, recentRecipeIds, recentCuisineIds, rand);
-  const newNext = newNextRecipe ? buildServiceOrder(newNextRecipe, session.chapter, rand) : null;
+  const newNext = newNextRecipe
+    ? buildServiceOrder(newNextRecipe, session.chapter, rand, [
+        session.current.customer.id,
+        ...(newCurrent ? [newCurrent.customer.id] : []),
+      ])
+    : null;
 
   return {
     ...session,
@@ -327,9 +336,9 @@ export function sharesComponentWithNext(
 export function batchHintFor(session: ServiceSession): string | null {
   const shared = sharesComponentWithNext(session);
   if (!shared || !session.next) return null;
-  const ingredientName = INGREDIENTS[shared.ingredientId].name;
-  const techniqueName = TECHNIQUES[shared.technique].name;
-  return `Batch tip: ${session.next.customer.name}'s order also needs ${ingredientName} ${techniqueName} — prepare a little extra.`;
+  // (it said "also needs Potato Peel — prepare a little extra", and nothing extra can be prepared here: every order is cut by itself, 2027-01-02)
+  // (one line: two of them lay over the food on a 320 px phone)
+  return `${session.next.customer.name} wants ${boardName(shared.ingredientId).toLowerCase()} too: same cut next.`;
 }
 
 /* ════════════════════════ Phase 4 — REAL batching ════════════════════════
@@ -429,6 +438,7 @@ export function batchSkipSteps(group: BatchGroupSession, orderId: string): numbe
   const comps = order.recipe.components;
   const skipped: number[] = [];
   let start = 0;
+  let lastChain = 0;
   while (start < comps.length) {
     let end = start + 1;
     while (
@@ -438,10 +448,14 @@ export function batchSkipSteps(group: BatchGroupSession, orderId: string): numbe
     )
       end++;
     const chain = comps.slice(start, end);
+    lastChain = start;
     if (chain.every((c) => componentSatisfied(group.session, orderId, c)))
       for (let k = start; k < end; k++) skipped.push(k);
     start = end;
   }
+  // Every cut was made for somebody else already: the last food is cut fresh for this guest, and the plate is cooked like any other
+  // (2027-01-02, Level 67: the third guest's salad went from the order card straight to "Serve", never cut, never put together, with a score of 0).
+  if (skipped.length === comps.length) return skipped.slice(0, lastChain);
   return skipped;
 }
 
@@ -461,8 +475,10 @@ export function createBatchGroupSession(
   isReplay: boolean = false,
   shareCommon: boolean = false,
 ): BatchGroupSession {
+  const taken: string[] = [];
   const orders: BatchGroupOrder[] = recipes.map((recipe) => {
-    const customer = randomCustomer(rand);
+    const customer = randomCustomer(rand, taken);
+    taken.push(customer.id);
     return {
       order: advanceOrder(createCustomerOrder(customer.id, recipe, chapter)),
       customer,
@@ -492,7 +508,10 @@ function syncBatchOrderStatus(group: BatchGroupSession, order: BatchGroupOrder):
     o.assignedTo.some((a) => a.startsWith(`${order.order.id}::`)),
   );
   if (next.status === "ACTIVE" && hasAnyOutputForOrder) next = advanceOrder(next); // ACTIVE -> PREPARING
-  if (next.status === "PREPARING" && isBatchOrderReady(group, order)) next = advanceOrder(next); // -> READY
+  // (a party that shares its cuts: what the others cut never finishes a plate, its own guest's turn does, see `batchSkipSteps`)
+  const hadItsTurn = !group.shareCommon || next.preparationScore !== null;
+  if (next.status === "PREPARING" && hadItsTurn && isBatchOrderReady(group, order))
+    next = advanceOrder(next); // -> READY
   return { ...order, order: next };
 }
 
@@ -698,6 +717,5 @@ export function batchHintForGroup(group: BatchGroupSession, viewedOrderId: strin
   );
   if (partners.length === 0) return null;
   const names = partners.map((p) => p.customer.name).join(" and ");
-  const orderWord = partners.length > 1 ? "orders" : "order";
-  return `This prep also serves ${names}'s ${orderWord} — one preparation, ${partners.length + 1} plates.`;
+  return `Also for ${names}: one cut, ${partners.length + 1} plates.`;
 }

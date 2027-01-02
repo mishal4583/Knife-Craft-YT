@@ -41,6 +41,7 @@ import {
   sliceCount,
 } from "../src/game/cooking/ovenStep.ts";
 import { crewFor } from "../src/game/cooking/crew.ts";
+import { STATION_DISH_IDS, isStationDish } from "../src/game/cooking/stationDishes.ts";
 import { HAND, SPREAD, covered, handShownAt, stepHand } from "../src/game/cooking/hands.ts";
 import {
   BASICS,
@@ -109,18 +110,25 @@ const dish = (id: string) => cookRecipe(`camp-${id}`)!;
 const ribeye = dish("steak-slice-intro");
 const carrots = dish("steak-carrot-plate");
 const wok = dish("steak-pepper-stirfry");
-const kitchen = [...CAMPAIGN_RECIPES, ...BUSINESS_ONLY_RECIPES];
+// RULE CHANGE (developer 2027-01-01, "add any new kind of equipment"): twenty-nine dishes are made at the other stations (stationDishes.ts; station-cook-qa checks them); this suite is the stove's
+const everyDish = [...CAMPAIGN_RECIPES, ...BUSINESS_ONLY_RECIPES];
+const kitchen = everyDish.filter((c) => !isStationDish(c.id));
 const ALL = kitchen.map((c) => cookRecipe(c.id)).filter((r) => !!r);
 const COOKED = ALL.filter((r) => r.wares.length > 0);
 
 // R
+// RULE CHANGE (developer 2027-01-01, "much better real world recipes ... add any new kind of equipment"): the fryer stands on the worktop like the grill; warm tortillas and churro dough are free and never cut
+const TABLE_WARES: readonly string[] = ["grill", "oven", "fryer"];
+const NEVER_CUT = new Set(["tortilla", "churro"]);
 const plain = (f: string) => (f.startsWith("sashimi") ? "salmon" : f.replace(/-(strip|cube)$/, ""));
 const wrong = <T,>(list: readonly T[], bad: (x: T) => boolean, name: (x: T) => string) =>
   list.filter(bad).map(name);
 const none = (id: string, bad: readonly string[]) => check(id, bad.length === 0, bad.slice(0, 12));
 check(
-  `R0 every one of the ${kitchen.length} dishes has a recipe at the stove`,
-  ALL.length === kitchen.length,
+  `R0 every one of the ${everyDish.length} dishes has a recipe: ${kitchen.length} at the stove, ${everyDish.length - kitchen.length} at the other stations`,
+  ALL.length === kitchen.length &&
+    everyDish.length - kitchen.length === STATION_DISH_IDS.length &&
+    everyDish.every((c) => isStationDish(c.id) === !cookRecipe(c.id)),
 );
 none(
   "R1 each cooks exactly what is cut for it, each thing once",
@@ -129,7 +137,7 @@ none(
     (c) => {
       const cut = [...new Set(c.components.map((x) => x.ingredientId as string))].sort();
       const used = cookRecipe(c.id)!
-        .steps.flatMap((s) => (s.kind === "basic" ? [] : [plain(s.food)]))
+        .steps.flatMap((s) => (s.kind === "basic" || NEVER_CUT.has(s.food) ? [] : [plain(s.food)]))
         // RULE CHANGE (developer 2026-12-29, "check the proper recipe and preparation"): garlic bread's garlic is in its butter and the crostini's cheddar melts on them in the oven (ovenStep.ts)
         .concat(bakedOn(c.id))
         .sort();
@@ -254,7 +262,9 @@ none(
             (b) => b.on === w && b.when === "first" && (b.id === "oil" || b.id === "butter"),
           ),
       ) ||
-      (r.wares.length > 0 && !has(r, "salt", "soy", "fishsauce", "spice", "sugar", "pepper")) ||
+      (r.wares.length > 0 && // (2027-01-01: a chili's cumin, a curry paste and a curry block season their pots)
+        !has(r, "salt", "soy", "fishsauce", "spice", "sugar", "pepper") &&
+        !has(r, "cumin", "greencurry", "curryblock")) ||
       (r.wares.length === 0 && r.id !== "camp-coconut-prep" && !basicsOf(r).length),
     (r) => r.id,
   ),
@@ -291,7 +301,8 @@ none(
     "korean-steak-cabbage": "oil steak-strip cabbage sugar pepper soy sesameoil sesame",
     "salmon-persillade": "oil salmon garlic salt pepper butter parsley",
     "potato-onion-gratin-prep": "potato onion salt pepper cream parmesan",
-    "finale-onion-rings-smash": "batter oil onion garlic salt pepper",
+    // (RULE CHANGE 2027-01-01: in the fryer the oil is already there, and fried food is salted on the plate)
+    "finale-onion-rings-smash": "batter onion garlic salt pepper",
   };
   none(
     "T6 ten well-known dishes, step by step as their recipes go",
@@ -306,7 +317,7 @@ none(
       (r) =>
         (/^camp-(italian|french|med|latin|indian)-/.test(r.id) &&
           has(r, "soy", "oyster", "sesameoil", "fishsauce")) ||
-        (has(r, "fishsauce") && !/^camp-thai-/.test(r.id)),
+        (has(r, "fishsauce") && !/^camp-(thai-|tom-kha-gai$|massaman$)/.test(r.id)),
       (r) => r.id,
     ),
   );
@@ -425,7 +436,7 @@ none(
   check(
     "M5 the game uses it: the cutting screen orders its steps so and marks the meat cooked; the board waits for the stove and paints it cooked",
     /carveSteps\(/.test(prep) &&
-      /cooked: true/.test(prep) &&
+      /cooked: bakedWhole\(dishId\)\?\.as \?\? \(true as const\)/.test(prep) &&
       /bridge\.meatCooked\(/.test(prep) &&
       /waitForStove\(/.test(scene) &&
       /paintCookedOverlay\(/.test(scene),
@@ -966,7 +977,7 @@ for (const r of ALL.filter((x) => COOK_TRIES.has(x.id) || x.steps.length >= 8 ||
         const back = solo ? solo.y + solo.h * SOLO.far : line.back;
         const edge = solo ? solo.y + solo.h * SOLO.near : line.edge;
         if (b.art.x < -1 || b.art.x + b.art.w > w + 1) loose.push(`${id}: the ${name} is cut off`);
-        if (name === "grill" || name === "oven") {
+        if (TABLE_WARES.includes(name)) {
           if (foot <= line.edge || foot > line.counter)
             loose.push(`${id}: the ${name} does not stand on the worktop`);
           if (solo && b.art.x + b.art.w > solo.x) loose.push(`${id}: the ${name} touches the hob`);
@@ -985,10 +996,7 @@ for (const r of ALL.filter((x) => COOK_TRIES.has(x.id) || x.steps.length >= 8 ||
         const onLeft = line.spare.filter((s) => s.x < mid).length;
         if (onLeft * 2 !== line.spare.length) loose.push(`${id}: spare burners on one side only`);
       }
-      if (
-        table !== r.wares.some((x) => x === "grill" || x === "oven") ||
-        (table && line.spare.length)
-      )
+      if (table !== r.wares.some((x) => TABLE_WARES.includes(x)) || (table && line.spare.length))
         loose.push(`${id}: a hob under the grill`);
       if (!!solo !== (table && r.wares.includes("pan"))) loose.push(`${id}: the small hob`);
       if (w > h) {
@@ -1012,7 +1020,7 @@ none(
     (r) =>
       [true, false].some((wide) => {
         const shape = wide ? "wide" : "tall";
-        const grilled = r.wares.some((x) => x === "grill" || x === "oven");
+        const grilled = r.wares.some((x) => TABLE_WARES.includes(x));
         return roomOf(r, wide) !== (grilled ? `bare-${shape}` : shape);
       }) || !/kitchenUrl\(kitchen, roomOf\(recipe, wide\)\)/.test(drawing),
     (r) => r.id,
@@ -1075,7 +1083,10 @@ none(
           .map((x) => x.technique as string);
         // (a dish that cuts one food in two ways shows one of them)
         if (new Set(mine).size !== 1) return false;
-        return cuts.includes(mine[0]!) !== shape.test(lookOf(c.id.slice(5), food));
+        return (
+          cuts.includes(mine[0]!) !==
+          shape.test(lookOf(c.id.slice(5), food).replace(/-battered$/, ""))
+        );
       })
       .map(([food]) => `${c.id} ${food}`),
   ),
@@ -1088,12 +1099,14 @@ check(
       (s) =>
         s.kind === "basic" ||
         s.food !== "onion" ||
-        ((pictureOf(s) === "onion-battered") === dip &&
+        (/-battered$/.test(pictureOf(s)) === dip &&
           (!dip ||
-            (trayPictureOf(s, false) === "onion" && trayPictureOf(s, true) === "onion-battered"))),
+            (trayPictureOf(s, false) === pictureOf(s).replace(/-battered$/, "") &&
+              trayPictureOf(s, true) === pictureOf(s)))),
     );
   }) &&
-    ALL.filter((r) => r.steps.some((s) => s.kind === "basic" && s.id === "batter")).length === 3,
+    // (the three old ones, and since 2027-01-01 the zucchini sticks and slices, the fish, the bhaji, the bunuelos and the tempura)
+    ALL.filter((r) => r.steps.some((s) => s.kind === "basic" && s.id === "batter")).length === 9,
 );
 check(
   "F3 smashed garlic is smashed, sliced meat is in strips, diced tomato is in cubes",
@@ -1113,6 +1126,14 @@ check(
   );
   // (one food cut two ways: three pieces of each, in the usual cell)
   for (const m of script.matchAll(/"([a-z-]+-two)": \("/g)) cell.set(m[1]!, px["M"]!);
+  // (the foods of 2027-01-01 are cut out by their own script: "name": (sheet, column, size, ...))
+  const later = fs.readFileSync("scripts/make-new-dishes-art.py", "utf8");
+  for (const m of later.matchAll(/"([a-z-]+)": \(f\d, \d, ([SMB]), /g)) cell.set(m[1]!, px[m[2]!]!);
+  // (two are the same fried pieces in their sauce: "name": (made from, colour ...))
+  for (const n of ["chicken-cube-glazed", "chicken-cube-sweetsour"])
+    if (later.includes(`"${n}"`)) cell.set(n, px["M"]!);
+  // (only the colour of the whole breaded cutlet is taken from it: make-new-dishes-extra.py)
+  cell.delete("chicken-crumbed");
   const drawn = [...draw.matchAll(/^ {2}"?([a-z-]+)"?: \[(\d+), \d+, [\d.]+\],/gm)].map((m) => [
     m[1]!,
     Number(m[2]),
@@ -1286,7 +1307,7 @@ check(
   const missing: string[] = [];
   const other: string[] = [];
   for (const { id, s } of used) {
-    if (s.kind === "basic") continue;
+    if (s.kind === "basic" || NEVER_CUT.has(s.food)) continue;
     const cut = lastCuts(id, s.food);
     const look = CUT_LOOKS[s.food]?.[cut];
     if (!look) missing.push(`${id}: ${s.food} ${cut}`);
@@ -1297,7 +1318,8 @@ check(
         ![
           look,
           `${look}-raw`,
-          "onion-battered",
+          // (fried in batter)
+          `${look}-battered`,
           ...(look === "onion" ? ["onion-pink"] : []),
         ].includes(shown)
       )
@@ -1316,7 +1338,7 @@ check(
     "onion chop dice",
     "garlic chop rockMince",
     "asparagus chop slice",
-    "potato dice dice+chop",
+    "potato chop dice dice+chop",
   ]);
   const shared = [...cutsOf].flatMap(([food, cuts]) => {
     const by = new Map<string, string[]>();
@@ -1339,7 +1361,7 @@ check(
     sheet: string;
     dishes: { id: string }[];
   }[];
-  const again = sheets.filter((s) => s.sheet.startsWith("plates-")).flatMap((s) => s.dishes);
+  const again = sheets.filter((s) => /^plates-\d\d$/.test(s.sheet)).flatMap((s) => s.dishes);
   check(
     "N5 the 150 dishes whose painting did not show their cuts are painted again",
     new Set(again.map((d) => d.id)).size === 150,
@@ -1352,11 +1374,12 @@ check(
   const ALL = PANTRY_IDS.map((id) => cookRecipe(id)!);
   const plain = ALL.filter((r) => garnishOf(r.id) === null);
   none(
-    "V1 every dish has its own garnish, read off its painting; the seven whose painting has none are named",
+    "V1 every dish has its own garnish, read off its painting; the ten whose painting has none are named",
     [
       ...ALL.filter((r) => garnishOf(r.id) === undefined).map((r) => r.id),
       // RULE CHANGE (developer 2026-12-29, "analyse the screenshot if it is fixed properly"): the mango chutney's painting shows no herb, so none is asked for
-      ...(plain.length === 7 ? [] : [`${plain.length} without`]),
+      // RULE CHANGE (developer 2027-01-01): nor do the new Greek salad's, the tempura's and the Japanese curry's
+      ...(plain.length === 10 ? [] : [`${plain.length} without`]),
     ],
   );
   none(
@@ -1400,6 +1423,8 @@ check(
     }).map((r) => r.id),
   );
   const later = ALL.flatMap((r) => finishingRecipe(r.id) ?? []);
+  // (the two that are baked whole at another station: a Level 30 card showed a broken picture, 2027-01-02)
+  const baked = STATION_DISH_IDS.flatMap((id) => finishingRecipe(id) ?? []);
   none(
     "V4 after the meat is cut the plate comes back full, the meat in the pieces it was cut into, and only the last touches are left",
     later
@@ -1420,7 +1445,7 @@ check(
   );
   const art = [
     ...new Set(
-      [...ALL, ...later].flatMap((r) => [
+      [...ALL, ...later, ...baked].flatMap((r) => [
         ...(r.finish ?? []).map(finishTool),
         ...(garnishOf(r.id) ? [garnishPicture(garnishOf(r.id)!)] : []),
         ...r.steps.flatMap((s) =>
@@ -1554,18 +1579,24 @@ console.log(
   const view = fs.readFileSync("src/components/kc/cooking/CookGame.tsx", "utf8");
   const oven = fs.readFileSync("src/components/kc/game/OvenStep.tsx", "utf8");
   check(
+    // (the tap of a thing in the hand is shared with the other stations since 2027-01-01: stoveHand.ts)
     // RULE CHANGE (developer 2026-12-31: "add tap select and drop on the plate"): a tap did nothing but say how
     "B5 a tap picks up, the next tap on the plate or the pan puts down; a key press still does the step at once",
     /data-testid="cook-put"/.test(view) &&
-      /if \(e\.detail === 0\) key\(\);/.test(view) &&
+      /if \(e\.detail === 0\) key\(\);/.test(
+        fs.readFileSync("src/components/kc/cooking/stoveHand.ts", "utf8"),
+      ) &&
       /if \(e\.detail !== 0\) return;/.test(oven),
   );
   const prep = fs.readFileSync("src/components/kc/game/Preparation.tsx", "utf8");
   check(
+    // RULE CHANGE (developer 2027-01-01): and once more where a new piece of equipment first comes (station-cook-qa E4)
     "B10 the painted hand shows the moves in Levels 1 and 2 only, the first time through (developer 2026-12-31), at the stove and at the oven",
     [1, 2].every(handShownAt) &&
       ![3, 4, 20, 91].some(handShownAt) &&
-      /showHand = !!coachLevelId && handShownAt\(/.test(prep) &&
+      /showHand =\s*!!coachLevelId &&\s*\(handShownAt\([^)]*\)\) \|\|\s*bringsEquipment\(/.test(
+        prep,
+      ) &&
       (prep.match(/showHand=\{showHand\}/g) ?? []).length === 3 &&
       /if \(!ready \|\| !showHand\) return null;/.test(view) &&
       /showHand && grip === move/.test(oven),

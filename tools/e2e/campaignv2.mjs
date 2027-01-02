@@ -36,7 +36,7 @@ let body = await text(page);
 await shot(page, "campaignv2-level6");
 const s6 = await readSave(page);
 check("C1 the save is on campaign version 4", s6?.levelProgress?.campaignVersion === 4, s6?.levelProgress?.campaignVersion);
-check("C3 Level 6 is the Chicken Introduction", /Chicken Introduction/i.test(body) || /Sliced Chicken Plate/i.test(body), body.slice(0, 200));
+check("C3 Level 6 is the Chicken Introduction", /Chicken Introduction/i.test(body) || /Teriyaki Chicken/i.test(body), body.slice(0, 200));
 
 // C2: a version-3 save with 100 of 148 levels done.
 await boot(

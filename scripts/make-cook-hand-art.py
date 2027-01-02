@@ -164,15 +164,18 @@ HEAP = {
     "salt": (79, 116, 44, 28), "pepper": (99, 134, 46, 20), "spice": (90, 97, 26, 12), "sugar": (78, 106, 38, 16), "sesame": (110, 95, 58, 32), "oregano": (110, 100, 56, 32),
     "paprika": (112, 106, 56, 32), "cumin": (110, 106, 58, 32), "parmesan": (126, 180, 52, 20), "feta": (100, 100, 30, 25), "chilliflakes": (110, 106, 50, 26),
     "mayo": (99, 150, 34, 20), "miso": (89, 100, 32, 22), "mustard": (94, 90, 34, 18), "tahini": (79, 150, 20, 20), "yogurt": (79, 107, 28, 12),
+    "peanut": (110, 100, 56, 30), "greencurry": (110, 102, 50, 34), "chillipaste": (112, 100, 50, 32), "sweetsour": (110, 96, 60, 28),
 }
-PASTE = {"mayo", "miso", "mustard", "tahini", "yogurt"}
+# (from make-new-dishes-art.py: open bowls with no spoon in them, so the bowl stays as it is)
+BOWLS = ("peanut", "greencurry", "chillipaste", "sweetsour")
+PASTE = {"mayo", "miso", "mustard", "tahini", "yogurt", *BOWLS}
 SPOON = (352, 280)
 BOWL = (86, 92)
 RX, RY = 80, 56
 
 
 def first(i):
-    return arr(load(FIRST, f"basic-{i}.webp"))
+    return arr(load(OUT if i in BOWLS else FIRST, f"basic-{i}.webp"))
 
 
 def spoon():

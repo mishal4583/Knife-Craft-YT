@@ -431,8 +431,15 @@ export function ServiceOrderComplete({
           >
             <span className="kc-cheer" aria-hidden="true">
               👏
-            </span>{" "}
-            Exceptional!
+            </span>
+            {/* (a long name on a narrow phone: the clapping hands say it, and the name stays on one line) */}
+            <span
+              className={
+                customer.name.length > 10 ? "ml-1 [@media(max-width:359px)]:hidden" : "ml-1"
+              }
+            >
+              Exceptional!
+            </span>
           </span>
         ) : null}
       </p>

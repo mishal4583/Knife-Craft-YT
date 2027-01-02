@@ -93,7 +93,11 @@ function componentRuns(recipe: RecipeDefinition): RecipeComponent[][] {
 
 // ===== 2: the chicken recipe exists, with the exact id the task asked to be looked up (not assumed) — "Chicken, the Full Kitchen". =====
 const chickenRecipe = CAMPAIGN_RECIPES.find((r) => r.id === CHICKEN_RECIPE_ID);
-assert(!!chickenRecipe && chickenRecipe.name === "Chicken, the Full Kitchen", `2: "${CHICKEN_RECIPE_ID}" resolves to "Chicken, the Full Kitchen"`);
+// RULE CHANGE (developer 2027-01-01, real dish names): it is the Grilled Chicken Feast now.
+assert(
+  !!chickenRecipe && chickenRecipe.name === "Grilled Chicken Feast",
+  `2: "${CHICKEN_RECIPE_ID}" resolves to "Grilled Chicken Feast"`,
+);
 
 // ===== 3: it declares exactly 3 chicken components (slice/julienne/dice), one per destination (plate/bowl/cup) — the recipe's own declared shape, verified rather than assumed. =====
 if (chickenRecipe) {

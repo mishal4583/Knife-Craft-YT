@@ -219,6 +219,13 @@
   flex: 0 0 22px;
   height: 11px;
 }
+/* (ten steps and more: the words keep their room) */
+@container (min-width: 1001px) {
+  .ck-wide .ck-dot:first-child:nth-last-child(n + 10),
+  .ck-wide .ck-dot:first-child:nth-last-child(n + 10) ~ .ck-dot {
+    flex-basis: 13px;
+  }
+}
 .ck-wide .ck-pill {
   padding: 5px 14px 6px;
   font-size: 15px;
@@ -590,6 +597,11 @@
   color: var(--toon-ink);
   position: relative;
   z-index: 1;
+}
+/* "Beaten eggs", "Coconut milk": a long name keeps inside its own tray's width */
+.ck-name-long {
+  font-size: clamp(9px, 2.55cqw, 13.5px);
+  padding-inline: 2px;
 }
 .ck-tray-empty .ck-basic {
   filter: grayscale(0.45) brightness(0.72) drop-shadow(0 4px 3px rgba(40, 18, 4, 0.45));
@@ -1033,6 +1045,10 @@ html.kc-reduced-motion .ck-root * {
 .ck-root[data-ready="0"] {
   opacity: 0;
 }
+/* the dish's name comes with the kitchen, never on the bare brown before it */
+.ck-screen:has(.ck-root[data-ready="0"]) .ck-title {
+  visibility: hidden;
+}
 
 /* the crew beside the player at the stove (developer 2026-12-31): faces, and for a moment what each one does */
 .ck-crew {
@@ -1080,4 +1096,38 @@ html.kc-reduced-motion .ck-root * {
 .ck-crew-says b {
   font-family: var(--font-display);
   font-weight: 400;
+}
+
+/* THE OTHER STATIONS (StationGame.tsx, 2027-01-01): the picture of the last station fades away over the next one; how far the stretching, pounding or blending is. */
+.st-ghost {
+  z-index: 3;
+  opacity: 0;
+}
+.st-away {
+  animation: st-away 0.36s ease-out both;
+}
+@keyframes st-away {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+.st-part {
+  position: absolute;
+  z-index: 5;
+  width: 150px;
+  height: 18px;
+  translate: -50% -50%;
+  overflow: hidden;
+  border-radius: 9px;
+  background: #fff3d6;
+  border: 3px solid var(--toon-outline);
+  pointer-events: none;
+}
+.st-part b {
+  display: block;
+  height: 100%;
+  background: linear-gradient(180deg, #8fdc55, #4fae35);
 }

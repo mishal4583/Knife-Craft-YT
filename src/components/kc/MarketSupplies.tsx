@@ -490,7 +490,7 @@ export function NeedNote({
       )}
       data-testid="need-note"
     >
-      <p className="font-display text-[13.5px] leading-tight text-caramel">
+      <p className="font-display text-[13.5px] leading-tight text-walnut">
         📌 {needLabel(need)} · buy {need.buy} {unit}
       </p>
       {/* Have / need at a glance; why it's needed on hover (developer 2026-10-23). */}

@@ -151,7 +151,8 @@ console.log("B. The dishes offered at L5–10");
   );
   const unbuyable: string[] = [];
   // RULE CHANGE (developer 2026-12-16): the guests come from L21, so the stock check runs over six levels with a guest (L23, 24, 29, 31, 32, 33; the batch levels have none).
-  for (const n of [23, 24, 29, 31, 32, 33]) {
+  // RULE CHANGE (developer 2027-01-01): Levels 22 and 24 are shared tables now (no guests), so Level 34 is read instead.
+  for (const n of [23, 29, 31, 32, 33, 34]) {
     let s = saveAt(n);
     const first = nextMenuGuest(s, lv(n));
     const plan = servicePlanFor(s, lv(n));
@@ -178,7 +179,7 @@ console.log("B. The dishes offered at L5–10");
   }
   assert(
     unbuyable.length === 0,
-    "B2: at each of six guest levels (L23, 24, 29, 31–33) the guest needs real stock, and the Market sells what the plan lists",
+    "B2: at each of six guest levels (L23, 29, 31–34) the guest needs real stock, and the Market sells what the plan lists",
     unbuyable,
   );
 }
@@ -243,12 +244,21 @@ console.log(`C. Nothing moves from Level 11 on (against ${BASE})`);
   const moved: number[] = [];
   for (let n = 11; n <= 150; n++)
     if (picks(menuDishIdsAt(n), n) !== picks(base.menuDishIdsAt(n), n)) moved.push(n);
+  // RULE CHANGE (developer 2027-01-01, "check for the repeated dishes from all the campaign levels and optional guests"): the guests no longer pick by weight and seed alone
+  // (the replica above is the old picker, kept for the count below): guestVariety.ts gives every dish its turn (dish-repeat-qa G). Here: L40's guests are as many as planned,
+  // all from L40's menu, none twice, and the same again the next time.
+  const g40 = menuGuestQueue(saveAt(40), lv(40)).map((r) => r.id);
+  const menu40 = menuDishIdsAt(40).map((id) => getBusinessDish(id)?.sourceRecipeId);
   assert(
-    picks(menuDishIdsAt(40), 40) ===
-      menuGuestQueue(saveAt(40), lv(40))
-        .map((r) => r.id)
-        .join(),
-    "C1b: the replica matches the game's guest queue (L40)",
+    g40.length === menuGuestsFor(saveAt(40), 40) &&
+      new Set(g40).size === g40.length &&
+      g40.every((id) => menu40.includes(id)) &&
+      g40.join() ===
+        menuGuestQueue(saveAt(40), lv(40))
+          .map((r) => r.id)
+          .join(),
+    "C1b: L40's guests order from its menu, none the same, and always the same guests",
+    g40,
   );
   console.log(
     `     info: levels 11–150 where a guest now orders a different dish (same count): ${moved.length} — ${moved.join(",")}`,
@@ -311,24 +321,25 @@ console.log("D. Old saves and players already past Level 5");
     ),
     "D2: the levels it already finished (L11, 13, 14) get no guests: nothing is offered or paid retroactively",
   );
-  const g = nextMenuGuest(saveAt(24), lv(24));
+  // RULE CHANGE (developer 2027-01-01): Level 24 is one shared table now and has no guests; Level 23 is the sample.
+  const g = nextMenuGuest(saveAt(23), lv(23));
   assert(
     !!g && g.number === 1 && g.total === 2,
-    "D3: a player at L24 has its first guest, numbered 1 of 2 (the guests start at L21, 2026-12-16)",
+    "D3: a player at L23 has its first guest, numbered 1 of 2 (the guests start at L21, 2026-12-16)",
     g && { number: g.number, total: g.total },
   );
   // RULE CHANGE (developer 2026-12-10 / 2026-12-16: the optional guests start at L21, and from L23 two guests are served): the starting kitchen's two seats are both taken by the two
   // menu guests, so no walk-in follows them here (the walk-in's own room rules are in walkin-qa). A served guest is never offered again.
-  const oneServed = saveAt(24, { "level-24": 1 });
-  const bothServed = saveAt(24, { "level-24": 2 });
-  const afterOne = nextMenuGuest(oneServed, lv(24));
+  const oneServed = saveAt(23, { "level-23": 1 });
+  const bothServed = saveAt(23, { "level-23": 2 });
+  const afterOne = nextMenuGuest(oneServed, lv(23));
   assert(
-    remainingMenuGuests(oneServed, lv(24)).length === 1 &&
+    remainingMenuGuests(oneServed, lv(23)).length === 1 &&
       afterOne?.kind === "guest" &&
       afterOne.number === 2 &&
-      remainingMenuGuests(bothServed, lv(24)).length === 0 &&
-      nextMenuGuest(bothServed, lv(24)) === null,
-    "D4: a guest already served at L24 is never offered again (no duplicate guest or payment); the second follows, then nothing",
+      remainingMenuGuests(bothServed, lv(23)).length === 0 &&
+      nextMenuGuest(bothServed, lv(23)) === null,
+    "D4: a guest already served at L23 is never offered again (no duplicate guest or payment); the second follows, then nothing",
     afterOne && { kind: afterOne.kind, number: afterOne.number },
   );
   const later = saveAt(41, { "level-41": 1 });

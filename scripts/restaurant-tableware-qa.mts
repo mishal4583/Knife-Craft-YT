@@ -102,17 +102,18 @@ console.log("U. Every front-of-house item has a use");
 
 const R = SERVICE_SUPPLY_RULES;
 console.log("P. Pieces by dish");
+// (real dish names since 2027-01-01; the plain full-setting dish is the buttered potatoes now)
 {
-  const soup = recipe(/Minestrone/);
-  const fruitPlate = recipe(/Kiwi & Watermelon/);
-  const fruitCup = recipe(/Grapes & Strawberry Cup/);
+  const soup = recipe(/^Minestrone$/);
+  const fruitPlate = getCampaignRecipe("camp-med-kiwi-watermelon")!;
+  const fruitCup = getCampaignRecipe("camp-latin-grapes-strawberry")!;
   const bread = recipe(/^Garlic Bread$/);
-  const salad = recipe(/^Simple Garden Salad$/);
-  const steak = recipe(/Sliced Ribeye Plate/);
+  const salad = getCampaignRecipe("camp-simple-garden-salad")!;
+  const steak = recipe(/^Wafu Steak$/);
   // Level 9 no longer serves the Family Antipasto for Two (developer 2026-11-08): the recipe is read by id.
   const shared = getCampaignRecipe("camp-family-antipasto-for-two")!;
   // The old "Sliced Tomato Plate" (a removed level's recipe) is gone; the new first dish is a plain full-setting dish.
-  const plain = recipe(/^Garden Tomato \& Cucumber Plate$/);
+  const plain = recipe(/^Buttered Potatoes & Carrots$/);
   assert(
     pieces(soup, 40) === "soup-bowls,soup-spoons,water-glasses" &&
       pieces(fruitPlate, 40) === "dessert-plates,dessert-forks,water-glasses" &&
@@ -154,7 +155,7 @@ console.log("P. Pieces by dish");
     `P3: drinks at the bar from L${R.barFromLevel} (${((bar / N) * 100).toFixed(0)} %), coffee/tea from L${R.coffeeFromLevel} (${((coffee / N) * 100).toFixed(0)} %; every dessert) — seeded, the same every try`,
   );
   assert(
-    napkinsFor(recipe(/Onion Rings Basket/)) === 2 &&
+    napkinsFor(recipe(/^Onion Rings$/)) === 2 &&
       napkinsFor(soup) === 2 &&
       napkinsFor(plain) === 1 &&
       napkinsFor(null) === 1,
@@ -251,7 +252,7 @@ console.log("T. Tables");
 console.log("G. Menu guests' tableware");
 {
   const r = levelRecipesAt(60)[0]!;
-  const soup = recipe(/Minestrone/);
+  const soup = recipe(/^Minestrone$/);
   const opts = { recipes: [r], guests: 2, guestRecipes: [soup, soup] };
   // Stock exactly what the order and its tables need (and the bottles, napkins): only the guests are short.
   const needs = serviceSuppliesCheck(saveAt(60), 60, ["dine-in"], { recipes: [r], guests: 2 });

@@ -334,8 +334,9 @@ function fakeRecipe(components: Partial<RecipeComponent>[]): RecipeDefinition {
   // RULE CHANGE (developer 2026-11-25, the coconut and mango audit: three coconut dishes and three mango dishes now PEEL first): recipe revenue $51,345.00 -> $51,740.00, quality bonuses $1,040.00 -> $1,048.00, net $284,965.00 -> $285,368.00; COGS ($11,373.00) and completion pay ($243,953.00) are unchanged (a Peel step is paid, it adds no ingredient).
   // RULE CHANGE (developer 2026-12-10: one own plate at Levels 4-10, and the optional guests from Level 11): revenue 51,740 -> 50,625, COGS 11,373 -> 11,223, quality bonus 1,048 -> 1,027, net 285,368 -> 284,382; the level completion pay 243,953 is unchanged.
   assert(
-    totals.grossRecipeRevenue === dollars(50625),
-    `G: recipe revenue unchanged at $50,625.00 (got ${totals.grossRecipeRevenue})`,
+    // RULE CHANGE (developer 2027-01-01, ninety-three real dishes in place of the weak no-cook ones, no dish twice): revenue 50,625 -> 55,670, COGS 11,223 -> 12,288, quality bonus 1,027 -> 1,123, net 284,382 -> 288,458; the level completion pay is unchanged.
+    totals.grossRecipeRevenue === dollars(55670),
+    `G: recipe revenue unchanged at $55,670.00 (got ${totals.grossRecipeRevenue})`,
   );
   assert(
     totals.completionRewards === dollars(243953),
@@ -343,12 +344,12 @@ function fakeRecipe(components: Partial<RecipeComponent>[]): RecipeDefinition {
   );
   // RULE CHANGE (developer 2026-11-25, technique-realism audit: Sliced & Diced Steak, Onion Two Ways, Potato Two Ways and Bruschetta Trio now cut a FRESH second piece): the baseline revenue is $51,345.00 (was $51,275.00) and the net $284,965.00 (was $284,951.00 before this audit): the fresh onion of Onion Two Ways has its own Peel step, one more step, one more step's pay; COGS $11,373.00 (was $11,317.00); completion pay and quality bonuses are unchanged.
   assert(
-    totals.cogs === dollars(11223),
-    `G: baseline COGS unchanged at $11,223.00 (got ${totals.cogs})`,
+    totals.cogs === dollars(12288),
+    `G: baseline COGS unchanged at $12,288.00 (got ${totals.cogs})`,
   );
   assert(
-    totals.qualityBonus === dollars(1027),
-    `G: quality bonus unchanged at $1,027.00 (got ${totals.qualityBonus})`,
+    totals.qualityBonus === dollars(1123),
+    `G: quality bonus unchanged at $1,123.00 (got ${totals.qualityBonus})`,
   );
 }
 
@@ -379,8 +380,8 @@ console.log("\n--- H: Equipment sensitivity (250-level campaign, Honest quality)
     { cogs: 0, qb: 0, net: 0 },
   );
   assert(
-    neutralTotals.cogs === dollars(11223),
-    "H: chef+walnut (explicit) reproduces the exact locked $11,223.00 COGS baseline — zero drift from neutral equipment",
+    neutralTotals.cogs === dollars(12288),
+    "H: chef+walnut (explicit) reproduces the exact locked $12,288.00 COGS baseline — zero drift from neutral equipment",
   );
 
   for (const l of loadouts) {

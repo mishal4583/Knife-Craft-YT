@@ -1,14 +1,16 @@
 import { useMemo } from "react";
 import type { CookRecipe, CookResult } from "@/game/cooking/cookLine";
 import type { CrewMember } from "@/game/cooking/crew";
+import type { StationDish } from "@/game/cooking/stationLine";
 import { CookGame } from "./CookGame";
+import { StationGame } from "./StationGame";
 
 /**
  * THE STOVE IN THE LEVELS (developer 2026-12-24: "start building for all the levels"): after the last cut the player cooks the dish themselves (it took the place
  * of the six cooking films). Nothing here changes the knife grade, the pay or the stock: a dish is always finished, and its cooking stars are shown beside the grade.
  */
 export function CookStep({
-  recipe,
+  plan,
   name,
   kitchen,
   toast,
@@ -19,7 +21,8 @@ export function CookStep({
   onLetCook,
   onDone,
 }: {
-  recipe: CookRecipe;
+  /** How it is made: at the stove, or at another station (the pizza oven, the coals, the mortar ...). */
+  plan: CookRecipe | StationDish;
   name: string;
   /** The restaurant's kitchen, 1-6. */
   kitchen: number;
@@ -35,26 +38,37 @@ export function CookStep({
   onDone: (result: CookResult) => void;
 }) {
   const game = useMemo(
-    () => (
-      <CookGame
-        recipe={recipe}
-        name={name}
-        kitchen={kitchen}
-        {...(toast === undefined ? {} : { toast })}
-        reducedMotion={reducedMotion}
-        showHand={showHand}
-        crew={crew}
-        onDone={onDone}
-      />
-    ),
+    () =>
+      "moves" in plan ? (
+        <StationGame
+          dish={plan}
+          name={name}
+          kitchen={kitchen}
+          reducedMotion={reducedMotion}
+          showHand={showHand}
+          crew={crew}
+          onDone={onDone}
+        />
+      ) : (
+        <CookGame
+          recipe={plan}
+          name={name}
+          kitchen={kitchen}
+          {...(toast === undefined ? {} : { toast })}
+          reducedMotion={reducedMotion}
+          showHand={showHand}
+          crew={crew}
+          onDone={onDone}
+        />
+      ),
     // eslint-disable-next-line react-hooks/exhaustive-deps -- one dish, one stove: a new callback must not touch what is on the heat
-    [recipe, name, kitchen, toast, reducedMotion, showHand, crew],
+    [plan, name, kitchen, toast, reducedMotion, showHand, crew],
   );
   return (
     <div
       className="ck-screen absolute inset-0 z-[35]"
       data-testid="cook-step"
-      data-wares={recipe.wares.join(" ")}
+      data-wares={"moves" in plan ? "station" : plan.wares.join(" ")}
     >
       {game}
       <button

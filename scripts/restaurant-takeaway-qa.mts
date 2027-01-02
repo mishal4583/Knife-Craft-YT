@@ -69,11 +69,13 @@ const root = path.resolve(import.meta.dirname, "..");
 const read = (p: string) => fs.readFileSync(path.join(root, p), "utf8");
 // Some sample dishes left the 150-level campaign's levels (2026-10-15) but are still real
 // catalog recipes: look there when no level cooks them.
+/** By the name the kitchen knows it by (the menu names are the real ones since 2027-01-01, dishNames.ts). */
 const recipe = (name: RegExp) =>
   getLevels()
     .flatMap((l) => [...(l.recipePoolIds ?? []), ...(l.batchGroupRecipeIds ?? [])])
     .map((id) => getCampaignRecipe(id)!)
-    .find((r) => name.test(r.name)) ?? CAMPAIGN_RECIPES.find((r) => name.test(r.name))!;
+    .find((r) => name.test(r.kitchenName ?? r.name)) ??
+  CAMPAIGN_RECIPES.find((r) => name.test(r.kitchenName ?? r.name))!;
 const saveAt = (
   n: number,
   stock: Partial<Record<SupplyId, number>> = {},

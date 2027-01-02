@@ -35,6 +35,7 @@ const cookText = (recipe: CookRecipe, ware: WareId): string => {
         ? "Fry until golden, then tip out"
         : "Let it simmer, then pour it out";
   if (ware === "oven") return "Bake until golden, then tip out";
+  if (ware === "fryer") return "Fry until golden, lift the basket";
   return `${ware === "wok" ? "Toss" : "Shake"} until golden, then tip out`;
 };
 

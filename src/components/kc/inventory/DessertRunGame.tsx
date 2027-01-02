@@ -27,8 +27,6 @@ import {
 } from "@/game/business/dessertRun";
 import { GameAdButton } from "@/components/kc/ads/GameAdButton";
 import { ResultCard } from "@/components/kc/common/ResultCard";
-import { fitCard } from "@/components/kc/common/useFitScale";
-import { ToonDlgButton, ToonPause } from "@/components/kc/toon/ToonDialog";
 import { NO_GAME_ADS, PASS_AFTER_TRIES, keepGoingDue, type GameAdsApi } from "@/game/ads/gameAds";
 import { drawRun, laneAt, type DrawView } from "./dessertRunDraw";
 import { coachLine, type CoachLine } from "@/game/business/dessertCoach";
@@ -42,6 +40,7 @@ import { guideDue } from "@/game/howto/gameGuides";
 import { GameGuide } from "../howto/GameGuide";
 import { HelpDisc } from "../howto/HelpDisc";
 import { RunRules } from "../howto/guideScenes";
+import { PauseButton, PauseCard, PauseRow } from "@/components/kc/toon/PauseCard";
 
 /** A round button or the header pill painted by the night cafe's pictures. */
 const skin = (name: string) => ({
@@ -651,36 +650,29 @@ export function DessertRunGame({
             <CookHelp {...cookJob} testId="dr-cook" />
           </HelperReadyCard>
         ) : null}
-        {paused && phase === "play" ? (
-          <div
-            className="absolute inset-0 z-20 grid place-items-center bg-[#321d13]/60 p-5"
-            data-testid="dr-overlay"
-            data-phase="paused"
-          >
-            <ToonPause fitRef={fitCard}>
-              <ToonDlgButton look="green" onClick={() => setPaused(false)} testId="dr-resume">
-                Resume
-              </ToonDlgButton>
-              <ToonDlgButton
-                look="cream"
-                onClick={() => setAttempt((a) => a + 1)}
-                testId="dr-restart"
-              >
-                Restart
-              </ToonDlgButton>
-              <CookHelp off={required} {...cookJob} testId="dr-cook" />
-              <div className="grid grid-cols-2 gap-2">
-                <ToonDlgButton look="cream" onClick={() => setPicking(true)} testId="dr-levels">
-                  All desserts
-                </ToonDlgButton>
-                <ToonDlgButton look="cream" onClick={onExit} testId="dr-leave">
-                  Leave
-                </ToonDlgButton>
-              </div>
-            </ToonPause>
-          </div>
-        ) : null}
       </div>
+      <PauseCard
+        many
+        open={paused && !picking && phase === "play"}
+        testId="dr-overlay"
+        line="the guests will wait"
+      >
+        <PauseButton icon="resume" testId="dr-resume" onClick={() => setPaused(false)}>
+          Resume
+        </PauseButton>
+        <PauseButton icon="restart" testId="dr-restart" onClick={() => setAttempt((a) => a + 1)}>
+          Restart
+        </PauseButton>
+        <CookHelp off={required} {...cookJob} testId="dr-cook" className="w-full" />
+        <PauseRow>
+          <PauseButton icon="levels" testId="dr-levels" onClick={() => setPicking(true)}>
+            All desserts
+          </PauseButton>
+          <PauseButton icon="home" testId="dr-leave" onClick={onExit}>
+            Leave
+          </PauseButton>
+        </PauseRow>
+      </PauseCard>
       {picking ? (
         <LevelPicker
           testId="dr-picker"

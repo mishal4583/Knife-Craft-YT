@@ -154,6 +154,12 @@ function check(id: string, ok: unknown) {
       landscapeOk.every((f) => !/<PortraitOnly\b/.test(read(f))) &&
       !fs.existsSync(path.join(ROOT, "src/components/kc/game/FloorSides.tsx")),
   );
+  check(
+    "F5b a window turned wide in the middle of a round lets the 9:16 stage go (the frame would keep itself: the shell says portrait, so the game asks for the frame)",
+    /const portraitOnly = framed && \(wideOnly \|\| box\.width \/ box\.height < LAND_ASPECT\);/.test(
+      read("src/components/kc/game/GameShell.tsx"),
+    ),
+  );
 }
 {
   // RULE CHANGE 2026-11-19 (developer: "every page feels so wide and not optimized"): in landscape the list screens are ONE centred reading column (--kc-col), the

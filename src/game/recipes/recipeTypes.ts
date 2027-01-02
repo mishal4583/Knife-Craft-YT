@@ -67,6 +67,8 @@ export type RecipeDestination = {
 export type RecipeDefinition = {
   id: string;
   name: string;
+  /** What the kitchen called a renamed dish (dishNames.ts): the words in it say how it is cooked, served and packed, so a new name on the menu changes none of that. */
+  kitchenName?: string | undefined;
   /** Small glyph for order-board/HUD display — mirrors LevelDefinition.emoji. */
   emoji: string;
   /** null only for Chapter 1's pre-cuisine fundamentals (§3 of Chapter 1) and for recipes derived from pre-restaurant-service campaign levels that haven't yet been re-authored into a cuisine arc (see recipeDefinitions.ts's deriveRecipeFromLevel). */

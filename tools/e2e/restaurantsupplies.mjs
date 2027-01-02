@@ -2,7 +2,7 @@
 // test build (the default build — the restaurant is on unless VITE_RESTAURANT_MODE=0).
 //   1. Level 22 (the 150-level campaign: dine-in starts at 21; was Level 31's Baguette Rounds),
 //      nothing bought: the Pre-Service Check lists Supplies by the dish (supplies plan B,
-//      2026-10-10): Potato Veloute Base is a soup, so a soup bowl, a soup spoon and a water
+//      2026-10-10): Potage Parmentier is a soup, so a soup bowl, a soup spoon and a water
 //      glass, plus the table's menu stand, salt & pepper and napkin holder, block (START
 //      disabled); napkins and the menu guests' tableware only warn; the dish-soap and
 //      cleaning-liquid bottles show "Empty".
@@ -189,7 +189,7 @@ async function restockSupplies() {
 
 // ---------- 1. Level 22, nothing bought ----------
 await boot(page, saveAt(22, 50_000)); // $50,000 (version-1 test saves are in dollars)
-await prepare("Potato Veloute Base");
+await prepare("Potage Parmentier");
 const s1 = await sheet();
 await shot(page, "restaurant-supplies-check");
 const own = (s) => s?.supplies.filter((r) => !r.guest) ?? [];
@@ -407,7 +407,7 @@ check(
 // soup's ingredients cost under $1, so with $1 they'd be bought, not lent).
 // The mock platform shows no rewarded ads, so the check offers supplier credit.
 await boot(page, saveAt(22, 0));
-await prepare("Potato Veloute Base");
+await prepare("Potage Parmentier");
 const poor = await sheet();
 const b0 = await readSave(page);
 const creditButtons = await page.evaluate(

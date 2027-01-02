@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
-import { LayoutContext, fitLayout } from "./layoutMode";
+import { LAND_ASPECT, LayoutContext, fitLayout } from "./layoutMode";
 import { usePortraitOnly } from "./portraitOnlyStore";
 
 // The logical design canvas every screen/Phaser scene in this project is
@@ -21,9 +21,12 @@ const LOGICAL_H = 960;
  * zero-viewport WebView case. `useLayoutEffect` (not `useEffect`) so the very first real measurement happens before paint, avoiding a one-frame flash at the
  * wrong size.
  */
-function useFillFit(logicalW: number, logicalH: number, portraitOnly: boolean, wideOnly: boolean) {
+function useFillFit(logicalW: number, logicalH: number, framed: boolean, wideOnly: boolean) {
   const ref = useRef<HTMLDivElement>(null);
   const [box, setBox] = useState({ width: logicalW, height: logicalH });
+  // The 9:16 stage is for an upright window only: both games that ask for it have a landscape board (developer 2026-11-20). Kept in a wide window it would lock itself: a tablet
+  // turned on its side in the middle of a round stayed a narrow column, because the framed shell says "portrait" and so the game goes on asking for the frame (found 2027-01-01).
+  const portraitOnly = framed && (wideOnly || box.width / box.height < LAND_ASPECT);
   const fit = fitLayout(box.width, box.height, portraitOnly, wideOnly);
   const landscape = fit.landscape;
 

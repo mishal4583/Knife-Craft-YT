@@ -52,11 +52,11 @@ import { useLandscape } from "@/components/kc/game/layoutMode";
 import { usePaused } from "@/components/kc/story/usePausableTimeout";
 import { landscapeGameArt } from "@/game/landscapeArt";
 import { GameGuide } from "../howto/GameGuide";
-import { fitCard } from "../common/useFitScale";
 import { ResultCard } from "../common/ResultCard";
 import { resultHero } from "../common/resultHeroes";
 import { toonArt } from "@/components/kc/toon/Toon";
-import { ToonDialog, ToonDlgButton, ToonPause, ToonPill } from "@/components/kc/toon/ToonDialog";
+import { ToonDialog, ToonDlgButton, ToonPill } from "@/components/kc/toon/ToonDialog";
+import { PauseButton, PauseCard } from "@/components/kc/toon/PauseCard";
 
 /**
  * DELIVERY INSPECTION — the screen (rules: business/deliveryInspection.ts, plan: docs/planning/DELIVERY-INSPECTION-MINIGAME-PLAN-2026-11-08.md).
@@ -920,31 +920,24 @@ function Round({
       ) : null}
 
       {/* pause */}
-      {phase === "paused" ? (
-        <div
-          className="absolute inset-0 z-40 flex items-center justify-center overflow-hidden bg-black/70 p-6"
-          data-testid="insp-paused"
+      <PauseCard open={phase === "paused"} testId="insp-paused" line="the delivery will wait">
+        <PauseButton icon="resume" testId="insp-resume" onClick={resume}>
+          Resume
+        </PauseButton>
+        <PauseButton icon="restart" testId="insp-restart" onClick={onRestart}>
+          Restart
+        </PauseButton>
+        <PauseButton
+          icon="home"
+          testId="insp-skip"
+          onClick={() => {
+            onAction({ kind: "skip" });
+            onExit();
+          }}
         >
-          <ToonPause fitRef={fitCard}>
-            <ToonDlgButton look="green" onClick={resume} testId="insp-resume">
-              Resume
-            </ToonDlgButton>
-            <ToonDlgButton look="cream" testId="insp-restart" onClick={onRestart}>
-              ↻ Restart
-            </ToonDlgButton>
-            <ToonDlgButton
-              look="cream"
-              testId="insp-skip"
-              onClick={() => {
-                onAction({ kind: "skip" });
-                onExit();
-              }}
-            >
-              Leave the inspection
-            </ToonDlgButton>
-          </ToonPause>
-        </div>
-      ) : null}
+          Leave the inspection
+        </PauseButton>
+      </PauseCard>
 
       {/* the result */}
       {phase === "timeup" ? (

@@ -115,8 +115,12 @@ export function measure() {
     const half = (() => {
       for (let p = el.parentElement; p && p !== document.body; p = p.parentElement) {
         const b = p.getBoundingClientRect();
-        if (/(auto|scroll)/.test(getComputedStyle(p).overflowY))
-          return r.top < b.top + 1 || r.bottom > b.bottom - 1;
+        // (any list around them: the fridge's shelves scroll inside the page, which scrolls too, 2027-01-02)
+        if (
+          /(auto|scroll)/.test(getComputedStyle(p).overflowY) &&
+          (r.top < b.top + 1 || r.bottom > b.bottom - 1)
+        )
+          return true;
       }
       return false;
     })();

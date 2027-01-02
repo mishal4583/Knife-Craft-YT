@@ -74,7 +74,7 @@ const FOCUS_MENU = [
   "biz-kachumber-salad",
   "biz-chicken-broccoli",
   "biz-garlic-chicken",
-  "biz-greek-lemon-chicken",
+  "biz-chicken-souvlaki", // RULE CHANGE (developer 2027-01-01, better real dishes): it took the place of the Greek lemon chicken
 ];
 type Wear = "current" | "perUnit" | "perServe";
 type P = {

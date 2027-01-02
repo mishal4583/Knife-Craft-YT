@@ -51,6 +51,8 @@ function shadowRecipeFor(dish: BusinessDish): RecipeDefinition {
   return {
     ...source,
     name: dish.name,
+    // (a dish of the menu is read by its own menu name)
+    kitchenName: undefined,
     chefInstruction: dish.description,
   };
 }

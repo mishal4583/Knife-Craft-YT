@@ -62,7 +62,15 @@ export const CUSTOMERS: CustomerDefinition[] = [
   { id: "noah", name: "Noah", avatarEmoji: "👦", greeting: "Can I get my favourite again?" },
 ];
 
-export function randomCustomer(rand: () => number = Math.random): CustomerDefinition {
-  return CUSTOMERS[Math.floor(rand() * CUSTOMERS.length)] ?? CUSTOMERS[0]!;
+/** `taken`: who is in the restaurant already. Two guests of one service never share a name (2027-01-02: "also serves Noah and Noah's orders"); the roll's own place in the list, or the next free one. */
+export function randomCustomer(
+  rand: () => number = Math.random,
+  taken: readonly string[] = [],
+): CustomerDefinition {
+  const at = Math.floor(rand() * CUSTOMERS.length);
+  for (let k = 0; k < CUSTOMERS.length; k++) {
+    const c = CUSTOMERS[(at + k) % CUSTOMERS.length]!;
+    if (!taken.includes(c.id)) return c;
+  }
+  return CUSTOMERS[at] ?? CUSTOMERS[0]!;
 }
-

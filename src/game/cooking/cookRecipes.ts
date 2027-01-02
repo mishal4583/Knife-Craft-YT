@@ -15,9 +15,11 @@ import {
   type Liquid,
   type WareId,
 } from "./cookLine";
-import { pantryOf } from "./dishPantry";
+import { PANTRY_IDS, pantryOf } from "./dishPantry";
 import { bakedOn, ovenBreadOf } from "./ovenStep";
 import { finishMoves } from "./finishing";
+import { bakedWhole, isStationDish } from "./stationDishes";
+import { NEW_DISH_IDS } from "@/game/recipes/newDishes";
 
 export type CookMethod =
   "grill" | "pan" | "wok" | "pot" | "boil" | "fry" | "oven" | "toast" | "cold";
@@ -57,8 +59,14 @@ const METHODS: Record<Exclude<CookMethod, "cold">, readonly string[]> = {
     "latin-chicken-branch",
     "fusion2-steak-branch",
     "finale-chicken-branch-grand",
+    // the real dishes of 2027-01-01 (those that are not here are in stationDishes.ts)
+    "steak-frites",
+    "carne-asada-tacos",
+    "chicken-tacos",
+    "chicken-burrito-bowl",
   ],
   pan: [
+    "salmon-florentine",
     "asparagus-carrot-precision-plate",
     "french-salmon-asparagus",
     "salmon-carrot-plate",
@@ -155,6 +163,12 @@ const METHODS: Record<Exclude<CookMethod, "cold">, readonly string[]> = {
     "mango-garlic-chutney",
     "indian-steak-curry",
     "indian-chicken-rings",
+    "pot-au-feu",
+    "chili-con-carne",
+    "tom-kha-gai",
+    "massaman",
+    "thai-green-curry",
+    "japanese-beef-curry",
   ],
   boil: [
     "halved-potato-bowl",
@@ -172,7 +186,20 @@ const METHODS: Record<Exclude<CookMethod, "cold">, readonly string[]> = {
     "beetroot-pomegranate-plate",
     "spinach-peapod-bowl",
   ],
-  fry: ["finale-onion-rings-smash", "onion-rings-basket", "indian-onion-rings-plate"],
+  // in the deep fryer (RULE CHANGE, developer 2027-01-01, "add any new kind of equipment": the onion rings were fried in a pot of oil)
+  fry: [
+    "finale-onion-rings-smash",
+    "onion-rings-basket",
+    "indian-onion-rings-plate",
+    "fried-zucchini-sticks",
+    "salmon-fish-chips",
+    "onion-bhaji",
+    "zucchini-tzatziki",
+    "churros",
+    "sweet-potato-fries",
+    "apple-bunuelos",
+    "vegetable-tempura",
+  ],
   oven: ["potato-onion-gratin-prep"],
   toast: [
     "garlic-bread",
@@ -211,6 +238,19 @@ const ON_THE_GRILL: ReadonlySet<string> = new Set([
   ...["mushroom", "eggplant", "corn", "asparagus", "artichoke", "onion", "pepper"],
 ]);
 
+/** Made by the kitchen, never bought and never cut: they cook with the dish. */
+export const FREE_FOOD: Readonly<Record<string, readonly CookFoodId[]>> = {
+  "camp-carne-asada-tacos": ["tortilla"],
+  "camp-chicken-tacos": ["tortilla"],
+  "camp-churros": ["churro"],
+};
+/** Onion, tomato, garlic and the like that stay raw: a taco's salsa, a tzatziki. */
+const SALSA: ReadonlySet<string> = new Set([
+  "camp-carne-asada-tacos",
+  "camp-chicken-tacos",
+  "camp-zucchini-tzatziki",
+]);
+
 const isFood = (id: string): id is CookFoodId => id in COOK_FOODS;
 
 /**
@@ -229,6 +269,9 @@ const PIECES_IN_THE_PAN: ReadonlySet<string> = new Set([
 ]);
 /** The meats of a dish that are cooked whole and cut afterwards. */
 export function carvedMeats(recipeId: string): readonly string[] {
+  // (a Wellington, a salmon in pastry: baked whole at the oven station, then sliced; stationDishes.ts)
+  const pastry = bakedWhole(recipeId);
+  if (pastry) return [pastry.meat];
   const method = cookMethodOf(recipeId);
   const whole = method === "grill" || (method === "pan" && !PIECES_IN_THE_PAN.has(recipeId));
   if (!whole) return [];
@@ -330,7 +373,7 @@ const warmFirst = (s: CookStep): number => (s.kind === "fresh" && s.warm ? 0 : 1
  * cuts of the food, without the peeling and halving that came before them; "slice+dice" is one food cut two ways. Looks only: names, times and rules stay the food's.
  */
 export const CUT_LOOKS: Readonly<Record<string, Readonly<Record<string, string>>>> = {
-  apple: { julienne: "apple-sticks", radial: "apple" },
+  apple: { julienne: "apple-sticks", radial: "apple", slice: "apple-slice" },
   artichoke: { slice: "artichoke" },
   asparagus: { chop: "asparagus", slice: "asparagus" },
   avocado: { halve: "avocado-half", slice: "avocado" },
@@ -381,13 +424,20 @@ export const CUT_LOOKS: Readonly<Record<string, Readonly<Record<string, string>>
   pepper: { julienne: "pepper", dice: "pepper-diced", "julienne+dice": "pepper-two" },
   pineapple: { dice: "pineapple" },
   pomegranate: { halve: "pomegranate" },
-  potato: { peel: "potato-peeled", halve: "potato-half", dice: "potato", "dice+chop": "potato" },
+  potato: {
+    peel: "potato-peeled",
+    halve: "potato-half",
+    dice: "potato",
+    chop: "potato",
+    "dice+chop": "potato",
+    julienne: "potato-sticks",
+  },
   pumpkin: { dice: "pumpkin" },
   radish: { slice: "radish", julienne: "radish-sticks" },
   spinach: { chop: "spinach", chiffonade: "spinach-ribbons" },
   springonion: { slice: "springonion" },
   strawberry: { slice: "strawberry" },
-  sweetpotato: { dice: "sweetpotato" },
+  sweetpotato: { dice: "sweetpotato", julienne: "sweetpotato-sticks", slice: "sweetpotato-slice" },
   tofu: { dice: "tofu" },
   tomato: { slice: "tomato", dice: "tomato-diced", "dice+slice": "tomato-two" },
   turnip: { dice: "turnip", halve: "turnip-half" },
@@ -407,11 +457,19 @@ export function lastCuts(recipeId: string, food: string): string {
   const last = cut.filter((c) => c !== "halve");
   return (last.length ? last : cut.length ? cut : all).join("+");
 }
+/** What goes into the batter before it is fried (public/cook/<look>-battered.webp). */
+const BATTERED: ReadonlySet<string> = new Set([
+  ...["onion", "onion-sliced", "zucchini", "zucchini-sticks", "salmon-strip", "apple-slice"],
+  ...["sweetpotato-slice", "broccoli", "carrot-sticks"],
+]);
 function asCut(recipeId: string, step: CookStep): CookStep {
   if (step.kind === "basic" || (step.kind === "fresh" && step.base)) return step;
-  if (step.food === "onion" && pantryOf(recipeId).on.pot?.[0]?.includes("batter"))
-    return { ...step, look: "onion-battered" };
   let look = CUT_LOOKS[step.food]?.[lastCuts(recipeId, step.food)];
+  if (step.kind === "food" && step.on === "fryer") {
+    const plain = look ?? step.food;
+    if (BATTERED.has(plain) && pantryOf(recipeId).on.fryer?.[0].includes("batter"))
+      look = `${plain}-battered`;
+  }
   // (rings in lemon or a masala dressing: red onion, as their paintings show)
   if (look === "onion" && RED_ONION.has(recipeId)) look = "onion-pink";
   // (leaves that never see the heat stay crisp)
@@ -448,7 +506,11 @@ function build(id: string, name: string, cut: readonly string[]): CookRecipe {
   // (the garlic of garlic bread is in its butter, the cheddar of the crostini has melted on them: both were baked with the bread, ovenStep.ts)
   const food = cut.filter((i) => !BREADS.has(i) && !(baked && bakedOn(id).includes(i)));
   // (a mango beside a pan-fried fillet is a salsa, not a stew)
-  const isCool = (i: string) => FRESH.has(i) || (method === "pan" && i === "mango");
+  const raw = (i: string) => SALSA.has(id) && ["onion", "tomato", "garlic", "chilli"].includes(i);
+  const isCool = (i: string) =>
+    (FRESH.has(i) && !(method === "fry" && i === "apple")) ||
+    raw(i) ||
+    (method === "pan" && i === "mango");
   const cool = food.filter(isCool);
   const hot = food.filter((i) => !isCool(i));
   const made = (
@@ -480,22 +542,28 @@ function build(id: string, name: string, cut: readonly string[]): CookRecipe {
       const others = hot.filter((i) => !meat.includes(i) && !beside.includes(i));
       // grilled vegetables alone need no second pan for a little garlic: it goes on raw, as in an antipasto
       const pan = meat.length ? others : [];
-      const raw = meat.length ? [] : others;
+      const uncooked = meat.length ? [] : others;
+      // (steak frites: the chips go into the fryer, the steak on the grill)
+      const second: WareId = pantry.on.fryer ? "fryer" : "pan";
       const pieces = (i: string) =>
-        meat.length > 1
-          ? 1
-          : i === "steak" && !pan.length && beside.length < 2 && beside.length + 3 <= 4
-            ? 3
-            : 2;
-      return made(pan.length ? ["grill", "pan"] : ["grill"], [
-        ...(pan.length ? first("pan") : []),
-        ...meat.map((i) => put(look(i), "grill", pieces(i))),
+        meat.includes("tortilla")
+          ? 2
+          : meat.length > 1
+            ? 1
+            : i === "steak" && !pan.length && beside.length < 2 && beside.length + 3 <= 4
+              ? 3
+              : 2;
+      return made(pan.length ? ["grill", second] : ["grill"], [
+        ...(pan.length ? first(second) : []),
+        ...meat.filter((i) => i !== "tortilla").map((i) => put(look(i), "grill", pieces(i))),
         ...(meat.length ? season("grill") : []),
+        // (the tortillas warm beside it once the meat is seasoned)
+        ...meat.filter((i) => i === "tortilla").map((i) => put(look(i), "grill", pieces(i))),
         ...beside.map((i) => put(look(i), "grill", meat.length ? 1 : 2)),
         ...(meat.length ? [] : season("grill")),
-        ...inOrder(pan, "pan", look, pan.length > 1 ? GARLIC_LATE : AROMATICS),
-        ...(pan.length ? [...season("pan"), ...last("pan")] : []),
-        ...freshSteps([...cool, ...raw], look),
+        ...inOrder(pan, second, look, pan.length > 1 ? GARLIC_LATE : AROMATICS),
+        ...(pan.length ? [...season(second), ...last(second)] : []),
+        ...freshSteps([...cool, ...uncooked], look),
       ]);
     }
     case "pan":
@@ -530,7 +598,8 @@ function build(id: string, name: string, cut: readonly string[]): CookRecipe {
       const early = [...AROMATICS, "celery"];
       const foods = inOrder(hot, "pot", look, early);
       const bases = hot.filter((i) => early.includes(i)).length || 1;
-      const spiced = pantry.on.pot?.[1].includes("spice");
+      const spiced =
+        pantry.on.pot?.[1].includes("spice") || pantry.on.pot?.[2].includes("curryblock");
       return made(
         ["pot"],
         [
@@ -544,11 +613,13 @@ function build(id: string, name: string, cut: readonly string[]): CookRecipe {
         {
           liquid: hot.includes("tomato")
             ? "tomato"
-            : spiced
-              ? "curry"
-              : pantry.on.pot?.[2].includes("cream")
-                ? "cream"
-                : "broth",
+            : pantry.on.pot?.[1].includes("greencurry")
+              ? "green"
+              : spiced
+                ? "curry"
+                : pantry.on.pot?.[2].includes("cream")
+                  ? "cream"
+                  : "broth",
           bowl: true,
         },
       );
@@ -566,12 +637,26 @@ function build(id: string, name: string, cut: readonly string[]): CookRecipe {
       );
     case "fry": {
       const fried = hot.filter((i) => i !== "tomato");
+      // what takes longest goes in first, and the rest when it has had its head start: the chips before the fish
+      const time = (i: string) => COOK_FOODS[look(i)].cookMs;
+      const basket = [...fried].sort((a, b) => time(b) - time(a));
       return made(
-        ["pot"],
+        ["fryer"],
         [
-          ...first("pot"),
-          ...inOrder(fried, "pot", look, []),
-          ...season("pot"),
+          ...first("fryer"),
+          ...basket.map((i, n): CookStep => {
+            const before = basket[n - 1];
+            return before
+              ? {
+                  ...put(look(i), "fryer"),
+                  after: {
+                    food: look(before),
+                    ms: Math.max(900, Math.round((time(before) - time(i)) * 0.8)),
+                  },
+                }
+              : put(look(i), "fryer");
+          }),
+          ...season("fryer"),
           ...freshSteps([...cool, ...hot.filter((i) => i === "tomato")], look),
         ],
         { liquid: "oil" },
@@ -618,9 +703,16 @@ const made = new Map<string, CookRecipe>();
 export function cookRecipe(id: string): CookRecipe | null {
   const known = made.get(id);
   if (known) return known;
+  // (made at another station: stationDishes.ts)
+  if (isStationDish(id)) return null;
   const recipe = getCampaignRecipe(id);
   if (!recipe) return null;
-  const cut = [...new Set(recipe.components.map((c) => c.ingredientId as string))];
+  const cut = [
+    ...new Set([
+      ...recipe.components.map((c) => c.ingredientId as string),
+      ...(FREE_FOOD[id] ?? []),
+    ]),
+  ];
   const one = build(id, recipe.name, cut);
   made.set(id, one);
   return one;
@@ -633,6 +725,19 @@ const finishing = new Map<string, CookRecipe | null>();
  */
 export function finishingRecipe(id: string): CookRecipe | null {
   if (finishing.has(id)) return finishing.get(id)!;
+  const pastry = bakedWhole(id);
+  if (pastry) {
+    const slices: CookRecipe = {
+      id,
+      name: getCampaignRecipe(id)?.name ?? "",
+      wares: [],
+      plated: true,
+      finish: finishMoves(id, { bread: false, bowl: false, carved: true }),
+      steps: [{ ...put(`${pastry.meat}-strip`, "oven"), look: `${pastry.as}-slice` }],
+    };
+    finishing.set(id, slices);
+    return slices;
+  }
   const cooked = cookRecipe(id);
   const cuts = getCampaignRecipe(id)?.components ?? [];
   const one: CookRecipe | null = !cooked?.carve
@@ -687,10 +792,18 @@ export const COOK_PREVIEW: readonly string[] = [
   "camp-salmon-avocado-plate",
 ];
 
-/** ?cook=1 …: which dish the developer's preview link opens. */
+/** Every dish of the preview: the stove's examples, those of 2027-01-01, then all the others that are cooked (so each can be looked at by its name). */
+export const PREVIEW_DISHES: readonly string[] = [
+  ...new Set([...COOK_PREVIEW, ...NEW_DISH_IDS.map((id) => `camp-${id}`), ...PANTRY_IDS]),
+];
+/** ?cook=1 …, or ?cook=camp-pizza-margherita: which dish the developer's preview link opens. */
 export function cookPreviewIndex(): number {
+  const named = PREVIEW_DISHES.indexOf(
+    /[?&]cook=(camp-[a-z0-9-]+)/.exec(location.search)?.[1] ?? "",
+  );
+  if (named >= 0) return named;
   const n = Number(/[?&]cook=(\d+)/.exec(location.search)?.[1] ?? 1);
-  return Math.min(COOK_PREVIEW.length, Math.max(1, n || 1)) - 1;
+  return Math.min(PREVIEW_DISHES.length, Math.max(1, n || 1)) - 1;
 }
 
 /** ?cook=6&kitchen=4: the preview in one of the six kitchens (1-6; the first without it). */

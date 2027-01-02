@@ -262,9 +262,10 @@ function playedSave(): SaveData {
       // 81893 → 82293 (developer 2026-10-15, no single-ingredient dish): menu dishes
       // built on the recipes that gained a second ingredient price it in (30% food cost).
       // RULE CHANGE (developer 2026-11-25, the coconut and mango audit): the six coconut and mango dishes now carry a Peel step, and the menu price basis counts every component (as it always has for onion, pineapple, pumpkin ...), so their suggested prices rise: 82293 -> 82960.
-      prices.reduce((a, b) => a + b, 0) === 82960 &&
+      // RULE CHANGE (developer 2027-01-01, sixteen no-cook or weak menu dishes became real cooked ones): 82960 -> 85709; the dearest is now 4867 (was 4520).
+      prices.reduce((a, b) => a + b, 0) === 85709 &&
       prices[0] === 900 &&
-      Math.max(...prices) === 4520,
+      Math.max(...prices) === 4867, // (the Carne Asada Tacos; the ribeye before, 4520)
     `M: 48 dishes (13 added so every ingredient is on a menu), default menu prices locked (follow the per-ingredient prices at 30% food cost) (sum ${prices.reduce((a, b) => a + b, 0)})`,
   );
   assert(

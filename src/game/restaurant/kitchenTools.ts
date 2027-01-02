@@ -27,7 +27,7 @@ import { getCampaignRecipe } from "../recipes/campaignRecipes";
 import { getLevel } from "../levels/LevelManager";
 import { getSupplyItem, supplyPackPrice, type SupplyId } from "../business/businessSupplies";
 import { supplyUnits } from "../business/BusinessSuppliesManager";
-import { dishServiceFor, type DishService } from "./dishService";
+import { dishServiceFor, kitchenNameOf, type DishService } from "./dishService";
 import { inventoryMenuOf } from "./restaurantMenu";
 import { restaurantStaffOf } from "./staffRequirements";
 import { isSystemLive, LAST_CAMPAIGN_LEVEL } from "./restaurantProgression";
@@ -52,6 +52,18 @@ const has = (d: DishService, c: DishService["cooking"][number]) => d.cooking.inc
 const uses = (recipe: RecipeDefinition, t: string) =>
   recipe.components.some((c) => (c.technique as string) === t);
 
+/** Beaten eggs, a batter or a dough: made in a bowl, from measured milk and flour (the dishes of 2027-01-01). */
+const MIXED: ReadonlySet<string> = new Set(
+  (
+    "zucchini-frittata spinach-omelette cheese-souffle okonomiyaki kiwi-pavlova fried-zucchini-sticks zucchini-tzatziki salmon-fish-chips onion-bhaji churros " +
+    "apple-bunuelos vegetable-tempura pizza-margherita pizza-capricciosa " +
+    "calzone garlic-naan garden-quiche mushroom-crepes potato-croquettes chicken-katsu baja-fish-tacos spanakopita falafel sweet-sour-chicken korean-fried-chicken " +
+    "thai-fish-cakes chicken-arepas steamed-dumplings beef-empanadas vegetable-samosas chicken-pot-pie"
+  )
+    .split(" ")
+    .map((id) => `camp-${id}`),
+);
+
 /** Every culinary smallware and the dishes that need it (supplies plan §A). */
 const SOURCE_TOOL_RULES: readonly ToolRule[] = [
   {
@@ -64,13 +76,14 @@ const SOURCE_TOOL_RULES: readonly ToolRule[] = [
   {
     id: "mixing-bowls",
     fromLevel: FIRST_PURCHASE_LEVEL,
-    when: (d) => d.kind === "salad" || d.kind === "fruit" || d.kind === "curry",
+    when: (d, r) =>
+      d.kind === "salad" || d.kind === "fruit" || d.kind === "curry" || MIXED.has(r.id),
     why: "Salads and fruit cups are tossed, bases are mixed",
   },
   {
     id: "measuring-cups",
     fromLevel: FIRST_PURCHASE_LEVEL,
-    when: (d) => d.kind === "salad" || d.kind === "curry",
+    when: (d, r) => d.kind === "salad" || d.kind === "curry" || MIXED.has(r.id),
     why: "Dressings and pot bases are measured, every time the same",
   },
   {
@@ -163,7 +176,7 @@ const SOURCE_TOOL_RULES: readonly ToolRule[] = [
   {
     id: "graters",
     fromLevel: 44,
-    when: (d, r) => d.cheese || /gratin/i.test(r.name),
+    when: (d, r) => d.cheese || /gratin/i.test(kitchenNameOf(r)),
     why: "Cheese is grated fresh — the gratin and every cheese plate",
   },
   {

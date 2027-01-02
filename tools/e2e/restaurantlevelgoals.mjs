@@ -13,7 +13,7 @@
 //   6. Level 9's row: "What's in this dish?" lists the Caprese Plate's tomato, mozzarella and
 //      basil (with the fridge's amount), and opening it changes nothing in the save.
 //   7. The order card fits at 320 / 360 / 390 / 430 px (no sideways scroll, inside the screen);
-//      7b. a six-step dish (Level 12, Bruschetta for the House) shows a compact checklist at
+//      7b. a six-step dish (Level 12, Caprese Bruschetta) shows a compact checklist at
 //      320 px.
 // Stock is used from Level 3: each level's fridge holds its dish's food.
 // Prints PASS/FAIL per check and exits 1 on any failure.
@@ -289,7 +289,7 @@ const trio = await page.evaluate(() => {
 });
 await shot(page, "goals-l12-320");
 check(
-  "7b Bruschetta for the House (6 steps) at 320 px: the current and next step and how many are left, card in the top third",
+  "7b Caprese Bruschetta (6 steps) at 320 px: the current and next step and how many are left, card in the top third",
   trio.items.join("|") === "▸ Bread — slice|· Tomato — dice|+4 more" &&
     trio.bottom !== null &&
     trio.bottom < 568 / 3 + 10,

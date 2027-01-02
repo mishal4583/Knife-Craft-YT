@@ -443,7 +443,9 @@ export const setPlatformPause = (page, on) =>
     else window.bridge.platform._platformBridge._setPauseState(v);
   }, on);
 
-export const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+/** KC_FAST (only with a page whose clock runs as much faster, everylevel.mjs): the test's own waits are that much shorter too. */
+const FAST = Number(process.env.KC_FAST || 1);
+export const sleep = (ms) => new Promise((r) => setTimeout(r, ms / FAST));
 
 /**
  * Click the first visible button whose text matches. A match inside a folded section (e.g. the

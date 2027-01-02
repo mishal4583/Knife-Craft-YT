@@ -66,6 +66,13 @@ const games = [
 ];
 // RULE CHANGE (developer 2026-12-26, "not just essays": the picture guides, kc/howto/GameGuide.tsx): the van's only card of this kind was its how-to, now the shared guide
 games.splice(games.indexOf("inventory/KitchenDispatchGame.tsx"), 1);
+// RULE CHANGE (developer 2027-01-01, "design the pause card for the whole game"): the pause is the shared toon/PauseCard.tsx, which fits itself; a game with no other card of its own needs no fitCard
+const pauseCard = read(K + "toon/PauseCard.tsx");
+const pauseFits =
+  /ref=\{fitCard\}/.test(pauseCard) &&
+  /from "\.\.\/common\/useFitScale"/.test(pauseCard) &&
+  /kc-fit/.test(pauseCard);
+assert(pauseFits, "F toon/PauseCard.tsx: the one pause card fits every window (fitCard)");
 for (const f of games) {
   const t = read(K + f);
   const old = t
@@ -77,7 +84,9 @@ for (const f of games) {
         a.slice(i + 1, i + 9).some((x) => /<div className="(relative )?m-auto /.test(x)),
     );
   assert(
-    /[rR]ef=\{fitCard\}/.test(t) && /from "\.\.\/common\/useFitScale"/.test(t) && !old,
+    ((/[rR]ef=\{fitCard\}/.test(t) && /from "\.\.\/common\/useFitScale"/.test(t)) ||
+      (pauseFits && /<PauseCard\b/.test(t) && !/m-auto[^"]*(?:toon-card|rounded-)/.test(t))) &&
+      !old,
     `F ${f}: its overlay cards fit (fitCard), none left as a scrolling host`,
   );
 }

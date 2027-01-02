@@ -35,7 +35,7 @@ def smooth(v, n):
     return np.convolve(pad, np.ones(2 * n + 1) / (2 * n + 1), "valid")
 
 
-def board(name, im):
+def board(name, im, outline=None):
     im = trim(im, 0)
     a = np.array(im).astype(float)
     solid = a[..., 3] > 200
@@ -44,8 +44,9 @@ def board(name, im):
     first, last = next(x for x in range(w) if len(cols[x]) > 8), next(x for x in range(w - 1, 0, -1) if len(cols[x]) > 8)
     top = smooth(np.array([cols[min(max(x, first), last)].min() for x in range(w)], float), 5)
     low = smooth(np.array([cols[min(max(x, first), last)].max() for x in range(w)], float), 5)
-    tall = RAILS[name]["tall"]
-    rails = np.array(RAILS[name]["rails"])
+    # (`outline`: the meat whose shape it lies in, when it is not its own: a Wellington is cut along the steak in it)
+    tall = RAILS[outline or name]["tall"]
+    rails = np.array(RAILS[outline or name]["rails"])
     H = round(W * tall * SPARE)
     s = (np.arange(W) + 0.5) / W
     lo = np.interp(s, np.linspace(0, 1, len(rails)), rails[:, 0])

@@ -372,7 +372,7 @@ const oldTotal = (s: SaveData, n: number) => {
   const src = read("src/components/kc/game/Preparation.tsx");
   check(
     "H4 the floor marks a hurried guest with a ⏱️ on the door face",
-    /f\.hurried \? "⏱️"/.test(src) && /data-hurried/.test(src),
+    /f\.hurried\s*\? "⏱️"/.test(src) && /data-hurried/.test(src),
   );
 }
 

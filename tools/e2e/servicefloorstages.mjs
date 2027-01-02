@@ -30,7 +30,7 @@ const TIERS = [
   ["flourishing-cafe", "flourishing-cafe"],
   ["grand", "grand-kitchen"],
 ];
-// (2026-11-29: the old way in, "Bruschetta for the House" at Level 12, has not existed since the 91-level campaign; the service now opens from the
+// (2026-11-29: the old way in, "Caprese Bruschetta" at Level 12, has not existed since the 91-level campaign; the service now opens from the
 // Kitchen's own button at Level 4, after its two first plays)
 const FOOD = Object.fromEntries(
   [
